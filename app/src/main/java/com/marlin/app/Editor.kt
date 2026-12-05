@@ -8,25 +8,44 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import kotlin.math.min
 
+private val PieceColors = longArrayOf(0xFF1F2937, 0xFFF59E0B, 0xFF0D9488, 0xFF7C3AED, 0xFF64748B)
+
 /** Editor state. Screen position = world * scale + offset. */
 class Editor {
     var shapes by mutableStateOf(listOf<Shape>())
         private set
-    var selectedId by mutableStateOf<Long?>(null)
+
+    /** In selection order: the first one is the base for subtraction. */
+    var selectedIds by mutableStateOf(listOf<Long>())
         private set
     var draft by mutableStateOf<Shape?>(null)
         private set
     var tool by mutableStateOf(Tool.Select)
+    var multiSelect by mutableStateOf(false)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+    var snapMark by mutableStateOf<Offset?>(null)
+        private set
     var scale by mutableFloatStateOf(1f)
         private set
     var offset by mutableStateOf(Offset.Zero)
         private set
 
+    private var history by mutableStateOf(listOf<List<Shape>>())
+    private var moveStart = listOf<Shape>()
     private var viewSize = Size.Zero
     private var fitted = false
     private var nextId = 1L
 
-    val selected: Shape? get() = shapes.firstOrNull { it.id == selectedId }
+    val canUndo: Boolean get() = history.isNotEmpty()
+
+    /** The selected shape when exactly one is selected. */
+    val single: Shape?
+        get() = if (selectedIds.size == 1) shapes.firstOrNull { it.id == selectedIds[0] } else null
+
+    val selectedShapes: List<Shape>
+        get() = selectedIds.mapNotNull { id -> shapes.firstOrNull { it.id == id } }
 
     fun toWorld(p: Offset): Offset = Offset((p.x - offset.x) / scale, (p.y - offset.y) / scale)
 
@@ -67,60 +86,165 @@ class Editor {
 
     // ---- selection ----
 
-    fun select(id: Long?) {
-        selectedId = id
+    fun toggleMultiSelect() {
+        multiSelect = !multiSelect
+        if (multiSelect) tool = Tool.Select else selectedIds = selectedIds.takeLast(1)
+        message = null
+    }
+
+    fun selectOnly(id: Long) {
+        selectedIds = listOf(id)
+    }
+
+    fun addToSelection(id: Long) {
+        if (id !in selectedIds) selectedIds = selectedIds + id
+    }
+
+    fun deselect(id: Long) {
+        selectedIds = selectedIds - id
+    }
+
+    fun clearSelection() {
+        selectedIds = emptyList()
     }
 
     /** radiusPx and tolPx are screen pixels (converted from dp by the caller). */
     fun hitHandle(p: Offset, radiusPx: Float): Boolean {
-        val s = selected ?: return false
+        val s = single ?: return false
         val toHandle = (p - s.b).getDistance()
-        val center = if (s.kind == ShapeKind.Circle) s.a else (s.a + s.b) / 2f
         // On small shapes, touches nearer the center move instead of resize.
-        return toHandle <= radiusPx / scale && toHandle < (p - center).getDistance()
+        return toHandle <= radiusPx / scale && toHandle < (p - s.center).getDistance()
     }
 
-    fun hitTest(p: Offset, tolPx: Float): Shape? {
-        val tol = tolPx / scale
-        return shapes.lastOrNull { it.contains(p, tol) }
+    fun hitTest(p: Offset, tolPx: Float): Shape? =
+        shapes.lastOrNull { it.contains(p, 0f) }
+            ?: shapes.lastOrNull { it.contains(p, tolPx / scale) }
+
+    // ---- editing ----
+
+    private fun remember() {
+        history = (history + listOf(shapes)).takeLast(50)
+        message = null
     }
 
-    fun moveSelected(worldDelta: Offset) {
-        val id = selectedId ?: return
-        shapes = shapes.map { if (it.id == id) it.moved(worldDelta) else it }
+    fun undo() {
+        val last = history.lastOrNull() ?: return
+        history = history.dropLast(1)
+        shapes = last
+        selectedIds = emptyList()
+        message = null
     }
 
-    fun resizeSelected(worldPoint: Offset) {
-        val id = selectedId ?: return
-        shapes = shapes.map {
-            if (it.id != id) return@map it
-            val resized = it.withEnd(worldPoint)
-            // Never collapse a shape to a size that can no longer be grabbed.
-            if ((resized.b - resized.a).getDistance() * scale < 12f) it else resized
-        }
+    fun beginMove() {
+        remember()
+        moveStart = shapes
+    }
+
+    /** total = finger travel since the move began, in world units. */
+    fun moveSelected(anchorId: Long, total: Offset, snapPx: Float) {
+        val anchor = moveStart.firstOrNull { it.id == anchorId } ?: return
+        val others = moveStart.filter { it.id !in selectedIds }
+        val snap = snapShape(anchor.moved(total), others, snapPx / scale)
+        val d = total + (snap?.shift ?: Offset.Zero)
+        snapMark = snap?.point
+        shapes = moveStart.map { if (it.id in selectedIds) it.moved(d) else it }
+    }
+
+    fun beginResize() = remember()
+
+    fun resizeSelected(worldPoint: Offset, snapPx: Float) {
+        val s = single ?: return
+        val snap = snapPoint(worldPoint, shapes.filter { it.id != s.id }, snapPx / scale)
+        snapMark = snap?.point
+        val resized = s.withEnd(snap?.point ?: worldPoint)
+        // Never collapse a shape to a size that can no longer be grabbed.
+        if ((resized.b - resized.a).getDistance() * scale < 12f) return
+        shapes = shapes.map { if (it.id == s.id) resized else it }
+    }
+
+    fun endGesture() {
+        snapMark = null
     }
 
     fun deleteSelected() {
-        val id = selectedId ?: return
-        shapes = shapes.filter { it.id != id }
-        selectedId = null
+        if (selectedIds.isEmpty()) return
+        remember()
+        shapes = shapes.filter { it.id !in selectedIds }
+        selectedIds = emptyList()
+    }
+
+    fun duplicateSelected() {
+        val source = selectedShapes
+        if (source.isEmpty()) return
+        remember()
+        val copies = source.map { it.moved(Offset(40f, 40f)).copy(id = nextId++) }
+        shapes = shapes + copies
+        selectedIds = copies.map { it.id }
+    }
+
+    fun cycleStyle() {
+        val targets = selectedShapes.filter { it.kind != ShapeKind.Line }
+        val first = targets.firstOrNull() ?: return
+        remember()
+        val next = PaintStyle.entries[(first.style.ordinal + 1) % PaintStyle.entries.size]
+        val ids = targets.map { it.id }
+        shapes = shapes.map { if (it.id in ids) it.copy(style = next) else it }
+    }
+
+    fun combine(type: BoolOp) {
+        val source = selectedShapes
+        if (source.size < 2) return
+        if (type == BoolOp.Split && source.size > 4) {
+            message = "التقسيم يعمل على 4 أشكال كحد أقصى"
+            return
+        }
+        val results = combinePaths(source.map { it.path }, type)
+        if (results == null) {
+            message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+            return
+        }
+        if (results.isEmpty()) {
+            message = "النتيجة فارغة: تأكد من تداخل الأشكال"
+            return
+        }
+        remember()
+        val base = source.first()
+        val style = if (base.kind == ShapeKind.Line) PaintStyle.Fill else base.style
+        val created = results.mapIndexed { i, path ->
+            val color = if (type == BoolOp.Split) PieceColors[i % PieceColors.size] else base.color
+            customShape(nextId++, path, style, color)
+        }
+        val at = shapes.indexOfFirst { it.id in selectedIds }
+        val rest = shapes.filter { it.id !in selectedIds }
+        shapes = rest.take(at) + created + rest.drop(at)
+        selectedIds = if (type == BoolOp.Split) emptyList() else created.map { it.id }
+        multiSelect = false
+        if (type == BoolOp.Split) message = "تم التقسيم: حرّك أو احذف أي قطعة"
     }
 
     // ---- drawing ----
 
-    fun beginDraw(t: Tool, p: Offset) {
+    private fun snapped(p: Offset, snapPx: Float): Offset {
+        val snap = snapPoint(p, shapes, snapPx / scale)
+        snapMark = snap?.point
+        return snap?.point ?: p
+    }
+
+    fun beginDraw(t: Tool, p: Offset, snapPx: Float) {
         val kind = when (t) {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
             Tool.Select -> return
         }
-        selectedId = null
-        draft = Shape(0L, kind, p, p)
+        selectedIds = emptyList()
+        multiSelect = false
+        val start = snapped(p, snapPx)
+        draft = Shape(0L, kind, start, start)
     }
 
-    fun updateDraw(p: Offset) {
-        draft = draft?.withEnd(p)
+    fun updateDraw(p: Offset, snapPx: Float) {
+        draft = draft?.withEnd(snapped(p, snapPx))
     }
 
     fun cancelDraw() {
@@ -133,12 +257,26 @@ class Editor {
         draft = null
         if ((d.b - d.a).getDistance() * scale < slopPx) {
             val hit = hitTest(d.a, tolPx) ?: return
-            selectedId = hit.id
+            selectedIds = listOf(hit.id)
         } else {
+            remember()
             val s = d.copy(id = nextId++)
             shapes = shapes + s
-            selectedId = s.id
+            selectedIds = listOf(s.id)
+            if (s.kind == ShapeKind.Line) closeLoop(s)
         }
         tool = Tool.Select
+    }
+
+    private fun closeLoop(last: Shape) {
+        val lines = shapes.filter { it.kind == ShapeKind.Line }
+        val (used, corners) = findLoop(lines, last) ?: return
+        val outline = polygon(corners)
+        if (isSliver(outline)) return
+        val ids = used.map { it.id } + last.id
+        val closed = customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR)
+        shapes = shapes.filter { it.id !in ids } + closed
+        selectedIds = listOf(closed.id)
+        message = "أُغلقت الخطوط وصارت شكلًا واحدًا"
     }
 }

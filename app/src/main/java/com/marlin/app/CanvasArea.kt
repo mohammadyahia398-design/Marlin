@@ -13,8 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -22,12 +25,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
-import kotlin.math.min
 
 private enum class Gesture { Pan, Move, Resize, Draw }
 
-private val ShapeColor = Color(0xFF1F2937)
+private val BaseColor = Color(0xFFEA580C)
+private val SnapColor = Color(0xFFDB2777)
 private val SelectColor = Color(0xFF2563EB)
 private val BoardBorder = Color(0xFF9CA3AF)
 
@@ -42,32 +44,42 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val startWorld = editor.toWorld(down.position)
-                    var mode = Gesture.Pan
                     val handleRadius = 28.dp.toPx()
                     val hitTolerance = 16.dp.toPx()
+                    val snapRadius = 12.dp.toPx()
+                    val dragSlop = 6.dp.toPx()
                     // Keeps the handle from jumping to the finger when grabbed off-center.
                     var grab = Offset.Zero
+                    var mode = Gesture.Pan
+                    var hitId: Long? = null
+                    var wasSelected = false
 
                     if (editor.tool == Tool.Select) {
                         if (editor.hitHandle(startWorld, handleRadius)) {
                             mode = Gesture.Resize
-                            editor.selected?.let { grab = it.b - startWorld }
+                            editor.single?.let { grab = it.b - startWorld }
                         } else {
                             val hit = editor.hitTest(startWorld, hitTolerance)
                             if (hit != null) {
-                                editor.select(hit.id)
+                                hitId = hit.id
+                                wasSelected = hit.id in editor.selectedIds
+                                if (!wasSelected) {
+                                    if (editor.multiSelect) {
+                                        editor.addToSelection(hit.id)
+                                    } else {
+                                        editor.selectOnly(hit.id)
+                                    }
+                                }
                                 mode = Gesture.Move
-                            } else {
-                                editor.select(null)
-                                mode = Gesture.Pan
                             }
                         }
                     } else {
                         mode = Gesture.Draw
-                        editor.beginDraw(editor.tool, startWorld)
+                        editor.beginDraw(editor.tool, startWorld, snapRadius)
                     }
 
                     var multi = false
+                    var dragged = false
                     do {
                         val event = awaitPointerEvent()
                         val pressedCount = event.changes.count { it.pressed }
@@ -75,6 +87,7 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                             if (!multi) {
                                 multi = true
                                 if (mode == Gesture.Draw) editor.cancelDraw()
+                                editor.endGesture()
                             }
                             editor.zoomPan(
                                 event.calculateZoom(),
@@ -84,17 +97,48 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                             event.changes.forEach { it.consume() }
                         } else if (!multi) {
                             val ch = event.changes.first()
+                            val travel = ch.position - down.position
+                            var started = false
+                            if (!dragged && travel.getDistance() > dragSlop) {
+                                dragged = true
+                                started = true
+                                if (mode == Gesture.Move) editor.beginMove()
+                                if (mode == Gesture.Resize) editor.beginResize()
+                            }
                             when (mode) {
-                                Gesture.Pan -> editor.pan(ch.positionChange())
-                                Gesture.Move -> editor.moveSelected(ch.positionChange() / editor.scale)
-                                Gesture.Resize -> editor.resizeSelected(editor.toWorld(ch.position) + grab)
-                                Gesture.Draw -> editor.updateDraw(editor.toWorld(ch.position))
+                                // The first pan step includes the distance spent inside the slop.
+                                Gesture.Pan -> if (dragged) {
+                                    editor.pan(if (started) travel else ch.positionChange())
+                                }
+                                Gesture.Move -> if (dragged) {
+                                    hitId?.let { editor.moveSelected(it, travel / editor.scale, snapRadius) }
+                                }
+                                Gesture.Resize -> if (dragged) {
+                                    editor.resizeSelected(editor.toWorld(ch.position) + grab, snapRadius)
+                                }
+                                Gesture.Draw -> editor.updateDraw(editor.toWorld(ch.position), snapRadius)
                             }
                             ch.consume()
                         }
                     } while (event.changes.any { it.pressed })
 
-                    if (mode == Gesture.Draw && !multi) editor.endDraw(8.dp.toPx(), hitTolerance)
+                    if (!multi) {
+                        if (mode == Gesture.Draw) {
+                            editor.endDraw(8.dp.toPx(), hitTolerance)
+                        } else if (!dragged) {
+                            val id = hitId
+                            if (id != null) {
+                                if (!editor.multiSelect) {
+                                    editor.selectOnly(id)
+                                } else if (wasSelected) {
+                                    editor.deselect(id)
+                                }
+                            } else if (mode == Gesture.Pan) {
+                                editor.clearSelection()
+                            }
+                        }
+                    }
+                    editor.endGesture()
                 }
             },
     ) {
@@ -113,48 +157,35 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
             )
 
             for (shape in editor.shapes) {
-                drawShape(shape, ShapeColor)
+                drawShape(shape, Color(shape.color))
             }
-            editor.draft?.let { drawShape(it, ShapeColor.copy(alpha = 0.6f)) }
+            editor.draft?.let { drawShape(it, Color(it.color).copy(alpha = 0.6f)) }
 
-            editor.selected?.let { sel ->
-                drawOutline(sel, s)
+            editor.selectedShapes.forEachIndexed { i, sel ->
+                // Orange marks the first selection (the base for subtraction).
+                val mark = if (i == 0 && editor.selectedIds.size > 1) BaseColor else SelectColor
+                drawPath(sel.path.asComposePath(), mark, style = Stroke(width = 2.dp.toPx() / s))
+            }
+            editor.single?.let { sel ->
                 val r = 10.dp.toPx() / s
                 drawCircle(Color.White, radius = r, center = sel.b)
                 drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = 3.dp.toPx() / s))
+            }
+            editor.snapMark?.let {
+                drawCircle(SnapColor, radius = 7.dp.toPx() / s, center = it, style = Stroke(width = 2.dp.toPx() / s))
             }
         }
     }
 }
 
 private fun DrawScope.drawShape(s: Shape, color: Color) {
-    when (s.kind) {
-        ShapeKind.Circle -> drawCircle(color, radius = s.radius, center = s.a)
-        ShapeKind.Square -> drawRect(
-            color,
-            topLeft = Offset(min(s.a.x, s.b.x), min(s.a.y, s.b.y)),
-            size = Size(abs(s.b.x - s.a.x), abs(s.b.y - s.a.y)),
-        )
-        ShapeKind.Line -> drawLine(color, s.a, s.b, strokeWidth = LINE_WIDTH, cap = StrokeCap.Round)
-    }
-}
-
-private fun DrawScope.drawOutline(s: Shape, viewScale: Float) {
-    val w = 2f / viewScale
-    when (s.kind) {
-        ShapeKind.Circle -> drawCircle(SelectColor, radius = s.radius, center = s.a, style = Stroke(width = w))
-        ShapeKind.Square -> drawRect(
-            SelectColor,
-            topLeft = Offset(min(s.a.x, s.b.x), min(s.a.y, s.b.y)),
-            size = Size(abs(s.b.x - s.a.x), abs(s.b.y - s.a.y)),
-            style = Stroke(width = w),
-        )
-        ShapeKind.Line -> drawLine(
-            SelectColor.copy(alpha = 0.35f),
-            s.a,
-            s.b,
-            strokeWidth = LINE_WIDTH + 8f / viewScale,
-            cap = StrokeCap.Round,
-        )
+    val path = s.path.asComposePath()
+    // Inside/outside borders draw a double-width stroke and clip away one half.
+    val double = Stroke(width = STROKE_WIDTH * 2f, join = StrokeJoin.Round)
+    when (s.style) {
+        PaintStyle.Fill -> drawPath(path, color)
+        PaintStyle.Center -> drawPath(path, color, style = Stroke(width = STROKE_WIDTH, join = StrokeJoin.Round))
+        PaintStyle.Inside -> clipPath(path) { drawPath(path, color, style = double) }
+        PaintStyle.Outside -> clipPath(path, ClipOp.Difference) { drawPath(path, color, style = double) }
     }
 }

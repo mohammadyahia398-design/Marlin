@@ -1,47 +1,137 @@
 package com.marlin.app
 
+import android.graphics.Matrix
+import android.graphics.RectF
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
+import android.graphics.Path as APath
 
 enum class Tool { Select, Circle, Square, Line }
 
-enum class ShapeKind { Circle, Square, Line }
+enum class ShapeKind { Circle, Square, Line, Custom }
+
+/** How a shape is painted. The three outline modes control where the border sits. */
+enum class PaintStyle(val label: String) {
+    Fill("تعبئة"),
+    Inside("حد داخلي"),
+    Center("حد وسط"),
+    Outside("حد خارجي"),
+}
+
+const val LINE_WIDTH = 8f
+const val STROKE_WIDTH = 8f
+const val ARTBOARD = 1000f
+const val SHAPE_COLOR = 0xFF1F2937
 
 /**
  * Circle: a = center, b = a point on the circumference.
  * Square: a = fixed corner, b = opposite corner (always kept square).
  * Line: a, b = endpoints.
+ * Custom: a, b = top-left and bottom-right of the bounds; base = original outline.
  */
 data class Shape(
     val id: Long,
     val kind: ShapeKind,
     val a: Offset,
     val b: Offset,
+    val base: APath? = null,
+    val style: PaintStyle = PaintStyle.Fill,
+    val color: Long = SHAPE_COLOR,
 ) {
     val radius: Float get() = (b - a).getDistance()
 
+    val center: Offset get() = if (kind == ShapeKind.Circle) a else (a + b) / 2f
+
+    /** Closed outline in world coordinates. Treat as read-only. */
+    val path: APath by lazy { buildPath() }
+
+    private fun buildPath(): APath {
+        val p = APath()
+        when (kind) {
+            ShapeKind.Circle -> p.addCircle(a.x, a.y, radius, APath.Direction.CW)
+            ShapeKind.Square -> p.addRect(
+                min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y), APath.Direction.CW,
+            )
+            ShapeKind.Line -> {
+                // A line has no area, so it is built as a closed capsule.
+                val h = LINE_WIDTH / 2f
+                val deg = Math.toDegrees(atan2(b.y - a.y, b.x - a.x).toDouble()).toFloat()
+                p.arcTo(RectF(b.x - h, b.y - h, b.x + h, b.y + h), deg - 90f, 180f, false)
+                p.arcTo(RectF(a.x - h, a.y - h, a.x + h, a.y + h), deg + 90f, 180f, false)
+                p.close()
+            }
+            ShapeKind.Custom -> {
+                val src = base ?: return p
+                val copy = APath(src)
+                val m = Matrix()
+                m.setRectToRect(boundsOf(src), RectF(a.x, a.y, b.x, b.y), Matrix.ScaleToFit.FILL)
+                copy.transform(m)
+                return copy
+            }
+        }
+        return p
+    }
+
     fun moved(d: Offset): Shape = copy(a = a + d, b = b + d)
 
-    fun withEnd(p: Offset): Shape =
-        copy(b = if (kind == ShapeKind.Square) squareEnd(a, p) else p)
+    fun withEnd(p: Offset): Shape = when (kind) {
+        ShapeKind.Square -> copy(b = squareEnd(a, p))
+        ShapeKind.Custom -> {
+            // Scale uniformly so merged shapes keep their proportions.
+            val w = b.x - a.x
+            val h = b.y - a.y
+            val s = max((p.x - a.x) / w, (p.y - a.y) / h).coerceAtLeast(0.001f)
+            copy(b = Offset(a.x + w * s, a.y + h * s))
+        }
+        else -> copy(b = p)
+    }
+
+    /** Points other shapes can snap to. */
+    fun keyPoints(): List<Offset> = when (kind) {
+        ShapeKind.Circle -> {
+            val r = radius
+            listOf(a, a + Offset(r, 0f), a - Offset(r, 0f), a + Offset(0f, r), a - Offset(0f, r))
+        }
+        ShapeKind.Square -> listOf(a, b, Offset(a.x, b.y), Offset(b.x, a.y), center)
+        ShapeKind.Line -> listOf(a, b, center)
+        ShapeKind.Custom -> listOf(
+            center, Offset(a.x, center.y), Offset(b.x, center.y),
+            Offset(center.x, a.y), Offset(center.x, b.y),
+        )
+    }
 
     fun contains(p: Offset, tol: Float): Boolean = when (kind) {
         ShapeKind.Circle -> (p - a).getDistance() <= radius + tol
         ShapeKind.Square -> {
-            val minX = min(a.x, b.x) - tol
-            val maxX = max(a.x, b.x) + tol
-            val minY = min(a.y, b.y) - tol
-            val maxY = max(a.y, b.y) + tol
-            p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY
+            p.x >= min(a.x, b.x) - tol && p.x <= max(a.x, b.x) + tol &&
+                p.y >= min(a.y, b.y) - tol && p.y <= max(a.y, b.y) + tol
         }
         ShapeKind.Line -> distToSegment(p, a, b) <= tol + LINE_WIDTH / 2f
+        ShapeKind.Custom -> {
+            val probe = APath()
+            probe.addCircle(p.x, p.y, max(tol, 0.5f), APath.Direction.CW)
+            val out = APath()
+            out.op(path, probe, APath.Op.INTERSECT) && !out.isEmpty
+        }
     }
 }
 
-const val LINE_WIDTH = 8f
-const val ARTBOARD = 1000f
+fun boundsOf(p: APath): RectF {
+    val r = RectF()
+    p.computeBounds(r, true)
+    return r
+}
+
+fun customShape(id: Long, path: APath, style: PaintStyle, color: Long): Shape {
+    val r = boundsOf(path)
+    return Shape(
+        id, ShapeKind.Custom, Offset(r.left, r.top), Offset(r.right, r.bottom),
+        APath(path), style, color,
+    )
+}
 
 fun squareEnd(a: Offset, p: Offset): Offset {
     val d = p - a

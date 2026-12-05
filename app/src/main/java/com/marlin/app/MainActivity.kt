@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -47,15 +49,34 @@ fun MarlinScreen() {
             .background(Color.White)
             .systemBarsPadding(),
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        ActionRow {
             ActionButton("ملاءمة", enabled = true) { editor.fit() }
-            ActionButton("حذف", enabled = editor.selectedId != null) { editor.deleteSelected() }
+            ActionButton("تراجع", enabled = editor.canUndo) { editor.undo() }
+            ActionButton(
+                if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد",
+                enabled = true,
+            ) { editor.toggleMultiSelect() }
+            ActionButton("تكرار", enabled = editor.selectedIds.isNotEmpty()) { editor.duplicateSelected() }
+            ActionButton("حذف", enabled = editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
         }
+        val many = editor.selectedIds.size >= 2
+        ActionRow {
+            ActionButton("دمج", enabled = many) { editor.combine(BoolOp.Union) }
+            ActionButton("طرح", enabled = many) { editor.combine(BoolOp.Difference) }
+            ActionButton("تقاطع", enabled = many) { editor.combine(BoolOp.Intersect) }
+            ActionButton("تقسيم", enabled = many) { editor.combine(BoolOp.Split) }
+            val styled = editor.selectedShapes.firstOrNull { it.kind != ShapeKind.Line }
+            ActionButton(styled?.style?.label ?: "تعبئة", enabled = styled != null) { editor.cycleStyle() }
+        }
+        Text(
+            editor.message ?: when {
+                editor.multiSelect -> "المس الأشكال لتحديدها، والأول (البرتقالي) هو الأساس في الطرح"
+                editor.tool != Tool.Select -> "اسحب على اللوحة للرسم"
+                else -> "للدمج أو القص: فعّل «تحديد متعدد»"
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            fontSize = 12.sp,
+        )
 
         CanvasArea(editor, Modifier.weight(1f).fillMaxWidth())
 
@@ -86,6 +107,18 @@ private fun RowScope.ToolButton(label: String, selected: Boolean, onClick: () ->
             Text(label, fontSize = 14.sp, maxLines = 1)
         }
     }
+}
+
+@Composable
+private fun ActionRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
 }
 
 @Composable
