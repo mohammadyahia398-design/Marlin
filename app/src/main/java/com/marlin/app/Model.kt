@@ -48,7 +48,7 @@ data class Shape(
     val center: Offset get() = if (kind == ShapeKind.Circle) a else (a + b) / 2f
 
     /** Outline before corner rounding. Treat as read-only. */
-    private val sharpPath: APath by lazy { buildPath() }
+    val sharpPath: APath by lazy { buildPath() }
 
     val cornerList: List<Corner> by lazy { findCorners(sharpPath) }
 

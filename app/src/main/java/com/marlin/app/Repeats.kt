@@ -63,11 +63,15 @@ fun mirrorMatrix(cx: Float, cy: Float, deg: Float): Matrix {
     return m
 }
 
-/** A transformed copy as a free-form shape, keeping paint style and color. */
+/**
+ * A transformed copy as a free-form shape, keeping paint style, color and corner rounding.
+ * The sharp outline is what gets transformed, so every corner stays editable (same order,
+ * same radius) and can still be dragged back to sharp.
+ */
 fun transformedCopy(id: Long, s: Shape, m: Matrix): Shape {
-    val p = APath(s.path)
+    val p = APath(s.sharpPath)
     p.transform(m)
-    return customShape(id, p, s.style, s.color)
+    return customShape(id, p, s.style, s.color).copy(corners = s.corners)
 }
 
 /** Sets position and size from typed numbers: x, y, then size (the fields depend on the kind). */
