@@ -25,7 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +59,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MarlinScreen() {
     val editor = remember { Editor() }
+    var dialog by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier
@@ -110,6 +114,9 @@ fun MarlinScreen() {
                 ActionButton("تقسيم", enabled = many) { editor.combine(BoolOp.Split) }
                 val styled = editor.selectedShapes.firstOrNull { it.kind != ShapeKind.Line }
                 ActionButton(styled?.style?.label ?: "تعبئة", enabled = styled != null) { editor.cycleStyle() }
+                ActionButton("تكرار دائري", enabled = editor.selectedIds.isNotEmpty()) { dialog = "radial" }
+                ActionButton("تناظر", enabled = editor.selectedIds.isNotEmpty()) { dialog = "mirror" }
+                ActionButton("قيم", enabled = editor.single != null) { dialog = "box" }
             }
         }
         Text(
@@ -140,6 +147,58 @@ fun MarlinScreen() {
             ToolButton("مربع", editor.tool == Tool.Square) { editor.tool = Tool.Square }
             ToolButton("خط", editor.tool == Tool.Line) { editor.tool = Tool.Line }
             ToolButton("زوايا", editor.tool == Tool.Corner) { editor.useCornerTool() }
+        }
+    }
+
+    val b = editor.selectionBounds()
+    when (dialog) {
+        "radial" -> if (b != null) {
+            val r = maxOf(maxOf(b.width(), b.height()) * 1.2f, 10f)
+            NumberDialog(
+                title = "تكرار دائري",
+                labels = listOf("عدد النسخ", "نصف القطر", "زاوية البداية", "زاوية النهاية", "مركز X", "مركز Y"),
+                initial = listOf("6", fmt(r), "0", "360", fmt(b.centerX()), fmt(b.centerY() + r)),
+                onOk = { v ->
+                    dialog = null
+                    editor.radialRepeat(v[0].toInt(), v[1], v[2], v[3], v[4], v[5])
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "mirror" -> if (b != null) {
+            NumberDialog(
+                title = "تناظر",
+                labels = listOf("زاوية المحور (90 = عمودي)", "مركز X", "مركز Y"),
+                initial = listOf("90", fmt(b.right), fmt(b.centerY())),
+                onOk = { v ->
+                    dialog = null
+                    editor.mirrorRepeat(v[0], v[1], v[2])
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "box" -> editor.single?.let { s ->
+            val r = s.box
+            val labels = when (s.kind) {
+                ShapeKind.Line -> listOf("X", "Y")
+                ShapeKind.Custom -> listOf("X", "Y", "العرض", "الارتفاع")
+                else -> listOf("X", "Y", "الحجم")
+            }
+            val initial = when (s.kind) {
+                ShapeKind.Line -> listOf(fmt(r.left), fmt(r.top))
+                ShapeKind.Custom -> listOf(fmt(r.left), fmt(r.top), fmt(r.width()), fmt(r.height()))
+                else -> listOf(fmt(r.left), fmt(r.top), fmt(r.width()))
+            }
+            NumberDialog(
+                title = "الموضع والحجم",
+                labels = labels,
+                initial = initial,
+                onOk = { v ->
+                    dialog = null
+                    editor.setBox(v)
+                },
+                onCancel = { dialog = null },
+            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import android.graphics.RectF
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -239,6 +240,64 @@ class Editor {
     fun endGesture() {
         snapMark = null
         guides = emptyList()
+    }
+
+    // ---- repeat, mirror, numbers ----
+
+    /** Union of the selected shapes' outlines, or null with nothing selected. */
+    fun selectionBounds(): RectF? {
+        val list = selectedShapes
+        if (list.isEmpty()) return null
+        val out = RectF(boundsOf(list[0].path))
+        for (s in list.drop(1)) out.union(boundsOf(s.path))
+        return out
+    }
+
+    /** The selection becomes [n] copies placed round a ring (VectorCraft's radial repeat). */
+    fun radialRepeat(n: Int, radius: Float, start: Float, end: Float, cx: Float, cy: Float) {
+        val source = selectedShapes
+        val bounds = selectionBounds() ?: return
+        if (n < 1 || n > 100) {
+            message = "عدد النسخ من 1 إلى 100"
+            return
+        }
+        if (n * source.size > 400) {
+            message = "العدد كبير: قلّل النسخ أو الأشكال"
+            return
+        }
+        val matrices = radialMatrices(bounds, n, radius, cx, cy, start, end)
+        remember()
+        val copies = ArrayList<Shape>()
+        for (m in matrices) for (s in source) copies.add(transformedCopy(nextId++, s, m))
+        val at = shapes.indexOfFirst { it.id in selectedIds }
+        val rest = shapes.filter { it.id !in selectedIds }
+        shapes = rest.take(at) + copies + rest.drop(at)
+        selectedIds = copies.map { it.id }
+        multiSelect = false
+    }
+
+    /** Keeps the selection and adds its reflection across an axis. */
+    fun mirrorRepeat(angle: Float, cx: Float, cy: Float) {
+        val source = selectedShapes
+        if (source.isEmpty()) return
+        val m = mirrorMatrix(cx, cy, angle)
+        remember()
+        val copies = source.map { transformedCopy(nextId++, it, m) }
+        shapes = shapes + copies
+        selectedIds = source.map { it.id } + copies.map { it.id }
+        multiSelect = false
+    }
+
+    /** Sets position and size of the single selected shape from typed numbers. */
+    fun setBox(values: List<Float>) {
+        val s = single ?: return
+        val updated = s.withBox(values)
+        if (updated == null) {
+            message = "قيم غير صالحة"
+            return
+        }
+        remember()
+        shapes = shapes.map { if (it.id == s.id) updated else it }
     }
 
     fun deleteSelected() {
