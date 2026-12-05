@@ -1,36 +1,38 @@
-name: apply-zip-and-build
+name: ZIP Apply & Build
 
 on:
   push:
-    paths:
-      - '*.zip'
+    branches: [main, master]
+    paths: ['*.zip']
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Run unit tests'
+        type: boolean
+        default: false
+      run_lint:
+        description: 'Run lint'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
+concurrency:
+  group: zip-build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-
-      - name: Apply any zip files in repo root
-        run: |
-          shopt -s nullglob
-          zips=(*.zip)
-          for z in "${zips[@]}"; do
-            echo "Applying $z"
-            unzip -o "$z"
-            rm -f "$z"
-          done
-          if [ ${#zips[@]} -gt 0 ]; then
-            git config user.name "github-actions"
-            git config user.email "github-actions@users.noreply.github.com"
-            git add -A
-            git diff --cached --quiet || git commit -m "Apply ${zips[*]}"
-            git push
-          fi
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -41,38 +43,190 @@ jobs:
         with:
           gradle-version: '8.14.3'
 
-      - name: Build debug APK
+      - name: Unpack ZIPs
+        id: unzip
         run: |
-          if [ -f settings.gradle.kts ]; then
-            set -o pipefail
-            gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          shopt -s nullglob
+          CH="$RUNNER_TEMP/changes.txt"
+          : > "$CH"
+          zips=(./*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "applied=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for z in "${zips[@]}"; do
+            tmp=$(mktemp -d)
+            unzip -q -o "$z" -d "$tmp"
+            rm -rf "$tmp/__MACOSX"
+            find "$tmp" -name '.DS_Store' -delete
+            src="$tmp"
+            entries=("$tmp"/*)
+            if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then
+              name=$(basename "${entries[0]}")
+              if [ ! -e "./$name" ]; then src="${entries[0]}"; fi
+            fi
+            echo "ZIP $(basename "$z")" >> "$CH"
+            while IFS= read -r f; do
+              f="${f#./}"
+              case "$f" in .git/*|.github/workflows/*) continue;; esac
+              if [ -e "$f" ]; then
+                cmp -s "$src/$f" "$f" || echo "~ $f" >> "$CH"
+              else
+                echo "+ $f" >> "$CH"
+              fi
+            done < <(cd "$src" && find . -type f)
+            rsync -a --exclude='.git' --exclude='.github/workflows' "$src"/ ./
+            rm -f "$z"
+          done
+          echo "applied=true" >> "$GITHUB_OUTPUT"
+          cat "$CH"
+
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: |
+          : > "$RUNNER_TEMP/build.log"
+          if [ -f gradlew ]; then chmod +x gradlew; G=./gradlew; else G=gradle; fi
+          $G :app:assembleDebug --parallel --build-cache --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Tests (on demand)
+        id: tests
+        if: steps.build.outcome == 'success' && github.event.inputs.run_tests == 'true'
+        continue-on-error: true
+        run: |
+          if [ -f gradlew ]; then G=./gradlew; else G=gradle; fi
+          $G :app:testDebugUnitTest --parallel --build-cache 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Lint (on demand)
+        id: lint
+        if: steps.build.outcome == 'success' && github.event.inputs.run_lint == 'true'
+        continue-on-error: true
+        run: |
+          if [ -f gradlew ]; then G=./gradlew; else G=gradle; fi
+          $G :app:lintDebug --parallel --build-cache 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Summary and annotations
+        if: always()
+        env:
+          BUILD: ${{ steps.build.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          tmp = os.environ['RUNNER_TEMP']
+          root = os.environ['GITHUB_WORKSPACE'] + '/'
+          def rd(n):
+              try:
+                  return open(os.path.join(tmp, n), errors='ignore').read()
+              except Exception:
+                  return ''
+          log = rd('build.log')
+          lines = log.splitlines()
+          changes = rd('changes.txt').strip()
+          errs = []
+          for l in lines:
+              m = re.match(r'e: (?:file://)?(\S+?):(\d+):(\d+):?\s+(.*)', l)
+              if not m:
+                  m = re.match(r'e: (?:file://)?(\S+?):\s*\((\d+), (\d+)\):?\s*(.*)', l)
+              if m:
+                  p, ln, col, msg = m.groups()
+                  errs.append(f'{p.replace(root, "")}:{ln}:{col}  {msg.strip()}')
+                  continue
+              m = re.match(r'(?:file://)?(\S+?\.(?:java|xml)):(\d+):?\s*(?:\d+:)?\s*(?:AAPT: )?error:?\s*(.*)', l)
+              if m:
+                  p, ln, msg = m.groups()
+                  errs.append(f'{p.replace(root, "")}:{ln}  {msg.strip()}')
+          errs = list(dict.fromkeys(errs))
+          warns = sum(1 for l in lines if l.startswith('w: '))
+          b = os.environ.get('BUILD', '')
+          out = []
+          if b == 'success':
+              out.append('# ✅ Build succeeded')
+          else:
+              out.append('# ❌ Build failed')
+              out.append(f'## Errors ({len(errs)})')
+              if errs:
+                  out.append('```')
+                  out += errs[:80]
+                  out.append('```')
+                  for e in errs[:40]:
+                      m = re.match(r'(\S+?):(\d+)(?::(\d+))?\s+(.*)', e)
+                      if m:
+                          print(f'::error file={m.group(1)},line={m.group(2)}::{m.group(4)}')
+              else:
+                  out.append('No Kotlin/Java errors found; see Gradle message below.')
+              wrong = re.search(r'\* What went wrong:.*?(?=\n\* Try:|\Z)', log, re.S)
+              if wrong:
+                  out.append('## Gradle message')
+                  out.append('```')
+                  out.append(wrong.group(0)[:2000])
+                  out.append('```')
+              failed = [l for l in lines if 'FAILED' in l][:5]
+              if failed:
+                  out.append('## Failed tasks')
+                  out.append('```')
+                  out += failed
+                  out.append('```')
+              out.append('<details><summary>Last 50 log lines</summary>\n')
+              out.append('```')
+              out += lines[-50:]
+              out.append('```')
+              out.append('</details>')
+          for k, n in (('TESTS', 'Tests'), ('LINT', 'Lint')):
+              v = os.environ.get(k, '')
+              if v and v != 'skipped':
+                  out.append(f'- {n}: {v}')
+          out.append(f'- Warnings: {warns}')
+          if changes:
+              out.append('## Changes')
+              out.append('```')
+              out.append(changes)
+              out.append('```')
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(out) + '\n')
+          PY
+
+      - name: Commit changes
+        if: steps.build.outcome == 'success' && steps.unzip.outputs.applied == 'true'
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
           else
-            echo "No project yet"
+            git commit -m "apply zip (build #${{ github.run_number }})"
+            git pull --rebase
+            git push
           fi
 
-      - name: Error report
-        if: failure()
+      - name: Release APK
+        if: steps.build.outcome == 'success' && steps.unzip.outputs.applied == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          {
-            echo '## Build errors (copy and send to Claude)'
-            echo '```'
-            if [ -f build.log ]; then
-              grep -E -A4 'What went wrong|^e: |error:' build.log | head -80
-            else
-              echo 'No build.log (failure happened before the build step)'
-            fi
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload full log
-        if: failure() && hashFiles('build.log') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
+          apk=$(find . -path '*build/outputs/apk/debug/*.apk' | head -1)
+          name="${{ github.event.repository.name }}-debug.apk"
+          cp "$apk" "$RUNNER_TEMP/$name"
+          tag="apk-${{ github.run_number }}"
+          gh release create "$tag" "$RUNNER_TEMP/$name" \
+            --target "$(git rev-parse HEAD)" \
+            --title "Build #${{ github.run_number }}" \
+            --notes-file "$RUNNER_TEMP/changes.txt" \
+            --prerelease
+          url=$(gh release view "$tag" --json url --jq .url)
+          echo "### 📲 [Download APK]($url)" >> "$GITHUB_STEP_SUMMARY"
+          gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | grep '^apk-' | tail -n +6 \
+            | while read -r t; do gh release delete "$t" --cleanup-tag -y; done
 
       - uses: actions/upload-artifact@v4
-        if: ${{ hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
+        if: always()
         with:
-          name: Marlin-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+
+      - name: Fail if build failed
+        if: steps.build.outcome != 'success'
+        run: exit 1
