@@ -1,0 +1,195 @@
+package com.marlin.app
+
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import java.text.Bidi
+import android.graphics.Path as APath
+
+/*
+ * Text to outlines using the phone's own fonts, so every installed language works
+ * without adding anything to the APK.
+ */
+
+const val MAX_TEXT = 200
+
+private const val ZWJ = "‍"
+
+/** Scripts whose letters can be separated safely; any other word stays one shape. */
+private val SplitScripts = setOf(
+    Character.UnicodeScript.LATIN, Character.UnicodeScript.CYRILLIC, Character.UnicodeScript.GREEK,
+    Character.UnicodeScript.ARABIC, Character.UnicodeScript.HEBREW, Character.UnicodeScript.HAN,
+    Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL,
+    Character.UnicodeScript.ARMENIAN, Character.UnicodeScript.GEORGIAN,
+    Character.UnicodeScript.COMMON, Character.UnicodeScript.INHERITED,
+)
+
+/** Arabic letters that join only to the letter before them. */
+private val RightJoining: Set<Int> = (
+    listOf(0x0622, 0x0623, 0x0624, 0x0625, 0x0627, 0x0629, 0x062F, 0x0630, 0x0631, 0x0632, 0x0648) +
+        listOf(0x0671, 0x0672, 0x0673, 0x0675, 0x0676, 0x0677) +
+        (0x0688..0x0699) +
+        listOf(0x06C0) + (0x06C3..0x06CB) +
+        listOf(0x06CD, 0x06CF, 0x06D2, 0x06D3, 0x06D5, 0x06EE, 0x06EF)
+    ).toSet()
+
+private fun joinsBefore(cp: Int): Boolean =
+    cp == 0x0640 || (cp in 0x0620..0x06FF && Character.isLetter(cp) && cp != 0x0621 && cp != 0x0674) ||
+        (cp in 0x0750..0x077F)
+
+private fun joinsAfter(cp: Int): Boolean = joinsBefore(cp) && cp !in RightJoining
+
+private fun isMark(cp: Int): Boolean {
+    val t = Character.getType(cp)
+    return t == Character.NON_SPACING_MARK.toInt() ||
+        t == Character.COMBINING_SPACING_MARK.toInt() ||
+        t == Character.ENCLOSING_MARK.toInt() ||
+        cp == 0x200C || cp == 0x200D
+}
+
+private fun isAlef(cp: Int) = cp == 0x0622 || cp == 0x0623 || cp == 0x0625 || cp == 0x0627 || cp == 0x0671
+
+/** A letter with its marks (lam-alef counts as one), as a range of the run. */
+private class Cluster(val start: Int, var end: Int, val first: Int, var last: Int)
+
+private fun clustersOf(s: String): List<Cluster> {
+    val out = ArrayList<Cluster>()
+    var i = 0
+    while (i < s.length) {
+        val cp = s.codePointAt(i)
+        val n = Character.charCount(cp)
+        val prev = out.lastOrNull()
+        if (prev != null && isMark(cp)) {
+            prev.end = i + n
+        } else if (prev != null && prev.last == 0x0644 && isAlef(cp)) {
+            prev.end = i + n
+            prev.last = cp
+        } else {
+            out.add(Cluster(i, i + n, cp, cp))
+        }
+        i += n
+    }
+    return out
+}
+
+private fun canSplit(s: String): Boolean {
+    var i = 0
+    while (i < s.length) {
+        val cp = s.codePointAt(i)
+        if (Character.UnicodeScript.of(cp) !in SplitScripts) return false
+        i += Character.charCount(cp)
+    }
+    return true
+}
+
+/** Overlapping contours inside a glyph (common in variable fonts) become one clean outline. */
+private fun cleaned(p: APath): APath {
+    val out = APath()
+    return if (out.op(p, APath(), APath.Op.UNION) && !out.isEmpty) out else p
+}
+
+private fun outlineAt(paint: Paint, s: String, x: Float, y: Float): APath? {
+    val p = APath()
+    paint.getTextPath(s, 0, s.length, x, y, p)
+    return if (p.isEmpty) null else cleaned(p)
+}
+
+/** One directional run starting at [x]; adds its outlines and returns its width. */
+private fun layRun(
+    paint: Paint,
+    run: String,
+    rtl: Boolean,
+    x: Float,
+    y: Float,
+    letters: Boolean,
+    out: MutableList<APath>,
+): Float {
+    val n = run.length
+    fun advance(to: Int): Float = paint.getRunAdvance(run, 0, n, 0, n, rtl, to)
+    val total = advance(n)
+    fun leftOf(from: Int, to: Int): Float = if (rtl) x + total - advance(to) else x + advance(from)
+
+    // Words first: spaces never produce shapes.
+    var i = 0
+    while (i < n) {
+        if (run[i].isWhitespace()) {
+            i++
+            continue
+        }
+        var j = i
+        while (j < n && !run[j].isWhitespace()) j++
+        val word = run.substring(i, j)
+        if (letters && canSplit(word)) {
+            val cl = clustersOf(word)
+            cl.forEachIndexed { k, c ->
+                val before = k > 0 && joinsAfter(cl[k - 1].last) && joinsBefore(c.first)
+                val after = k + 1 < cl.size && joinsAfter(c.last) && joinsBefore(cl[k + 1].first)
+                // A zero-width joiner asks the font for the same joined form the word would use.
+                val piece = (if (before) ZWJ else "") + word.substring(c.start, c.end) +
+                    (if (after) ZWJ else "")
+                outlineAt(paint, piece, leftOf(i + c.start, i + c.end), y)?.let { out.add(it) }
+            }
+        } else {
+            outlineAt(paint, word, leftOf(i, j), y)?.let { out.add(it) }
+        }
+        i = j
+    }
+    return total
+}
+
+private fun layLine(paint: Paint, line: String, y: Float, letters: Boolean): List<APath> {
+    val bidi = Bidi(line, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT)
+    val count = bidi.runCount
+    val levels = ByteArray(count) { bidi.getRunLevel(it).toByte() }
+    val order = Array<Any>(count) { it }
+    Bidi.reorderVisually(levels, 0, order, 0, count)
+    val out = ArrayList<APath>()
+    var x = 0f
+    for (o in order) {
+        val r = o as Int
+        val run = line.substring(bidi.getRunStart(r), bidi.getRunLimit(r))
+        x += layRun(paint, run, levels[r].toInt() % 2 == 1, x, y, letters, out)
+    }
+    // Lines are centred on x = 0.
+    val m = Matrix()
+    m.setTranslate(-x / 2f, 0f)
+    out.forEach { it.transform(m) }
+    return out
+}
+
+/** Outlines of [text] centred on (cx, cy), shrunk if needed to fit the artboard. */
+fun textOutlines(
+    text: String,
+    size: Float,
+    bold: Boolean,
+    letters: Boolean,
+    cx: Float,
+    cy: Float,
+): List<APath> {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.textSize = size
+    paint.typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+    paint.isLinearText = true
+    paint.isSubpixelText = true
+    // Latin ligatures would glue letters together; Arabic joining is not affected.
+    paint.fontFeatureSettings = "'liga' 0, 'clig' 0"
+    val out = ArrayList<APath>()
+    var y = 0f
+    for (line in text.split('\n')) {
+        if (line.isNotBlank()) out.addAll(layLine(paint, line, y, letters))
+        y += paint.fontSpacing
+    }
+    if (out.isEmpty()) return out
+
+    val bounds = RectF(boundsOf(out[0]))
+    for (p in out.drop(1)) bounds.union(boundsOf(p))
+    val widest = maxOf(bounds.width(), bounds.height())
+    val k = if (widest > ARTBOARD * 0.95f) ARTBOARD * 0.95f / widest else 1f
+    val m = Matrix()
+    m.setTranslate(-bounds.centerX(), -bounds.centerY())
+    m.postScale(k, k)
+    m.postTranslate(cx, cy)
+    out.forEach { it.transform(m) }
+    return out
+}

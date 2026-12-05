@@ -53,6 +53,20 @@ class Editor {
     private var penPlaced = false
     var penAnchors by mutableStateOf(listOf<Anchor>())
         private set
+    // ---- dot grid ----
+    var boardPoints by mutableStateOf(listOf<Offset>())
+        private set
+
+    /** bulges[i] belongs to the segment from boardPoints[i] to boardPoints[i + 1]. */
+    var boardBulges by mutableStateOf(listOf<Float>())
+        private set
+
+    /** Bulge of the segment that will close the shape. */
+    var boardClosing by mutableFloatStateOf(0f)
+        private set
+    var gridStep by mutableFloatStateOf(50f)
+        private set
+
     private var history by mutableStateOf(listOf<List<Shape>>())
     private var future by mutableStateOf(listOf<List<Shape>>())
     private var moveStart = listOf<Shape>()
@@ -62,7 +76,7 @@ class Editor {
 
     val canRedo: Boolean get() = future.isNotEmpty()
 
-    val canUndo: Boolean get() = history.isNotEmpty() || penAnchors.isNotEmpty()
+    val canUndo: Boolean get() = history.isNotEmpty() || penAnchors.isNotEmpty() || boardPoints.isNotEmpty()
 
     /** The selected shape when exactly one is selected. */
     val single: Shape?
@@ -110,7 +124,11 @@ class Editor {
 
     // ---- selection ----
 
+    /** Keeps what was being drawn with the pen or on the dot grid before another tool takes over. */
     private fun leavePen() {
+        if (tool == Tool.Board) {
+            if (boardPoints.size >= 2) finishBoard(false) else cancelBoard()
+        }
         if (tool != Tool.Pen) return
         if (penAnchors.size >= 2) finishPen(false) else cancelPen()
     }
@@ -159,6 +177,13 @@ class Editor {
     }
 
     fun undo() {
+        if (tool == Tool.Board && boardPoints.isNotEmpty()) {
+            boardPoints = boardPoints.dropLast(1)
+            boardBulges = boardBulges.take((boardPoints.size - 1).coerceAtLeast(0))
+            boardClosing = 0f
+            message = null
+            return
+        }
         if (tool == Tool.Pen && penAnchors.isNotEmpty()) {
             penAnchors = penAnchors.dropLast(1)
             penPlaced = false
@@ -273,11 +298,11 @@ class Editor {
     // ---- tool switching ----
 
     fun selectTool(t: Tool) {
-        if (t != Tool.Pen) leavePen()
+        if (t != tool) leavePen()
         tool = t
-        if (t == Tool.Point || t == Tool.Pen) {
+        if (t == Tool.Point || t == Tool.Pen || t == Tool.Board) {
             multiSelect = false
-            selectedIds = if (t == Tool.Pen) emptyList() else selectedIds.takeLast(1)
+            selectedIds = if (t == Tool.Point) selectedIds.takeLast(1) else emptyList()
         }
         message = null
     }
@@ -513,6 +538,140 @@ class Editor {
         message = if (closed) null else "المسار المفتوح صار خطًا بسُمك الخط العادي"
     }
 
+    // ---- dot grid ----
+
+    fun changeGridStep(v: Float) {
+        if (v < 20f || v > 250f) {
+            message = "المسافة بين النقاط من 20 إلى 250"
+            return
+        }
+        gridStep = v
+        message = null
+    }
+
+    /** A tap adds the nearest dot; tapping the first dot again closes the shape. */
+    fun boardTap(p: Offset) {
+        if (selectedIds.isNotEmpty()) selectedIds = emptyList()
+        message = null
+        val q = gridDot(p, gridStep)
+        val first = boardPoints.firstOrNull()
+        if (first == null) {
+            boardPoints = listOf(q)
+            return
+        }
+        if ((q - boardPoints.last()).getDistance() < 0.5f) return
+        if ((q - first).getDistance() < 0.5f) {
+            val curved = boardClosing != 0f || boardBulges.any { it != 0f }
+            if (boardPoints.size >= 3 || curved) finishBoard(true) else message = "الإغلاق يحتاج 3 نقاط على الأقل"
+            return
+        }
+        boardPoints = boardPoints + q
+        boardBulges = boardBulges + 0f
+        boardClosing = 0f
+    }
+
+    /** The segment under [p]; index boardPoints.size - 1 is the closing one. */
+    fun boardSegmentAt(p: Offset, tolPx: Float): Int? {
+        val pts = boardPoints
+        if (pts.size < 2) return null
+        var best: Int? = null
+        var bestD = tolPx / scale
+        val count = if (pts.size >= 3) pts.size else pts.size - 1
+        for (i in 0 until count) {
+            val c = boardContour(
+                listOf(pts[i], pts[(i + 1) % pts.size]),
+                listOf(boardBulge(i)),
+                false,
+                0f,
+            )
+            for (k in 0 until c.segmentCount) {
+                val d = c.segment(k).nearest(p).second
+                if (d <= bestD) {
+                    bestD = d
+                    best = i
+                }
+            }
+        }
+        return best
+    }
+
+    fun boardBulge(i: Int): Float =
+        if (i == boardPoints.size - 1) boardClosing else boardBulges.getOrElse(i) { 0f }
+
+    private fun setBulge(i: Int, v: Float) {
+        if (i == boardPoints.size - 1) {
+            boardClosing = v
+        } else if (i in boardBulges.indices) {
+            boardBulges = boardBulges.toMutableList().also { it[i] = v }
+        }
+    }
+
+    /** Long press: a straight segment becomes a half circle, an arc becomes straight. */
+    fun boardLongPress(i: Int) {
+        if (boardBulge(i) != 0f) {
+            setBulge(i, 0f)
+            return
+        }
+        val pts = boardPoints
+        val a = pts[i]
+        val b = pts[(i + 1) % pts.size]
+        // Bulge away from the middle of what has been drawn.
+        var middle = Offset.Zero
+        for (q in pts) middle += q
+        middle /= pts.size.toFloat()
+        val away = bulgeToward(a, b, (a + b) - middle)
+        setBulge(i, if (away < 0f) -1f else 1f)
+    }
+
+    /** Keeps dragging after the long press to set the depth and side of the arc. */
+    fun boardBend(i: Int, finger: Offset) {
+        val pts = boardPoints
+        if (i >= pts.size) return
+        setBulge(i, bulgeToward(pts[i], pts[(i + 1) % pts.size], finger))
+    }
+
+    fun cancelBoard() {
+        boardPoints = emptyList()
+        boardBulges = emptyList()
+        boardClosing = 0f
+    }
+
+    fun finishBoard(closed: Boolean) {
+        if (boardPoints.size < 2) {
+            message = "المس نقطتين على الأقل"
+            return
+        }
+        val contour = boardContour(boardPoints, boardBulges, closed, if (closed) boardClosing else 0f)
+        val raw = contoursToPath(listOf(contour), APath.FillType.WINDING)
+        val outline = if (closed) raw else strokeOutline(raw)
+        if (outline.isEmpty || (closed && isSliver(outline))) {
+            message = "الشكل بلا مساحة: أضف نقطة خارج الخط"
+            return
+        }
+        remember()
+        shapes = shapes + customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR)
+        cancelBoard()
+        message = if (closed) "تم الشكل. ارسم غيره، أو عدّله بأداة «نقاط»" else "المسار المفتوح صار خطًا"
+    }
+
+    // ---- text ----
+
+    fun addText(text: String, size: Float, bold: Boolean, letters: Boolean) {
+        val outlines = textOutlines(text, size, bold, letters, ARTBOARD / 2f, ARTBOARD / 2f)
+        if (outlines.isEmpty()) {
+            message = "لا يمكن تحويل هذا النص إلى أشكال"
+            return
+        }
+        leavePen()
+        remember()
+        val made = outlines.map { customShape(nextId++, it, PaintStyle.Fill, SHAPE_COLOR) }
+        shapes = shapes + made
+        selectedIds = made.map { it.id }
+        multiSelect = false
+        tool = Tool.Select
+        message = "اسحب لتحريك النص كله، أو المس حرفًا لتحديده وحده"
+    }
+
     fun toggleGuides() {
         guidesOn = !guidesOn
         guides = emptyList()
@@ -583,6 +742,8 @@ class Editor {
 
     /** Replaces the whole drawing (opening a project). Undo brings the old drawing back. */
     fun loadProject(list: List<Shape>) {
+        cancelPen()
+        cancelBoard()
         remember()
         shapes = list
         selectedIds = emptyList()
@@ -845,7 +1006,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board -> return
         }
         selectedIds = emptyList()
         multiSelect = false

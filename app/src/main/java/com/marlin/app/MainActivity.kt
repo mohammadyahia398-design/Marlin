@@ -187,6 +187,14 @@ fun MarlinScreen() {
                 ActionButton("إغلاق", enabled = n >= 3) { editor.finishPen(true) }
                 ActionButton("إلغاء", enabled = n >= 1) { editor.cancelPen() }
             }
+        } else if (editor.tool == Tool.Board) {
+            val n = editor.boardPoints.size
+            ActionRow {
+                ActionButton("إنهاء", enabled = n >= 2) { editor.finishBoard(false) }
+                ActionButton("إغلاق", enabled = n >= 3) { editor.finishBoard(true) }
+                ActionButton("إلغاء", enabled = n >= 1) { editor.cancelBoard() }
+                ActionButton("المسافة: ${fmt(editor.gridStep)}", enabled = n == 0) { dialog = "grid" }
+            }
         } else {
             val many = editor.selectedIds.size >= 2
             ActionRow {
@@ -237,6 +245,7 @@ fun MarlinScreen() {
                     else -> "اسحب النقطة أو مقبضها. المس مقطعًا لإضافة نقطة"
                 }
                 editor.tool == Tool.Pen -> "المس لوضع نقطة، واسحب لعمل منحنى. المس النقطة الأولى للإغلاق"
+                editor.tool == Tool.Board -> "المس النقاط بالتتابع. ضغطة مطوّلة على خط = قوس (اسحب لتغييره)"
                 editor.multiSelect -> "المس الأشكال لتحديدها، والأول (البرتقالي) هو الأساس في الطرح"
                 editor.tool != Tool.Select -> "اسحب على اللوحة للرسم"
                 else -> "للدمج أو القص: فعّل «تحديد متعدد»"
@@ -261,6 +270,8 @@ fun MarlinScreen() {
             ToolButton("زوايا", editor.tool == Tool.Corner) { editor.useCornerTool() }
             ToolButton("نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
             ToolButton("قلم", editor.tool == Tool.Pen) { editor.selectTool(Tool.Pen) }
+            ToolButton("بورد", editor.tool == Tool.Board) { editor.selectTool(Tool.Board) }
+            ToolButton("نص", false) { dialog = "text" }
         }
     }
 
@@ -320,6 +331,23 @@ fun MarlinScreen() {
                 onCancel = { dialog = null },
             )
         }
+        "text" -> TextDialog(
+            onOk = { text, size, bold, letters ->
+                dialog = null
+                editor.addText(text, size, bold, letters)
+            },
+            onCancel = { dialog = null },
+        )
+        "grid" -> NumberDialog(
+            title = "شبكة النقاط",
+            labels = listOf("المسافة بين النقاط (20 – 250)"),
+            initial = listOf(fmt(editor.gridStep)),
+            onOk = { v ->
+                dialog = null
+                editor.changeGridStep(v[0])
+            },
+            onCancel = { dialog = null },
+        )
         "polygon" -> NumberDialog(
             title = "مضلع",
             labels = listOf("عدد الأضلاع", "نصف القطر", "المركز X", "المركز Y"),

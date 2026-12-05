@@ -15,12 +15,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,6 +53,10 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                     val hitTolerance = 16.dp.toPx()
                     val snapRadius = 12.dp.toPx()
                     val dragSlop = 6.dp.toPx()
+                    if (editor.tool == Tool.Board) {
+                        boardGesture(editor, down, dragSlop, 18.dp.toPx())
+                        return@awaitEachGesture
+                    }
                     // Keeps the handle from jumping to the finger when grabbed off-center.
                     var grab = Offset.Zero
                     var mode = Gesture.Pan
@@ -226,6 +234,7 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
             for (shape in editor.shapes) {
                 drawShape(shape, Color(shape.color))
             }
+            if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             editor.draft?.let { drawShape(it, Color(it.color).copy(alpha = 0.6f)) }
 
             for (g in editor.guides) {
@@ -259,6 +268,8 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                 }
             } else if (editor.tool == Tool.Pen) {
                 drawPenDraft(editor.penAnchors, s)
+            } else if (editor.tool == Tool.Board) {
+                drawBoardDraft(editor, s)
             } else if (editor.tool == Tool.Corner) {
                 editor.single?.cornerList?.forEach {
                     drawCircle(Color.White, radius = 8.dp.toPx() / s, center = it.at)
@@ -273,6 +284,102 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                 drawCircle(SnapColor, radius = 7.dp.toPx() / s, center = it, style = Stroke(width = 2.dp.toPx() / s))
             }
         }
+    }
+}
+
+private enum class Press { Tap, Drag, Multi }
+
+/** Dot grid: tap adds a dot, long press on a segment makes an arc, drag pans, two fingers zoom. */
+private suspend fun AwaitPointerEventScope.boardGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    slop: Float,
+    tolerance: Float,
+) {
+    var travel = Offset.Zero
+    val early: Press? = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        var result: Press? = null
+        while (result == null) {
+            val event = awaitPointerEvent()
+            val pressed = event.changes.count { it.pressed }
+            travel = event.changes.first().position - down.position
+            result = when {
+                pressed >= 2 -> Press.Multi
+                travel.getDistance() > slop -> Press.Drag
+                pressed == 0 -> Press.Tap
+                else -> null
+            }
+        }
+        result
+    }
+    if (early == Press.Tap) {
+        editor.boardTap(editor.toWorld(down.position))
+        return
+    }
+    val segment = if (early == null) editor.boardSegmentAt(editor.toWorld(down.position), tolerance) else null
+    if (segment != null) {
+        editor.boardLongPress(segment)
+        var bending = false
+        while (true) {
+            val event = awaitPointerEvent()
+            if (event.changes.count { it.pressed } != 1) break
+            val ch = event.changes.first()
+            if ((ch.position - down.position).getDistance() > slop) bending = true
+            if (bending) editor.boardBend(segment, editor.toWorld(ch.position))
+            ch.consume()
+        }
+        return
+    }
+    var multi = early == Press.Multi
+    var dragged = early == Press.Drag
+    if (dragged) editor.pan(travel)
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            val total = ch.position - down.position
+            if (dragged) {
+                editor.pan(ch.positionChange())
+            } else if (total.getDistance() > slop) {
+                dragged = true
+                editor.pan(total)
+            }
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    // A slow tap that missed every segment still adds its dot.
+    if (!multi && !dragged) editor.boardTap(editor.toWorld(down.position))
+}
+
+private fun DrawScope.drawGrid(step: Float, s: Float) {
+    val last = (ARTBOARD / step).toInt()
+    val dots = ArrayList<Offset>((last + 1) * (last + 1))
+    for (i in 0..last) for (j in 0..last) dots.add(Offset(i * step, j * step))
+    drawPoints(dots, PointMode.Points, BoardBorder, strokeWidth = 4.dp.toPx() / s, cap = StrokeCap.Round)
+}
+
+private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
+    val pts = editor.boardPoints
+    if (pts.isEmpty()) return
+    val open = boardContour(pts, editor.boardBulges, false, 0f)
+    val path = contoursToPath(listOf(open), android.graphics.Path.FillType.WINDING)
+    drawPath(path.asComposePath(), SelectColor, style = Stroke(width = 3.dp.toPx() / s))
+    if (pts.size >= 3) {
+        // Faint preview of the closing segment; it can be bent too.
+        val closing = boardContour(listOf(pts.last(), pts.first()), listOf(editor.boardClosing), false, 0f)
+        val c = contoursToPath(listOf(closing), android.graphics.Path.FillType.WINDING)
+        drawPath(c.asComposePath(), SelectColor.copy(alpha = 0.35f), style = Stroke(width = 2.dp.toPx() / s))
+    }
+    pts.forEachIndexed { i, p ->
+        val first = i == 0
+        val r = (if (first) 8 else 5).dp.toPx() / s
+        drawCircle(if (first && pts.size >= 3) SnapColor else Color.White, radius = r, center = p)
+        drawCircle(SelectColor, radius = r, center = p, style = Stroke(width = 2.dp.toPx() / s))
     }
 }
 
