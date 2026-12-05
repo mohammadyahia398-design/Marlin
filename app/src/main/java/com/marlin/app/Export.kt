@@ -1,0 +1,254 @@
+package com.marlin.app
+
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.provider.MediaStore
+import androidx.compose.ui.graphics.PathIterator
+import androidx.compose.ui.graphics.PathSegment
+import androidx.compose.ui.graphics.asComposePath
+import java.io.IOException
+import java.io.OutputStream
+import java.util.Locale
+import kotlin.math.roundToInt
+import android.graphics.Path as APath
+
+/** What to write: an SVG and/or PNGs of the given widths in pixels. */
+data class ExportOptions(
+    val svg: Boolean,
+    val sizes: List<Int>,
+    val transparent: Boolean,
+    val crop: Boolean,
+)
+
+val EXPORT_SIZES = listOf(256, 512, 1024, 2048)
+
+private const val BASE_NAME = "Marlin-logo"
+private const val FOLDER = "Download/Marlin"
+
+/** How far a shape's border reaches beyond its outline. */
+private fun reach(s: Shape): Float = when (s.style) {
+    PaintStyle.Fill, PaintStyle.Inside -> 0f
+    PaintStyle.Center -> STROKE_WIDTH / 2f
+    PaintStyle.Outside -> STROKE_WIDTH
+}
+
+/** The exported area: the whole artboard, or the drawing's exact bounds. Null when there is nothing. */
+fun exportRect(shapes: List<Shape>, crop: Boolean): RectF? {
+    if (shapes.isEmpty()) return null
+    if (!crop) return RectF(0f, 0f, ARTBOARD, ARTBOARD)
+    var all: RectF? = null
+    for (s in shapes) {
+        val b = boundsOf(s.path)
+        val k = reach(s)
+        b.inset(-k, -k)
+        if (all == null) all = RectF(b) else all.union(b)
+    }
+    return all?.takeIf { it.width() > 0f && it.height() > 0f }
+}
+
+// ---- SVG ----
+
+private fun num(v: Float): String {
+    val s = String.format(Locale.US, "%.3f", v).trimEnd('0').trimEnd('.')
+    return if (s.isEmpty() || s == "-0") "0" else s
+}
+
+private fun hex(c: Long): String = String.format(Locale.US, "#%06X", c and 0xFFFFFF)
+
+private fun opacity(c: Long, attr: String): String {
+    val a = ((c shr 24) and 0xFF) / 255f
+    return if (a >= 0.999f) "" else " $attr=\"${num(a)}\""
+}
+
+/** Path data with the origin moved to (ox, oy). Conics come out as quadratics. */
+private fun pathData(p: APath, ox: Float, oy: Float): String {
+    val sb = StringBuilder()
+    fun pt(f: FloatArray, at: Int) = num(f[at] - ox) + " " + num(f[at + 1] - oy)
+    val iter = p.asComposePath().iterator(PathIterator.ConicEvaluation.AsQuadratics, 0.01f)
+    while (iter.hasNext()) {
+        val seg = iter.next()
+        val f = seg.points
+        val k = f.size
+        when (seg.type) {
+            PathSegment.Type.Move -> sb.append('M').append(pt(f, k - 2))
+            PathSegment.Type.Line -> sb.append('L').append(pt(f, k - 2))
+            PathSegment.Type.Quadratic ->
+                sb.append('Q').append(pt(f, k - 4)).append(' ').append(pt(f, k - 2))
+            PathSegment.Type.Cubic ->
+                sb.append('C').append(pt(f, k - 6)).append(' ')
+                    .append(pt(f, k - 4)).append(' ').append(pt(f, k - 2))
+            PathSegment.Type.Close -> sb.append('Z')
+            else -> {}
+        }
+    }
+    return sb.toString()
+}
+
+/** The drawing as SVG, or null when there is nothing to export. */
+fun buildSvg(shapes: List<Shape>, crop: Boolean): String? {
+    val r = exportRect(shapes, crop) ?: return null
+    val w = r.width()
+    val h = r.height()
+    val defs = StringBuilder()
+    val body = StringBuilder()
+    val m = 2f * STROKE_WIDTH
+
+    shapes.forEachIndexed { i, s ->
+        val n = i + 1
+        val d = pathData(s.path, r.left, r.top)
+        val rule = if (s.path.fillType == APath.FillType.EVEN_ODD) "evenodd" else "nonzero"
+        val color = hex(s.color)
+        val fillOp = opacity(s.color, "fill-opacity")
+        val strokeOp = opacity(s.color, "stroke-opacity")
+        val ruleAttr = if (rule == "evenodd") " fill-rule=\"evenodd\"" else ""
+        when (s.style) {
+            PaintStyle.Fill ->
+                body.append("<path id=\"@shape-$n\" d=\"$d\"$ruleAttr fill=\"$color\"$fillOp/>\n")
+            PaintStyle.Center ->
+                body.append(
+                    "<path id=\"@shape-$n\" d=\"$d\" fill=\"none\" stroke=\"$color\" " +
+                        "stroke-width=\"${num(STROKE_WIDTH)}\" stroke-linejoin=\"round\"$strokeOp/>\n",
+                )
+            PaintStyle.Inside -> {
+                defs.append("<clipPath id=\"@clip-$n\"><path d=\"$d\" clip-rule=\"$rule\"/></clipPath>\n")
+                body.append(
+                    "<path id=\"@shape-$n\" d=\"$d\" fill=\"none\" stroke=\"$color\" " +
+                        "stroke-width=\"${num(STROKE_WIDTH * 2f)}\" stroke-linejoin=\"round\" " +
+                        "clip-path=\"url(#@clip-$n)\"$strokeOp/>\n",
+                )
+            }
+            PaintStyle.Outside -> {
+                // A frame around the shape with the shape cut out: even-odd keeps only the outside.
+                val frame = "M${num(-m)} ${num(-m)}H${num(w + m)}V${num(h + m)}H${num(-m)}Z"
+                defs.append("<clipPath id=\"@clip-$n\"><path d=\"$frame$d\" clip-rule=\"evenodd\"/></clipPath>\n")
+                body.append(
+                    "<path id=\"@shape-$n\" d=\"$d\" fill=\"none\" stroke=\"$color\" " +
+                        "stroke-width=\"${num(STROKE_WIDTH * 2f)}\" stroke-linejoin=\"round\" " +
+                        "clip-path=\"url(#@clip-$n)\"$strokeOp/>\n",
+                )
+            }
+        }
+    }
+
+    // Unique ids, so several exported files can sit in one page without clashing.
+    val prefix = "m" + Integer.toHexString((defs.toString() + body.toString()).hashCode()) + "-"
+    val out = StringBuilder()
+    out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+    out.append(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"${num(w)}\" height=\"${num(h)}\" " +
+            "viewBox=\"0 0 ${num(w)} ${num(h)}\">\n",
+    )
+    out.append("<title>Marlin</title>\n")
+    if (defs.isNotEmpty()) out.append("<defs>\n").append(defs).append("</defs>\n")
+    out.append(body)
+    out.append("</svg>\n")
+    return out.toString().replace("@", prefix)
+}
+
+// ---- PNG ----
+
+/** The drawing as a bitmap [widthPx] wide; the height follows the area's proportions. */
+fun renderPng(shapes: List<Shape>, widthPx: Int, crop: Boolean, transparent: Boolean): Bitmap? {
+    val r = exportRect(shapes, crop) ?: return null
+    val heightPx = (widthPx * r.height() / r.width()).roundToInt().coerceAtLeast(1)
+    val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    if (!transparent) c.drawColor(android.graphics.Color.WHITE)
+    c.scale(widthPx / r.width(), heightPx / r.height())
+    c.translate(-r.left, -r.top)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.strokeJoin = Paint.Join.ROUND
+    for (s in shapes) {
+        paint.color = s.color.toInt()
+        when (s.style) {
+            PaintStyle.Fill -> {
+                paint.style = Paint.Style.FILL
+                c.drawPath(s.path, paint)
+            }
+            PaintStyle.Center -> {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = STROKE_WIDTH
+                c.drawPath(s.path, paint)
+            }
+            PaintStyle.Inside -> {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = STROKE_WIDTH * 2f
+                c.save()
+                c.clipPath(s.path)
+                c.drawPath(s.path, paint)
+                c.restore()
+            }
+            PaintStyle.Outside -> {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = STROKE_WIDTH * 2f
+                c.save()
+                c.clipOutPath(s.path)
+                c.drawPath(s.path, paint)
+                c.restore()
+            }
+        }
+    }
+    return bmp
+}
+
+// ---- saving ----
+
+/** Writes one file into Download/Marlin through MediaStore (no storage permission needed). */
+private fun saveFile(ctx: Context, name: String, mime: String, write: (OutputStream) -> Unit): Boolean {
+    val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+        put(MediaStore.MediaColumns.MIME_TYPE, mime)
+        put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER)
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+    val resolver = ctx.contentResolver
+    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
+    return try {
+        val stream = resolver.openOutputStream(uri) ?: throw IOException("no stream")
+        stream.use { write(it) }
+        values.clear()
+        values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+        true
+    } catch (e: Exception) {
+        resolver.delete(uri, null, null)
+        false
+    }
+}
+
+/** Writes everything asked for and returns a short result message. Call off the main thread. */
+fun exportAll(ctx: Context, shapes: List<Shape>, o: ExportOptions): String {
+    var saved = 0
+    var failed = 0
+    if (o.svg) {
+        val svg = buildSvg(shapes, o.crop)
+        val ok = svg != null &&
+            saveFile(ctx, "$BASE_NAME.svg", "image/svg+xml") { it.write(svg.toByteArray(Charsets.UTF_8)) }
+        if (ok) saved++ else failed++
+    }
+    for (px in o.sizes) {
+        val bmp = try {
+            renderPng(shapes, px, o.crop, o.transparent)
+        } catch (e: Throwable) {
+            null
+        }
+        if (bmp == null) {
+            failed++
+            continue
+        }
+        val ok = saveFile(ctx, "$BASE_NAME-$px.png", "image/png") {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bmp.recycle()
+        if (ok) saved++ else failed++
+    }
+    return when {
+        failed == 0 -> "تم حفظ $saved ملف في $FOLDER"
+        saved == 0 -> "تعذّر التصدير"
+        else -> "حُفظ $saved وتعذّر $failed (المجلد $FOLDER)"
+    }
+}

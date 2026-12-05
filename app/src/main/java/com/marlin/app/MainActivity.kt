@@ -1,6 +1,8 @@
 package com.marlin.app
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,10 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +64,8 @@ class MainActivity : ComponentActivity() {
 fun MarlinScreen() {
     val editor = remember { Editor() }
     var dialog by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     Column(
         Modifier
@@ -94,6 +100,7 @@ fun MarlinScreen() {
             ) { editor.toggleMultiSelect() }
             ActionButton("تكرار", enabled = editor.selectedIds.isNotEmpty()) { editor.duplicateSelected() }
             ActionButton("حذف", enabled = editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
+            ActionButton("تصدير", enabled = editor.shapes.isNotEmpty()) { dialog = "export" }
         }
         if (editor.tool == Tool.Corner) {
             ActionRow {
@@ -120,7 +127,7 @@ fun MarlinScreen() {
             }
         }
         Text(
-            editor.message ?: when {
+            note ?: editor.message ?: when {
                 editor.tool == Tool.Corner -> when {
                     editor.single == null -> "المس شكلًا لإظهار زواياه"
                     editor.single?.cornerList.isNullOrEmpty() -> "هذا الشكل لا يحتوي زوايا"
@@ -152,6 +159,21 @@ fun MarlinScreen() {
 
     val b = editor.selectionBounds()
     when (dialog) {
+        "export" -> ExportDialog(
+            onOk = { o ->
+                dialog = null
+                note = "جارٍ التصدير…"
+                val shapes = editor.shapes
+                val app = context.applicationContext
+                thread {
+                    val msg = exportAll(app, shapes, o)
+                    val main = Handler(Looper.getMainLooper())
+                    main.post { note = msg }
+                    main.postDelayed({ if (note == msg) note = null }, 6000)
+                }
+            },
+            onCancel = { dialog = null },
+        )
         "radial" -> if (b != null) {
             val r = maxOf(maxOf(b.width(), b.height()) * 1.2f, 10f)
             NumberDialog(

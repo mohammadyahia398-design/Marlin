@@ -1,0 +1,78 @@
+package com.marlin.app
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun ExportDialog(onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
+    var svg by remember { mutableStateOf(true) }
+    val sizes = remember { mutableStateListOf(1024) }
+    var transparent by remember { mutableStateOf(true) }
+    var crop by remember { mutableStateOf(false) }
+    val nothing = !svg && sizes.isEmpty()
+
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("تصدير", fontSize = 18.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                CheckRow("SVG (متجه)", svg) { svg = it }
+                Text("PNG (العرض بالبكسل)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                for (px in EXPORT_SIZES) {
+                    CheckRow("$px", px in sizes) { on ->
+                        if (on) sizes.add(px) else sizes.remove(px)
+                    }
+                }
+                Text("الخيارات", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                CheckRow("خلفية شفافة (PNG)", transparent) { transparent = it }
+                CheckRow("قص حول الرسم", crop) { crop = it }
+                Text(
+                    "يُحفظ في Download/Marlin",
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !nothing,
+                onClick = { onOk(ExportOptions(svg, sizes.sorted(), transparent, crop)) },
+            ) { Text("تصدير") }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+    )
+}
+
+@Composable
+private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+    }
+}
