@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import android.graphics.Matrix
 import android.graphics.RectF
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -298,6 +299,46 @@ class Editor {
         }
         remember()
         shapes = shapes.map { if (it.id == s.id) updated else it }
+    }
+
+    /** Replaces the whole drawing (opening a project). Undo brings the old drawing back. */
+    fun loadProject(list: List<Shape>) {
+        remember()
+        shapes = list
+        selectedIds = emptyList()
+        multiSelect = false
+        draft = null
+        // Only ever grows, so ids restored by undo can never collide with new ones.
+        nextId = maxOf(nextId, (list.maxOfOrNull { it.id } ?: 0L) + 1L)
+        fit()
+    }
+
+    /** Turns the selection about the center of its bounds; positive is clockwise on screen. */
+    fun rotateSelected(deg: Float) {
+        if (deg % 360f == 0f) return
+        val b = selectionBounds() ?: return
+        val m = Matrix()
+        m.setRotate(deg, b.centerX(), b.centerY())
+        applyToSelection(m, keepSquare = false)
+    }
+
+    /** Reflects the selection across the vertical axis (horizontal = true) or the horizontal one. */
+    fun flipSelected(horizontal: Boolean) {
+        val b = selectionBounds() ?: return
+        val m = Matrix()
+        if (horizontal) {
+            m.setScale(-1f, 1f, b.centerX(), b.centerY())
+        } else {
+            m.setScale(1f, -1f, b.centerX(), b.centerY())
+        }
+        applyToSelection(m, keepSquare = true)
+    }
+
+    private fun applyToSelection(m: Matrix, keepSquare: Boolean) {
+        val ids = selectedIds
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.map { if (it.id in ids) transformInPlace(it, m, keepSquare) else it }
     }
 
     fun deleteSelected() {

@@ -1,0 +1,144 @@
+package com.marlin.app
+
+import android.graphics.Matrix
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathIterator
+import androidx.compose.ui.graphics.PathSegment
+import androidx.compose.ui.graphics.asComposePath
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.math.roundToLong
+import android.graphics.Path as APath
+
+private const val FORMAT = "marlin"
+private const val VERSION = 1
+
+private fun r3(v: Float): Double = (v * 1000.0).roundToLong() / 1000.0
+
+private fun JSONArray.points(f: FloatArray, from: Int, count: Int) {
+    for (i in 0 until count * 2) put(r3(f[from + i]))
+}
+
+/** Path commands as [["M",x,y], ["L",x,y], ["Q",...], ["C",...], ["Z"]]. Conics become quadratics. */
+private fun pathToJson(p: APath): JSONArray {
+    val out = JSONArray()
+    val iter = p.asComposePath().iterator(PathIterator.ConicEvaluation.AsQuadratics, 0.01f)
+    while (iter.hasNext()) {
+        val seg = iter.next()
+        val f = seg.points
+        val k = f.size
+        val row = JSONArray()
+        when (seg.type) {
+            PathSegment.Type.Move -> { row.put("M"); row.points(f, k - 2, 1) }
+            PathSegment.Type.Line -> { row.put("L"); row.points(f, k - 2, 1) }
+            PathSegment.Type.Quadratic -> { row.put("Q"); row.points(f, k - 4, 2) }
+            PathSegment.Type.Cubic -> { row.put("C"); row.points(f, k - 6, 3) }
+            PathSegment.Type.Close -> row.put("Z")
+            else -> continue
+        }
+        out.put(row)
+    }
+    return out
+}
+
+private fun pathFromJson(a: JSONArray, evenOdd: Boolean): APath {
+    val p = APath()
+    for (i in 0 until a.length()) {
+        val row = a.getJSONArray(i)
+        fun x(j: Int): Float = row.getDouble(j).toFloat()
+        when (row.getString(0)) {
+            "M" -> p.moveTo(x(1), x(2))
+            "L" -> p.lineTo(x(1), x(2))
+            "Q" -> p.quadTo(x(1), x(2), x(3), x(4))
+            "C" -> p.cubicTo(x(1), x(2), x(3), x(4), x(5), x(6))
+            "Z" -> p.close()
+        }
+    }
+    if (evenOdd) p.fillType = APath.FillType.EVEN_ODD
+    return p
+}
+
+/** The whole drawing as JSON text (the project file). */
+fun projectToJson(shapes: List<Shape>): String {
+    val arr = JSONArray()
+    for (s in shapes) {
+        val o = JSONObject()
+        o.put("id", s.id)
+        o.put("kind", s.kind.name)
+        o.put("a", JSONArray().put(r3(s.a.x)).put(r3(s.a.y)))
+        o.put("b", JSONArray().put(r3(s.b.x)).put(r3(s.b.y)))
+        o.put("style", s.style.name)
+        o.put("color", s.color)
+        if (s.corners.isNotEmpty()) {
+            val c = JSONObject()
+            for ((i, r) in s.corners) c.put(i.toString(), r3(r))
+            o.put("corners", c)
+        }
+        val base = s.base
+        if (base != null) {
+            o.put("evenOdd", base.fillType == APath.FillType.EVEN_ODD)
+            o.put("path", pathToJson(base))
+        }
+        arr.put(o)
+    }
+    return JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", arr).toString()
+}
+
+/** Null when the text is not a Marlin project (or comes from a newer version). */
+fun projectFromJson(text: String): List<Shape>? {
+    try {
+        val root = JSONObject(text)
+        if (root.optString("format") != FORMAT) return null
+        if (root.optInt("version", 0) > VERSION) return null
+        val arr = root.getJSONArray("shapes")
+        val out = ArrayList<Shape>()
+        val seen = HashSet<Long>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val id = o.getLong("id")
+            if (!seen.add(id)) return null
+            val a = o.getJSONArray("a")
+            val b = o.getJSONArray("b")
+            val corners = HashMap<Int, Float>()
+            val cj = o.optJSONObject("corners")
+            if (cj != null) {
+                for (key in cj.keys()) corners[key.toInt()] = cj.getDouble(key).toFloat()
+            }
+            val pj = o.optJSONArray("path")
+            val base = if (pj != null) pathFromJson(pj, o.optBoolean("evenOdd", false)) else null
+            out.add(
+                Shape(
+                    id = id,
+                    kind = ShapeKind.valueOf(o.getString("kind")),
+                    a = Offset(a.getDouble(0).toFloat(), a.getDouble(1).toFloat()),
+                    b = Offset(b.getDouble(0).toFloat(), b.getDouble(1).toFloat()),
+                    base = base,
+                    style = PaintStyle.valueOf(o.getString("style")),
+                    color = o.getLong("color"),
+                    corners = corners,
+                ),
+            )
+        }
+        return out
+    } catch (e: Exception) {
+        return null
+    }
+}
+
+/**
+ * Applies [m] (a rotation or a flip) to a shape and keeps its id. Circles and lines stay what
+ * they are; a square stays a square only for flips; everything else becomes a free-form shape.
+ */
+fun transformInPlace(s: Shape, m: Matrix, keepSquare: Boolean): Shape {
+    val keepsKind = when (s.kind) {
+        ShapeKind.Circle, ShapeKind.Line -> true
+        ShapeKind.Square -> keepSquare && s.corners.isEmpty()
+        ShapeKind.Custom -> false
+    }
+    if (keepsKind) {
+        val pts = floatArrayOf(s.a.x, s.a.y, s.b.x, s.b.y)
+        m.mapPoints(pts)
+        return s.copy(a = Offset(pts[0], pts[1]), b = Offset(pts[2], pts[3]))
+    }
+    return transformedCopy(s.id, s, m)
+}

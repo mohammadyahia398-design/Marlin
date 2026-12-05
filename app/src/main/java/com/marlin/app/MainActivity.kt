@@ -5,7 +5,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
@@ -40,6 +42,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.IOException
 import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
@@ -66,6 +69,57 @@ fun MarlinScreen() {
     var dialog by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val main = remember { Handler(Looper.getMainLooper()) }
+    fun flash(msg: String) {
+        note = msg
+        main.postDelayed({ if (note == msg) note = null }, 6000)
+    }
+    val saveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            val bytes = projectToJson(editor.shapes).toByteArray(Charsets.UTF_8)
+            val resolver = context.contentResolver
+            thread {
+                val msg = try {
+                    val out = resolver.openOutputStream(uri, "wt") ?: throw IOException("no stream")
+                    out.use { it.write(bytes) }
+                    "تم حفظ المشروع"
+                } catch (e: Exception) {
+                    "تعذّر حفظ المشروع"
+                }
+                main.post { flash(msg) }
+            }
+        }
+    }
+    val openLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val resolver = context.contentResolver
+            note = "جارٍ الفتح…"
+            thread {
+                val loaded = try {
+                    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+                    if (bytes != null && bytes.size <= 20_000_000) {
+                        projectFromJson(String(bytes, Charsets.UTF_8))
+                    } else {
+                        null
+                    }
+                } catch (e: Exception) {
+                    null
+                }
+                main.post {
+                    if (loaded == null) {
+                        flash("ملف غير صالح: اختر ملف مشروع Marlin")
+                    } else {
+                        editor.loadProject(loaded)
+                        flash("تم فتح المشروع (يمكنك التراجع)")
+                    }
+                }
+            }
+        }
+    }
 
     Column(
         Modifier
@@ -100,6 +154,8 @@ fun MarlinScreen() {
             ) { editor.toggleMultiSelect() }
             ActionButton("تكرار", enabled = editor.selectedIds.isNotEmpty()) { editor.duplicateSelected() }
             ActionButton("حذف", enabled = editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
+            ActionButton("حفظ", enabled = editor.shapes.isNotEmpty()) { saveLauncher.launch("Marlin-project.json") }
+            ActionButton("فتح", enabled = true) { openLauncher.launch(arrayOf("*/*")) }
             ActionButton("تصدير", enabled = editor.shapes.isNotEmpty()) { dialog = "export" }
         }
         if (editor.tool == Tool.Corner) {
@@ -124,6 +180,10 @@ fun MarlinScreen() {
                 ActionButton("تكرار دائري", enabled = editor.selectedIds.isNotEmpty()) { dialog = "radial" }
                 ActionButton("تناظر", enabled = editor.selectedIds.isNotEmpty()) { dialog = "mirror" }
                 ActionButton("قيم", enabled = editor.single != null) { dialog = "box" }
+                val any = editor.selectedIds.isNotEmpty()
+                ActionButton("تدوير", enabled = any) { dialog = "rotate" }
+                ActionButton("قلب أفقي", enabled = any) { editor.flipSelected(true) }
+                ActionButton("قلب عمودي", enabled = any) { editor.flipSelected(false) }
             }
         }
         Text(
@@ -183,6 +243,18 @@ fun MarlinScreen() {
                 onOk = { v ->
                     dialog = null
                     editor.radialRepeat(v[0].toInt(), v[1], v[2], v[3], v[4], v[5])
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "rotate" -> if (editor.selectedIds.isNotEmpty()) {
+            NumberDialog(
+                title = "تدوير",
+                labels = listOf("الزاوية بالدرجات (موجب = مع عقارب الساعة)"),
+                initial = listOf("90"),
+                onOk = { v ->
+                    dialog = null
+                    editor.rotateSelected(v[0])
                 },
                 onCancel = { dialog = null },
             )
