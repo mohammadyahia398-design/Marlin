@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 import android.graphics.Path as APath
 
-enum class Tool { Select, Circle, Square, Line, Corner }
+enum class Tool { Select, Circle, Square, Line, Corner, Point, Pen }
 
 enum class ShapeKind { Circle, Square, Line, Custom }
 
@@ -51,6 +51,9 @@ data class Shape(
     val sharpPath: APath by lazy { buildPath() }
 
     val cornerList: List<Corner> by lazy { findCorners(sharpPath) }
+
+    /** The sharp outline as anchors and handles (what the point tool edits). */
+    val nodes: List<Contour> by lazy { pathToContours(sharpPath) }
 
     /** Closed outline in world coordinates. Treat as read-only. */
     val path: APath by lazy {

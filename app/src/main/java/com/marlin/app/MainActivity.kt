@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -168,6 +169,23 @@ fun MarlinScreen() {
                     editor.sharpenCorners()
                 }
             }
+        } else if (editor.tool == Tool.Point) {
+            val a = editor.activeAnchorData
+            ActionRow {
+                ActionButton(
+                    if (a?.smooth == true) "نقطة حادة" else "نقطة ناعمة",
+                    enabled = a != null,
+                ) { editor.toggleSmooth() }
+                ActionButton("مقابض مستقلة", enabled = a?.smooth == true) { editor.breakHandles() }
+                ActionButton("حذف نقطة", enabled = a != null) { editor.deleteSelectedPoint() }
+            }
+        } else if (editor.tool == Tool.Pen) {
+            val n = editor.penAnchors.size
+            ActionRow {
+                ActionButton("إنهاء", enabled = n >= 2) { editor.finishPen(false) }
+                ActionButton("إغلاق", enabled = n >= 3) { editor.finishPen(true) }
+                ActionButton("إلغاء", enabled = n >= 1) { editor.cancelPen() }
+            }
         } else {
             val many = editor.selectedIds.size >= 2
             ActionRow {
@@ -193,6 +211,12 @@ fun MarlinScreen() {
                     editor.single?.cornerList.isNullOrEmpty() -> "هذا الشكل لا يحتوي زوايا"
                     else -> "اسحب نقطة الزاوية نحو الداخل لتدويرها"
                 }
+                editor.tool == Tool.Point -> when {
+                    editor.single == null -> "المس شكلًا لإظهار نقاطه"
+                    editor.activeAnchor == null -> "اسحب نقطة، أو المس مقطعًا لإضافة نقطة"
+                    else -> "اسحب النقطة أو مقبضها. المس مقطعًا لإضافة نقطة"
+                }
+                editor.tool == Tool.Pen -> "المس لوضع نقطة، واسحب لعمل منحنى. المس النقطة الأولى للإغلاق"
                 editor.multiSelect -> "المس الأشكال لتحديدها، والأول (البرتقالي) هو الأساس في الطرح"
                 editor.tool != Tool.Select -> "اسحب على اللوحة للرسم"
                 else -> "للدمج أو القص: فعّل «تحديد متعدد»"
@@ -206,14 +230,17 @@ fun MarlinScreen() {
         Row(
             Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ToolButton("تحديد", editor.tool == Tool.Select) { editor.tool = Tool.Select }
-            ToolButton("دائرة", editor.tool == Tool.Circle) { editor.tool = Tool.Circle }
-            ToolButton("مربع", editor.tool == Tool.Square) { editor.tool = Tool.Square }
-            ToolButton("خط", editor.tool == Tool.Line) { editor.tool = Tool.Line }
+            ToolButton("تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
+            ToolButton("دائرة", editor.tool == Tool.Circle) { editor.selectTool(Tool.Circle) }
+            ToolButton("مربع", editor.tool == Tool.Square) { editor.selectTool(Tool.Square) }
+            ToolButton("خط", editor.tool == Tool.Line) { editor.selectTool(Tool.Line) }
             ToolButton("زوايا", editor.tool == Tool.Corner) { editor.useCornerTool() }
+            ToolButton("نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
+            ToolButton("قلم", editor.tool == Tool.Pen) { editor.selectTool(Tool.Pen) }
         }
     }
 
@@ -299,8 +326,8 @@ fun MarlinScreen() {
 
 @Composable
 private fun RowScope.ToolButton(label: String, selected: Boolean, onClick: () -> Unit) {
-    val m = Modifier.weight(1f)
-    val pad = PaddingValues(horizontal = 4.dp)
+    val m = Modifier.widthIn(min = 64.dp)
+    val pad = PaddingValues(horizontal = 12.dp)
     if (selected) {
         Button(onClick = onClick, modifier = m, contentPadding = pad) {
             Text(label, fontSize = 14.sp, maxLines = 1)

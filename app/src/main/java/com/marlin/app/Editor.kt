@@ -2,6 +2,7 @@ package com.marlin.app
 
 import android.graphics.Matrix
 import android.graphics.RectF
+import android.graphics.Path as APath
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,13 +44,22 @@ class Editor {
         private set
 
     private var cornerStart: Shape? = null
+
+    // ---- point tool and pen ----
+    private var pointSel by mutableStateOf<AnchorRef?>(null)
+    private var pointShapeId = -1L
+    private var pStart: List<Contour> = emptyList()
+    private var pStartShape: Shape? = null
+    private var penPlaced = false
+    var penAnchors by mutableStateOf(listOf<Anchor>())
+        private set
     private var history by mutableStateOf(listOf<List<Shape>>())
     private var moveStart = listOf<Shape>()
     private var viewSize = Size.Zero
     private var fitted = false
     private var nextId = 1L
 
-    val canUndo: Boolean get() = history.isNotEmpty()
+    val canUndo: Boolean get() = history.isNotEmpty() || penAnchors.isNotEmpty()
 
     /** The selected shape when exactly one is selected. */
     val single: Shape?
@@ -97,7 +107,13 @@ class Editor {
 
     // ---- selection ----
 
+    private fun leavePen() {
+        if (tool != Tool.Pen) return
+        if (penAnchors.size >= 2) finishPen(false) else cancelPen()
+    }
+
     fun toggleMultiSelect() {
+        leavePen()
         multiSelect = !multiSelect
         if (multiSelect) tool = Tool.Select else selectedIds = selectedIds.takeLast(1)
         message = null
@@ -139,6 +155,11 @@ class Editor {
     }
 
     fun undo() {
+        if (tool == Tool.Pen && penAnchors.isNotEmpty()) {
+            penAnchors = penAnchors.dropLast(1)
+            penPlaced = false
+            return
+        }
         val last = history.lastOrNull() ?: return
         history = history.dropLast(1)
         shapes = last
@@ -191,6 +212,7 @@ class Editor {
     }
 
     fun useCornerTool() {
+        leavePen()
         tool = Tool.Corner
         multiSelect = false
         selectedIds = selectedIds.takeLast(1)
@@ -231,6 +253,250 @@ class Editor {
         if (s.corners.isEmpty()) return
         remember()
         shapes = shapes.map { if (it.id == s.id) s.copy(corners = emptyMap()) else it }
+    }
+
+
+    // ---- tool switching ----
+
+    fun selectTool(t: Tool) {
+        if (t != Tool.Pen) leavePen()
+        tool = t
+        if (t == Tool.Point || t == Tool.Pen) {
+            multiSelect = false
+            selectedIds = if (t == Tool.Pen) emptyList() else selectedIds.takeLast(1)
+        }
+        message = null
+    }
+
+    // ---- point tool ----
+
+    /** The selected anchor of the selected shape, if it still exists. */
+    val activeAnchor: AnchorRef?
+        get() {
+            val s = single ?: return null
+            val ref = pointSel ?: return null
+            if (s.id != pointShapeId) return null
+            val a = s.nodes.getOrNull(ref.c)?.anchors?.getOrNull(ref.i)
+            return if (a == null) null else ref
+        }
+
+    val activeAnchorData: Anchor?
+        get() {
+            val ref = activeAnchor ?: return null
+            return single?.nodes?.get(ref.c)?.anchors?.get(ref.i)
+        }
+
+    fun selectAnchor(ref: AnchorRef) {
+        pointShapeId = single?.id ?: return
+        pointSel = ref
+    }
+
+    fun pointHandleAt(p: Offset, radiusPx: Float): HandleHit? {
+        val a = activeAnchorData ?: return null
+        val r = radiusPx / scale
+        var best: HandleHit? = null
+        var bestD = r
+        if (a.hasOut && (a.hOut - p).getDistance() <= bestD) {
+            bestD = (a.hOut - p).getDistance()
+            best = HandleHit(true, a.hOut)
+        }
+        if (a.hasIn && (a.hIn - p).getDistance() <= bestD) {
+            best = HandleHit(false, a.hIn)
+        }
+        return best
+    }
+
+    fun pointAnchorAt(p: Offset, radiusPx: Float): AnchorRef? {
+        val s = single ?: return null
+        val r = radiusPx / scale
+        var best: AnchorRef? = null
+        var bestD = r
+        s.nodes.forEachIndexed { ci, c ->
+            c.anchors.forEachIndexed { ai, a ->
+                val d = (a.p - p).getDistance()
+                if (d <= bestD) {
+                    bestD = d
+                    best = AnchorRef(ci, ai)
+                }
+            }
+        }
+        return best
+    }
+
+    fun pointSegmentAt(p: Offset, tolPx: Float): SegHit? {
+        val s = single ?: return null
+        var bestD = tolPx / scale
+        var best: SegHit? = null
+        s.nodes.forEachIndexed { ci, c ->
+            for (i in 0 until c.segmentCount) {
+                val (t, d) = c.segment(i).nearest(p)
+                if (d <= bestD && t > 0.02f && t < 0.98f) {
+                    bestD = d
+                    best = SegHit(ci, i, t)
+                }
+            }
+        }
+        return best
+    }
+
+    /** Writes edited anchors back as the shape's outline (rounded corners are reset). */
+    private fun applyContours(s0: Shape, cs: List<Contour>) {
+        val path = contoursToPath(cs, s0.sharpPath.fillType)
+        val ns = customShape(s0.id, path, s0.style, s0.color)
+        shapes = shapes.map { if (it.id == s0.id) ns else it }
+        if (s0.corners.isNotEmpty()) message = "تم تصفير زوايا هذا الشكل بعد تعديل نقاطه"
+    }
+
+    fun beginPointEdit() {
+        val s = single ?: return
+        remember()
+        pStartShape = s
+        pStart = s.nodes
+    }
+
+    /** travel = finger travel since the drag began, in world units. */
+    fun dragAnchor(ref: AnchorRef, travel: Offset, snapPx: Float) {
+        val s0 = pStartShape ?: return
+        val c = pStart.getOrNull(ref.c) ?: return
+        val a0 = c.anchors.getOrNull(ref.i) ?: return
+        val others = shapes.filter { it.id != s0.id }
+        val q = snapped(a0.p + travel, snapPx, others)
+        val cs = pStart.toMutableList()
+        cs[ref.c] = c.replace(ref.i, a0.moved(q - a0.p))
+        applyContours(s0, cs)
+    }
+
+    fun dragHandle(ref: AnchorRef, out: Boolean, pos: Offset) {
+        val s0 = pStartShape ?: return
+        val c = pStart.getOrNull(ref.c) ?: return
+        val a0 = c.anchors.getOrNull(ref.i) ?: return
+        val cs = pStart.toMutableList()
+        cs[ref.c] = c.replace(ref.i, a0.withHandle(out, pos))
+        applyContours(s0, cs)
+    }
+
+    fun addPointAt(hit: SegHit) {
+        val s = single ?: return
+        val cs = s.nodes.toMutableList()
+        val c = cs.getOrNull(hit.c) ?: return
+        if (hit.seg >= c.segmentCount) return
+        remember()
+        val (nc, idx) = c.inserted(hit.seg, hit.t)
+        cs[hit.c] = nc
+        applyContours(s, cs)
+        pointShapeId = s.id
+        pointSel = AnchorRef(hit.c, idx)
+    }
+
+    fun deleteSelectedPoint() {
+        val s = single ?: return
+        val ref = activeAnchor ?: return
+        val cs = s.nodes.toMutableList()
+        val c = cs[ref.c]
+        val least = if (c.closed) 3 else 2
+        if (c.anchors.size <= least) {
+            message = "لا يمكن حذف المزيد من النقاط"
+            return
+        }
+        remember()
+        cs[ref.c] = c.copy(anchors = c.anchors.filterIndexed { i, _ -> i != ref.i })
+        applyContours(s, cs)
+        pointSel = null
+    }
+
+    /** Smooth point becomes a sharp one without handles; a sharp one becomes smooth. */
+    fun toggleSmooth() {
+        val s = single ?: return
+        val ref = activeAnchor ?: return
+        val cs = s.nodes.toMutableList()
+        val c = cs[ref.c]
+        val a = c.anchors[ref.i]
+        val updated = if (a.smooth) {
+            Anchor.corner(a.p)
+        } else {
+            val (prev, next) = c.neighbours(ref.i)
+            a.smoothed(prev, next)
+        }
+        if (updated == null) {
+            message = "تعذّر جعل النقطة ناعمة"
+            return
+        }
+        remember()
+        cs[ref.c] = c.replace(ref.i, updated)
+        applyContours(s, cs)
+    }
+
+    /** The two handles of a smooth point stop following each other. */
+    fun breakHandles() {
+        val s = single ?: return
+        val ref = activeAnchor ?: return
+        val cs = s.nodes.toMutableList()
+        val c = cs[ref.c]
+        val a = c.anchors[ref.i]
+        if (!a.smooth) return
+        remember()
+        cs[ref.c] = c.replace(ref.i, a.copy(smooth = false))
+        applyContours(s, cs)
+    }
+
+    // ---- pen ----
+
+    /** Returns true when the press closed the path (the gesture is then over). */
+    fun penDown(p: Offset, snapPx: Float, closePx: Float): Boolean {
+        if (selectedIds.isNotEmpty()) selectedIds = emptyList()
+        val first = penAnchors.firstOrNull()
+        if (first != null && penAnchors.size >= 3 && (p - first.p).getDistance() <= closePx / scale) {
+            finishPen(true)
+            return true
+        }
+        val q = snapped(p, snapPx)
+        penAnchors = penAnchors + Anchor.corner(q)
+        penPlaced = true
+        return false
+    }
+
+    /** Dragging after a press pulls out symmetric handles: a smooth point. */
+    fun penDrag(p: Offset) {
+        if (!penPlaced) return
+        val a = penAnchors.lastOrNull() ?: return
+        penAnchors = penAnchors.dropLast(1) + Anchor(a.p, a.p * 2f - p, p, true)
+    }
+
+    fun penCancelPress() {
+        if (penPlaced) {
+            penAnchors = penAnchors.dropLast(1)
+            penPlaced = false
+        }
+    }
+
+    fun penUp() {
+        penPlaced = false
+    }
+
+    fun cancelPen() {
+        penAnchors = emptyList()
+        penPlaced = false
+    }
+
+    fun finishPen(closed: Boolean) {
+        val list = penAnchors
+        if (list.size < (if (closed) 3 else 2)) {
+            message = if (closed) "الإغلاق يحتاج 3 نقاط على الأقل" else "ضع نقطتين على الأقل"
+            return
+        }
+        val raw = contoursToPath(listOf(Contour(list, closed)), APath.FillType.WINDING)
+        val outline = if (closed) raw else strokeOutline(raw)
+        if (outline.isEmpty) {
+            message = "المسار فارغ"
+            return
+        }
+        remember()
+        val s = customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR)
+        shapes = shapes + s
+        selectedIds = listOf(s.id)
+        penAnchors = emptyList()
+        penPlaced = false
+        message = if (closed) null else "المسار المفتوح صار خطًا بسُمك الخط العادي"
     }
 
     fun toggleGuides() {
@@ -430,7 +696,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen -> return
         }
         selectedIds = emptyList()
         multiSelect = false
