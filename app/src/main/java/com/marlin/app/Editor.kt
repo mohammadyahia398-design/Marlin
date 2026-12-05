@@ -71,13 +71,17 @@ class Editor {
         selectedId = id
     }
 
-    fun hitHandle(p: Offset): Boolean {
+    /** radiusPx and tolPx are screen pixels (converted from dp by the caller). */
+    fun hitHandle(p: Offset, radiusPx: Float): Boolean {
         val s = selected ?: return false
-        return (p - s.b).getDistance() <= 28f / scale
+        val toHandle = (p - s.b).getDistance()
+        val center = if (s.kind == ShapeKind.Circle) s.a else (s.a + s.b) / 2f
+        // On small shapes, touches nearer the center move instead of resize.
+        return toHandle <= radiusPx / scale && toHandle < (p - center).getDistance()
     }
 
-    fun hitTest(p: Offset): Shape? {
-        val tol = 14f / scale
+    fun hitTest(p: Offset, tolPx: Float): Shape? {
+        val tol = tolPx / scale
         return shapes.lastOrNull { it.contains(p, tol) }
     }
 
@@ -88,7 +92,12 @@ class Editor {
 
     fun resizeSelected(worldPoint: Offset) {
         val id = selectedId ?: return
-        shapes = shapes.map { if (it.id == id) it.withEnd(worldPoint) else it }
+        shapes = shapes.map {
+            if (it.id != id) return@map it
+            val resized = it.withEnd(worldPoint)
+            // Never collapse a shape to a size that can no longer be grabbed.
+            if ((resized.b - resized.a).getDistance() * scale < 12f) it else resized
+        }
     }
 
     fun deleteSelected() {
@@ -118,12 +127,18 @@ class Editor {
         draft = null
     }
 
-    fun endDraw() {
+    /** A tap (no real drag) selects the shape under the finger instead of drawing. */
+    fun endDraw(slopPx: Float, tolPx: Float) {
         val d = draft ?: return
         draft = null
-        if ((d.b - d.a).getDistance() * scale < 6f) return
-        val s = d.copy(id = nextId++)
-        shapes = shapes + s
-        selectedId = s.id
+        if ((d.b - d.a).getDistance() * scale < slopPx) {
+            val hit = hitTest(d.a, tolPx) ?: return
+            selectedId = hit.id
+        } else {
+            val s = d.copy(id = nextId++)
+            shapes = shapes + s
+            selectedId = s.id
+        }
+        tool = Tool.Select
     }
 }

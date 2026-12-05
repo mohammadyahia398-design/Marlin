@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -33,6 +35,7 @@ private val BoardBorder = Color(0xFF9CA3AF)
 fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
     Canvas(
         modifier = modifier
+            .clipToBounds()
             .background(Color(0xFFE5E7EB))
             .onSizeChanged { editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
             .pointerInput(Unit) {
@@ -40,12 +43,17 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val startWorld = editor.toWorld(down.position)
                     var mode = Gesture.Pan
+                    val handleRadius = 28.dp.toPx()
+                    val hitTolerance = 16.dp.toPx()
+                    // Keeps the handle from jumping to the finger when grabbed off-center.
+                    var grab = Offset.Zero
 
                     if (editor.tool == Tool.Select) {
-                        if (editor.hitHandle(startWorld)) {
+                        if (editor.hitHandle(startWorld, handleRadius)) {
                             mode = Gesture.Resize
+                            editor.selected?.let { grab = it.b - startWorld }
                         } else {
-                            val hit = editor.hitTest(startWorld)
+                            val hit = editor.hitTest(startWorld, hitTolerance)
                             if (hit != null) {
                                 editor.select(hit.id)
                                 mode = Gesture.Move
@@ -79,14 +87,14 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                             when (mode) {
                                 Gesture.Pan -> editor.pan(ch.positionChange())
                                 Gesture.Move -> editor.moveSelected(ch.positionChange() / editor.scale)
-                                Gesture.Resize -> editor.resizeSelected(editor.toWorld(ch.position))
+                                Gesture.Resize -> editor.resizeSelected(editor.toWorld(ch.position) + grab)
                                 Gesture.Draw -> editor.updateDraw(editor.toWorld(ch.position))
                             }
                             ch.consume()
                         }
                     } while (event.changes.any { it.pressed })
 
-                    if (mode == Gesture.Draw && !multi) editor.endDraw()
+                    if (mode == Gesture.Draw && !multi) editor.endDraw(8.dp.toPx(), hitTolerance)
                 }
             },
     ) {
@@ -111,8 +119,9 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
 
             editor.selected?.let { sel ->
                 drawOutline(sel, s)
-                drawCircle(Color.White, radius = 9f / s, center = sel.b)
-                drawCircle(SelectColor, radius = 9f / s, center = sel.b, style = Stroke(width = 2f / s))
+                val r = 10.dp.toPx() / s
+                drawCircle(Color.White, radius = r, center = sel.b)
+                drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = 3.dp.toPx() / s))
             }
         }
     }
