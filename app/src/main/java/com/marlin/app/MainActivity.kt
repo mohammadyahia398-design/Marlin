@@ -79,7 +79,7 @@ fun MarlinScreen() {
                 contentDescription = null,
                 modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
             )
-            Text("مارلين", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Marlin", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         ActionRow {
             ActionButton("ملاءمة", enabled = true) { editor.fit() }
