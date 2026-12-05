@@ -26,7 +26,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 
-private enum class Gesture { Pan, Move, Resize, Draw }
+private enum class Gesture { Pan, Move, Resize, Draw, Corner }
 
 private val BaseColor = Color(0xFFEA580C)
 private val SnapColor = Color(0xFFDB2777)
@@ -53,6 +53,7 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                     var mode = Gesture.Pan
                     var hitId: Long? = null
                     var wasSelected = false
+                    var corner = 0
 
                     if (editor.tool == Tool.Select) {
                         if (editor.hitHandle(startWorld, handleRadius)) {
@@ -72,6 +73,14 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                                 }
                                 mode = Gesture.Move
                             }
+                        }
+                    } else if (editor.tool == Tool.Corner) {
+                        val found = editor.cornerAt(startWorld, handleRadius)
+                        if (found != null) {
+                            corner = found
+                            mode = Gesture.Corner
+                        } else {
+                            hitId = editor.hitTest(startWorld, hitTolerance)?.id
                         }
                     } else {
                         mode = Gesture.Draw
@@ -104,6 +113,7 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                                 started = true
                                 if (mode == Gesture.Move) editor.beginMove()
                                 if (mode == Gesture.Resize) editor.beginResize()
+                                if (mode == Gesture.Corner) editor.beginCorner()
                             }
                             when (mode) {
                                 // The first pan step includes the distance spent inside the slop.
@@ -116,6 +126,9 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                                 Gesture.Resize -> if (dragged) {
                                     editor.resizeSelected(editor.toWorld(ch.position) + grab, snapRadius)
                                 }
+                                Gesture.Corner -> if (dragged) {
+                                    editor.dragCorner(corner, travel / editor.scale)
+                                }
                                 Gesture.Draw -> editor.updateDraw(editor.toWorld(ch.position), snapRadius)
                             }
                             ch.consume()
@@ -127,7 +140,13 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                             editor.endDraw(8.dp.toPx(), hitTolerance)
                         } else if (!dragged) {
                             val id = hitId
-                            if (id != null) {
+                            if (editor.tool == Tool.Corner) {
+                                if (id != null) {
+                                    editor.selectOnly(id)
+                                } else if (mode == Gesture.Pan) {
+                                    editor.clearSelection()
+                                }
+                            } else if (id != null) {
                                 if (!editor.multiSelect) {
                                     editor.selectOnly(id)
                                 } else if (wasSelected) {
@@ -166,7 +185,12 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                 val mark = if (i == 0 && editor.selectedIds.size > 1) BaseColor else SelectColor
                 drawPath(sel.path.asComposePath(), mark, style = Stroke(width = 2.dp.toPx() / s))
             }
-            editor.single?.let { sel ->
+            if (editor.tool == Tool.Corner) {
+                editor.single?.cornerList?.forEach {
+                    drawCircle(Color.White, radius = 8.dp.toPx() / s, center = it.at)
+                    drawCircle(SnapColor, radius = 8.dp.toPx() / s, center = it.at, style = Stroke(width = 3.dp.toPx() / s))
+                }
+            } else editor.single?.let { sel ->
                 val r = 10.dp.toPx() / s
                 drawCircle(Color.White, radius = r, center = sel.b)
                 drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = 3.dp.toPx() / s))

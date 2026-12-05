@@ -80,17 +80,34 @@ fun MarlinScreen() {
             ActionButton("تكرار", enabled = editor.selectedIds.isNotEmpty()) { editor.duplicateSelected() }
             ActionButton("حذف", enabled = editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
         }
-        val many = editor.selectedIds.size >= 2
-        ActionRow {
-            ActionButton("دمج", enabled = many) { editor.combine(BoolOp.Union) }
-            ActionButton("طرح", enabled = many) { editor.combine(BoolOp.Difference) }
-            ActionButton("تقاطع", enabled = many) { editor.combine(BoolOp.Intersect) }
-            ActionButton("تقسيم", enabled = many) { editor.combine(BoolOp.Split) }
-            val styled = editor.selectedShapes.firstOrNull { it.kind != ShapeKind.Line }
-            ActionButton(styled?.style?.label ?: "تعبئة", enabled = styled != null) { editor.cycleStyle() }
+        if (editor.tool == Tool.Corner) {
+            ActionRow {
+                ActionButton(
+                    if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا",
+                    enabled = true,
+                ) { editor.toggleAllCorners() }
+                ActionButton("زوايا حادة", enabled = editor.single?.corners?.isNotEmpty() == true) {
+                    editor.sharpenCorners()
+                }
+            }
+        } else {
+            val many = editor.selectedIds.size >= 2
+            ActionRow {
+                ActionButton("دمج", enabled = many) { editor.combine(BoolOp.Union) }
+                ActionButton("طرح", enabled = many) { editor.combine(BoolOp.Difference) }
+                ActionButton("تقاطع", enabled = many) { editor.combine(BoolOp.Intersect) }
+                ActionButton("تقسيم", enabled = many) { editor.combine(BoolOp.Split) }
+                val styled = editor.selectedShapes.firstOrNull { it.kind != ShapeKind.Line }
+                ActionButton(styled?.style?.label ?: "تعبئة", enabled = styled != null) { editor.cycleStyle() }
+            }
         }
         Text(
             editor.message ?: when {
+                editor.tool == Tool.Corner -> when {
+                    editor.single == null -> "المس شكلًا لإظهار زواياه"
+                    editor.single?.cornerList.isNullOrEmpty() -> "هذا الشكل لا يحتوي زوايا"
+                    else -> "اسحب نقطة الزاوية نحو الداخل لتدويرها"
+                }
                 editor.multiSelect -> "المس الأشكال لتحديدها، والأول (البرتقالي) هو الأساس في الطرح"
                 editor.tool != Tool.Select -> "اسحب على اللوحة للرسم"
                 else -> "للدمج أو القص: فعّل «تحديد متعدد»"
@@ -111,6 +128,7 @@ fun MarlinScreen() {
             ToolButton("دائرة", editor.tool == Tool.Circle) { editor.tool = Tool.Circle }
             ToolButton("مربع", editor.tool == Tool.Square) { editor.tool = Tool.Square }
             ToolButton("خط", editor.tool == Tool.Line) { editor.tool = Tool.Line }
+            ToolButton("زوايا", editor.tool == Tool.Corner) { editor.useCornerTool() }
         }
     }
 }

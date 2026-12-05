@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 import android.graphics.Path as APath
 
-enum class Tool { Select, Circle, Square, Line }
+enum class Tool { Select, Circle, Square, Line, Corner }
 
 enum class ShapeKind { Circle, Square, Line, Custom }
 
@@ -40,13 +40,22 @@ data class Shape(
     val base: APath? = null,
     val style: PaintStyle = PaintStyle.Fill,
     val color: Long = SHAPE_COLOR,
+    /** Corner index to rounding radius. */
+    val corners: Map<Int, Float> = emptyMap(),
 ) {
     val radius: Float get() = (b - a).getDistance()
 
     val center: Offset get() = if (kind == ShapeKind.Circle) a else (a + b) / 2f
 
+    /** Outline before corner rounding. Treat as read-only. */
+    private val sharpPath: APath by lazy { buildPath() }
+
+    val cornerList: List<Corner> by lazy { findCorners(sharpPath) }
+
     /** Closed outline in world coordinates. Treat as read-only. */
-    val path: APath by lazy { buildPath() }
+    val path: APath by lazy {
+        if (corners.isEmpty()) sharpPath else roundCorners(sharpPath, corners)
+    }
 
     private fun buildPath(): APath {
         val p = APath()

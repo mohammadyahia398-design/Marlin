@@ -32,6 +32,10 @@ class Editor {
     var offset by mutableStateOf(Offset.Zero)
         private set
 
+    var allCorners by mutableStateOf(false)
+        private set
+
+    private var cornerStart: Shape? = null
     private var history by mutableStateOf(listOf<List<Shape>>())
     private var moveStart = listOf<Shape>()
     private var viewSize = Size.Zero
@@ -162,6 +166,55 @@ class Editor {
         shapes = shapes.map { if (it.id == s.id) resized else it }
     }
 
+    // ---- corners ----
+
+    fun toggleAllCorners() {
+        allCorners = !allCorners
+    }
+
+    fun useCornerTool() {
+        tool = Tool.Corner
+        multiSelect = false
+        selectedIds = selectedIds.takeLast(1)
+        message = null
+    }
+
+    fun cornerAt(p: Offset, radiusPx: Float): Int? {
+        val list = single?.cornerList ?: return null
+        val i = list.indices.minByOrNull { (list[it].at - p).getDistance() } ?: return null
+        return if ((list[i].at - p).getDistance() <= radiusPx / scale) i else null
+    }
+
+    fun beginCorner() {
+        remember()
+        cornerStart = single
+    }
+
+    /** Dragging from a corner toward the middle of the shape rounds it; dragging back sharpens it. */
+    fun dragCorner(index: Int, travel: Offset) {
+        val s = cornerStart ?: return
+        val corner = s.cornerList.getOrNull(index) ?: return
+        val inward = s.center - corner.at
+        val len = inward.getDistance()
+        val amount = if (len < 0.001f) {
+            travel.getDistance()
+        } else {
+            (travel.x * inward.x + travel.y * inward.y) / len
+        }
+        val radius = ((s.corners[index] ?: 0f).coerceAtMost(corner.maxRadius) + amount * 1.5f)
+            .coerceAtLeast(0f)
+        val targets = if (allCorners) s.cornerList.indices.toList() else listOf(index)
+        val updated = s.corners + targets.associateWith { radius.coerceAtMost(s.cornerList[it].maxRadius) }
+        shapes = shapes.map { if (it.id == s.id) s.copy(corners = updated) else it }
+    }
+
+    fun sharpenCorners() {
+        val s = single ?: return
+        if (s.corners.isEmpty()) return
+        remember()
+        shapes = shapes.map { if (it.id == s.id) s.copy(corners = emptyMap()) else it }
+    }
+
     fun endGesture() {
         snapMark = null
     }
@@ -235,7 +288,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select -> return
+            Tool.Select, Tool.Corner -> return
         }
         selectedIds = emptyList()
         multiSelect = false
