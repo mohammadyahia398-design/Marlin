@@ -20,7 +20,7 @@ class Editor {
         private set
     var draft by mutableStateOf<Shape?>(null)
         private set
-    var tool by mutableStateOf(Tool.Select)
+    var tool by mutableStateOf(Tool.Line)
     var multiSelect by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
@@ -33,6 +33,11 @@ class Editor {
         private set
 
     var allCorners by mutableStateOf(false)
+        private set
+
+    var guidesOn by mutableStateOf(true)
+        private set
+    var guides by mutableStateOf(listOf<Guide>())
         private set
 
     private var cornerStart: Shape? = null
@@ -148,9 +153,20 @@ class Editor {
     fun moveSelected(anchorId: Long, total: Offset, snapPx: Float) {
         val anchor = moveStart.firstOrNull { it.id == anchorId } ?: return
         val others = moveStart.filter { it.id !in selectedIds }
-        val snap = snapShape(anchor.moved(total), others, snapPx / scale)
-        val d = total + (snap?.shift ?: Offset.Zero)
+        val tol = snapPx / scale
+        val moved = anchor.moved(total)
+        val snap = snapShape(moved, others, tol)
+        var d = total + (snap?.shift ?: Offset.Zero)
         snapMark = snap?.point
+        var found = emptyList<Guide>()
+        if (snap == null && guidesOn) {
+            val al = alignShape(moved, others, tol)
+            if (al != null) {
+                d += al.shift
+                found = al.guides
+            }
+        }
+        guides = found
         shapes = moveStart.map { if (it.id in selectedIds) it.moved(d) else it }
     }
 
@@ -158,9 +174,9 @@ class Editor {
 
     fun resizeSelected(worldPoint: Offset, snapPx: Float) {
         val s = single ?: return
-        val snap = snapPoint(worldPoint, shapes.filter { it.id != s.id }, snapPx / scale)
-        snapMark = snap?.point
-        val resized = s.withEnd(snap?.point ?: worldPoint)
+        val others = shapes.filter { it.id != s.id }
+        val target = snapped(worldPoint, snapPx, others, if (s.kind == ShapeKind.Line) s.a else null)
+        val resized = s.withEnd(target)
         // Never collapse a shape to a size that can no longer be grabbed.
         if ((resized.b - resized.a).getDistance() * scale < 12f) return
         shapes = shapes.map { if (it.id == s.id) resized else it }
@@ -215,8 +231,14 @@ class Editor {
         shapes = shapes.map { if (it.id == s.id) s.copy(corners = emptyMap()) else it }
     }
 
+    fun toggleGuides() {
+        guidesOn = !guidesOn
+        guides = emptyList()
+    }
+
     fun endGesture() {
         snapMark = null
+        guides = emptyList()
     }
 
     fun deleteSelected() {
@@ -277,10 +299,30 @@ class Editor {
 
     // ---- drawing ----
 
-    private fun snapped(p: Offset, snapPx: Float): Offset {
-        val snap = snapPoint(p, shapes, snapPx / scale)
+    /** Priority: shape points and edges, then 15-degree line angles, then alignment guides. */
+    private fun snapped(
+        p: Offset,
+        snapPx: Float,
+        others: List<Shape> = shapes,
+        lineFrom: Offset? = null,
+    ): Offset {
+        val tol = snapPx / scale
+        val snap = snapPoint(p, others, tol)
         snapMark = snap?.point
-        return snap?.point ?: p
+        if (snap != null) {
+            guides = emptyList()
+            return snap.point
+        }
+        if (lineFrom != null) {
+            val ang = angleSnap(lineFrom, p)
+            if (ang != null) {
+                guides = emptyList()
+                return ang
+            }
+        }
+        val al = if (guidesOn) alignPoint(p, others, tol) else null
+        guides = al?.guides ?: emptyList()
+        return if (al != null) p + al.shift else p
     }
 
     fun beginDraw(t: Tool, p: Offset, snapPx: Float) {
@@ -297,7 +339,8 @@ class Editor {
     }
 
     fun updateDraw(p: Offset, snapPx: Float) {
-        draft = draft?.withEnd(snapped(p, snapPx))
+        val d = draft ?: return
+        draft = d.withEnd(snapped(p, snapPx, shapes, if (d.kind == ShapeKind.Line) d.a else null))
     }
 
     fun cancelDraw() {

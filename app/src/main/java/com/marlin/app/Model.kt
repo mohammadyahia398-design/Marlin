@@ -84,6 +84,14 @@ data class Shape(
         return p
     }
 
+    /** Bounding box in world coordinates. */
+    val box: RectF
+        get() = if (kind == ShapeKind.Circle) {
+            RectF(a.x - radius, a.y - radius, a.x + radius, a.y + radius)
+        } else {
+            RectF(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y))
+        }
+
     fun moved(d: Offset): Shape = copy(a = a + d, b = b + d)
 
     fun withEnd(p: Offset): Shape = when (kind) {
@@ -109,7 +117,7 @@ data class Shape(
         ShapeKind.Custom -> listOf(
             center, Offset(a.x, center.y), Offset(b.x, center.y),
             Offset(center.x, a.y), Offset(center.x, b.y),
-        )
+        ) + cornerList.map { it.at }
     }
 
     fun contains(p: Offset, tol: Float): Boolean = when (kind) {

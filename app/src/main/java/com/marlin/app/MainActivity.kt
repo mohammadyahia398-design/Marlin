@@ -1,6 +1,7 @@
 package com.marlin.app
 
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -43,6 +44,12 @@ class MainActivity : ComponentActivity() {
                 MarlinScreen()
             }
         }
+        Prediction.attach(window.decorView)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        Prediction.feed(ev)
+        return super.dispatchTouchEvent(ev)
     }
 }
 
@@ -72,6 +79,10 @@ fun MarlinScreen() {
         }
         ActionRow {
             ActionButton("ملاءمة", enabled = true) { editor.fit() }
+            ActionButton(
+                if (editor.guidesOn) "✓ محاذاة" else "محاذاة",
+                enabled = true,
+            ) { editor.toggleGuides() }
             ActionButton("تراجع", enabled = editor.canUndo) { editor.undo() }
             ActionButton(
                 if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد",

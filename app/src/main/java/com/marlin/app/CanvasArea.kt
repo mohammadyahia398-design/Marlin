@@ -32,6 +32,7 @@ private val BaseColor = Color(0xFFEA580C)
 private val SnapColor = Color(0xFFDB2777)
 private val SelectColor = Color(0xFF2563EB)
 private val BoardBorder = Color(0xFF9CA3AF)
+private val GuideColor = Color(0xFFDB2777)
 
 @Composable
 fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
@@ -129,7 +130,7 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                                 Gesture.Corner -> if (dragged) {
                                     editor.dragCorner(corner, travel / editor.scale)
                                 }
-                                Gesture.Draw -> editor.updateDraw(editor.toWorld(ch.position), snapRadius)
+                                Gesture.Draw -> editor.updateDraw(editor.toWorld(ch.position + Prediction.delta), snapRadius)
                             }
                             ch.consume()
                         }
@@ -179,6 +180,12 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                 drawShape(shape, Color(shape.color))
             }
             editor.draft?.let { drawShape(it, Color(it.color).copy(alpha = 0.6f)) }
+
+            for (g in editor.guides) {
+                val p0 = if (g.vertical) Offset(g.at, 0f) else Offset(0f, g.at)
+                val p1 = if (g.vertical) Offset(g.at, ARTBOARD) else Offset(ARTBOARD, g.at)
+                drawLine(GuideColor, p0, p1, strokeWidth = 1.dp.toPx() / s)
+            }
 
             editor.selectedShapes.forEachIndexed { i, sel ->
                 // Orange marks the first selection (the base for subtraction).
