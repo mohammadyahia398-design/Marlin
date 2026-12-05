@@ -54,10 +54,13 @@ class Editor {
     var penAnchors by mutableStateOf(listOf<Anchor>())
         private set
     private var history by mutableStateOf(listOf<List<Shape>>())
+    private var future by mutableStateOf(listOf<List<Shape>>())
     private var moveStart = listOf<Shape>()
     private var viewSize = Size.Zero
     private var fitted = false
     private var nextId = 1L
+
+    val canRedo: Boolean get() = future.isNotEmpty()
 
     val canUndo: Boolean get() = history.isNotEmpty() || penAnchors.isNotEmpty()
 
@@ -151,6 +154,7 @@ class Editor {
 
     private fun remember() {
         history = (history + listOf(shapes)).takeLast(50)
+        future = emptyList()
         message = null
     }
 
@@ -162,7 +166,17 @@ class Editor {
         }
         val last = history.lastOrNull() ?: return
         history = history.dropLast(1)
+        future = (future + listOf(shapes)).takeLast(50)
         shapes = last
+        selectedIds = emptyList()
+        message = null
+    }
+
+    fun redo() {
+        val next = future.lastOrNull() ?: return
+        future = future.dropLast(1)
+        history = (history + listOf(shapes)).takeLast(50)
+        shapes = next
         selectedIds = emptyList()
         message = null
     }
@@ -632,6 +646,134 @@ class Editor {
         shapes = shapes.map { if (it.id in ids) it.copy(style = next) else it }
     }
 
+
+    // ---- offset, outline, simplify, cut, polygon, order ----
+
+    /** Replaces each selected shape with f(shape) where it is not null; returns how many changed. */
+    private fun replaceSelected(f: (Shape) -> Shape?): Int {
+        val results = HashMap<Long, Shape>()
+        for (s in selectedShapes) f(s)?.let { results[s.id] = it }
+        if (results.isEmpty()) return 0
+        remember()
+        shapes = shapes.map { results[it.id] ?: it }
+        return results.size
+    }
+
+    fun offsetSelected(delta: Float, miter: Boolean) {
+        val n = replaceSelected { s ->
+            offsetPath(s.path, delta, miter)?.let { customShape(s.id, it, s.style, s.color) }
+        }
+        message = if (n == 0) "تعذّرت الإزاحة: جرّب مسافة أصغر" else null
+    }
+
+    fun outlineSelected() {
+        val n = replaceSelected { s ->
+            if (s.kind == ShapeKind.Line) {
+                null
+            } else {
+                borderOutline(s.path, s.style)?.let { customShape(s.id, it, PaintStyle.Fill, s.color) }
+            }
+        }
+        message = if (n == 0) "اختر شكلًا له حد (حد داخلي أو وسط أو خارجي)" else "صار الحد شكلًا مستقلًا"
+    }
+
+    fun simplifySelected(tol: Float) {
+        var before = 0
+        var after = 0
+        val n = replaceSelected { s ->
+            val cs = pathToContours(s.path)
+            if (cs.isEmpty()) {
+                null
+            } else {
+                val out = simplifyContours(cs, tol)
+                before += cs.sumOf { it.anchors.size }
+                after += out.sumOf { it.anchors.size }
+                customShape(s.id, contoursToPath(out, s.path.fillType), s.style, s.color)
+            }
+        }
+        message = if (n == 0) "تعذّر التبسيط" else "النقاط: $before ← $after"
+    }
+
+    /** One selected line cuts the other selected shapes in two along its direction. */
+    fun cutByLine() {
+        val sel = selectedShapes
+        val cutter = sel.singleOrNull { it.kind == ShapeKind.Line }
+        val targets = sel.filter { it.kind != ShapeKind.Line }
+        if (cutter == null || targets.isEmpty()) {
+            message = "اختر خطًا واحدًا مع الأشكال المراد قصها"
+            return
+        }
+        val made = HashMap<Long, List<Shape>>()
+        val newIds = ArrayList<Long>()
+        var next = nextId
+        for (t in targets) {
+            val pieces = cutAlongLine(t.path, cutter.a, cutter.b) ?: continue
+            made[t.id] = pieces.map { customShape(next++, it, t.style, t.color) }
+        }
+        if (made.isEmpty()) {
+            message = "الخط لا يقطع أي شكل"
+            return
+        }
+        remember()
+        nextId = next
+        val out = ArrayList<Shape>()
+        for (s in shapes) {
+            when {
+                s.id == cutter.id -> {}
+                made.containsKey(s.id) -> {
+                    made[s.id]?.let {
+                        out.addAll(it)
+                        newIds.addAll(it.map { p -> p.id })
+                    }
+                }
+                else -> out.add(s)
+            }
+        }
+        shapes = out
+        selectedIds = newIds
+        multiSelect = false
+        message = "تم القص: حرّك أي قطعة"
+    }
+
+    private fun addGenerated(path: APath) {
+        remember()
+        val s = customShape(nextId++, path, PaintStyle.Fill, SHAPE_COLOR)
+        shapes = shapes + s
+        selectedIds = listOf(s.id)
+        multiSelect = false
+        tool = Tool.Select
+    }
+
+    fun addPolygon(n: Int, r: Float, cx: Float, cy: Float) {
+        if (n < 3 || n > 60 || r < 1f) {
+            message = "عدد الأضلاع من 3 إلى 60 ونصف القطر 1 فأكثر"
+            return
+        }
+        addGenerated(regularPolygon(n, r, cx, cy, null))
+    }
+
+    fun addStar(n: Int, r: Float, innerPercent: Float, cx: Float, cy: Float) {
+        if (n < 3 || n > 60 || r < 1f || innerPercent < 5f || innerPercent > 95f) {
+            message = "الرؤوس من 3 إلى 60، والنسبة الداخلية من 5 إلى 95"
+            return
+        }
+        addGenerated(regularPolygon(n, r, cx, cy, innerPercent / 100f))
+    }
+
+    fun bringToFront() {
+        val ids = selectedIds.toSet()
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.filter { it.id !in ids } + shapes.filter { it.id in ids }
+    }
+
+    fun sendToBack() {
+        val ids = selectedIds.toSet()
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.filter { it.id in ids } + shapes.filter { it.id !in ids }
+    }
+
     fun combine(type: BoolOp) {
         val source = selectedShapes
         if (source.size < 2) return
@@ -639,7 +781,14 @@ class Editor {
             message = "التقسيم يعمل على 4 أشكال كحد أقصى"
             return
         }
-        val results = combinePaths(source.map { it.path }, type)
+        // Minus Back: the front-most selected shape minus the ones behind it.
+        val ordered = if (type == BoolOp.MinusBack) {
+            source.sortedByDescending { s -> shapes.indexOfFirst { it.id == s.id } }
+        } else {
+            source
+        }
+        val effective = if (type == BoolOp.MinusBack) BoolOp.Difference else type
+        val results = combinePaths(ordered.map { it.path }, effective)
         if (results == null) {
             message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
             return
@@ -649,7 +798,7 @@ class Editor {
             return
         }
         remember()
-        val base = source.first()
+        val base = ordered.first()
         val style = if (base.kind == ShapeKind.Line) PaintStyle.Fill else base.style
         val created = results.mapIndexed { i, path ->
             val color = if (type == BoolOp.Split) PieceColors[i % PieceColors.size] else base.color

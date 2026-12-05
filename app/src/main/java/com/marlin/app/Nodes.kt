@@ -145,7 +145,7 @@ fun Anchor.smoothed(prev: Offset?, next: Offset?): Anchor? {
     return Anchor(p, p - u * ((p - pp).getDistance() / 3f), p + u * ((nn - p).getDistance() / 3f), true)
 }
 
-private fun markSmooth(list: List<Anchor>): List<Anchor> = list.map { a ->
+fun markSmooth(list: List<Anchor>): List<Anchor> = list.map { a ->
     if (a.hasIn && a.hasOut) {
         val v1 = a.hIn - a.p
         val v2 = a.hOut - a.p

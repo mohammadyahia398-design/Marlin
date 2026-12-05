@@ -149,6 +149,7 @@ fun MarlinScreen() {
                 enabled = true,
             ) { editor.toggleGuides() }
             ActionButton("تراجع", enabled = editor.canUndo) { editor.undo() }
+            ActionButton("إعادة", enabled = editor.canRedo) { editor.redo() }
             ActionButton(
                 if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد",
                 enabled = true,
@@ -202,6 +203,25 @@ fun MarlinScreen() {
                 ActionButton("تدوير", enabled = any) { dialog = "rotate" }
                 ActionButton("قلب أفقي", enabled = any) { editor.flipSelected(true) }
                 ActionButton("قلب عمودي", enabled = any) { editor.flipSelected(false) }
+            }
+            ActionRow {
+                val sel = editor.selectedShapes
+                val anySel = sel.isNotEmpty()
+                val lines = sel.count { it.kind == ShapeKind.Line }
+                ActionButton("استبعاد", enabled = many) { editor.combine(BoolOp.Xor) }
+                ActionButton("طرح الخلف", enabled = many) { editor.combine(BoolOp.MinusBack) }
+                ActionButton("قص بخط", enabled = lines == 1 && sel.size >= 2) { editor.cutByLine() }
+                ActionButton("توسيع", enabled = anySel) { dialog = "grow" }
+                ActionButton("تضييق", enabled = anySel) { dialog = "shrink" }
+                ActionButton(
+                    "تحويل الحد",
+                    enabled = sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },
+                ) { editor.outlineSelected() }
+                ActionButton("تبسيط", enabled = anySel) { dialog = "simplify" }
+                ActionButton("للأمام", enabled = anySel) { editor.bringToFront() }
+                ActionButton("للخلف", enabled = anySel) { editor.sendToBack() }
+                ActionButton("مضلع", enabled = true) { dialog = "polygon" }
+                ActionButton("نجمة", enabled = true) { dialog = "star" }
             }
         }
         Text(
@@ -274,6 +294,52 @@ fun MarlinScreen() {
                 onCancel = { dialog = null },
             )
         }
+        "grow", "shrink" -> if (editor.selectedIds.isNotEmpty()) {
+            val grow = dialog == "grow"
+            NumberDialog(
+                title = if (grow) "توسيع" else "تضييق",
+                labels = listOf("المسافة", "الزوايا (0 = مدوّرة، 1 = حادة)"),
+                initial = listOf("10", "0"),
+                onOk = { v ->
+                    dialog = null
+                    val d = kotlin.math.abs(v[0])
+                    editor.offsetSelected(if (grow) d else -d, v[1] >= 0.5f)
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "simplify" -> if (editor.selectedIds.isNotEmpty()) {
+            NumberDialog(
+                title = "تبسيط",
+                labels = listOf("التسامح (الأكبر = نقاط أقل)"),
+                initial = listOf("2"),
+                onOk = { v ->
+                    dialog = null
+                    editor.simplifySelected(v[0].coerceIn(0.2f, 50f))
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "polygon" -> NumberDialog(
+            title = "مضلع",
+            labels = listOf("عدد الأضلاع", "نصف القطر", "المركز X", "المركز Y"),
+            initial = listOf("6", "200", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addPolygon(v[0].toInt(), v[1], v[2], v[3])
+            },
+            onCancel = { dialog = null },
+        )
+        "star" -> NumberDialog(
+            title = "نجمة",
+            labels = listOf("عدد الرؤوس", "نصف القطر الخارجي", "النسبة الداخلية %", "المركز X", "المركز Y"),
+            initial = listOf("5", "250", "40", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addStar(v[0].toInt(), v[1], v[2], v[3], v[4])
+            },
+            onCancel = { dialog = null },
+        )
         "rotate" -> if (editor.selectedIds.isNotEmpty()) {
             NumberDialog(
                 title = "تدوير",

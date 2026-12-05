@@ -6,7 +6,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import android.graphics.Path as APath
 
-enum class BoolOp { Union, Difference, Intersect, Split }
+enum class BoolOp { Union, Difference, Intersect, Split, Xor, MinusBack }
 
 /** True when a result is empty or only a hair-thin leftover. */
 fun isSliver(path: APath): Boolean {
@@ -51,6 +51,7 @@ fun combinePaths(paths: List<APath>, type: BoolOp): List<APath>? {
         val pathOp = when (type) {
             BoolOp.Union -> APath.Op.UNION
             BoolOp.Difference -> APath.Op.DIFFERENCE
+            BoolOp.Xor -> APath.Op.XOR
             else -> APath.Op.INTERSECT
         }
         var acc = paths.first()
