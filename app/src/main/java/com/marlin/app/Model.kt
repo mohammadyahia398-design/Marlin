@@ -42,6 +42,8 @@ data class Shape(
     val color: Long = SHAPE_COLOR,
     /** Corner index to rounding radius. */
     val corners: Map<Int, Float> = emptyMap(),
+    /** Null for a solid [color]. */
+    val gradient: Gradient? = null,
 ) {
     val radius: Float get() = (b - a).getDistance()
 
@@ -145,11 +147,11 @@ fun boundsOf(p: APath): RectF {
     return r
 }
 
-fun customShape(id: Long, path: APath, style: PaintStyle, color: Long): Shape {
+fun customShape(id: Long, path: APath, style: PaintStyle, color: Long, gradient: Gradient? = null): Shape {
     val r = boundsOf(path)
     return Shape(
         id, ShapeKind.Custom, Offset(r.left, r.top), Offset(r.right, r.bottom),
-        APath(path), style, color,
+        APath(path), style, color, gradient = gradient,
     )
 }
 

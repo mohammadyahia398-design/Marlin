@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PointMode
@@ -39,7 +40,7 @@ private val BoardBorder = Color(0xFF9CA3AF)
 private val GuideColor = Color(0xFFDB2777)
 
 @Composable
-fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
+fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifier) {
     Canvas(
         modifier = modifier
             .clipToBounds()
@@ -231,11 +232,14 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                 style = Stroke(width = 1f / s),
             )
 
+            drawReference(reference)
+            if (editor.guideGridOn) drawConstructionGrid(editor.guideStep, s)
+
             for (shape in editor.shapes) {
-                drawShape(shape, Color(shape.color))
+                drawShape(shape, brushOf(shape), 1f)
             }
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
-            editor.draft?.let { drawShape(it, Color(it.color).copy(alpha = 0.6f)) }
+            editor.draft?.let { drawShape(it, brushOf(it), 0.6f) }
 
             for (g in editor.guides) {
                 val p0 = if (g.vertical) Offset(g.at, 0f) else Offset(0f, g.at)
@@ -284,6 +288,28 @@ fun CanvasArea(editor: Editor, modifier: Modifier = Modifier) {
                 drawCircle(SnapColor, radius = 7.dp.toPx() / s, center = it, style = Stroke(width = 2.dp.toPx() / s))
             }
         }
+    }
+}
+
+private fun DrawScope.drawReference(r: Reference) {
+    val image = r.image ?: return
+    if (r.opacity <= 0f) return
+    val k = ARTBOARD / maxOf(image.width, image.height) * r.size / 100f
+    withTransform({
+        translate(r.x - image.width * k / 2f, r.y - image.height * k / 2f)
+        scale(k, k, Offset.Zero)
+    }) {
+        drawImage(image, alpha = r.opacity / 100f)
+    }
+}
+
+private fun DrawScope.drawConstructionGrid(step: Float, s: Float) {
+    val color = Color(0x5538BDF8)
+    val last = (ARTBOARD / step).toInt()
+    for (i in 0..last) {
+        val v = i * step
+        drawLine(color, Offset(v, 0f), Offset(v, ARTBOARD), strokeWidth = 1.dp.toPx() / s)
+        drawLine(color, Offset(0f, v), Offset(ARTBOARD, v), strokeWidth = 1.dp.toPx() / s)
     }
 }
 
@@ -383,15 +409,15 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
     }
 }
 
-private fun DrawScope.drawShape(s: Shape, color: Color) {
+private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float) {
     val path = s.path.asComposePath()
     // Inside/outside borders draw a double-width stroke and clip away one half.
     val double = Stroke(width = STROKE_WIDTH * 2f, join = StrokeJoin.Round)
     when (s.style) {
-        PaintStyle.Fill -> drawPath(path, color)
-        PaintStyle.Center -> drawPath(path, color, style = Stroke(width = STROKE_WIDTH, join = StrokeJoin.Round))
-        PaintStyle.Inside -> clipPath(path) { drawPath(path, color, style = double) }
-        PaintStyle.Outside -> clipPath(path, ClipOp.Difference) { drawPath(path, color, style = double) }
+        PaintStyle.Fill -> drawPath(path, brush, alpha)
+        PaintStyle.Center -> drawPath(path, brush, alpha, style = Stroke(width = STROKE_WIDTH, join = StrokeJoin.Round))
+        PaintStyle.Inside -> clipPath(path) { drawPath(path, brush, alpha, style = double) }
+        PaintStyle.Outside -> clipPath(path, ClipOp.Difference) { drawPath(path, brush, alpha, style = double) }
     }
 }
 

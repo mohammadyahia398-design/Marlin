@@ -74,6 +74,13 @@ fun projectToJson(shapes: List<Shape>): String {
             for ((i, r) in s.corners) c.put(i.toString(), r3(r))
             o.put("corners", c)
         }
+        val g = s.gradient
+        if (g != null) {
+            o.put(
+                "gradient",
+                JSONObject().put("radial", g.radial).put("color2", g.color2).put("angle", r3(g.angle)),
+            )
+        }
         val base = s.base
         if (base != null) {
             o.put("evenOdd", base.fillType == APath.FillType.EVEN_ODD)
@@ -104,6 +111,12 @@ fun projectFromJson(text: String): List<Shape>? {
             if (cj != null) {
                 for (key in cj.keys()) corners[key.toInt()] = cj.getDouble(key).toFloat()
             }
+            val gj = o.optJSONObject("gradient")
+            val gradient = if (gj != null) {
+                Gradient(gj.getBoolean("radial"), gj.getLong("color2"), gj.getDouble("angle").toFloat())
+            } else {
+                null
+            }
             val pj = o.optJSONArray("path")
             val base = if (pj != null) pathFromJson(pj, o.optBoolean("evenOdd", false)) else null
             out.add(
@@ -116,6 +129,7 @@ fun projectFromJson(text: String): List<Shape>? {
                     style = PaintStyle.valueOf(o.getString("style")),
                     color = o.getLong("color"),
                     corners = corners,
+                    gradient = gradient,
                 ),
             )
         }

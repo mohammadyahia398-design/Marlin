@@ -1,0 +1,119 @@
+package com.marlin.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import java.io.File
+import java.io.IOException
+
+private const val IMAGE_FILE = "reference.img"
+private const val PREFS = "reference"
+private const val MAX_BYTES = 30_000_000L
+private const val MAX_SIDE = 2048
+
+/**
+ * A picture shown under the drawing to trace over. It is never exported. A private copy and its
+ * placement are kept, so it comes back after the app is closed.
+ */
+class Reference {
+    var image by mutableStateOf<ImageBitmap?>(null)
+        private set
+
+    /** Percent of the size that fits the artboard. */
+    var size by mutableFloatStateOf(100f)
+        private set
+
+    /** Center on the artboard. */
+    var x by mutableFloatStateOf(ARTBOARD / 2f)
+        private set
+    var y by mutableFloatStateOf(ARTBOARD / 2f)
+        private set
+
+    /** Percent; 0 hides the picture. */
+    var opacity by mutableFloatStateOf(40f)
+        private set
+
+    fun place(ctx: Context, newSize: Float, newX: Float, newY: Float, newOpacity: Float) {
+        size = newSize.coerceIn(5f, 1000f)
+        x = newX.coerceIn(-ARTBOARD, ARTBOARD * 2f)
+        y = newY.coerceIn(-ARTBOARD, ARTBOARD * 2f)
+        opacity = newOpacity.coerceIn(0f, 100f)
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putFloat("size", size).putFloat("x", x).putFloat("y", y).putFloat("opacity", opacity)
+            .apply()
+    }
+
+    fun show(bitmap: Bitmap) {
+        image = bitmap.asImageBitmap()
+    }
+
+    fun restorePlacement(ctx: Context) {
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        size = p.getFloat("size", 100f)
+        x = p.getFloat("x", ARTBOARD / 2f)
+        y = p.getFloat("y", ARTBOARD / 2f)
+        opacity = p.getFloat("opacity", 40f)
+    }
+
+    fun remove(ctx: Context) {
+        image = null
+        File(ctx.filesDir, IMAGE_FILE).delete()
+    }
+}
+
+private fun decode(file: File): Bitmap =
+    ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
+        // A software bitmap, no larger than the artboard ever needs.
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val side = maxOf(info.size.width, info.size.height)
+        if (side > MAX_SIDE) {
+            decoder.setTargetSize(
+                (info.size.width.toLong() * MAX_SIDE / side).toInt().coerceAtLeast(1),
+                (info.size.height.toLong() * MAX_SIDE / side).toInt().coerceAtLeast(1),
+            )
+        }
+    }
+
+/** Copies the picked picture into the app; null when it cannot be read. Call off the main thread. */
+fun importReference(ctx: Context, uri: Uri): Bitmap? {
+    val temp = File(ctx.filesDir, "$IMAGE_FILE.tmp")
+    return try {
+        val input = ctx.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
+        input.use { from ->
+            temp.outputStream().use { to ->
+                val buffer = ByteArray(65536)
+                var total = 0L
+                while (true) {
+                    val n = from.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_BYTES) throw IOException("too large")
+                    to.write(buffer, 0, n)
+                }
+            }
+        }
+        val bitmap = decode(temp)
+        if (!temp.renameTo(File(ctx.filesDir, IMAGE_FILE))) throw IOException("not saved")
+        bitmap
+    } catch (e: Throwable) {
+        temp.delete()
+        null
+    }
+}
+
+/** The picture kept from last time, if any. Call off the main thread. */
+fun storedReference(ctx: Context): Bitmap? {
+    val file = File(ctx.filesDir, IMAGE_FILE)
+    return try {
+        if (file.exists()) decode(file) else null
+    } catch (e: Throwable) {
+        null
+    }
+}

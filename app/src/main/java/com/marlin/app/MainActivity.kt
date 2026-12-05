@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MarlinScreen() {
     val editor = remember { Editor() }
+    val reference = remember { Reference() }
     var dialog by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -122,6 +123,28 @@ fun MarlinScreen() {
         }
     }
 
+    val imageLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val app = context.applicationContext
+            note = "جارٍ فتح الصورة…"
+            thread {
+                val bitmap = importReference(app, uri)
+                main.post {
+                    if (bitmap == null) {
+                        flash("تعذّر فتح الصورة (الحد 30 ميجابايت)")
+                    } else {
+                        reference.show(bitmap)
+                        reference.place(app, 100f, ARTBOARD / 2f, ARTBOARD / 2f, 40f)
+                        flash("الصورة خلف الرسم، ولا تظهر في التصدير")
+                    }
+                }
+            }
+        }
+    }
+    Autosave(editor, reference)
+
     Column(
         Modifier
             .fillMaxSize()
@@ -148,6 +171,13 @@ fun MarlinScreen() {
                 if (editor.guidesOn) "✓ محاذاة" else "محاذاة",
                 enabled = true,
             ) { editor.toggleGuides() }
+            ActionButton(
+                if (editor.guideGridOn) "✓ شبكة" else "شبكة",
+                enabled = true,
+            ) { editor.toggleGuideGrid() }
+            if (editor.guideGridOn) {
+                ActionButton("مسافة الشبكة: ${fmt(editor.guideStep)}", enabled = true) { dialog = "guideGrid" }
+            }
             ActionButton("تراجع", enabled = editor.canUndo) { editor.undo() }
             ActionButton("إعادة", enabled = editor.canRedo) { editor.redo() }
             ActionButton(
@@ -159,6 +189,12 @@ fun MarlinScreen() {
             ActionButton("حفظ", enabled = editor.shapes.isNotEmpty()) { saveLauncher.launch("Marlin-project.json") }
             ActionButton("فتح", enabled = true) { openLauncher.launch(arrayOf("*/*")) }
             ActionButton("تصدير", enabled = editor.shapes.isNotEmpty()) { dialog = "export" }
+            ActionButton("معاينة", enabled = editor.shapes.isNotEmpty()) { dialog = "preview" }
+            ActionButton("صورة مرجعية", enabled = true) { imageLauncher.launch(arrayOf("image/*")) }
+            if (reference.image != null) {
+                ActionButton("ضبط الصورة", enabled = true) { dialog = "image" }
+                ActionButton("إزالة الصورة", enabled = true) { reference.remove(context) }
+            }
         }
         if (editor.tool == Tool.Corner) {
             ActionRow {
@@ -198,6 +234,10 @@ fun MarlinScreen() {
         } else {
             val many = editor.selectedIds.size >= 2
             ActionRow {
+                ActionButton("لون", enabled = editor.selectedIds.isNotEmpty()) { dialog = "color" }
+                val three = editor.selectedIds.size >= 3
+                ActionButton("توزيع أفقي", enabled = three) { editor.distributeSelected(true) }
+                ActionButton("توزيع عمودي", enabled = three) { editor.distributeSelected(false) }
                 ActionButton("دمج", enabled = many) { editor.combine(BoolOp.Union) }
                 ActionButton("طرح", enabled = many) { editor.combine(BoolOp.Difference) }
                 ActionButton("تقاطع", enabled = many) { editor.combine(BoolOp.Intersect) }
@@ -254,7 +294,7 @@ fun MarlinScreen() {
             fontSize = 12.sp,
         )
 
-        CanvasArea(editor, Modifier.weight(1f).fillMaxWidth())
+        CanvasArea(editor, reference, Modifier.weight(1f).fillMaxWidth())
 
         Row(
             Modifier
@@ -345,6 +385,37 @@ fun MarlinScreen() {
             onOk = { v ->
                 dialog = null
                 editor.changeGridStep(v[0])
+            },
+            onCancel = { dialog = null },
+        )
+        "color" -> editor.selectedShapes.firstOrNull()?.let { first ->
+            ColorDialog(
+                first = first,
+                onOk = { color, gradient ->
+                    dialog = null
+                    editor.paintSelected(color, gradient)
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "preview" -> PreviewDialog(editor.shapes) { dialog = null }
+        "guideGrid" -> NumberDialog(
+            title = "شبكة الإنشاء",
+            labels = listOf("المسافة بين الخطوط (10 – 500)"),
+            initial = listOf(fmt(editor.guideStep)),
+            onOk = { v ->
+                dialog = null
+                editor.changeGuideStep(v[0])
+            },
+            onCancel = { dialog = null },
+        )
+        "image" -> NumberDialog(
+            title = "ضبط الصورة",
+            labels = listOf("الحجم %", "مركز X", "مركز Y", "الوضوح % (0 = إخفاء)"),
+            initial = listOf(fmt(reference.size), fmt(reference.x), fmt(reference.y), fmt(reference.opacity)),
+            onOk = { v ->
+                dialog = null
+                reference.place(context, v[0], v[1], v[2], v[3])
             },
             onCancel = { dialog = null },
         )

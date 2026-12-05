@@ -221,8 +221,14 @@ class Editor {
         var d = total + (snap?.shift ?: Offset.Zero)
         snapMark = snap?.point
         var found = emptyList<Guide>()
-        if (snap == null && guidesOn) {
-            val al = alignShape(moved, others, tol)
+        if (snap == null) {
+            val box = moved.box
+            val al = withGrid(
+                if (guidesOn) alignShape(moved, others, tol) else null,
+                floatArrayOf(box.left, box.centerX(), box.right),
+                floatArrayOf(box.top, box.centerY(), box.bottom),
+                tol,
+            )
             if (al != null) {
                 d += al.shift
                 found = al.guides
@@ -381,7 +387,7 @@ class Editor {
     /** Writes edited anchors back as the shape's outline (rounded corners are reset). */
     private fun applyContours(s0: Shape, cs: List<Contour>) {
         val path = contoursToPath(cs, s0.sharpPath.fillType)
-        val ns = customShape(s0.id, path, s0.style, s0.color)
+        val ns = customShape(s0.id, path, s0.style, s0.color, s0.gradient)
         shapes = shapes.map { if (it.id == s0.id) ns else it }
         if (s0.corners.isNotEmpty()) message = "تم تصفير زوايا هذا الشكل بعد تعديل نقاطه"
     }
@@ -672,6 +678,85 @@ class Editor {
         message = "اسحب لتحريك النص كله، أو المس حرفًا لتحديده وحده"
     }
 
+    // ---- construction grid ----
+
+    var guideGridOn by mutableStateOf(false)
+        private set
+    var guideStep by mutableFloatStateOf(100f)
+        private set
+
+    fun toggleGuideGrid() {
+        guideGridOn = !guideGridOn
+        guides = emptyList()
+    }
+
+    fun changeGuideStep(v: Float) {
+        if (v < 10f || v > 500f) {
+            message = "مسافة الشبكة من 10 إلى 500"
+            return
+        }
+        guideStep = v
+        guideGridOn = true
+        message = null
+    }
+
+    /** Alignment with other shapes first; the construction grid fills whichever axis is still free. */
+    private fun withGrid(al: Align?, xs: FloatArray, ys: FloatArray, tol: Float): Align? {
+        if (!guideGridOn) return al
+        val found = al?.guides ?: emptyList()
+        var dx = al?.shift?.x ?: 0f
+        var dy = al?.shift?.y ?: 0f
+        val extra = ArrayList(found)
+        if (found.none { it.vertical }) {
+            gridPull(xs, guideStep, tol)?.let {
+                dx = it.first
+                extra.add(Guide(true, it.second))
+            }
+        }
+        if (found.none { !it.vertical }) {
+            gridPull(ys, guideStep, tol)?.let {
+                dy = it.first
+                extra.add(Guide(false, it.second))
+            }
+        }
+        return if (extra.isEmpty()) null else Align(Offset(dx, dy), extra)
+    }
+
+    // ---- color and distribution ----
+
+    fun paintSelected(color: Long, gradient: Gradient?) {
+        val ids = selectedIds
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.map { if (it.id in ids) it.copy(color = color, gradient = gradient) else it }
+    }
+
+    /** Equal gaps between the selected shapes; the two outermost stay where they are. */
+    fun distributeSelected(horizontal: Boolean) {
+        val list = selectedShapes
+        if (list.size < 3) {
+            message = "التوزيع يحتاج 3 أشكال على الأقل"
+            return
+        }
+        val boxes = list.map { s ->
+            val r = boundsOf(s.path)
+            if (horizontal) Span(s.id, r.left, r.right) else Span(s.id, r.top, r.bottom)
+        }
+        val shifts = evenGaps(boxes)
+        remember()
+        shapes = shapes.map { s ->
+            val d = shifts[s.id]
+            if (d == null) s else s.moved(if (horizontal) Offset(d, 0f) else Offset(0f, d))
+        }
+    }
+
+    /** The drawing saved automatically last time; it is not a step to undo. */
+    fun restore(list: List<Shape>) {
+        if (shapes.isNotEmpty() || history.isNotEmpty()) return
+        shapes = list
+        nextId = maxOf(nextId, (list.maxOfOrNull { it.id } ?: 0L) + 1L)
+    }
+
     fun toggleGuides() {
         guidesOn = !guidesOn
         guides = emptyList()
@@ -822,7 +907,7 @@ class Editor {
 
     fun offsetSelected(delta: Float, miter: Boolean) {
         val n = replaceSelected { s ->
-            offsetPath(s.path, delta, miter)?.let { customShape(s.id, it, s.style, s.color) }
+            offsetPath(s.path, delta, miter)?.let { customShape(s.id, it, s.style, s.color, s.gradient) }
         }
         message = if (n == 0) "تعذّرت الإزاحة: جرّب مسافة أصغر" else null
     }
@@ -832,7 +917,7 @@ class Editor {
             if (s.kind == ShapeKind.Line) {
                 null
             } else {
-                borderOutline(s.path, s.style)?.let { customShape(s.id, it, PaintStyle.Fill, s.color) }
+                borderOutline(s.path, s.style)?.let { customShape(s.id, it, PaintStyle.Fill, s.color, s.gradient) }
             }
         }
         message = if (n == 0) "اختر شكلًا له حد (حد داخلي أو وسط أو خارجي)" else "صار الحد شكلًا مستقلًا"
@@ -849,7 +934,7 @@ class Editor {
                 val out = simplifyContours(cs, tol)
                 before += cs.sumOf { it.anchors.size }
                 after += out.sumOf { it.anchors.size }
-                customShape(s.id, contoursToPath(out, s.path.fillType), s.style, s.color)
+                customShape(s.id, contoursToPath(out, s.path.fillType), s.style, s.color, s.gradient)
             }
         }
         message = if (n == 0) "تعذّر التبسيط" else "النقاط: $before ← $after"
@@ -869,7 +954,7 @@ class Editor {
         var next = nextId
         for (t in targets) {
             val pieces = cutAlongLine(t.path, cutter.a, cutter.b) ?: continue
-            made[t.id] = pieces.map { customShape(next++, it, t.style, t.color) }
+            made[t.id] = pieces.map { customShape(next++, it, t.style, t.color, t.gradient) }
         }
         if (made.isEmpty()) {
             message = "الخط لا يقطع أي شكل"
@@ -963,7 +1048,7 @@ class Editor {
         val style = if (base.kind == ShapeKind.Line) PaintStyle.Fill else base.style
         val created = results.mapIndexed { i, path ->
             val color = if (type == BoolOp.Split) PieceColors[i % PieceColors.size] else base.color
-            customShape(nextId++, path, style, color)
+            customShape(nextId++, path, style, color, if (type == BoolOp.Split) null else base.gradient)
         }
         val at = shapes.indexOfFirst { it.id in selectedIds }
         val rest = shapes.filter { it.id !in selectedIds }
@@ -996,7 +1081,12 @@ class Editor {
                 return ang
             }
         }
-        val al = if (guidesOn) alignPoint(p, others, tol) else null
+        val al = withGrid(
+            if (guidesOn) alignPoint(p, others, tol) else null,
+            floatArrayOf(p.x),
+            floatArrayOf(p.y),
+            tol,
+        )
         guides = al?.guides ?: emptyList()
         return if (al != null) p + al.shift else p
     }

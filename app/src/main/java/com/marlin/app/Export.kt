@@ -88,6 +88,20 @@ private fun pathData(p: APath, ox: Float, oy: Float): String {
     return sb.toString()
 }
 
+private fun gradientDef(s: Shape, g: Gradient, n: Int, ox: Float, oy: Float): String {
+    val b = boundsOf(s.path)
+    val stops = "<stop offset=\"0\" stop-color=\"${hex(s.color)}\"${opacity(s.color, "stop-opacity")}/>" +
+        "<stop offset=\"1\" stop-color=\"${hex(g.color2)}\"${opacity(g.color2, "stop-opacity")}/>"
+    return if (g.radial) {
+        "<radialGradient id=\"@grad-$n\" gradientUnits=\"userSpaceOnUse\" cx=\"${num(b.centerX() - ox)}\" " +
+            "cy=\"${num(b.centerY() - oy)}\" r=\"${num(radialRadius(b))}\">$stops</radialGradient>\n"
+    } else {
+        val (p, q) = linearEnds(b, g.angle)
+        "<linearGradient id=\"@grad-$n\" gradientUnits=\"userSpaceOnUse\" x1=\"${num(p.x - ox)}\" " +
+            "y1=\"${num(p.y - oy)}\" x2=\"${num(q.x - ox)}\" y2=\"${num(q.y - oy)}\">$stops</linearGradient>\n"
+    }
+}
+
 /** The drawing as SVG, or null when there is nothing to export. */
 fun buildSvg(shapes: List<Shape>, crop: Boolean): String? {
     val r = exportRect(shapes, crop) ?: return null
@@ -101,9 +115,11 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean): String? {
         val n = i + 1
         val d = pathData(s.path, r.left, r.top)
         val rule = if (s.path.fillType == APath.FillType.EVEN_ODD) "evenodd" else "nonzero"
-        val color = hex(s.color)
-        val fillOp = opacity(s.color, "fill-opacity")
-        val strokeOp = opacity(s.color, "stroke-opacity")
+        val g = s.gradient
+        val color = if (g == null) hex(s.color) else "url(#@grad-$n)"
+        val fillOp = if (g == null) opacity(s.color, "fill-opacity") else ""
+        val strokeOp = if (g == null) opacity(s.color, "stroke-opacity") else ""
+        if (g != null) defs.append(gradientDef(s, g, n, r.left, r.top))
         val ruleAttr = if (rule == "evenodd") " fill-rule=\"evenodd\"" else ""
         when (s.style) {
             PaintStyle.Fill ->
@@ -164,6 +180,9 @@ fun renderPng(shapes: List<Shape>, widthPx: Int, crop: Boolean, transparent: Boo
     paint.strokeJoin = Paint.Join.ROUND
     for (s in shapes) {
         paint.color = s.color.toInt()
+        paint.shader = shaderOf(s)
+        // With a shader only the paint's alpha still applies.
+        if (paint.shader != null) paint.alpha = 255
         when (s.style) {
             PaintStyle.Fill -> {
                 paint.style = Paint.Style.FILL
