@@ -3,6 +3,7 @@ package com.marlin.app
 import androidx.compose.ui.geometry.Offset
 import java.util.Random
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -213,4 +214,58 @@ fun joinAdjacent(c: Contour, i: Int, j: Int): Contour? {
     list[first] = merged
     list.removeAt(second)
     return Contour(list, c.closed)
+}
+
+/** One path effect: its dialog title, the name used in messages, and its number fields. */
+class EffectSpec(
+    val key: String,
+    val title: String,
+    val name: String,
+    val labels: List<String>,
+    val initial: List<String>,
+)
+
+val EFFECTS = listOf(
+    EffectSpec("smooth", "تنعيم", "التنعيم", listOf("القوة % (0 – 150)"), listOf("100")),
+    EffectSpec(
+        "pucker", "تقعير وانتفاخ", "التقعير والانتفاخ",
+        listOf("النسبة % (موجب = انتفاخ، سالب = تقعير، من -100 إلى 100)"), listOf("30"),
+    ),
+    EffectSpec(
+        "zigzag", "تعرّج (Zig Zag)", "التعرّج",
+        listOf("الحجم", "عدد التعرّجات لكل مقطع (1 – 30)", "الزوايا (0 = حادة، 1 = ناعمة)"),
+        listOf("8", "4", "0"),
+    ),
+    EffectSpec(
+        "roughen", "خشونة", "الخشونة",
+        listOf(
+            "الحجم",
+            "التفاصيل (نقاط إضافية لكل مقطع، 1 – 20)",
+            "الزوايا (0 = حادة، 1 = ناعمة)",
+            "العشوائية (رقم: غيّره لنتيجة أخرى)",
+        ),
+        listOf("4", "2", "0", "1"),
+    ),
+    EffectSpec(
+        "twist", "التواء", "الالتواء",
+        listOf("الزاوية بالدرجات (الوسط يلتف أكثر من الحافة)"), listOf("90"),
+    ),
+)
+
+fun effectSpec(key: String): EffectSpec? = EFFECTS.firstOrNull { it.key == key }
+
+/** Runs the effect [key] with the dialog numbers [v]; null when the key or the numbers do not fit. */
+fun runEffect(key: String, v: List<Float>, cs: List<Contour>): List<Contour>? {
+    val n = effectSpec(key)?.labels?.size ?: return null
+    if (v.size < n) return null
+    return when (key) {
+        "smooth" -> smoothContours(cs, v[0].coerceIn(0f, 150f))
+        "pucker" -> puckerBloat(cs, v[0].coerceIn(-100f, 100f))
+        "zigzag" -> zigZag(cs, abs(v[0]).coerceIn(0.5f, 200f), v[1].toInt().coerceIn(1, 30), v[2] >= 0.5f)
+        "roughen" -> roughen(
+            cs, abs(v[0]).coerceIn(0.5f, 100f), v[1].toInt().coerceIn(1, 20), v[2] >= 0.5f, v[3].toInt(),
+        )
+        "twist" -> twist(cs, v[0].coerceIn(-720f, 720f))
+        else -> null
+    }
 }

@@ -128,6 +128,10 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton("السُمك: ${fmt(editor.pencilWidth)}", true) { open("pencil") }
             ActionButton("لون", editor.selectedIds.isNotEmpty()) { open("color") }
         }
+        Tool.Knife -> ActionRow {
+            ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+            ActionButton("حذف الشكل", editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
+        }
         Tool.Pen -> ActionRow {
             val n = editor.penAnchors.size
             ActionButton("إنهاء", n >= 2) { editor.finishPen(false) }

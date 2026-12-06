@@ -63,7 +63,7 @@ private fun flattenRing(c: Contour): List<Offset> {
 }
 
 /** The separate pieces of an outline (each with its holes); crumbs are thrown away. */
-private fun separate(path: APath): List<APath> {
+fun separate(path: APath): List<APath> {
     val contours = pathToContours(path).map { it.copy(closed = true) }
     val flat = contours.map { flattenRing(it) }
     val keep = contours.indices.filter { flat[it].size >= 3 && !isCrumb(flat[it]) }

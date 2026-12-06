@@ -51,6 +51,14 @@ class Editor {
     var pencilPoints by mutableStateOf(listOf<Offset>())
         private set
 
+    /** Live preview of a path effect: shapes drawn in place of the real ones, by id. Not in the history. */
+    var preview by mutableStateOf<Map<Long, Shape>>(emptyMap())
+        private set
+
+    /** The line being drawn with the knife, in world units. */
+    var knifeLine by mutableStateOf<Pair<Offset, Offset>?>(null)
+        private set
+
     var guidesOn by mutableStateOf(true)
         private set
     var guides by mutableStateOf(listOf<Guide>())
@@ -384,6 +392,7 @@ class Editor {
     fun selectTool(t: Tool) {
         if (t != tool) leavePen()
         tool = t
+        if (t == Tool.Knife) multiSelect = false
         if (t == Tool.Point || t == Tool.Pen || t == Tool.Board) {
             multiSelect = false
             selectedIds = if (t == Tool.Point) selectedIds.takeLast(1) else emptyList()
@@ -1513,30 +1522,40 @@ class Editor {
         message = if (n == 0) "تعذّر التبسيط" else "النقاط: $before ← $after"
     }
 
-    /** Applies [f] to the outline of every selected shape. */
-    private fun reshapeSelected(name: String, f: (List<Contour>) -> List<Contour>) {
-        val n = replaceSelected { s ->
-            val cs = pathToContours(s.path)
-            if (cs.isEmpty()) {
-                null
-            } else {
-                customShape(s.id, contoursToPath(f(cs), s.path.fillType), s.style, s.color, s.gradient, s.appearance)
-            }
-        }
-        message = if (n == 0) "تعذّر $name" else null
+    /** [s] with the effect [key] applied to its outline; null when it cannot be done. */
+    private fun reshaped(s: Shape, key: String, v: List<Float>): Shape? {
+        val cs = pathToContours(s.path)
+        if (cs.isEmpty()) return null
+        val out = runEffect(key, v, cs) ?: return null
+        return customShape(s.id, contoursToPath(out, s.path.fillType), s.style, s.color, s.gradient, s.appearance)
     }
 
-    fun puckerBloatSelected(percent: Float) = reshapeSelected("التقعير والانتفاخ") { puckerBloat(it, percent) }
+    /** Shows the effect on the selected shapes without touching them; null clears it. */
+    fun previewEffect(key: String, v: List<Float>?) {
+        if (v == null) {
+            clearPreview()
+            return
+        }
+        val out = HashMap<Long, Shape>()
+        try {
+            for (s in selectedShapes) reshaped(s, key, v)?.let { out[s.id] = it }
+        } catch (e: Exception) {
+            out.clear()
+        }
+        preview = out
+    }
 
-    fun zigZagSelected(size: Float, ridges: Int, smooth: Boolean) =
-        reshapeSelected("التعرّج") { zigZag(it, size, ridges, smooth) }
+    fun clearPreview() {
+        if (preview.isNotEmpty()) preview = emptyMap()
+    }
 
-    fun roughenSelected(size: Float, detail: Int, smooth: Boolean, seed: Int) =
-        reshapeSelected("الخشونة") { roughen(it, size, detail, smooth, seed) }
-
-    fun twistSelected(degrees: Float) = reshapeSelected("الالتواء") { twist(it, degrees) }
-
-    fun smoothSelected(strength: Float) = reshapeSelected("التنعيم") { smoothContours(it, strength) }
+    /** Applies the effect to every selected shape as one undo step. */
+    fun applyEffect(key: String, v: List<Float>) {
+        val spec = effectSpec(key) ?: return
+        clearPreview()
+        val n = replaceSelected { reshaped(it, key, v) }
+        message = if (n == 0) "تعذّر ${spec.name}" else null
+    }
 
     /** Cuts the selected point open: the shape becomes a line as thick as a pen line. */
     fun cutAtPoint() {
@@ -1574,6 +1593,58 @@ class Editor {
         pointSet = emptySet()
     }
 
+    // ---- knife ----
+
+    fun knifeMove(a: Offset, b: Offset) {
+        knifeLine = a to b
+    }
+
+    fun knifeCancel() {
+        knifeLine = null
+    }
+
+    /** A tap with the knife picks the shape to cut. */
+    fun knifeTap(p: Offset, tolPx: Float) {
+        val hit = hitTest(p, tolPx) ?: return
+        selectedIds = listOf(hit.id)
+        message = null
+    }
+
+    /** The drag cuts every selected shape it crosses, along the whole straight line; pieces keep the look. */
+    fun knifeEnd(a: Offset, b: Offset) {
+        knifeLine = null
+        val targets = selectedShapes
+        if (targets.isEmpty()) {
+            message = "المس شكلًا لتحديده ثم اسحب لقصّه"
+            return
+        }
+        val made = HashMap<Long, List<Shape>>()
+        var next = nextId
+        for (t in targets) {
+            val halves = cutAlongLine(t.path, a, b) ?: continue
+            val parts = halves.flatMap { h -> separate(h).ifEmpty { listOf(h) } }
+            made[t.id] = parts.map { customShape(next++, it, t.style, t.color, t.gradient, t.appearance) }
+        }
+        if (made.isEmpty()) {
+            message = "السحبة لا تقطع الشكل المحدد"
+            return
+        }
+        remember()
+        nextId = next
+        val ids = ArrayList<Long>()
+        shapes = shapes.flatMap { s ->
+            val parts = made[s.id]
+            if (parts == null) {
+                listOf(s)
+            } else {
+                ids.addAll(parts.map { it.id })
+                parts
+            }
+        }
+        selectedIds = ids
+        message = "تم القص: حرّك أي قطعة"
+    }
+
     /** One selected line cuts the other selected shapes in two along its direction. */
     fun cutByLine() {
         val sel = selectedShapes
@@ -1588,7 +1659,7 @@ class Editor {
         var next = nextId
         for (t in targets) {
             val pieces = cutAlongLine(t.path, cutter.a, cutter.b) ?: continue
-            made[t.id] = pieces.map { customShape(next++, it, t.style, t.color, t.gradient) }
+            made[t.id] = pieces.map { customShape(next++, it, t.style, t.color, t.gradient, t.appearance) }
         }
         if (made.isEmpty()) {
             message = "الخط لا يقطع أي شكل"
@@ -1832,7 +1903,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife -> return
         }
         selectedIds = emptyList()
         multiSelect = false

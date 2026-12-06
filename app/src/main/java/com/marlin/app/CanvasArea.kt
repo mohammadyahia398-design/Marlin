@@ -71,6 +71,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         pencilGesture(editor, down, hitTolerance)
                         return@awaitEachGesture
                     }
+                    if (editor.tool == Tool.Knife) {
+                        knifeGesture(editor, down, dragSlop, hitTolerance)
+                        return@awaitEachGesture
+                    }
                     // Keeps the handle from jumping to the finger when grabbed off-center.
                     var grab = Offset.Zero
                     var mode = Gesture.Pan
@@ -253,13 +257,22 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             if (editor.golden != GoldenMode.Off) drawGolden(editor.golden, s)
 
             val build = editor.build
-            for (shape in editor.shapes) {
+            for (orig in editor.shapes) {
+                val shape = editor.preview[orig.id] ?: orig
                 if (!shape.hidden && (build == null || shape.id !in build.sources)) drawShape(shape, brushOf(shape), 1f)
             }
             if (build != null) drawRegions(build, editor.buildStroke, editor.buildMode, s)
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
             editor.draft?.let { drawShape(it, brushOf(it), 0.6f) }
+            editor.knifeLine?.let { (a, b) ->
+                val d = b - a
+                val l = d.getDistance()
+                if (l > 0f) {
+                    val u = d / l
+                    drawLine(GuideColor, a - u * 5000f, b + u * 5000f, strokeWidth = 2.dp.toPx() / s)
+                }
+            }
 
             for (g in editor.guides) {
                 val p0 = if (g.vertical) Offset(g.at, 0f) else Offset(0f, g.at)
@@ -420,6 +433,37 @@ private suspend fun AwaitPointerEventScope.builderGesture(
 }
 
 /** Pencil: one finger draws a free stroke (a tap selects a shape); a second finger cancels it and zooms. */
+/** Knife: a drag cuts along its line, a tap picks the shape, two fingers zoom. */
+private suspend fun AwaitPointerEventScope.knifeGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    slop: Float,
+    tolerance: Float,
+) {
+    val start = editor.toWorld(down.position)
+    var end = start
+    var multi = false
+    var dragged = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            if (!multi) editor.knifeCancel()
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            end = editor.toWorld(ch.position)
+            if (!dragged && (ch.position - down.position).getDistance() > slop) dragged = true
+            if (dragged) editor.knifeMove(start, end)
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    if (multi) return
+    if (dragged) editor.knifeEnd(start, end) else editor.knifeTap(start, tolerance)
+}
+
 private suspend fun AwaitPointerEventScope.pencilGesture(editor: Editor, down: PointerInputChange, tolerance: Float) {
     editor.pencilBegin(editor.toWorld(down.position))
     var multi = false

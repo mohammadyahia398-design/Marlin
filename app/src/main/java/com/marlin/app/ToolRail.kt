@@ -77,7 +77,11 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
         RailGroup(editor, RailIcon.Draw, "رسم", listOf(plain(Tool.Pen, "قلم"), plain(Tool.Pencil, "قلم حر"), plain(Tool.Board, "بورد")))
         RailGroup(
             editor, RailIcon.Edit, "تعديل",
-            listOf(plain(Tool.Point, "نقاط"), RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() }),
+            listOf(
+                plain(Tool.Point, "نقاط"),
+                RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() },
+                plain(Tool.Knife, "سكين"),
+            ),
         )
         RailGroup(
             editor, RailIcon.Build, "بناء",

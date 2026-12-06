@@ -12,15 +12,20 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
 import java.util.Locale
 
 fun fmt(v: Float): String =
@@ -49,20 +54,33 @@ fun NumberDialog(
     initial: List<String>,
     onOk: (List<Float>) -> Unit,
     onCancel: () -> Unit,
+    /** Called with the numbers on every edit (null while a field is not a number): a live preview. */
+    onChange: ((List<Float>?) -> Unit)? = null,
 ) {
     val texts = remember { mutableStateListOf<String>().apply { addAll(initial) } }
     var bad by remember { mutableStateOf(false) }
+    fun report() {
+        val parsed = texts.map { parseNumber(it) }
+        onChange?.invoke(if (parsed.any { it == null }) null else parsed.filterNotNull())
+    }
+    if (onChange != null) LaunchedEffect(Unit) { report() }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(title, fontSize = 18.sp) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (onChange != null) {
+                    // A light veil, so the preview behind the dialog stays visible.
+                    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+                    SideEffect { window?.setDimAmount(0.05f) }
+                }
                 labels.forEachIndexed { i, label ->
                     OutlinedTextField(
                         value = texts[i],
                         onValueChange = {
                             texts[i] = it
                             bad = false
+                            report()
                         },
                         label = { Text(label) },
                         singleLine = true,
@@ -85,5 +103,22 @@ fun NumberDialog(
             ) { Text("موافق") }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+    )
+}
+
+/** A path-effect dialog that shows the result live on the selected shapes. */
+@Composable
+fun EffectDialog(editor: Editor, spec: EffectSpec, onClose: () -> Unit) {
+    DisposableEffect(Unit) { onDispose { editor.clearPreview() } }
+    NumberDialog(
+        title = spec.title,
+        labels = spec.labels,
+        initial = spec.initial,
+        onOk = { v ->
+            onClose()
+            editor.applyEffect(spec.key, v)
+        },
+        onCancel = onClose,
+        onChange = { editor.previewEffect(spec.key, it) },
     )
 }
