@@ -241,10 +241,10 @@ fun contoursToPath(cs: List<Contour>, fill: APath.FillType): APath {
 }
 
 /** An open pen path becomes a filled outline as thick as a line, so it behaves like any shape. */
-fun strokeOutline(open: APath): APath {
+fun strokeOutline(open: APath, width: Float = LINE_WIDTH): APath {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.style = Paint.Style.STROKE
-    paint.strokeWidth = LINE_WIDTH
+    paint.strokeWidth = width
     paint.strokeCap = Paint.Cap.ROUND
     paint.strokeJoin = Paint.Join.ROUND
     val out = APath()

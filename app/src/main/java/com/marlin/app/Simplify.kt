@@ -191,3 +191,17 @@ private fun simplifyContour(c: Contour, tol: Float): Contour {
 
 /** Fewer anchors for the same outline: runs between corners are refitted within [tol]. */
 fun simplifyContours(cs: List<Contour>, tol: Float): List<Contour> = cs.map { simplifyContour(it, tol) }
+
+/** A finger stroke fitted with smooth cubics within [tol]; null when it is too short. */
+fun fitStroke(points: List<Offset>, tol: Float): Contour? {
+    val d = ArrayList<Offset>()
+    for (p in points) if (d.isEmpty() || (p - d.last()).getDistance() > 0.5f) d.add(p)
+    if (d.size < 2) return null
+    val k = min(3, d.size - 1)
+    val t1 = unitO(d[k] - d[0])
+    val t2 = unitO(d[d.size - 1 - k] - d[d.size - 1])
+    val pieces = ArrayList<Bezier>()
+    fitCurve(d, tol, t1, t2, pieces)
+    if (pieces.isEmpty()) return null
+    return piecesToContour(pieces, false)
+}

@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -64,6 +65,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     }
                     if (editor.tool == Tool.Builder) {
                         builderGesture(editor, down, dragSlop)
+                        return@awaitEachGesture
+                    }
+                    if (editor.tool == Tool.Pencil) {
+                        pencilGesture(editor, down, hitTolerance)
                         return@awaitEachGesture
                     }
                     // Keeps the handle from jumping to the finger when grabbed off-center.
@@ -295,10 +300,23 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     drawCircle(Color.White, radius = 8.dp.toPx() / s, center = it.at)
                     drawCircle(SnapColor, radius = 8.dp.toPx() / s, center = it.at, style = Stroke(width = 3.dp.toPx() / s))
                 }
+            } else if (editor.tool == Tool.Pencil) {
+                // The stroke itself is drawn below.
             } else editor.single?.let { sel ->
                 val r = 10.dp.toPx() / s
                 drawCircle(Color.White, radius = r, center = sel.b)
                 drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = 3.dp.toPx() / s))
+            }
+            val ink = editor.pencilPoints
+            if (editor.tool == Tool.Pencil && ink.size >= 2) {
+                val line = Path()
+                line.moveTo(ink[0].x, ink[0].y)
+                for (i in 1 until ink.size) line.lineTo(ink[i].x, ink[i].y)
+                drawPath(
+                    line,
+                    SelectColor.copy(alpha = 0.7f),
+                    style = Stroke(width = editor.pencilWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
             }
             editor.snapMark?.let {
                 drawCircle(SnapColor, radius = 7.dp.toPx() / s, center = it, style = Stroke(width = 2.dp.toPx() / s))
@@ -399,6 +417,27 @@ private suspend fun AwaitPointerEventScope.builderGesture(
         if (pressed == 0) break
     }
     if (!multi) editor.buildRelease()
+}
+
+/** Pencil: one finger draws a free stroke (a tap selects a shape); a second finger cancels it and zooms. */
+private suspend fun AwaitPointerEventScope.pencilGesture(editor: Editor, down: PointerInputChange, tolerance: Float) {
+    editor.pencilBegin(editor.toWorld(down.position))
+    var multi = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            if (!multi) editor.pencilCancel()
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            editor.pencilMove(editor.toWorld(ch.position))
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    if (!multi) editor.pencilEnd(tolerance)
 }
 
 private fun DrawScope.drawSquares(grid: SquareGrid, filled: Set<Int>, s: Float) {

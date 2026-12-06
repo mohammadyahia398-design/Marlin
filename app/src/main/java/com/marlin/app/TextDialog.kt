@@ -37,13 +37,16 @@ import kotlin.concurrent.thread
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextDialog(
-    onOk: (text: String, size: Float, face: Typeface, letters: Boolean) -> Unit,
+    canPath: Boolean,
+    onOk: (text: String, size: Float, face: Typeface, letters: Boolean, onPath: Boolean, reverse: Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
     var size by remember { mutableStateOf("200") }
     var bold by remember { mutableStateOf(true) }
     var letters by remember { mutableStateOf(true) }
+    var onPath by remember { mutableStateOf(false) }
+    var reverse by remember { mutableStateOf(false) }
     val app = LocalContext.current.applicationContext
     var added by remember { mutableStateOf(addedFonts(app)) }
     var font by remember { mutableStateOf(SystemFonts[0]) }
@@ -104,6 +107,18 @@ fun TextDialog(
                     Checkbox(checked = letters, onCheckedChange = { letters = it })
                     Text("كل حرف شكل مستقل")
                 }
+                if (canPath) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = onPath, onCheckedChange = { onPath = it })
+                        Text("على مسار الشكل المحدد")
+                    }
+                    if (onPath) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = reverse, onCheckedChange = { reverse = it })
+                            Text("عكس الاتجاه")
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -112,7 +127,7 @@ fun TextDialog(
                 onClick = {
                     // toIntOrNull also reads Arabic-Indic digits.
                     val v = size.trim().toIntOrNull()?.toFloat() ?: 200f
-                    onOk(text, v.coerceIn(20f, 800f), font.typeface(bold), letters)
+                    onOk(text, v.coerceIn(20f, 800f), font.typeface(bold), letters, canPath && onPath, reverse)
                 },
             ) { Text("موافق") }
         },

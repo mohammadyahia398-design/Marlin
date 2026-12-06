@@ -117,6 +117,12 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton("تم", true) { editor.finishSquares() }
             ActionButton("إلغاء", true) { editor.cancelSquares() }
         }
+        Tool.Pencil -> ActionRow {
+            ActionButton(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد", true) { editor.togglePencilMerge() }
+            ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
+            ActionButton("السُمك: ${fmt(editor.pencilWidth)}", true) { open("pencil") }
+            ActionButton("لون", editor.selectedIds.isNotEmpty()) { open("color") }
+        }
         Tool.Pen -> ActionRow {
             val n = editor.penAnchors.size
             ActionButton("إنهاء", n >= 2) { editor.finishPen(false) }
@@ -152,6 +158,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
         val lines = sel.count { it.kind == ShapeKind.Line }
         val styled = sel.firstOrNull { it.kind != ShapeKind.Line }
         ActionButton("لون", true) { open("color") }
+        ActionButton("شفافية", true) { open("opacity") }
         ActionButton(styled?.style?.label ?: "تعبئة", styled != null) { editor.cycleStyle() }
         MenuButton(
             "محاذاة",

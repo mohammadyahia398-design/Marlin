@@ -164,6 +164,7 @@ fun MarlinScreen() {
                             editor.activeAnchor == null -> "اسحب نقطة، أو المس مقطعًا لإضافة نقطة"
                             else -> "اسحب النقطة أو مقبضها. المس مقطعًا لإضافة نقطة"
                         }
+                        editor.tool == Tool.Pencil -> "ارسم بإصبعك. الخط يندمج مع الشكل المحدد، والمس شكلًا لتحديده، وإصبعان للتكبير"
                         editor.tool == Tool.Pen -> "المس لوضع نقطة، واسحب لعمل منحنى. المس النقطة الأولى للإغلاق"
                         editor.tool == Tool.Board -> "المس النقاط بالتتابع. ضغطة مطوّلة على خط = قوس (اسحب لتغييره)"
                         editor.multiSelect -> "المس الأشكال لتحديدها، والأول (البرتقالي) هو الأساس في الطرح"
@@ -247,9 +248,10 @@ fun MarlinScreen() {
             )
         }
         "text" -> TextDialog(
-            onOk = { text, size, face, letters ->
+            canPath = editor.single != null,
+            onOk = { text, size, face, letters, onPath, reverse ->
                 dialog = null
-                editor.addText(text, size, face, letters)
+                editor.addText(text, size, face, letters, onPath, reverse)
             },
             onCancel = { dialog = null },
         )
@@ -302,6 +304,29 @@ fun MarlinScreen() {
             onOk = { v ->
                 dialog = null
                 reference.place(context, v[0], v[1], v[2], v[3])
+            },
+            onCancel = { dialog = null },
+        )
+        "opacity" -> editor.selectedShapes.firstOrNull()?.let { first ->
+            val pct = Math.round(((first.color shr 24) and 0xFF).toFloat() / 2.55f).toFloat()
+            NumberDialog(
+                title = "الشفافية",
+                labels = listOf("الوضوح % (0 – 100)"),
+                initial = listOf(fmt(pct)),
+                onOk = { v ->
+                    dialog = null
+                    editor.setOpacity(v[0])
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "pencil" -> NumberDialog(
+            title = "القلم الحر",
+            labels = listOf("السُمك (1 – 200)", "التنعيم (0.5 – 30)"),
+            initial = listOf(fmt(editor.pencilWidth), fmt(editor.pencilSmooth)),
+            onOk = { v ->
+                dialog = null
+                editor.changePencil(v[0], v[1])
             },
             onCancel = { dialog = null },
         )

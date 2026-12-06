@@ -3,6 +3,7 @@ package com.marlin.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,6 +57,8 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
     val c1 = parseHex(one)
     val c2 = parseHex(two)
     val valid = c1 != null && (mode == 0 || c2 != null)
+    val ctx = LocalContext.current.applicationContext
+    var saved by remember { mutableStateOf(Swatches.load(ctx)) }
 
     AlertDialog(
         onDismissRequest = onCancel,
@@ -112,6 +116,43 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                             )
                         }
                     }
+                }
+                val current = if (editing == 1 && mode != 0) c2 else c1
+                Text("ألواني", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    for (c in saved) {
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(17.dp))
+                                .background(Color(c))
+                                .border(1.dp, Color.Gray, RoundedCornerShape(17.dp))
+                                .clickable { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
+                        )
+                    }
+                }
+                Row {
+                    TextButton(
+                        enabled = current != null && !saved.contains(current),
+                        onClick = {
+                            current?.let {
+                                saved = (saved + it).takeLast(40)
+                                Swatches.save(ctx, saved)
+                            }
+                        },
+                    ) { Text("+ حفظ اللون") }
+                    TextButton(
+                        enabled = current != null && saved.contains(current),
+                        onClick = {
+                            current?.let {
+                                saved = saved - it
+                                Swatches.save(ctx, saved)
+                            }
+                        },
+                    ) { Text("حذف من المحفوظة") }
                 }
                 if (mode == 1) {
                     OutlinedTextField(

@@ -39,6 +39,18 @@ class Editor {
     var allCorners by mutableStateOf(false)
         private set
 
+    // ---- pencil ----
+    var pencilWidth by mutableFloatStateOf(LINE_WIDTH)
+        private set
+    var pencilSmooth by mutableFloatStateOf(3f)
+        private set
+
+    /** A new stroke joins the selected shape (one shape, edited as a whole). */
+    var pencilMerge by mutableStateOf(true)
+        private set
+    var pencilPoints by mutableStateOf(listOf<Offset>())
+        private set
+
     var guidesOn by mutableStateOf(true)
         private set
     var guides by mutableStateOf(listOf<Guide>())
@@ -675,6 +687,78 @@ class Editor {
         message = if (closed) null else "المسار المفتوح صار خطًا بسُمك الخط العادي"
     }
 
+    // ---- pencil ----
+
+    fun pencilBegin(p: Offset) {
+        pencilPoints = listOf(p)
+        message = null
+    }
+
+    fun pencilMove(p: Offset) {
+        val last = pencilPoints.lastOrNull() ?: return
+        if ((p - last).getDistance() * scale < 2f || pencilPoints.size >= 4000) return
+        pencilPoints = pencilPoints + p
+    }
+
+    fun pencilCancel() {
+        pencilPoints = emptyList()
+    }
+
+    fun togglePencilMerge() {
+        pencilMerge = !pencilMerge
+    }
+
+    /** The next stroke starts a shape of its own. */
+    fun newPencilShape() {
+        selectedIds = emptyList()
+    }
+
+    fun changePencil(width: Float, smooth: Float) {
+        if (width < 1f || width > 200f || smooth < 0.5f || smooth > 30f) {
+            message = "السُمك من 1 إلى 200، والتنعيم من 0.5 إلى 30"
+            return
+        }
+        pencilWidth = width
+        pencilSmooth = smooth
+        message = null
+    }
+
+    /** The stroke becomes a filled outline; with a shape selected it is united with it as one shape. */
+    fun pencilEnd(tapTolPx: Float) {
+        val pts = pencilPoints
+        pencilPoints = emptyList()
+        if (pts.size < 2) {
+            // A tap without drawing selects the shape under the finger (or clears the selection).
+            val hit = pts.firstOrNull()?.let { hitTest(it, tapTolPx) }
+            selectedIds = if (hit != null) listOf(hit.id) else emptyList()
+            return
+        }
+        val contour = fitStroke(pts, pencilSmooth) ?: return
+        val raw = contoursToPath(listOf(contour), APath.FillType.WINDING)
+        val stroke = strokeOutline(raw, pencilWidth)
+        if (stroke.isEmpty || isSliver(stroke)) {
+            message = "الخط قصير جدًا"
+            return
+        }
+        val target = single
+        if (pencilMerge && target != null && target.touchable) {
+            val path = combinePaths(listOf(target.path, stroke), BoolOp.Union)?.firstOrNull()
+            if (path == null) {
+                message = "تعذّر الدمج، جرّب خطًا آخر"
+                return
+            }
+            remember()
+            val merged = customShape(target.id, path, target.style, target.color, target.gradient)
+            shapes = shapes.map { if (it.id == target.id) merged else it }
+            return
+        }
+        remember()
+        val s = customShape(nextId++, stroke, PaintStyle.Fill, SHAPE_COLOR)
+        shapes = shapes + s
+        selectedIds = listOf(s.id)
+        if (pencilMerge) message = "الخط التالي يندمج معه. «شكل جديد» لبدء شكل آخر"
+    }
+
     // ---- shape builder ----
 
     /** Works on the selected shapes when there are two or more, otherwise on the whole drawing. */
@@ -1078,10 +1162,26 @@ class Editor {
 
     // ---- text ----
 
-    fun addText(text: String, size: Float, face: Typeface, letters: Boolean) {
-        val outlines = textOutlines(text, size, face, letters, ARTBOARD / 2f, ARTBOARD / 2f)
+    fun addText(
+        text: String,
+        size: Float,
+        face: Typeface,
+        letters: Boolean,
+        onPath: Boolean = false,
+        reverse: Boolean = false,
+    ) {
+        val guide = if (onPath) single else null
+        if (onPath && guide == null) {
+            message = "حدد شكلًا واحدًا ليكون المسار"
+            return
+        }
+        val outlines = if (guide != null) {
+            textOnPath(text, size, face, guide.path, reverse)
+        } else {
+            textOutlines(text, size, face, letters, ARTBOARD / 2f, ARTBOARD / 2f)
+        }
         if (outlines.isEmpty()) {
-            message = "لا يمكن تحويل هذا النص إلى أشكال"
+            message = if (guide != null) "لا يتسع المسار لهذا النص" else "لا يمكن تحويل هذا النص إلى أشكال"
             return
         }
         leavePen()
@@ -1142,11 +1242,39 @@ class Editor {
 
     // ---- color and distribution ----
 
+    /** Opacity in percent for every selected shape, its gradient's second color included. */
+    fun setOpacity(percent: Float) {
+        val ids = selectedIds
+        if (ids.isEmpty()) return
+        val a = Math.round(percent.coerceIn(0f, 100f) * 2.55f).toLong()
+        fun withAlpha(c: Long): Long = (c and 0x00FFFFFFL) or (a shl 24)
+        remember()
+        shapes = shapes.map { s ->
+            if (s.id !in ids) {
+                s
+            } else {
+                s.copy(
+                    color = withAlpha(s.color),
+                    gradient = s.gradient?.let { it.copy(color2 = withAlpha(it.color2)) },
+                )
+            }
+        }
+    }
+
     fun paintSelected(color: Long, gradient: Gradient?) {
         val ids = selectedIds
         if (ids.isEmpty()) return
         remember()
-        shapes = shapes.map { if (it.id in ids) it.copy(color = color, gradient = gradient) else it }
+        // A new color keeps the opacity each shape already has.
+        fun keep(c: Long, alpha: Long): Long = (c and 0x00FFFFFFL) or (alpha shl 24)
+        shapes = shapes.map { s ->
+            if (s.id !in ids) {
+                s
+            } else {
+                val a = (s.color shr 24) and 0xFFL
+                s.copy(color = keep(color, a), gradient = gradient?.let { it.copy(color2 = keep(it.color2, a)) })
+            }
+        }
     }
 
     /** Equal gaps between the selected shapes; the two outermost stay where they are. */
@@ -1525,7 +1653,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil -> return
         }
         selectedIds = emptyList()
         multiSelect = false

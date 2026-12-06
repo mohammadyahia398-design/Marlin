@@ -2,9 +2,11 @@ package com.marlin.app
 
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.PathMeasure
 import android.graphics.RectF
 import android.graphics.Typeface
 import java.text.Bidi
+import kotlin.math.atan2
 import android.graphics.Path as APath
 
 /*
@@ -191,5 +193,55 @@ fun textOutlines(
     m.postScale(k, k)
     m.postTranslate(cx, cy)
     out.forEach { it.transform(m) }
+    return out
+}
+
+/**
+ * The letters of the first line of [text] set along [guide] (its first outline), one shape each,
+ * centred on the guide's highest point; [reverse] walks the guide the other way.
+ * Empty when the text is longer than the guide.
+ */
+fun textOnPath(text: String, size: Float, face: Typeface, guide: APath, reverse: Boolean): List<APath> {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.textSize = size
+    paint.typeface = face
+    paint.isLinearText = true
+    paint.isSubpixelText = true
+    paint.fontFeatureSettings = "'liga' 0, 'clig' 0"
+    val measure = PathMeasure(guide, false)
+    val total = measure.length
+    if (total < 1f) return emptyList()
+    val line = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return emptyList()
+    val letters = layLine(paint, line, 0f, true)
+    if (letters.isEmpty()) return emptyList()
+    val mids = letters.map { boundsOf(it).centerX() }
+    if ((mids.max() - mids.min()) > total) return emptyList()
+    val pos = FloatArray(2)
+    val tan = FloatArray(2)
+    var center = 0f
+    var top = Float.MAX_VALUE
+    for (i in 0..360) {
+        val d = total * i / 360f
+        measure.getPosTan(d, pos, null)
+        if (pos[1] < top) {
+            top = pos[1]
+            center = d
+        }
+    }
+    val out = ArrayList<APath>()
+    letters.forEachIndexed { i, p ->
+        val mid = mids[i]
+        val raw = center + (if (reverse) -mid else mid)
+        val d = ((raw % total) + total) % total
+        measure.getPosTan(d, pos, tan)
+        var deg = Math.toDegrees(atan2(tan[1].toDouble(), tan[0].toDouble())).toFloat()
+        if (reverse) deg += 180f
+        val m = Matrix()
+        m.setTranslate(-mid, 0f)
+        m.postRotate(deg)
+        m.postTranslate(pos[0], pos[1])
+        p.transform(m)
+        out.add(p)
+    }
     return out
 }
