@@ -354,6 +354,8 @@ fun MarlinScreen() {
         "layers" -> LayersDialog(editor) { dialog = null }
         "recolor" -> RecolorDialog(editor) { dialog = null }
         "brush" -> BrushDialog(editor) { dialog = null }
+        "varwidth" -> WidthDialog(editor) { dialog = null }
+        "arrows" -> ArrowDialog(editor) { dialog = null }
         "symbols" -> SymbolsDialog(editor) { dialog = null }
         "symbolNew" -> RenameDialog(
             initial = "رمز ${editor.symbols.size + 1}",

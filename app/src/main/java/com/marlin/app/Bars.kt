@@ -222,6 +222,9 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("التواء") { open("twist") },
                 MenuEntry("مغلف (Envelope)") { open("envelope") },
                 MenuEntry("فرشاة على مسار", many) { open("brush") },
+                MenuEntry("عرض متغير") { open("varwidth") },
+                MenuEntry("رؤوس أسهم", sel.any { it.kind == ShapeKind.Line }) { open("arrows") },
+                MenuEntry("Live Paint (تقسيم إلى مناطق)", many) { editor.livePaint() },
                 MenuEntry(
                     "تحويل الحد",
                     sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },

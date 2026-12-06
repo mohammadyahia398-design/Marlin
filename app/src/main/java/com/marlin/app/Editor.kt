@@ -1859,6 +1859,108 @@ class Editor {
         message = "صارت الفرشاة ${grouped.size} شكلًا في مجموعة «فرشاة»"
     }
 
+    // ---- variable width, arrowheads, live paint ----
+
+    private fun widthShape(s: Shape, v: List<Float>): Shape? {
+        if (v.size < WIDTH_FIELDS || v[0].toInt() !in 1..3) return null
+        val out = varWidthOutline(brushSpine(s), v[0].toInt(), v[1], v[2], v[3], v[4]) ?: return null
+        return customShape(s.id, out, PaintStyle.Fill, s.color, s.gradient, s.appearance)
+    }
+
+    /** Shows the new widths on the selected shapes while the dialog is open. */
+    fun previewWidth(v: List<Float>?) {
+        if (v == null) {
+            clearPreview()
+            return
+        }
+        val out = HashMap<Long, Shape>()
+        try {
+            for (s in selectedShapes) widthShape(s, v)?.let { out[s.id] = it }
+        } catch (e: Exception) {
+            out.clear()
+        }
+        preview = out
+    }
+
+    /** Strokes each selected line or path with a changing width and turns it into an ordinary shape. */
+    fun applyWidth(v: List<Float>) {
+        clearPreview()
+        val n = replaceSelected { widthShape(it, v) }
+        message = if (n == 0) "تعذّر العرض المتغير: النوع 1 إلى 3" else null
+    }
+
+    fun previewArrows(v: List<Float>?) {
+        if (v == null) {
+            clearGridPreview()
+            return
+        }
+        var t = 0L
+        val heads = ArrayList<Shape>()
+        try {
+            for (s in selectedShapes.filter { it.kind == ShapeKind.Line }) {
+                arrowParts(s, v) { t -= 1L; t }?.drop(1)?.let { heads.addAll(it) }
+            }
+        } catch (e: Exception) {
+            heads.clear()
+        }
+        previewExtra = heads
+    }
+
+    /** Each selected line gets heads; the line and its heads become one group «سهم». */
+    fun applyArrows(v: List<Float>) {
+        clearGridPreview()
+        val lines = selectedShapes.filter { it.kind == ShapeKind.Line }
+        if (lines.isEmpty()) {
+            message = "اختر خطًا (أداة «خط») لإضافة رؤوس أسهم"
+            return
+        }
+        val made = HashMap<Long, List<Shape>>()
+        for (s in lines) {
+            val parts: List<Shape>? = try {
+                arrowParts(s, v) { nextId++ }
+            } catch (e: Exception) {
+                null
+            }
+            if (parts == null) continue
+            made[s.id] = withNewGroup(parts.map { it.copy(groups = s.groups) }, "سهم")
+        }
+        if (made.isEmpty()) {
+            message = "تعذّرت الأسهم: الخط قصير جدًا"
+            return
+        }
+        remember()
+        shapes = shapes.flatMap { old -> made[old.id] ?: listOf(old) }
+        selectedIds = made.values.flatten().map { it.id }
+        multiSelect = false
+        message = "أُضيفت رؤوس إلى ${made.size} خط"
+    }
+
+    /** Splits the selected filled shapes into the regions their outlines make, as one group. */
+    fun livePaint() {
+        val sel = shapes.filter { it.id in selectedIds && it.isFilled() }
+        if (sel.size < 2) {
+            message = "حدد شكلين متراكبين ممتلئين على الأقل"
+            return
+        }
+        val made = try {
+            livePaintRegions(sel) { nextId++ }
+        } catch (e: Exception) {
+            null
+        }
+        if (made.isNullOrEmpty()) {
+            message = "تعذّر التقسيم: عدد المناطق كبير"
+            return
+        }
+        val ids = sel.map { it.id }.toSet()
+        val grouped = withNewGroup(made.map { it.copy(groups = sel.last().groups.take(scope.size)) }, "Live Paint")
+        remember()
+        val first = shapes.indexOfFirst { it.id in ids }
+        shapes = shapes.take(first).filter { it.id !in ids } + grouped + shapes.drop(first).filter { it.id !in ids }
+        selectedIds = grouped.map { it.id }
+        multiSelect = false
+        message = "صارت ${grouped.size} منطقة في مجموعة «Live Paint»: ادخل المجموعة وحدد منطقة لتلوينها"
+    }
+
     // ---- groups ----
 
     private fun newGroupId(): Long = nextId++
