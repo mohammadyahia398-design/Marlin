@@ -522,7 +522,7 @@ class Editor {
     /** Writes edited anchors back as the shape's outline (rounded corners are reset). */
     private fun applyContours(s0: Shape, cs: List<Contour>) {
         val path = contoursToPath(cs, s0.sharpPath.fillType)
-        val ns = customShape(s0.id, path, s0.style, s0.color, s0.gradient)
+        val ns = customShape(s0.id, path, s0.style, s0.color, s0.gradient, s0.appearance)
         shapes = shapes.map { if (it.id == s0.id) ns else it }
         if (s0.corners.isNotEmpty()) message = "تم تصفير زوايا هذا الشكل بعد تعديل نقاطه"
     }
@@ -748,7 +748,7 @@ class Editor {
                 return
             }
             remember()
-            val merged = customShape(target.id, path, target.style, target.color, target.gradient)
+            val merged = customShape(target.id, path, target.style, target.color, target.gradient, target.appearance)
             shapes = shapes.map { if (it.id == target.id) merged else it }
             return
         }
@@ -1256,8 +1256,20 @@ class Editor {
                 s.copy(
                     color = withAlpha(s.color),
                     gradient = s.gradient?.let { it.copy(color2 = withAlpha(it.color2)) },
+                    appearance = s.appearance?.withAlpha(a),
                 )
             }
+        }
+    }
+
+    /** Gives every selected shape these fills and borders; null returns to the single color. */
+    fun setAppearance(ap: Appearance?) {
+        val ids = selectedIds
+        if (ids.isEmpty()) return
+        remember()
+        val first = ap?.fills?.firstOrNull()?.color ?: ap?.borders?.firstOrNull()?.color
+        shapes = shapes.map { s ->
+            if (s.id !in ids) s else s.copy(appearance = ap, color = first ?: s.color)
         }
     }
 
@@ -1272,7 +1284,11 @@ class Editor {
                 s
             } else {
                 val a = (s.color shr 24) and 0xFFL
-                s.copy(color = keep(color, a), gradient = gradient?.let { it.copy(color2 = keep(it.color2, a)) })
+                s.copy(
+                    color = keep(color, a),
+                    gradient = gradient?.let { it.copy(color2 = keep(it.color2, a)) },
+                    appearance = null,
+                )
             }
         }
     }
@@ -1438,7 +1454,7 @@ class Editor {
         remember()
         val next = PaintStyle.entries[(first.style.ordinal + 1) % PaintStyle.entries.size]
         val ids = targets.map { it.id }
-        shapes = shapes.map { if (it.id in ids) it.copy(style = next) else it }
+        shapes = shapes.map { if (it.id in ids) it.copy(style = next, appearance = null) else it }
     }
 
 
@@ -1456,7 +1472,7 @@ class Editor {
 
     fun offsetSelected(delta: Float, miter: Boolean) {
         val n = replaceSelected { s ->
-            offsetPath(s.path, delta, miter)?.let { customShape(s.id, it, s.style, s.color, s.gradient) }
+            offsetPath(s.path, delta, miter)?.let { customShape(s.id, it, s.style, s.color, s.gradient, s.appearance) }
         }
         message = if (n == 0) "تعذّرت الإزاحة: جرّب مسافة أصغر" else null
     }
@@ -1483,7 +1499,7 @@ class Editor {
                 val out = simplifyContours(cs, tol)
                 before += cs.sumOf { it.anchors.size }
                 after += out.sumOf { it.anchors.size }
-                customShape(s.id, contoursToPath(out, s.path.fillType), s.style, s.color, s.gradient)
+                customShape(s.id, contoursToPath(out, s.path.fillType), s.style, s.color, s.gradient, s.appearance)
             }
         }
         message = if (n == 0) "تعذّر التبسيط" else "النقاط: $before ← $after"
@@ -1597,7 +1613,11 @@ class Editor {
         val style = if (base.kind == ShapeKind.Line) PaintStyle.Fill else base.style
         val created = results.mapIndexed { i, path ->
             val color = if (type == BoolOp.Split) PieceColors[i % PieceColors.size] else base.color
-            customShape(nextId++, path, style, color, if (type == BoolOp.Split) null else base.gradient)
+            customShape(
+                nextId++, path, style, color,
+                if (type == BoolOp.Split) null else base.gradient,
+                if (type == BoolOp.Split) null else base.appearance,
+            )
         }
         val at = shapes.indexOfFirst { it.id in selectedIds }
         val rest = shapes.filter { it.id !in selectedIds }

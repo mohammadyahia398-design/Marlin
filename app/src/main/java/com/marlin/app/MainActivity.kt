@@ -307,6 +307,20 @@ fun MarlinScreen() {
             },
             onCancel = { dialog = null },
         )
+        "appearance" -> editor.selectedShapes.firstOrNull()?.let { first ->
+            AppearanceDialog(
+                initial = first.appearanceOrDefault(),
+                onOk = { ap ->
+                    dialog = null
+                    editor.setAppearance(ap)
+                },
+                onReset = {
+                    dialog = null
+                    editor.setAppearance(null)
+                },
+                onCancel = { dialog = null },
+            )
+        }
         "opacity" -> editor.selectedShapes.firstOrNull()?.let { first ->
             val pct = Math.round(((first.color shr 24) and 0xFF).toFloat() / 2.55f).toFloat()
             NumberDialog(

@@ -83,6 +83,8 @@ fun projectToJson(shapes: List<Shape>): String {
                 JSONObject().put("radial", g.radial).put("color2", g.color2).put("angle", r3(g.angle)),
             )
         }
+        val ap = s.appearance
+        if (ap != null) o.put("appearance", appearanceToJson(ap))
         val base = s.base
         if (base != null) {
             o.put("evenOdd", base.fillType == APath.FillType.EVEN_ODD)
@@ -120,6 +122,7 @@ fun projectFromJson(text: String): List<Shape>? {
                 null
             }
             val pj = o.optJSONArray("path")
+            val appearance = o.optJSONObject("appearance")?.let { appearanceFromJson(it) }
             val base = if (pj != null) pathFromJson(pj, o.optBoolean("evenOdd", false)) else null
             out.add(
                 Shape(
@@ -134,6 +137,7 @@ fun projectFromJson(text: String): List<Shape>? {
                     gradient = gradient,
                     hidden = o.optBoolean("hidden", false),
                     locked = o.optBoolean("locked", false),
+                    appearance = appearance,
                 ),
             )
         }
@@ -159,4 +163,53 @@ fun transformInPlace(s: Shape, m: Matrix, keepSquare: Boolean): Shape {
         return s.copy(a = Offset(pts[0], pts[1]), b = Offset(pts[2], pts[3]))
     }
     return transformedCopy(s.id, s, m)
+}
+
+private fun gradientJson(g: Gradient): JSONObject =
+    JSONObject().put("radial", g.radial).put("color2", g.color2).put("angle", r3(g.angle))
+
+private fun gradientFrom(j: JSONObject?): Gradient? =
+    if (j == null) null else Gradient(j.getBoolean("radial"), j.getLong("color2"), j.getDouble("angle").toFloat())
+
+private fun appearanceToJson(ap: Appearance): JSONObject {
+    val fills = JSONArray()
+    for (f in ap.fills) {
+        val o = JSONObject().put("color", f.color)
+        f.gradient?.let { o.put("gradient", gradientJson(it)) }
+        fills.put(o)
+    }
+    val borders = JSONArray()
+    for (b in ap.borders) {
+        val o = JSONObject().put("color", b.color).put("width", r3(b.width)).put("position", b.position.name)
+        b.gradient?.let { o.put("gradient", gradientJson(it)) }
+        borders.put(o)
+    }
+    return JSONObject().put("fills", fills).put("borders", borders)
+}
+
+private fun appearanceFromJson(o: JSONObject): Appearance {
+    val fills = ArrayList<FillLayer>()
+    val fa = o.optJSONArray("fills")
+    if (fa != null) {
+        for (i in 0 until minOf(fa.length(), APPEARANCE_MAX)) {
+            val f = fa.getJSONObject(i)
+            fills.add(FillLayer(f.getLong("color"), gradientFrom(f.optJSONObject("gradient"))))
+        }
+    }
+    val borders = ArrayList<BorderLayer>()
+    val ba = o.optJSONArray("borders")
+    if (ba != null) {
+        for (i in 0 until minOf(ba.length(), APPEARANCE_MAX)) {
+            val b = ba.getJSONObject(i)
+            borders.add(
+                BorderLayer(
+                    b.getLong("color"),
+                    b.getDouble("width").toFloat().coerceIn(0.5f, 200f),
+                    PaintStyle.valueOf(b.getString("position")),
+                    gradientFrom(b.optJSONObject("gradient")),
+                ),
+            )
+        }
+    }
+    return Appearance(fills, borders)
 }

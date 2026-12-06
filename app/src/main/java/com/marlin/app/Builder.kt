@@ -100,7 +100,7 @@ fun startBuild(sources: List<Shape>, gapColor: Long): BuildState? {
     var id = 0
     for (c in cells) {
         for (part in pieces(c.path)) {
-            val shape = customShape(0L, part.path, c.top.style, c.top.color, c.top.gradient)
+            val shape = customShape(0L, part.path, c.top.style, c.top.color, c.top.gradient, c.top.appearance)
             regions.add(Region(id++, shape, part.rings, c.cover, c.top.id))
         }
     }
@@ -126,7 +126,7 @@ fun BuildState.apply(ids: List<Int>, mode: BuildMode, color: Long?): BuildState?
     val hit = ids.mapNotNull { id -> regions.firstOrNull { it.id == id } }
     if (hit.isEmpty()) return this
     val set = hit.map { it.id }.toSet()
-    fun recolor(s: Shape): Shape = if (color == null) s else s.copy(color = color, gradient = null)
+    fun recolor(s: Shape): Shape = if (color == null) s else s.copy(color = color, gradient = null, appearance = null)
     return when (mode) {
         BuildMode.Delete -> copy(
             regions = regions.filter { it.id !in set },
@@ -181,7 +181,7 @@ fun BuildState.finish(all: List<Shape>, firstId: Long): Pair<List<Shape>, List<L
             val rest = regions.filter { !it.independent && it.owner == s.id }
             if (rest.isNotEmpty()) {
                 val path = unite(rest.map { it.shape.path }) ?: return null
-                out.add(customShape(s.id, path, s.style, s.color, s.gradient))
+                out.add(customShape(s.id, path, s.style, s.color, s.gradient, s.appearance))
             }
         }
         if (i == top) out.addAll(made)

@@ -591,6 +591,11 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
 }
 
 private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float) {
+    val appearance = s.appearance
+    if (appearance != null) {
+        drawAppearance(s, appearance, alpha)
+        return
+    }
     val path = s.path.asComposePath()
     // Inside/outside borders draw a double-width stroke and clip away one half.
     val double = Stroke(width = STROKE_WIDTH * 2f, join = StrokeJoin.Round)

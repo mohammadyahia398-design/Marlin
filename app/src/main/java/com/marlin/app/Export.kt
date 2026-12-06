@@ -31,7 +31,21 @@ private const val BASE_NAME = "Marlin-logo"
 private const val FOLDER = "Download/Marlin"
 
 /** How far a shape's border reaches beyond its outline. */
-private fun reach(s: Shape): Float = when (s.style) {
+private fun reach(s: Shape): Float {
+    val ap = s.appearance
+    if (ap != null) {
+        return ap.borders.maxOfOrNull {
+            when (it.position) {
+                PaintStyle.Fill, PaintStyle.Inside -> 0f
+                PaintStyle.Center -> it.width / 2f
+                PaintStyle.Outside -> it.width
+            }
+        } ?: 0f
+    }
+    return reachOf(s.style)
+}
+
+private fun reachOf(style: PaintStyle): Float = when (style) {
     PaintStyle.Fill, PaintStyle.Inside -> 0f
     PaintStyle.Center -> STROKE_WIDTH / 2f
     PaintStyle.Outside -> STROKE_WIDTH
@@ -114,6 +128,11 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean): String? {
 
     shapes.forEachIndexed { i, s ->
         val n = i + 1
+        val layers = s.appearance
+        if (layers != null) {
+            appearanceSvg(s, layers, n, r, defs, body)
+            return@forEachIndexed
+        }
         val d = pathData(s.path, r.left, r.top)
         val rule = if (s.path.fillType == APath.FillType.EVEN_ODD) "evenodd" else "nonzero"
         val g = s.gradient
@@ -199,6 +218,11 @@ private fun paintShapes(c: Canvas, shapes: List<Shape>) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.strokeJoin = Paint.Join.ROUND
     for (s in shapes) {
+        val layers = s.appearance
+        if (layers != null) {
+            paintAppearance(c, s, layers, paint)
+            continue
+        }
         paint.color = s.color.toInt()
         paint.shader = shaderOf(s)
         // With a shader only the paint's alpha still applies.
@@ -305,4 +329,104 @@ fun exportAll(ctx: Context, shapes: List<Shape>, o: ExportOptions): String {
         saved == 0 -> "تعذّر التصدير"
         else -> "حُفظ $saved وتعذّر $failed (المجلد $FOLDER)"
     }
+}
+
+private fun gradientDef2(b: RectF, color: Long, g: Gradient, id: String, ox: Float, oy: Float): String {
+    val stops = "<stop offset=\"0\" stop-color=\"${hex(color)}\"${opacity(color, "stop-opacity")}/>" +
+        "<stop offset=\"1\" stop-color=\"${hex(g.color2)}\"${opacity(g.color2, "stop-opacity")}/>"
+    return if (g.radial) {
+        "<radialGradient id=\"@grad-$id\" gradientUnits=\"userSpaceOnUse\" cx=\"${num(b.centerX() - ox)}\" " +
+            "cy=\"${num(b.centerY() - oy)}\" r=\"${num(radialRadius(b))}\">$stops</radialGradient>\n"
+    } else {
+        val (p, q) = linearEnds(b, g.angle)
+        "<linearGradient id=\"@grad-$id\" gradientUnits=\"userSpaceOnUse\" x1=\"${num(p.x - ox)}\" " +
+            "y1=\"${num(p.y - oy)}\" x2=\"${num(q.x - ox)}\" y2=\"${num(q.y - oy)}\">$stops</linearGradient>\n"
+    }
+}
+
+/** One SVG path per fill and per border, bottom layer first. */
+private fun appearanceSvg(s: Shape, ap: Appearance, n: Int, r: RectF, defs: StringBuilder, body: StringBuilder) {
+    val w = r.width()
+    val h = r.height()
+    val m = 2f * (ap.borders.maxOfOrNull { it.width } ?: STROKE_WIDTH)
+    val d = pathData(s.path, r.left, r.top)
+    val rule = if (s.path.fillType == APath.FillType.EVEN_ODD) "evenodd" else "nonzero"
+    val ruleAttr = if (rule == "evenodd") " fill-rule=\"evenodd\"" else ""
+    val b = boundsOf(s.path)
+    fun paintOf(color: Long, g: Gradient?, id: String): String {
+        if (g == null) return hex(color)
+        defs.append(gradientDef2(b, color, g, id, r.left, r.top))
+        return "url(#@grad-$id)"
+    }
+    ap.fills.forEachIndexed { k, f ->
+        val id = "$n-f$k"
+        val paint = paintOf(f.color, f.gradient, id)
+        val op = if (f.gradient == null) opacity(f.color, "fill-opacity") else ""
+        body.append("<path id=\"@shape-$id\" d=\"$d\"$ruleAttr fill=\"$paint\"$op/>\n")
+    }
+    ap.borders.forEachIndexed { k, bd ->
+        val id = "$n-b$k"
+        val paint = paintOf(bd.color, bd.gradient, id)
+        val op = if (bd.gradient == null) opacity(bd.color, "stroke-opacity") else ""
+        val head = "<path id=\"@shape-$id\" d=\"$d\" fill=\"none\" stroke=\"$paint\" "
+        when (bd.position) {
+            PaintStyle.Center ->
+                body.append(head + "stroke-width=\"${num(bd.width)}\" stroke-linejoin=\"round\"$op/>\n")
+            PaintStyle.Inside -> {
+                defs.append("<clipPath id=\"@clip-$id\"><path d=\"$d\" clip-rule=\"$rule\"/></clipPath>\n")
+                body.append(
+                    head + "stroke-width=\"${num(bd.width * 2f)}\" stroke-linejoin=\"round\" " +
+                        "clip-path=\"url(#@clip-$id)\"$op/>\n",
+                )
+            }
+            PaintStyle.Outside -> {
+                val frame = "M${num(-m)} ${num(-m)}H${num(w + m)}V${num(h + m)}H${num(-m)}Z"
+                defs.append("<clipPath id=\"@clip-$id\"><path d=\"$frame$d\" clip-rule=\"evenodd\"/></clipPath>\n")
+                body.append(
+                    head + "stroke-width=\"${num(bd.width * 2f)}\" stroke-linejoin=\"round\" " +
+                        "clip-path=\"url(#@clip-$id)\"$op/>\n",
+                )
+            }
+            PaintStyle.Fill -> {}
+        }
+    }
+}
+
+private fun paintAppearance(c: Canvas, s: Shape, ap: Appearance, paint: Paint) {
+    val b = boundsOf(s.path)
+    for (f in ap.fills) {
+        paint.style = Paint.Style.FILL
+        paint.color = f.color.toInt()
+        paint.shader = shaderFor(b, f.color, f.gradient)
+        if (paint.shader != null) paint.alpha = 255
+        c.drawPath(s.path, paint)
+    }
+    for (bd in ap.borders) {
+        paint.style = Paint.Style.STROKE
+        paint.color = bd.color.toInt()
+        paint.shader = shaderFor(b, bd.color, bd.gradient)
+        if (paint.shader != null) paint.alpha = 255
+        when (bd.position) {
+            PaintStyle.Center -> {
+                paint.strokeWidth = bd.width
+                c.drawPath(s.path, paint)
+            }
+            PaintStyle.Inside -> {
+                paint.strokeWidth = bd.width * 2f
+                c.save()
+                c.clipPath(s.path)
+                c.drawPath(s.path, paint)
+                c.restore()
+            }
+            PaintStyle.Outside -> {
+                paint.strokeWidth = bd.width * 2f
+                c.save()
+                c.clipOutPath(s.path)
+                c.drawPath(s.path, paint)
+                c.restore()
+            }
+            PaintStyle.Fill -> {}
+        }
+    }
+    paint.shader = null
 }

@@ -1,0 +1,215 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.marlin.app
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private fun numOf(s: String): Float? {
+    val t = buildString {
+        for (c in s.trim()) {
+            append(
+                when (c) {
+                    in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+                    '\u066B', '\u060C', ',' -> '.'
+                    else -> c
+                },
+            )
+        }
+    }
+    return t.toFloatOrNull()?.takeIf { it.isFinite() }
+}
+
+private fun percentOf(c: Long): Float = Math.round(((c shr 24) and 0xFF).toFloat() / 2.55f).toFloat()
+
+/** "#RRGGBB" and a percent to a color with that opacity; null when either is not valid. */
+private fun colorOf(hex: String, percent: String): Long? {
+    val rgb = parseHex(hex) ?: return null
+    val pct = numOf(percent)?.takeIf { it in 0f..100f } ?: return null
+    val a = Math.round(pct * 2.55f).toLong()
+    return (rgb and 0x00FFFFFFL) or (a shl 24)
+}
+
+private class FillRow(fill: FillLayer) {
+    private val g = fill.gradient
+    var hex by mutableStateOf(hexOf(fill.color))
+    var opacity by mutableStateOf(fmt(percentOf(fill.color)))
+    var mode by mutableIntStateOf(if (g == null) 0 else if (g.radial) 2 else 1)
+    var hex2 by mutableStateOf(hexOf(g?.color2 ?: 0xFFF59E0B))
+    var angle by mutableStateOf(fmt(g?.angle ?: 0f))
+
+    fun toFill(): FillLayer? {
+        val color = colorOf(hex, opacity) ?: return null
+        if (mode == 0) return FillLayer(color)
+        val second = colorOf(hex2, opacity) ?: return null
+        val deg = numOf(angle) ?: return null
+        return FillLayer(color, Gradient(mode == 2, second, deg))
+    }
+}
+
+private class BorderRow(border: BorderLayer) {
+    /** A gradient border from an older shape passes through unchanged. */
+    val gradient = border.gradient
+    var hex by mutableStateOf(hexOf(border.color))
+    var opacity by mutableStateOf(fmt(percentOf(border.color)))
+    var width by mutableStateOf(fmt(border.width))
+    var position by mutableIntStateOf(
+        when (border.position) {
+            PaintStyle.Inside -> 0
+            PaintStyle.Outside -> 2
+            else -> 1
+        },
+    )
+
+    fun toBorder(): BorderLayer? {
+        val color = colorOf(hex, opacity) ?: return null
+        val w = numOf(width)?.takeIf { it in 0.5f..200f } ?: return null
+        val place = when (position) {
+            0 -> PaintStyle.Inside
+            2 -> PaintStyle.Outside
+            else -> PaintStyle.Center
+        }
+        return BorderLayer(color, w, place, gradient)
+    }
+}
+
+@Composable
+fun AppearanceDialog(
+    initial: Appearance,
+    onOk: (Appearance) -> Unit,
+    onReset: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val fills = remember { mutableStateListOf<FillRow>().apply { addAll(initial.fills.map { FillRow(it) }) } }
+    val borders = remember { mutableStateListOf<BorderRow>().apply { addAll(initial.borders.map { BorderRow(it) }) } }
+    val fillValues = fills.map { it.toFill() }
+    val borderValues = borders.map { it.toBorder() }
+    val valid = (fills.isNotEmpty() || borders.isNotEmpty()) &&
+        fillValues.none { it == null } && borderValues.none { it == null }
+
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("المظهر", fontSize = 18.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("التعبئات (الأولى في الخلف)", fontSize = 13.sp)
+                fills.forEachIndexed { i, row ->
+                    FillEditor(i, row) { fills.remove(row) }
+                }
+                TextButton(
+                    enabled = fills.size < APPEARANCE_MAX,
+                    onClick = { fills.add(FillRow(FillLayer(SHAPE_COLOR))) },
+                ) { Text("+ تعبئة") }
+                Text("الحدود", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                borders.forEachIndexed { i, row ->
+                    BorderEditor(i, row) { borders.remove(row) }
+                }
+                TextButton(
+                    enabled = borders.size < APPEARANCE_MAX,
+                    onClick = { borders.add(BorderRow(BorderLayer(SHAPE_COLOR, STROKE_WIDTH, PaintStyle.Center))) },
+                ) { Text("+ حد") }
+                TextButton(onClick = onReset) { Text("عودة إلى لون واحد") }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = valid,
+                onClick = { onOk(Appearance(fillValues.filterNotNull(), borderValues.filterNotNull())) },
+            ) { Text("موافق") }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+    )
+}
+
+@Composable
+private fun Card(title: String, onDelete: () -> Unit, content: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp)
+            .border(1.dp, Color(0xFFD1D5DB), RoundedCornerShape(10.dp))
+            .padding(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDelete) { Text("حذف") }
+        }
+        content()
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, error: Boolean, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        isError = error,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+    )
+}
+
+@Composable
+private fun Choices(labels: List<String>, chosen: Int, onPick: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        labels.forEachIndexed { i, label ->
+            FilterChip(selected = chosen == i, onClick = { onPick(i) }, label = { Text(label) })
+        }
+    }
+}
+
+@Composable
+private fun FillEditor(index: Int, row: FillRow, onDelete: () -> Unit) {
+    Card("تعبئة ${index + 1}", onDelete) {
+        Choices(listOf("لون", "تدرج خطي", "تدرج دائري"), row.mode) { row.mode = it }
+        Field(if (row.mode == 0) "اللون HEX" else "اللون الأول HEX", row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
+        if (row.mode != 0) {
+            Field("اللون الثاني HEX", row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
+        }
+        if (row.mode == 1) {
+            Field("زاوية التدرج", row.angle, numOf(row.angle) == null) { row.angle = it.take(6) }
+        }
+        Field("الوضوح % (0 – 100)", row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
+    }
+}
+
+@Composable
+private fun BorderEditor(index: Int, row: BorderRow, onDelete: () -> Unit) {
+    Card("حد ${index + 1}", onDelete) {
+        Choices(listOf("داخل", "وسط", "خارج"), row.position) { row.position = it }
+        if (row.gradient != null) Text("هذا الحد بتدرج: يبقى تدرجه كما هو", fontSize = 12.sp)
+        Field("اللون HEX", row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
+        Field("السُمك (0.5 – 200)", row.width, numOf(row.width)?.let { it !in 0.5f..200f } ?: true) { row.width = it.take(6) }
+        Field("الوضوح % (0 – 100)", row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
+    }
+}

@@ -159,6 +159,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
         val styled = sel.firstOrNull { it.kind != ShapeKind.Line }
         ActionButton("لون", true) { open("color") }
         ActionButton("شفافية", true) { open("opacity") }
+        ActionButton("مظهر", true) { open("appearance") }
         ActionButton(styled?.style?.label ?: "تعبئة", styled != null) { editor.cycleStyle() }
         MenuButton(
             "محاذاة",

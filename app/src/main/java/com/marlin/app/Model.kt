@@ -48,6 +48,8 @@ data class Shape(
     val hidden: Boolean = false,
     /** Drawn, but cannot be touched. */
     val locked: Boolean = false,
+    /** Several fills and borders; null means the single color and style above. */
+    val appearance: Appearance? = null,
 ) {
     val touchable: Boolean get() = !hidden && !locked
 
@@ -153,11 +155,18 @@ fun boundsOf(p: APath): RectF {
     return r
 }
 
-fun customShape(id: Long, path: APath, style: PaintStyle, color: Long, gradient: Gradient? = null): Shape {
+fun customShape(
+    id: Long,
+    path: APath,
+    style: PaintStyle,
+    color: Long,
+    gradient: Gradient? = null,
+    appearance: Appearance? = null,
+): Shape {
     val r = boundsOf(path)
     return Shape(
         id, ShapeKind.Custom, Offset(r.left, r.top), Offset(r.right, r.bottom),
-        APath(path), style, color, gradient = gradient,
+        APath(path), style, color, gradient = gradient, appearance = appearance,
     )
 }
 
