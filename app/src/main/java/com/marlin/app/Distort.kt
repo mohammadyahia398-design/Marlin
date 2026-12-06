@@ -1,0 +1,216 @@
+package com.marlin.app
+
+import androidx.compose.ui.geometry.Offset
+import java.util.Random
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+private const val TINY = 1e-6f
+
+/** How many pieces each segment is cut into before a twist, so straight sides can bend. */
+private const val TWIST_PARTS = 10
+
+private fun centerOf(c: Contour): Offset {
+    var x = 0f
+    var y = 0f
+    for (a in c.anchors) {
+        x += a.p.x
+        y += a.p.y
+    }
+    val n = max(c.anchors.size, 1)
+    return Offset(x / n, y / n)
+}
+
+private fun Bezier.tangent(t: Float): Offset {
+    val u = 1f - t
+    val d = (p1 - p0) * (3f * u * u) + (p2 - p1) * (6f * u * t) + (p3 - p2) * (3f * t * t)
+    if (d.getDistance() > TINY) return d
+    val e = p3 - p0
+    return if (e.getDistance() > TINY) e else Offset(1f, 0f)
+}
+
+private fun Bezier.normal(t: Float): Offset {
+    val d = tangent(t)
+    val l = d.getDistance()
+    return Offset(-d.y / l, d.x / l)
+}
+
+/** Every point gets handles along the line between its neighbours, [f] times a third of the gap. */
+private fun smoothList(list: List<Anchor>, closed: Boolean, f: Float): List<Anchor> {
+    val n = list.size
+    return list.mapIndexed { i, a ->
+        val prev = if (i > 0) list[i - 1].p else if (closed) list[n - 1].p else null
+        val next = if (i + 1 < n) list[i + 1].p else if (closed) list[0].p else null
+        val pp = prev ?: a.p
+        val nn = next ?: a.p
+        val dir = nn - pp
+        val l = dir.getDistance()
+        if (l <= TINY) {
+            Anchor.corner(a.p)
+        } else {
+            val u = dir / l
+            Anchor(
+                a.p,
+                a.p - u * ((a.p - pp).getDistance() / 3f * f),
+                a.p + u * ((nn - a.p).getDistance() / 3f * f),
+                true,
+            )
+        }
+    }
+}
+
+/** Positive [percent] inflates the outline into a pillow; negative pinches it into a star. */
+fun puckerBloat(cs: List<Contour>, percent: Float): List<Contour> {
+    val k = (percent / 100f).coerceIn(-1f, 1f)
+    return cs.map { c ->
+        val m = centerOf(c)
+        fun at(q: Offset, f: Float) = m + (q - m) * f
+        c.copy(
+            anchors = c.anchors.map { a ->
+                Anchor(at(a.p, 1f - 0.3f * k), at(a.hIn, 1f + 0.6f * k), at(a.hOut, 1f + 0.6f * k), false)
+            },
+        )
+    }
+}
+
+/** A wave along every segment: [ridges] peaks of height [size], alternating sides. */
+fun zigZag(cs: List<Contour>, size: Float, ridges: Int, smooth: Boolean): List<Contour> = cs.map { c ->
+    val n = c.anchors.size
+    if (c.segmentCount == 0) {
+        c
+    } else {
+        val out = ArrayList<Anchor>()
+        var sign = 1f
+        for (i in 0 until c.segmentCount) {
+            val seg = c.segment(i)
+            out.add(Anchor.corner(c.anchors[i % n].p))
+            for (j in 0 until ridges) {
+                val t = (j + 0.5f) / ridges
+                out.add(Anchor.corner(seg.at(t) + seg.normal(t) * (size * sign)))
+                sign = -sign
+            }
+        }
+        if (!c.closed) out.add(Anchor.corner(c.anchors.last().p))
+        Contour(if (smooth) smoothList(out, c.closed, 1f) else out, c.closed)
+    }
+}
+
+/** Every point, and [detail] extra points on each segment, moves a random distance up to [size]. */
+fun roughen(cs: List<Contour>, size: Float, detail: Int, smooth: Boolean, seed: Int): List<Contour> {
+    val rnd = Random(seed.toLong())
+    return cs.map { c ->
+        if (c.segmentCount == 0) {
+            c
+        } else {
+            val pts = ArrayList<Offset>()
+            for (i in 0 until c.segmentCount) {
+                val seg = c.segment(i)
+                for (j in 0..detail) pts.add(seg.at(j / (detail + 1f)))
+            }
+            if (!c.closed) pts.add(c.anchors.last().p)
+            val out = pts.map { q ->
+                val ang = rnd.nextFloat() * 2f * PI.toFloat()
+                val r = rnd.nextFloat() * size
+                Anchor.corner(Offset(q.x + cos(ang) * r, q.y + sin(ang) * r))
+            }
+            Contour(if (smooth) smoothList(out, c.closed, 1f) else out, c.closed)
+        }
+    }
+}
+
+/** Splits every segment into [parts] pieces without changing its curve. */
+private fun subdivided(c: Contour, parts: Int): Contour {
+    val n = c.anchors.size
+    if (c.segmentCount == 0) return c
+    val out = ArrayList<Anchor>()
+    var pendingIn: Offset? = null
+    for (i in 0 until c.segmentCount) {
+        val a = c.anchors[i % n]
+        val b = c.anchors[(i + 1) % n]
+        val line = !a.hasOut && !b.hasIn
+        val pieces = ArrayList<Bezier>()
+        var rest = c.segment(i)
+        for (k in 0 until parts - 1) {
+            val (l, r) = rest.split(1f / (parts - k))
+            pieces.add(l)
+            rest = r
+        }
+        pieces.add(rest)
+        out.add(a.copy(hIn = pendingIn ?: a.hIn, hOut = if (line) a.p else pieces[0].p1))
+        for (k in 1 until pieces.size) {
+            val prev = pieces[k - 1]
+            val next = pieces[k]
+            out.add(if (line) Anchor.corner(next.p0) else Anchor(next.p0, prev.p2, next.p1, true))
+        }
+        pendingIn = if (line) b.p else rest.p2
+    }
+    if (c.closed) {
+        out[0] = out[0].copy(hIn = pendingIn ?: out[0].hIn)
+    } else {
+        out.add(c.anchors.last().copy(hIn = pendingIn ?: c.anchors.last().hIn))
+    }
+    return Contour(out, c.closed)
+}
+
+/** Turns the drawing around its centre: the middle by the full [degrees], the edge not at all. */
+fun twist(cs: List<Contour>, degrees: Float): List<Contour> {
+    val pts = cs.flatMap { c -> c.anchors.map { it.p } }
+    if (pts.isEmpty()) return cs
+    val m = Offset(
+        (pts.minOf { it.x } + pts.maxOf { it.x }) / 2f,
+        (pts.minOf { it.y } + pts.maxOf { it.y }) / 2f,
+    )
+    val reach = max(pts.maxOf { (it - m).getDistance() }, 1f)
+    fun turn(q: Offset): Offset {
+        val d = q - m
+        val r = d.getDistance()
+        val a = Math.toRadians((degrees * (1f - min(r / reach, 1f))).toDouble())
+        val cosA = cos(a).toFloat()
+        val sinA = sin(a).toFloat()
+        return Offset(m.x + d.x * cosA - d.y * sinA, m.y + d.x * sinA + d.y * cosA)
+    }
+    return cs.map { c ->
+        val sub = subdivided(c, TWIST_PARTS)
+        sub.copy(anchors = sub.anchors.map { Anchor(turn(it.p), turn(it.hIn), turn(it.hOut), it.smooth) })
+    }
+}
+
+/** Every point gets smooth handles; [strength] 100 is the full smoothing, 0 leaves straight sides. */
+fun smoothContours(cs: List<Contour>, strength: Float): List<Contour> {
+    val f = (strength / 100f).coerceIn(0f, 1.5f)
+    return cs.map { c -> c.copy(anchors = smoothList(c.anchors, c.closed, f)) }
+}
+
+/** A closed contour cut open at anchor [i]: a path that starts and ends there. Null if already open. */
+fun cutAt(c: Contour, i: Int): Contour? {
+    if (!c.closed) return null
+    val n = c.anchors.size
+    val first = c.anchors[i]
+    val rest = (1 until n).map { c.anchors[(i + it) % n] }
+    return Contour(
+        listOf(first.copy(hIn = first.p, smooth = false)) + rest + first.copy(hOut = first.p, smooth = false),
+        false,
+    )
+}
+
+/** Two neighbouring anchors become one at their middle; null when they are not neighbours. */
+fun joinAdjacent(c: Contour, i: Int, j: Int): Contour? {
+    val n = c.anchors.size
+    if (i == j || n < (if (c.closed) 4 else 3)) return null
+    val (first, second) = when {
+        (i + 1) % n == j && (c.closed || i + 1 < n) -> i to j
+        (j + 1) % n == i && (c.closed || j + 1 < n) -> j to i
+        else -> return null
+    }
+    val a = c.anchors[first]
+    val b = c.anchors[second]
+    val m = (a.p + b.p) / 2f
+    val merged = Anchor(m, a.hIn + (m - a.p), b.hOut + (m - b.p), false)
+    val list = c.anchors.toMutableList()
+    list[first] = merged
+    list.removeAt(second)
+    return Contour(list, c.closed)
+}

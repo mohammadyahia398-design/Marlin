@@ -1513,6 +1513,67 @@ class Editor {
         message = if (n == 0) "تعذّر التبسيط" else "النقاط: $before ← $after"
     }
 
+    /** Applies [f] to the outline of every selected shape. */
+    private fun reshapeSelected(name: String, f: (List<Contour>) -> List<Contour>) {
+        val n = replaceSelected { s ->
+            val cs = pathToContours(s.path)
+            if (cs.isEmpty()) {
+                null
+            } else {
+                customShape(s.id, contoursToPath(f(cs), s.path.fillType), s.style, s.color, s.gradient, s.appearance)
+            }
+        }
+        message = if (n == 0) "تعذّر $name" else null
+    }
+
+    fun puckerBloatSelected(percent: Float) = reshapeSelected("التقعير والانتفاخ") { puckerBloat(it, percent) }
+
+    fun zigZagSelected(size: Float, ridges: Int, smooth: Boolean) =
+        reshapeSelected("التعرّج") { zigZag(it, size, ridges, smooth) }
+
+    fun roughenSelected(size: Float, detail: Int, smooth: Boolean, seed: Int) =
+        reshapeSelected("الخشونة") { roughen(it, size, detail, smooth, seed) }
+
+    fun twistSelected(degrees: Float) = reshapeSelected("الالتواء") { twist(it, degrees) }
+
+    fun smoothSelected(strength: Float) = reshapeSelected("التنعيم") { smoothContours(it, strength) }
+
+    /** Cuts the selected point open: the shape becomes a line as thick as a pen line. */
+    fun cutAtPoint() {
+        val s = single ?: return
+        val ref = activeAnchor ?: return
+        if (s.nodes.size != 1) {
+            message = "المقص للأشكال ذات المسار الواحد"
+            return
+        }
+        val open = cutAt(s.nodes[0], ref.i)
+        if (open == null) {
+            message = "المسار مفتوح أصلًا"
+            return
+        }
+        val outline = strokeOutline(contoursToPath(listOf(open), s.sharpPath.fillType))
+        remember()
+        val ns = customShape(s.id, outline, PaintStyle.Fill, s.color, s.gradient)
+        shapes = shapes.map { if (it.id == s.id) ns else it }
+        pointSel = null
+        message = "صار الشكل خطًّا مفتوحًا بسُمك الخط"
+    }
+
+    /** Two chosen neighbouring points become one point between them. */
+    fun joinChosenPoints() {
+        val s = single ?: return
+        val chosen = chosenPoints.toList()
+        val ok = chosen.size == 2 && chosen[0].c == chosen[1].c
+        val joined = if (ok) joinAdjacent(s.nodes[chosen[0].c], chosen[0].i, chosen[1].i) else null
+        if (joined == null) {
+            message = "اختر نقطتين متجاورتين من المسار نفسه"
+            return
+        }
+        remember()
+        applyContours(s, s.nodes.toMutableList().also { it[chosen[0].c] = joined })
+        pointSet = emptySet()
+    }
+
     /** One selected line cuts the other selected shapes in two along its direction. */
     fun cutByLine() {
         val sel = selectedShapes

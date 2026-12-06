@@ -94,10 +94,12 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
                 ActionButton("كل النقاط", editor.single != null) { editor.chooseAllPoints() }
                 ActionButton("إلغاء التحديد", count > 0) { editor.clearPoints() }
                 ActionButton("حذف النقاط ($count)", count > 0) { editor.deleteChosenPoints() }
+                ActionButton("دمج نقطتين", count == 2) { editor.joinChosenPoints() }
             }
             ActionButton(if (a?.smooth == true) "نقطة حادة" else "نقطة ناعمة", a != null) { editor.toggleSmooth() }
             ActionButton("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() }
             ActionButton("حذف نقطة", a != null) { editor.deleteSelectedPoint() }
+            ActionButton("مقص", a != null) { editor.cutAtPoint() }
             ShapeActions(editor)
         }
         Tool.Builder -> {
@@ -207,6 +209,11 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("توسيع") { open("grow") },
                 MenuEntry("تضييق") { open("shrink") },
                 MenuEntry("تبسيط") { open("simplify") },
+                MenuEntry("تنعيم") { open("smooth") },
+                MenuEntry("تقعير وانتفاخ") { open("pucker") },
+                MenuEntry("تعرّج (Zig Zag)") { open("zigzag") },
+                MenuEntry("خشونة") { open("roughen") },
+                MenuEntry("التواء") { open("twist") },
                 MenuEntry(
                     "تحويل الحد",
                     sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },

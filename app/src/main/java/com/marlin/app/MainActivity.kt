@@ -247,6 +247,80 @@ fun MarlinScreen() {
                 onCancel = { dialog = null },
             )
         }
+        "smooth" -> if (editor.selectedIds.isNotEmpty()) {
+            NumberDialog(
+                title = "تنعيم",
+                labels = listOf("القوة % (0 – 150)"),
+                initial = listOf("100"),
+                onOk = { v ->
+                    dialog = null
+                    editor.smoothSelected(v[0].coerceIn(0f, 150f))
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "pucker" -> if (editor.selectedIds.isNotEmpty()) {
+            NumberDialog(
+                title = "تقعير وانتفاخ",
+                labels = listOf("النسبة % (موجب = انتفاخ، سالب = تقعير، من -100 إلى 100)"),
+                initial = listOf("30"),
+                onOk = { v ->
+                    dialog = null
+                    editor.puckerBloatSelected(v[0].coerceIn(-100f, 100f))
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "zigzag" -> if (editor.selectedIds.isNotEmpty()) {
+            NumberDialog(
+                title = "تعرّج (Zig Zag)",
+                labels = listOf("الحجم", "عدد التعرّجات لكل مقطع (1 – 30)", "الزوايا (0 = حادة، 1 = ناعمة)"),
+                initial = listOf("8", "4", "0"),
+                onOk = { v ->
+                    dialog = null
+                    editor.zigZagSelected(
+                        kotlin.math.abs(v[0]).coerceIn(0.5f, 200f),
+                        v[1].toInt().coerceIn(1, 30),
+                        v[2] >= 0.5f,
+                    )
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "roughen" -> if (editor.selectedIds.isNotEmpty()) {
+            NumberDialog(
+                title = "خشونة",
+                labels = listOf(
+                    "الحجم",
+                    "التفاصيل (نقاط إضافية لكل مقطع، 1 – 20)",
+                    "الزوايا (0 = حادة، 1 = ناعمة)",
+                    "العشوائية (رقم: غيّره لنتيجة أخرى)",
+                ),
+                initial = listOf("4", "2", "0", "1"),
+                onOk = { v ->
+                    dialog = null
+                    editor.roughenSelected(
+                        kotlin.math.abs(v[0]).coerceIn(0.5f, 100f),
+                        v[1].toInt().coerceIn(1, 20),
+                        v[2] >= 0.5f,
+                        v[3].toInt(),
+                    )
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "twist" -> if (editor.selectedIds.isNotEmpty()) {
+            NumberDialog(
+                title = "التواء",
+                labels = listOf("الزاوية بالدرجات (الوسط يلتف أكثر من الحافة)"),
+                initial = listOf("90"),
+                onOk = { v ->
+                    dialog = null
+                    editor.twistSelected(v[0].coerceIn(-720f, 720f))
+                },
+                onCancel = { dialog = null },
+            )
+        }
         "text" -> TextDialog(
             canPath = editor.single != null,
             onOk = { text, size, face, letters, onPath, reverse ->
