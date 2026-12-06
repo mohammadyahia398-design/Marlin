@@ -1,0 +1,258 @@
+package com.marlin.app
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
+
+@Composable
+fun MenuItems(open: Boolean, entries: List<MenuEntry>, onClose: () -> Unit) {
+    DropdownMenu(expanded = open, onDismissRequest = onClose) {
+        for (e in entries) {
+            DropdownMenuItem(
+                text = { Text(e.label, fontSize = 15.sp) },
+                enabled = e.enabled,
+                onClick = {
+                    onClose()
+                    e.onClick()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ActionButton("$label ▴", enabled) { open = true }
+        MenuItems(open && enabled, entries) { open = false }
+    }
+}
+
+@Composable
+private fun ActionRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 12.dp),
+    ) {
+        Text(label, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+/** Options of the current tool, or of the selection. */
+@Composable
+fun ContextBar(editor: Editor, open: (String) -> Unit) {
+    when (editor.tool) {
+        Tool.Corner -> ActionRow {
+            ActionButton(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا", true) { editor.toggleAllCorners() }
+            ActionButton("زوايا حادة", editor.single?.corners?.isNotEmpty() == true) { editor.sharpenCorners() }
+            ShapeActions(editor)
+        }
+        Tool.Point -> ActionRow {
+            val a = editor.activeAnchorData
+            ActionButton(if (editor.pointMulti) "✓ عدة نقاط" else "عدة نقاط", true) { editor.togglePointMulti() }
+            if (editor.pointMulti) {
+                val count = editor.chosenPoints.size
+                ActionButton("كل النقاط", editor.single != null) { editor.chooseAllPoints() }
+                ActionButton("إلغاء التحديد", count > 0) { editor.clearPoints() }
+                ActionButton("حذف النقاط ($count)", count > 0) { editor.deleteChosenPoints() }
+            }
+            ActionButton(if (a?.smooth == true) "نقطة حادة" else "نقطة ناعمة", a != null) { editor.toggleSmooth() }
+            ActionButton("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() }
+            ActionButton("حذف نقطة", a != null) { editor.deleteSelectedPoint() }
+            ShapeActions(editor)
+        }
+        Tool.Builder -> {
+            ActionRow { BuilderSwatches(editor) }
+            ActionRow {
+                for (m in BuildMode.entries) {
+                    ActionButton(if (editor.buildMode == m) "✓ ${m.label}" else m.label, true) {
+                        editor.chooseBuildMode(m)
+                    }
+                }
+                ActionButton("تم", true) { editor.finishBuild() }
+                ActionButton("إلغاء", true) { editor.cancelBuild() }
+            }
+        }
+        Tool.Squares -> ActionRow {
+            val any = editor.filled.isNotEmpty()
+            ActionButton("الشبكة: ${editor.squares.cols} × ${editor.squares.rows}", !any) { open("squares") }
+            ActionButton(if (editor.erasing) "✓ ممحاة" else "ممحاة", true) { editor.toggleErasing() }
+            ActionButton("مسح", any) { editor.clearSquares() }
+            ActionButton("تم", true) { editor.finishSquares() }
+            ActionButton("إلغاء", true) { editor.cancelSquares() }
+        }
+        Tool.Pen -> ActionRow {
+            val n = editor.penAnchors.size
+            ActionButton("إنهاء", n >= 2) { editor.finishPen(false) }
+            ActionButton("إغلاق", n >= 3) { editor.finishPen(true) }
+            ActionButton("إلغاء", n >= 1) { editor.cancelPen() }
+        }
+        Tool.Board -> ActionRow {
+            val n = editor.boardPoints.size
+            ActionButton("إنهاء", n >= 2) { editor.finishBoard(false) }
+            ActionButton("إغلاق", n >= 3) { editor.finishBoard(true) }
+            ActionButton("إلغاء", n >= 1) { editor.cancelBoard() }
+            ActionButton("المسافة: ${fmt(editor.gridStep)}", n == 0) { open("grid") }
+        }
+        else -> SelectionBar(editor, open)
+    }
+}
+
+@Composable
+private fun ShapeActions(editor: Editor) {
+    val any = editor.selectedIds.isNotEmpty()
+    ActionButton("نسخ الشكل", any) { editor.duplicateSelected() }
+    ActionButton("حذف الشكل", any) { editor.deleteSelected() }
+}
+
+@Composable
+private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
+    ActionRow {
+        ActionButton(if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد", true) { editor.toggleMultiSelect() }
+        val sel = editor.selectedShapes
+        if (sel.isEmpty()) return@ActionRow
+        val many = sel.size >= 2
+        val three = sel.size >= 3
+        val lines = sel.count { it.kind == ShapeKind.Line }
+        val styled = sel.firstOrNull { it.kind != ShapeKind.Line }
+        ActionButton("لون", true) { open("color") }
+        ActionButton(styled?.style?.label ?: "تعبئة", styled != null) { editor.cycleStyle() }
+        MenuButton(
+            "محاذاة",
+            true,
+            Edge.entries.map { edge -> MenuEntry(edge.label) { editor.alignSelected(edge) } } + listOf(
+                MenuEntry("توزيع أفقي", three) { editor.distributeSelected(true) },
+                MenuEntry("توزيع عمودي", three) { editor.distributeSelected(false) },
+            ),
+        )
+        MenuButton(
+            "دمج",
+            many,
+            listOf(
+                MenuEntry("دمج") { editor.combine(BoolOp.Union) },
+                MenuEntry("طرح") { editor.combine(BoolOp.Difference) },
+                MenuEntry("طرح الخلف") { editor.combine(BoolOp.MinusBack) },
+                MenuEntry("تقاطع") { editor.combine(BoolOp.Intersect) },
+                MenuEntry("استبعاد") { editor.combine(BoolOp.Xor) },
+                MenuEntry("تقسيم") { editor.combine(BoolOp.Split) },
+                MenuEntry("قص بخط", lines == 1) { editor.cutByLine() },
+                MenuEntry("قناع القص") { editor.clipSelected() },
+            ),
+        )
+        MenuButton(
+            "تحويل",
+            true,
+            listOf(
+                MenuEntry("تدوير") { open("rotate") },
+                MenuEntry("قلب أفقي") { editor.flipSelected(true) },
+                MenuEntry("قلب عمودي") { editor.flipSelected(false) },
+                MenuEntry("قيم", editor.single != null) { open("box") },
+                MenuEntry("تكرار دائري") { open("radial") },
+                MenuEntry("تناظر") { open("mirror") },
+            ),
+        )
+        MenuButton(
+            "مسار",
+            true,
+            listOf(
+                MenuEntry("توسيع") { open("grow") },
+                MenuEntry("تضييق") { open("shrink") },
+                MenuEntry("تبسيط") { open("simplify") },
+                MenuEntry(
+                    "تحويل الحد",
+                    sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },
+                ) { editor.outlineSelected() },
+            ),
+        )
+        MenuButton(
+            "ترتيب",
+            true,
+            listOf(
+                MenuEntry("للأمام") { editor.bringToFront() },
+                MenuEntry("للخلف") { editor.sendToBack() },
+            ),
+        )
+        ActionButton("نسخ", true) { editor.duplicateSelected() }
+        ActionButton("حذف", true) { editor.deleteSelected() }
+    }
+}
+
+/** The bottom bar that never changes: history, layers, view and file. */
+@Composable
+fun MainBar(
+    editor: Editor,
+    hasImage: Boolean,
+    open: (String) -> Unit,
+    onSave: () -> Unit,
+    onOpen: () -> Unit,
+    onImage: () -> Unit,
+    onRemoveImage: () -> Unit,
+) {
+    ActionRow {
+        ActionButton("تراجع", editor.canUndo) { editor.undo() }
+        ActionButton("إعادة", editor.canRedo) { editor.redo() }
+        ActionButton("طبقات", true) {
+            editor.selectTool(Tool.Select)
+            open("layers")
+        }
+        val view = mutableListOf(
+            MenuEntry("ملاءمة") { editor.fit() },
+            MenuEntry(if (editor.guidesOn) "✓ أدلة المحاذاة" else "أدلة المحاذاة") { editor.toggleGuides() },
+            MenuEntry(if (editor.guideGridOn) "✓ شبكة الإنشاء" else "شبكة الإنشاء") { editor.toggleGuideGrid() },
+        )
+        if (editor.guideGridOn) {
+            view.add(MenuEntry("مسافة الشبكة: ${fmt(editor.guideStep)}") { open("guideGrid") })
+        }
+        view.add(MenuEntry(editor.golden.label) { editor.cycleGolden() })
+        MenuButton("عرض", true, view)
+        val visible = editor.visibleShapes.isNotEmpty()
+        val file = mutableListOf(
+            MenuEntry("حفظ", editor.shapes.isNotEmpty(), onSave),
+            MenuEntry("فتح", onClick = onOpen),
+            MenuEntry("تصدير", visible) { open("export") },
+            MenuEntry("معاينة", visible) { open("preview") },
+            MenuEntry("صورة مرجعية", onClick = onImage),
+        )
+        if (hasImage) {
+            file.add(MenuEntry("ضبط الصورة") { open("image") })
+            file.add(MenuEntry("إزالة الصورة", onClick = onRemoveImage))
+        }
+        MenuButton("ملف", true, file)
+    }
+}
