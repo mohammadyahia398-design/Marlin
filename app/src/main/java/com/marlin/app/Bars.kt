@@ -221,6 +221,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("خشونة") { open("roughen") },
                 MenuEntry("التواء") { open("twist") },
                 MenuEntry("مغلف (Envelope)") { open("envelope") },
+                MenuEntry("فرشاة على مسار", many) { open("brush") },
                 MenuEntry(
                     "تحويل الحد",
                     sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },
@@ -299,6 +300,17 @@ fun MainBar(
         view.add(MenuEntry("تسمية اللوحة") { open("renameBoard") })
         view.add(MenuEntry("حذف اللوحة", many) { editor.deleteActiveBoard() })
         MenuButton("عرض", true, view)
+        MenuButton(
+            "رمز",
+            true,
+            listOf(
+                MenuEntry("إنشاء رمز من التحديد", editor.selectedIds.isNotEmpty()) { open("symbolNew") },
+                MenuEntry("الرموز (${editor.symbols.size})", editor.symbols.isNotEmpty()) { open("symbols") },
+                MenuEntry("تحديث كل النسخ من هذه النسخة", editor.hasSymbolSelected) { editor.updateSymbol() },
+                MenuEntry("فك ربط النسخة", editor.hasSymbolSelected) { editor.unlinkSymbol() },
+            ),
+        )
+        ActionButton("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }
         val visible = editor.visibleShapes.isNotEmpty()
         val file = mutableListOf(
             MenuEntry("حفظ", editor.shapes.isNotEmpty(), onSave),

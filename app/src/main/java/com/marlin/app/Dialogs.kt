@@ -32,7 +32,7 @@ fun fmt(v: Float): String =
     if (v == v.toInt().toFloat()) v.toInt().toString() else String.format(Locale.US, "%.1f", v)
 
 /** Accepts English and Arabic-Indic digits and both decimal separators. */
-private fun parseNumber(s: String): Float? {
+fun parseNumber(s: String): Float? {
     val t = buildString {
         for (c in s.trim()) {
             append(

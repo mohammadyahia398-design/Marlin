@@ -58,42 +58,109 @@ private fun pathFromJson(a: JSONArray, evenOdd: Boolean): APath {
     return p
 }
 
-/** The whole drawing as JSON text (the project file). */
-fun projectToJson(shapes: List<Shape>, boards: List<Artboard> = DEFAULT_BOARDS): String {
-    val arr = JSONArray()
-    for (s in shapes) {
-        val o = JSONObject()
-        o.put("id", s.id)
-        o.put("kind", s.kind.name)
-        o.put("a", JSONArray().put(r3(s.a.x)).put(r3(s.a.y)))
-        o.put("b", JSONArray().put(r3(s.b.x)).put(r3(s.b.y)))
-        o.put("style", s.style.name)
-        o.put("color", s.color)
-        if (s.corners.isNotEmpty()) {
-            val c = JSONObject()
-            for ((i, r) in s.corners) c.put(i.toString(), r3(r))
-            o.put("corners", c)
-        }
-        if (s.cornerKind != CornerKind.Round) o.put("cornerKind", s.cornerKind.name)
-        if (s.hidden) o.put("hidden", true)
-        if (s.locked) o.put("locked", true)
-        if (s.groups.isNotEmpty()) {
-            val ga = JSONArray()
-            for (g in s.groups) ga.put(JSONObject().put("id", g.id).put("name", g.name))
-            o.put("groups", ga)
-        }
-        s.gradient?.let { o.put("gradient", gradientJson(it)) }
-        val ap = s.appearance
-        if (ap != null) o.put("appearance", appearanceToJson(ap))
-        val base = s.base
-        if (base != null) {
-            o.put("evenOdd", base.fillType == APath.FillType.EVEN_ODD)
-            o.put("path", pathToJson(base))
-        }
-        arr.put(o)
+/** One shape as JSON (the project file and a symbol's master both use it). */
+private fun shapeToJson(s: Shape): JSONObject {
+    val o = JSONObject()
+    o.put("id", s.id)
+    o.put("kind", s.kind.name)
+    o.put("a", JSONArray().put(r3(s.a.x)).put(r3(s.a.y)))
+    o.put("b", JSONArray().put(r3(s.b.x)).put(r3(s.b.y)))
+    o.put("style", s.style.name)
+    o.put("color", s.color)
+    if (s.corners.isNotEmpty()) {
+        val c = JSONObject()
+        for ((i, r) in s.corners) c.put(i.toString(), r3(r))
+        o.put("corners", c)
     }
-    val root = JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", arr)
+    if (s.cornerKind != CornerKind.Round) o.put("cornerKind", s.cornerKind.name)
+    if (s.hidden) o.put("hidden", true)
+    if (s.locked) o.put("locked", true)
+    if (s.groups.isNotEmpty()) {
+        val ga = JSONArray()
+        for (g in s.groups) {
+            val go = JSONObject().put("id", g.id).put("name", g.name)
+            if (g.symbol != 0L) go.put("symbol", g.symbol)
+            ga.put(go)
+        }
+        o.put("groups", ga)
+    }
+    s.gradient?.let { o.put("gradient", gradientJson(it)) }
+    val ap = s.appearance
+    if (ap != null) o.put("appearance", appearanceToJson(ap))
+    val base = s.base
+    if (base != null) {
+        o.put("evenOdd", base.fillType == APath.FillType.EVEN_ODD)
+        o.put("path", pathToJson(base))
+    }
+    return o
+}
+
+fun shapesToJsonArray(shapes: List<Shape>): JSONArray {
+    val arr = JSONArray()
+    for (s in shapes) arr.put(shapeToJson(s))
+    return arr
+}
+
+/** The shape written by [shapeToJson]; throws when a field is missing or wrong. */
+private fun shapeFromJson(o: JSONObject): Shape {
+    val a = o.getJSONArray("a")
+    val b = o.getJSONArray("b")
+    val corners = HashMap<Int, Float>()
+    val cj = o.optJSONObject("corners")
+    if (cj != null) {
+        for (key in cj.keys()) corners[key.toInt()] = cj.getDouble(key).toFloat()
+    }
+    val gradient = gradientFrom(o.optJSONObject("gradient"))
+    val pj = o.optJSONArray("path")
+    val appearance = o.optJSONObject("appearance")?.let { appearanceFromJson(it) }
+    val base = if (pj != null) pathFromJson(pj, o.optBoolean("evenOdd", false)) else null
+    val cornerKind = CornerKind.entries.firstOrNull { it.name == o.optString("cornerKind") } ?: CornerKind.Round
+    val groups = ArrayList<GroupRef>()
+    val ga = o.optJSONArray("groups")
+    if (ga != null) {
+        for (k in 0 until ga.length()) {
+            val g = ga.getJSONObject(k)
+            groups.add(GroupRef(g.getLong("id"), g.optString("name", ""), g.optLong("symbol", 0L)))
+        }
+    }
+    return Shape(
+        id = o.getLong("id"),
+        kind = ShapeKind.valueOf(o.getString("kind")),
+        a = Offset(a.getDouble(0).toFloat(), a.getDouble(1).toFloat()),
+        b = Offset(b.getDouble(0).toFloat(), b.getDouble(1).toFloat()),
+        base = base,
+        style = PaintStyle.valueOf(o.getString("style")),
+        color = o.getLong("color"),
+        corners = corners,
+        gradient = gradient,
+        hidden = o.optBoolean("hidden", false),
+        locked = o.optBoolean("locked", false),
+        appearance = appearance,
+        cornerKind = cornerKind,
+        groups = groups,
+    )
+}
+
+/** Null when any shape in the array is broken. */
+fun shapesFromJsonArray(arr: JSONArray): List<Shape>? {
+    return try {
+        val out = ArrayList<Shape>()
+        for (i in 0 until arr.length()) out.add(shapeFromJson(arr.getJSONObject(i)))
+        out
+    } catch (e: Exception) {
+        null
+    }
+}
+
+/** The whole drawing as JSON text (the project file). */
+fun projectToJson(
+    shapes: List<Shape>,
+    boards: List<Artboard> = DEFAULT_BOARDS,
+    symbols: List<SymbolDef> = emptyList(),
+): String {
+    val root = JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", shapesToJsonArray(shapes))
     if (boards != DEFAULT_BOARDS) root.put("boards", boardsToJson(boards))
+    if (symbols.isNotEmpty()) root.put("symbols", symbolsToJson(symbols))
     return root.toString()
 }
 
@@ -107,47 +174,9 @@ fun projectFromJson(text: String): List<Shape>? {
         val out = ArrayList<Shape>()
         val seen = HashSet<Long>()
         for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            val id = o.getLong("id")
-            if (!seen.add(id)) return null
-            val a = o.getJSONArray("a")
-            val b = o.getJSONArray("b")
-            val corners = HashMap<Int, Float>()
-            val cj = o.optJSONObject("corners")
-            if (cj != null) {
-                for (key in cj.keys()) corners[key.toInt()] = cj.getDouble(key).toFloat()
-            }
-            val gradient = gradientFrom(o.optJSONObject("gradient"))
-            val pj = o.optJSONArray("path")
-            val appearance = o.optJSONObject("appearance")?.let { appearanceFromJson(it) }
-            val base = if (pj != null) pathFromJson(pj, o.optBoolean("evenOdd", false)) else null
-            val cornerKind = CornerKind.entries.firstOrNull { it.name == o.optString("cornerKind") } ?: CornerKind.Round
-            val groups = ArrayList<GroupRef>()
-            val ga = o.optJSONArray("groups")
-            if (ga != null) {
-                for (k in 0 until ga.length()) {
-                    val g = ga.getJSONObject(k)
-                    groups.add(GroupRef(g.getLong("id"), g.optString("name", "")))
-                }
-            }
-            out.add(
-                Shape(
-                    id = id,
-                    kind = ShapeKind.valueOf(o.getString("kind")),
-                    a = Offset(a.getDouble(0).toFloat(), a.getDouble(1).toFloat()),
-                    b = Offset(b.getDouble(0).toFloat(), b.getDouble(1).toFloat()),
-                    base = base,
-                    style = PaintStyle.valueOf(o.getString("style")),
-                    color = o.getLong("color"),
-                    corners = corners,
-                    gradient = gradient,
-                    hidden = o.optBoolean("hidden", false),
-                    locked = o.optBoolean("locked", false),
-                    appearance = appearance,
-                    cornerKind = cornerKind,
-                    groups = groups,
-                ),
-            )
+            val s = shapeFromJson(arr.getJSONObject(i))
+            if (!seen.add(s.id)) return null
+            out.add(s)
         }
         return out
     } catch (e: Exception) {

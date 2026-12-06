@@ -69,7 +69,7 @@ fun MarlinScreen() {
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null) {
-            val bytes = projectToJson(editor.shapes, editor.boards).toByteArray(Charsets.UTF_8)
+            val bytes = projectToJson(editor.shapes, editor.boards, editor.symbols).toByteArray(Charsets.UTF_8)
             val resolver = context.contentResolver
             thread {
                 val msg = try {
@@ -94,7 +94,7 @@ fun MarlinScreen() {
                     val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                     if (bytes != null && bytes.size <= 20_000_000) {
                         val text = String(bytes, Charsets.UTF_8)
-                        projectFromJson(text)?.let { it to boardsFromProject(text) }
+                        projectFromJson(text)?.let { Triple(it, boardsFromProject(text), symbolsFromProject(text)) }
                     } else {
                         null
                     }
@@ -106,6 +106,7 @@ fun MarlinScreen() {
                         flash("ملف غير صالح: اختر ملف مشروع Marlin")
                     } else {
                         editor.loadBoards(loaded.second)
+                        editor.loadSymbols(loaded.third)
                         editor.loadProject(loaded.first)
                         flash("تم فتح المشروع (يمكنك التراجع)")
                     }
@@ -351,6 +352,18 @@ fun MarlinScreen() {
         )
         "preview" -> PreviewDialog(editor.visibleShapes) { dialog = null }
         "layers" -> LayersDialog(editor) { dialog = null }
+        "recolor" -> RecolorDialog(editor) { dialog = null }
+        "brush" -> BrushDialog(editor) { dialog = null }
+        "symbols" -> SymbolsDialog(editor) { dialog = null }
+        "symbolNew" -> RenameDialog(
+            initial = "رمز ${editor.symbols.size + 1}",
+            onOk = { text ->
+                dialog = null
+                editor.makeSymbol(text)
+            },
+            onCancel = { dialog = null },
+            title = "اسم الرمز",
+        )
         "grid" -> if (b != null) GridDialog(editor, b.width(), b.height()) { dialog = null }
         "rename" -> editor.currentGroupName?.let { name ->
             RenameDialog(

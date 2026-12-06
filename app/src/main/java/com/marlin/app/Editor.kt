@@ -1589,6 +1589,276 @@ class Editor {
         message = "صارت النسخ مجموعة «تكرار شبكي». «فك التجميع» يحوّلها إلى نسخ عادية"
     }
 
+
+    // ---- symbols ----
+
+    /** The symbols of this drawing. Not in the history. */
+    var symbols by mutableStateOf(listOf<SymbolDef>())
+        private set
+
+    /** Opening a project brings its symbols with it. */
+    fun loadSymbols(list: List<SymbolDef>) {
+        symbols = list
+        nextId = maxOf(nextId, (list.maxOfOrNull { it.id } ?: 0L) + 1L)
+    }
+
+    fun restoreSymbols(list: List<SymbolDef>) {
+        if (shapes.isNotEmpty() || history.isNotEmpty() || list.isEmpty()) return
+        loadSymbols(list)
+    }
+
+    /** The innermost group of the shape that is a copy of a symbol. */
+    private fun symbolRefOf(s: Shape): GroupRef? = s.groups.lastOrNull { it.symbol != 0L }
+
+    val hasSymbolSelected: Boolean get() = selectedShapes.any { symbolRefOf(it) != null }
+
+    private fun unionBounds(list: List<Shape>): RectF? {
+        if (list.isEmpty()) return null
+        val out = RectF(boundsOf(list[0].path))
+        for (s in list.drop(1)) out.union(boundsOf(s.path))
+        return out
+    }
+
+    /** The shapes as a symbol's master: the box starts at 0,0 and no group is kept. */
+    private fun masterOf(list: List<Shape>, b: RectF): List<Shape> {
+        val m = Matrix()
+        m.setTranslate(-b.left, -b.top)
+        return list.mapIndexed { i, s ->
+            transformedCopy(i + 1L, s, m).copy(groups = emptyList(), hidden = false, locked = false)
+        }
+    }
+
+    private fun instanceShapes(def: SymbolDef, dx: Float, dy: Float, prefix: List<GroupRef>, ref: GroupRef): List<Shape> {
+        val m = Matrix()
+        m.setTranslate(dx, dy)
+        return def.shapes.map { transformedCopy(nextId++, it, m).copy(groups = prefix + ref) }
+    }
+
+    /** The selection becomes a symbol, and stays in the drawing as its first copy. */
+    fun makeSymbol(name: String) {
+        val sel = selectedShapes
+        if (sel.isEmpty()) {
+            message = "حدد شكلًا أو أكثر لإنشاء رمز"
+            return
+        }
+        if (symbols.size >= SYMBOLS_MAX) {
+            message = "الحد الأقصى $SYMBOLS_MAX رمزًا"
+            return
+        }
+        val b = unionBounds(sel) ?: return
+        val clean = name.trim().take(40).ifEmpty { "رمز ${symbols.size + 1}" }
+        val sid = nextId++
+        val ref = GroupRef(newGroupId(), clean, sid)
+        val d = scope.size
+        val ids = sel.map { it.id }.toSet()
+        remember()
+        symbols = symbols + SymbolDef(sid, clean, masterOf(sel, b), b.width(), b.height())
+        shapes = shapes.map { s -> if (s.id in ids) s.copy(groups = s.groups.take(d) + ref) else s }
+        message = "صار التحديد نسخة من الرمز «$clean»"
+    }
+
+    /** A new copy of the symbol, centered in the view. */
+    fun insertSymbol(id: Long) {
+        val def = symbols.firstOrNull { it.id == id } ?: return
+        if (scope.isNotEmpty()) {
+            message = "اخرج من المجموعة أولًا"
+            return
+        }
+        val c = toWorld(Offset(viewSize.width / 2f, viewSize.height / 2f))
+        val ref = GroupRef(newGroupId(), def.name, def.id)
+        val made = instanceShapes(def, c.x - def.w / 2f, c.y - def.h / 2f, emptyList(), ref)
+        remember()
+        shapes = shapes + made
+        selectedIds = made.map { it.id }
+        multiSelect = false
+    }
+
+    /** The other copies of the symbol take the form of the selected copy, each keeping its center. */
+    fun updateSymbol() {
+        val ref = selectedShapes.firstNotNullOfOrNull { symbolRefOf(it) }
+        if (ref == null) {
+            message = "حدد نسخة من رمز"
+            return
+        }
+        val def = symbols.firstOrNull { it.id == ref.symbol }
+        if (def == null) {
+            message = "الرمز غير موجود"
+            return
+        }
+        val members = shapes.filter { s -> s.groups.any { it.id == ref.id } }
+        val b = unionBounds(members) ?: return
+        val fresh = def.copy(shapes = masterOf(members, b), w = b.width(), h = b.height())
+        val others = shapes
+            .flatMap { s -> s.groups.filter { it.symbol == def.id && it.id != ref.id }.map { it.id } }
+            .distinct()
+        remember()
+        symbols = symbols.map { if (it.id == def.id) fresh else it }
+        var list = shapes
+        for (gid in others) list = replaceInstance(list, gid, fresh)
+        shapes = list
+        val alive = list.map { it.id }.toSet()
+        selectedIds = selectedIds.filter { it in alive }
+        message = if (others.isEmpty()) "حُدّث الرمز" else "حُدّثت ${others.size} نسخة"
+    }
+
+    /** One copy rebuilt from the symbol at the same center and place in the stack. */
+    private fun replaceInstance(list: List<Shape>, gid: Long, def: SymbolDef): List<Shape> {
+        val idx = list.indexOfFirst { s -> s.groups.any { it.id == gid } }
+        if (idx < 0) return list
+        val old = list.filter { s -> s.groups.any { it.id == gid } }
+        val ob = unionBounds(old) ?: return list
+        val first = old.first()
+        val gi = first.groups.indexOfFirst { it.id == gid }
+        val prefix = first.groups.take(gi)
+        val ref = first.groups[gi]
+        val made = instanceShapes(def, ob.centerX() - def.w / 2f, ob.centerY() - def.h / 2f, prefix, ref)
+        val rest = list.filter { s -> s.groups.none { it.id == gid } }
+        val at = list.take(idx).count { s -> s.groups.none { it.id == gid } }
+        return rest.take(at) + made + rest.drop(at)
+    }
+
+    /** The selected copy becomes an ordinary group. */
+    fun unlinkSymbol() {
+        val gids = selectedShapes.mapNotNull { symbolRefOf(it)?.id }.toSet()
+        if (gids.isEmpty()) {
+            message = "حدد نسخة من رمز"
+            return
+        }
+        remember()
+        shapes = shapes.map { s ->
+            if (s.groups.any { it.id in gids }) {
+                s.copy(groups = s.groups.map { r -> if (r.id in gids) r.copy(symbol = 0L) else r })
+            } else {
+                s
+            }
+        }
+        message = "فُكّ الربط: النسخة مجموعة عادية"
+    }
+
+    fun deleteSymbol(id: Long) {
+        if (symbols.none { it.id == id }) return
+        remember()
+        symbols = symbols.filter { it.id != id }
+        shapes = shapes.map { s ->
+            if (s.groups.any { it.symbol == id }) {
+                s.copy(groups = s.groups.map { r -> if (r.symbol == id) r.copy(symbol = 0L) else r })
+            } else {
+                s
+            }
+        }
+        message = "حُذف الرمز، وصارت نسخه مجموعات عادية"
+    }
+
+    // ---- recolor ----
+
+    /** What recolor works on: the selection, or the whole drawing when nothing is selected. */
+    private fun recolorTargets(): List<Shape> = selectedShapes.ifEmpty { shapes.filter { it.touchable } }
+
+    val recolorScope: String get() = if (selectedIds.isEmpty()) "كل الرسم" else "التحديد"
+
+    fun recolorColors(): List<Long> = collectColors(recolorTargets())
+
+    /** Shows the new colors while the dialog is open; null shows nothing. */
+    fun previewRecolor(map: Map<Long, Long>?) {
+        if (map == null) {
+            clearPreview()
+            return
+        }
+        val out = HashMap<Long, Shape>()
+        try {
+            for (s in recolorTargets()) out[s.id] = s.recolored(map)
+        } catch (e: Exception) {
+            out.clear()
+        }
+        preview = out
+    }
+
+    fun applyRecolor(map: Map<Long, Long>) {
+        clearPreview()
+        val changed = map.filter { it.key != it.value }
+        if (changed.isEmpty()) {
+            message = "لم يتغير أي لون"
+            return
+        }
+        val ids = recolorTargets().map { it.id }.toSet()
+        remember()
+        shapes = shapes.map { if (it.id in ids) it.recolored(changed) else it }
+        message = "تم تبديل ${changed.size} لونًا"
+    }
+
+    // ---- brushes ----
+
+    /** The front shape of the selection is the pattern; the shapes behind it are the paths. */
+    private fun brushParts(): Pair<Shape, List<Shape>>? {
+        val sel = shapes.filter { it.id in selectedIds }
+        if (sel.size < 2) return null
+        return sel.last() to sel.dropLast(1)
+    }
+
+    fun brushSpacing(): Float {
+        val p = shapes.lastOrNull { it.id in selectedIds } ?: return 50f
+        return (boundsOf(p.path).width() * 1.2f).coerceIn(5f, 2000f)
+    }
+
+    private fun brushCopies(v: List<Float>, newId: () -> Long): List<Shape>? {
+        if (v.size < BRUSH_FIELDS) return null
+        val parts = brushParts() ?: return null
+        val spines = parts.second.map { brushSpine(it) }
+        return if (v[0].toInt() == 2) {
+            brushArt(parts.first, spines, v[1], v[3].toInt(), v[5], newId)
+        } else {
+            brushScatter(parts.first, spines, v[1], v[2], v[4] != 0f, v[5], v[6], v[7].toInt(), newId)
+        }
+    }
+
+    /** Shows the brush while its dialog is open; null (a field is not a number) shows nothing. */
+    fun previewBrush(v: List<Float>?) {
+        if (v == null) {
+            clearGridPreview()
+            return
+        }
+        var t = 0L
+        val out = try {
+            brushCopies(v) { t -= 1L; t }
+        } catch (e: Exception) {
+            null
+        }
+        previewExtra = out ?: emptyList()
+    }
+
+    /** The front shape is laid along the other selected shapes; the result is ordinary shapes in one group. */
+    fun applyBrush(v: List<Float>) {
+        clearGridPreview()
+        val parts = brushParts()
+        if (parts == null) {
+            message = "حدد شكلين على الأقل: المسار ثم النمط في الأمام"
+            return
+        }
+        if (v.size < BRUSH_FIELDS || v[0].toInt() !in 1..2) {
+            message = "النوع: 1 نثر أو 2 مُنحنٍ"
+            return
+        }
+        val made = try {
+            brushCopies(v) { nextId++ }
+        } catch (e: Exception) {
+            null
+        }
+        if (made.isNullOrEmpty()) {
+            message = "تعذّرت الفرشاة: العدد كبير أو المسار قصير"
+            return
+        }
+        val prefix = parts.first.groups.take(scope.size)
+        val grouped = withNewGroup(made.map { it.copy(groups = prefix) }, "فرشاة")
+        val drop = HashSet<Long>()
+        if (v[8] != 0f) drop.add(parts.first.id)
+        if (v[9] != 0f) parts.second.forEach { drop.add(it.id) }
+        remember()
+        shapes = shapes.filter { it.id !in drop } + grouped
+        selectedIds = grouped.map { it.id }
+        multiSelect = false
+        message = "صارت الفرشاة ${grouped.size} شكلًا في مجموعة «فرشاة»"
+    }
+
     // ---- groups ----
 
     private fun newGroupId(): Long = nextId++
@@ -1600,7 +1870,7 @@ class Editor {
             if (s.groups.isEmpty()) {
                 s
             } else {
-                s.copy(groups = s.groups.map { r -> GroupRef(fresh.getOrPut(r.id) { newGroupId() }, r.name) })
+                s.copy(groups = s.groups.map { r -> GroupRef(fresh.getOrPut(r.id) { newGroupId() }, r.name, r.symbol) })
             }
         }
     }

@@ -13,7 +13,7 @@ import java.io.File
 
 private const val AUTO_FILE = "autosave.json"
 
-private fun readAutosave(ctx: Context): Pair<List<Shape>, List<Artboard>>? {
+private fun readAutosave(ctx: Context): Triple<List<Shape>, List<Artboard>, List<SymbolDef>>? {
     val file = File(ctx.filesDir, AUTO_FILE)
     if (!file.exists()) return null
     val text = try {
@@ -31,14 +31,14 @@ private fun readAutosave(ctx: Context): Pair<List<Shape>, List<Artboard>>? {
         file.renameTo(File(ctx.filesDir, "$AUTO_FILE.bad"))
         return null
     }
-    return shapes to boardsFromProject(text)
+    return Triple(shapes, boardsFromProject(text), symbolsFromProject(text))
 }
 
 /** Written beside the real file first, so a crash in the middle never leaves half a drawing. */
-private fun writeAutosave(ctx: Context, shapes: List<Shape>, boards: List<Artboard>) {
+private fun writeAutosave(ctx: Context, shapes: List<Shape>, boards: List<Artboard>, symbols: List<SymbolDef>) {
     try {
         val temp = File(ctx.filesDir, "$AUTO_FILE.tmp")
-        temp.writeText(projectToJson(shapes, boards))
+        temp.writeText(projectToJson(shapes, boards, symbols))
         temp.renameTo(File(ctx.filesDir, AUTO_FILE))
     } catch (e: Exception) {
         // The next change tries again.
@@ -53,12 +53,13 @@ fun Autosave(editor: Editor, reference: Reference) {
         val saved = withContext(Dispatchers.IO) { readAutosave(ctx) }
         if (saved != null) {
             editor.restoreBoards(saved.second)
+            editor.restoreSymbols(saved.third)
             editor.restore(saved.first)
         }
-        snapshotFlow { editor.shapes to editor.boards }.collectLatest { (shapes, boards) ->
+        snapshotFlow { Triple(editor.shapes, editor.boards, editor.symbols) }.collectLatest { (shapes, boards, symbols) ->
             // Waits for a drag to pause instead of writing on every movement.
             delay(500)
-            withContext(Dispatchers.IO) { writeAutosave(ctx, shapes, boards) }
+            withContext(Dispatchers.IO) { writeAutosave(ctx, shapes, boards, symbols) }
         }
     }
     LaunchedEffect(reference) {
