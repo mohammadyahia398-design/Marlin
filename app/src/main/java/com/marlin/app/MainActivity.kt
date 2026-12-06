@@ -364,6 +364,40 @@ fun MarlinScreen() {
             },
             onCancel = { dialog = null },
         )
+        "rect" -> NumberDialog(
+            title = "مستطيل",
+            labels = listOf("العرض", "الارتفاع", "نصف قطر الزوايا (0 = حادة)", "المركز X", "المركز Y"),
+            initial = listOf("400", "250", "0", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addRectangle(v[0], v[1], v[2], v[3], v[4])
+            },
+            onCancel = { dialog = null },
+        )
+        "ellipse" -> NumberDialog(
+            title = "قطع ناقص",
+            labels = listOf("نصف القطر الأفقي", "نصف القطر العمودي", "المركز X", "المركز Y"),
+            initial = listOf("250", "150", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addEllipse(v[0], v[1], v[2], v[3])
+            },
+            onCancel = { dialog = null },
+        )
+        "arc" -> NumberDialog(
+            title = "قوس / قطاع",
+            labels = listOf(
+                "نصف القطر الخارجي", "النسبة الداخلية % (0 = قطاع كامل، أكثر = قوس بسُمك)",
+                "زاوية البداية (0 = يمين، موجب مع عقارب الساعة)", "زاوية المسح (1 – 359)",
+                "المركز X", "المركز Y",
+            ),
+            initial = listOf("250", "0", "-90", "120", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addSector(v[0], v[1], v[2], v[3], v[4], v[5])
+            },
+            onCancel = { dialog = null },
+        )
         "rotate" -> if (editor.selectedIds.isNotEmpty()) {
             NumberDialog(
                 title = "تدوير",

@@ -66,7 +66,13 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
         RailGroup(
             editor, RailIcon.Shapes, "أشكال",
             listOf(plain(Tool.Circle, "دائرة"), plain(Tool.Square, "مربع"), plain(Tool.Line, "خط")),
-            listOf(MenuEntry("مضلع") { open("polygon") }, MenuEntry("نجمة") { open("star") }),
+            listOf(
+                MenuEntry("مستطيل") { open("rect") },
+                MenuEntry("قطع ناقص") { open("ellipse") },
+                MenuEntry("قوس / قطاع") { open("arc") },
+                MenuEntry("مضلع") { open("polygon") },
+                MenuEntry("نجمة") { open("star") },
+            ),
         )
         RailGroup(editor, RailIcon.Draw, "رسم", listOf(plain(Tool.Pen, "قلم"), plain(Tool.Pencil, "قلم حر"), plain(Tool.Board, "بورد")))
         RailGroup(

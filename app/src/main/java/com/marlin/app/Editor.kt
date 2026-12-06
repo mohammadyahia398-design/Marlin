@@ -1579,6 +1579,46 @@ class Editor {
         addGenerated(regularPolygon(n, r, cx, cy, innerPercent / 100f))
     }
 
+    /** Rectangle with optional rounding; the radius is capped at what each corner allows. */
+    fun addRectangle(w: Float, h: Float, radius: Float, cx: Float, cy: Float) {
+        if (w < 1f || h < 1f || radius < 0f) {
+            message = "العرض والارتفاع 1 فأكثر، ونصف قطر الزوايا 0 فأكثر"
+            return
+        }
+        val base = customShape(nextId, rectanglePath(w, h, cx, cy), PaintStyle.Fill, SHAPE_COLOR)
+        val rounded = if (radius > 0f) {
+            base.copy(corners = base.cornerList.mapIndexed { i, c -> i to minOf(radius, c.maxRadius) }.toMap())
+        } else {
+            base
+        }
+        addShape(rounded)
+    }
+
+    fun addEllipse(rx: Float, ry: Float, cx: Float, cy: Float) {
+        if (rx < 1f || ry < 1f) {
+            message = "نصفا القطر 1 فأكثر"
+            return
+        }
+        addGenerated(ellipsePath(rx, ry, cx, cy))
+    }
+
+    fun addSector(r: Float, innerPercent: Float, start: Float, sweep: Float, cx: Float, cy: Float) {
+        if (r < 1f || innerPercent < 0f || innerPercent > 95f || sweep < 1f || sweep > 359f) {
+            message = "نصف القطر 1 فأكثر، والنسبة الداخلية 0 إلى 95، والمسح 1 إلى 359"
+            return
+        }
+        addGenerated(sectorPath(r, innerPercent, start, sweep, cx, cy))
+    }
+
+    private fun addShape(s: Shape) {
+        remember()
+        nextId++
+        shapes = shapes + s
+        selectedIds = listOf(s.id)
+        multiSelect = false
+        tool = Tool.Select
+    }
+
     fun bringToFront() {
         val ids = selectedIds.toSet()
         if (ids.isEmpty()) return
