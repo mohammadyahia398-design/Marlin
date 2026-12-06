@@ -13,6 +13,9 @@ enum class Tool { Select, Circle, Square, Line, Corner, Point, Pen, Board, Build
 
 enum class ShapeKind { Circle, Square, Line, Custom }
 
+/** One group a shape belongs to. A shape lists its groups from the outermost to the innermost. */
+data class GroupRef(val id: Long, val name: String = "")
+
 /** How a shape is painted. The three outline modes control where the border sits. */
 enum class PaintStyle(val label: String) {
     Fill("تعبئة"),
@@ -52,6 +55,8 @@ data class Shape(
     val appearance: Appearance? = null,
     /** How the corners listed in [corners] are cut. */
     val cornerKind: CornerKind = CornerKind.Round,
+    /** Groups the shape sits in, outermost first (empty = not grouped). */
+    val groups: List<GroupRef> = emptyList(),
 ) {
     val touchable: Boolean get() = !hidden && !locked
 

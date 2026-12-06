@@ -56,6 +56,7 @@ fun NumberDialog(
     onCancel: () -> Unit,
     /** Called with the numbers on every edit (null while a field is not a number): a live preview. */
     onChange: ((List<Float>?) -> Unit)? = null,
+    okLabel: String = "موافق",
 ) {
     val texts = remember { mutableStateListOf<String>().apply { addAll(initial) } }
     var bad by remember { mutableStateOf(false) }
@@ -100,7 +101,7 @@ fun NumberDialog(
                     val ok = parsed.filterNotNull()
                     if (ok.size != parsed.size) bad = true else onOk(ok)
                 },
-            ) { Text("موافق") }
+            ) { Text(okLabel) }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
     )
@@ -120,5 +121,51 @@ fun EffectDialog(editor: Editor, spec: EffectSpec, onClose: () -> Unit) {
         },
         onCancel = onClose,
         onChange = { editor.previewEffect(spec.key, it) },
+    )
+}
+
+/** Grid repeat: the copies show live behind the dialog; OK turns them into ordinary copies. */
+@Composable
+fun GridDialog(editor: Editor, width: Float, height: Float, onClose: () -> Unit) {
+    DisposableEffect(Unit) { onDispose { editor.clearGridPreview() } }
+    NumberDialog(
+        title = "تكرار شبكي",
+        labels = listOf(
+            "الأعمدة",
+            "الصفوف",
+            "مسافة الأعمدة (من مركز لمركز)",
+            "مسافة الصفوف (من مركز لمركز)",
+            "إزاحة الصفوف الفردية (نمط الطوب)",
+            "تدوير لكل خطوة (درجة)",
+            "تحجيم لكل خطوة (%)",
+        ),
+        initial = listOf("4", "3", fmt(width + 20f), fmt(height + 20f), "0", "0", "0"),
+        onOk = { v ->
+            onClose()
+            editor.gridRepeat(v)
+        },
+        onCancel = onClose,
+        onChange = { editor.previewGrid(it) },
+        okLabel = "تحويل إلى نسخ",
+    )
+}
+
+/** Asks for a group's name. */
+@Composable
+fun RenameDialog(initial: String, onOk: (String) -> Unit, onCancel: () -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("اسم المجموعة", fontSize = 18.sp) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onOk(text) }) { Text("موافق") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
     )
 }

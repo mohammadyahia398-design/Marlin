@@ -4,6 +4,7 @@ import android.graphics.Matrix
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.Path as APath
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,27 @@ class Editor {
     /** Live preview of a path effect: shapes drawn in place of the real ones, by id. Not in the history. */
     var preview by mutableStateOf<Map<Long, Shape>>(emptyMap())
         private set
+
+    /** Copies a dialog shows before they are made (grid repeat). Not in the history. */
+    var previewExtra by mutableStateOf<List<Shape>>(emptyList())
+        private set
+
+    /** Groups entered for isolation, outermost first. Not in the history. */
+    private var entered by mutableStateOf(listOf<Long>())
+
+    /** The groups really entered: a group that no longer exists is left automatically. */
+    val scope: List<Long> by derivedStateOf {
+        val keep = ArrayList<Long>()
+        for (g in entered) {
+            val d = keep.size
+            val ok = shapes.any { s ->
+                s.groups.size > d && s.groups[d].id == g && (0 until d).all { s.groups[it].id == keep[it] }
+            }
+            if (!ok) break
+            keep.add(g)
+        }
+        keep.toList()
+    }
 
     /** The line being drawn with the knife, in world units. */
     var knifeLine by mutableStateOf<Pair<Offset, Offset>?>(null)
@@ -198,20 +220,47 @@ class Editor {
     fun toggleMultiSelect() {
         leavePen()
         multiSelect = !multiSelect
-        if (multiSelect) tool = Tool.Select else selectedIds = selectedIds.takeLast(1)
+        if (multiSelect) {
+            tool = Tool.Select
+        } else {
+            val last = selectedIds.lastOrNull()
+            selectedIds = if (last == null) emptyList() else unitOf(last)
+        }
         message = null
     }
 
-    fun selectOnly(id: Long) {
-        selectedIds = listOf(id)
+    /** True when the shape is inside the group entered (always true outside isolation). */
+    fun inScope(s: Shape): Boolean {
+        val e = scope
+        if (s.groups.size < e.size) return false
+        for (i in e.indices) if (s.groups[i].id != e[i]) return false
+        return true
+    }
+
+    /** Shapes that are picked together with [id]: its group at the depth entered, or itself. */
+    private fun unitOf(id: Long): List<Long> {
+        val s = shapes.firstOrNull { it.id == id } ?: return listOf(id)
+        val d = scope.size
+        val key = s.groups.getOrNull(d)?.id ?: return listOf(id)
+        return shapes
+            .filter { it.touchable && inScope(it) && it.groups.getOrNull(d)?.id == key }
+            .map { it.id }
+            .ifEmpty { listOf(id) }
+    }
+
+    /** [alone] picks just this shape even if it sits in a group (point and corner tools). */
+    fun selectOnly(id: Long, alone: Boolean = false) {
+        selectedIds = if (alone) listOf(id) else unitOf(id)
     }
 
     fun addToSelection(id: Long) {
-        if (id !in selectedIds) selectedIds = selectedIds + id
+        val add = unitOf(id).filter { it !in selectedIds }
+        if (add.isNotEmpty()) selectedIds = selectedIds + add
     }
 
     fun deselect(id: Long) {
-        selectedIds = selectedIds - id
+        val gone = unitOf(id).toSet()
+        selectedIds = selectedIds.filter { it !in gone }
     }
 
     fun clearSelection() {
@@ -227,8 +276,8 @@ class Editor {
     }
 
     fun hitTest(p: Offset, tolPx: Float): Shape? =
-        shapes.lastOrNull { it.touchable && it.contains(p, 0f) }
-            ?: shapes.lastOrNull { it.touchable && it.contains(p, tolPx / scale) }
+        shapes.lastOrNull { it.touchable && inScope(it) && it.contains(p, 0f) }
+            ?: shapes.lastOrNull { it.touchable && inScope(it) && it.contains(p, tolPx / scale) }
 
     // ---- editing ----
 
@@ -539,7 +588,7 @@ class Editor {
     /** Writes edited anchors back as the shape's outline (rounded corners are reset). */
     private fun applyContours(s0: Shape, cs: List<Contour>) {
         val path = contoursToPath(cs, s0.sharpPath.fillType)
-        val ns = customShape(s0.id, path, s0.style, s0.color, s0.gradient, s0.appearance)
+        val ns = customShape(s0.id, path, s0.style, s0.color, s0.gradient, s0.appearance).copy(groups = s0.groups)
         shapes = shapes.map { if (it.id == s0.id) ns else it }
         if (s0.corners.isNotEmpty()) message = "تم تصفير زوايا هذا الشكل بعد تعديل نقاطه"
     }
@@ -766,6 +815,7 @@ class Editor {
             }
             remember()
             val merged = customShape(target.id, path, target.style, target.color, target.gradient, target.appearance)
+                .copy(groups = target.groups)
             shapes = shapes.map { if (it.id == target.id) merged else it }
             return
         }
@@ -975,6 +1025,12 @@ class Editor {
     fun selectLayer(id: Long) {
         val s = shapes.firstOrNull { it.id == id } ?: return
         if (!s.touchable) return
+        if (!inScope(s)) {
+            val sc = scope
+            var n = 0
+            while (n < sc.size && n < s.groups.size && s.groups[n].id == sc[n]) n++
+            entered = sc.take(n)
+        }
         selectedIds = if (!multiSelect) {
             listOf(id)
         } else if (id in selectedIds) {
@@ -1038,7 +1094,7 @@ class Editor {
                 message = "تعذّر القص، حرّك أحد الأشكال قليلًا وأعد المحاولة"
                 return
             }
-            if (!isSliver(out)) made[s.id] = customShape(s.id, out, PaintStyle.Fill, s.color, s.gradient)
+            if (!isSliver(out)) made[s.id] = customShape(s.id, out, PaintStyle.Fill, s.color, s.gradient).copy(groups = s.groups)
         }
         if (made.isEmpty()) {
             message = "لا يوجد تداخل مع الشكل الأمامي (القناع)"
@@ -1333,8 +1389,13 @@ class Editor {
     fun restore(list: List<Shape>) {
         if (shapes.isNotEmpty() || history.isNotEmpty()) return
         shapes = list
-        nextId = maxOf(nextId, (list.maxOfOrNull { it.id } ?: 0L) + 1L)
+        entered = emptyList()
+        nextId = maxOf(nextId, maxIdOf(list) + 1L)
     }
+
+    /** The biggest id used by a shape or a group. */
+    private fun maxIdOf(list: List<Shape>): Long =
+        list.maxOfOrNull { s -> maxOf(s.id, s.groups.maxOfOrNull { it.id } ?: 0L) } ?: 0L
 
     fun toggleGuides() {
         guidesOn = !guidesOn
@@ -1372,7 +1433,7 @@ class Editor {
         val matrices = radialMatrices(bounds, n, radius, cx, cy, start, end)
         remember()
         val copies = ArrayList<Shape>()
-        for (m in matrices) for (s in source) copies.add(transformedCopy(nextId++, s, m))
+        for (m in matrices) copies.addAll(regroup(source.map { transformedCopy(nextId++, it, m) }))
         val at = shapes.indexOfFirst { it.id in selectedIds }
         val rest = shapes.filter { it.id !in selectedIds }
         shapes = rest.take(at) + copies + rest.drop(at)
@@ -1386,10 +1447,314 @@ class Editor {
         if (source.isEmpty()) return
         val m = mirrorMatrix(cx, cy, angle)
         remember()
-        val copies = source.map { transformedCopy(nextId++, it, m) }
+        val copies = regroup(source.map { transformedCopy(nextId++, it, m) })
         shapes = shapes + copies
         selectedIds = source.map { it.id } + copies.map { it.id }
         multiSelect = false
+    }
+
+    // ---- grid repeat ----
+
+    /** Copies of the selection laid out on a grid, or null when the numbers cannot be used. */
+    private fun gridCopies(v: List<Float>, newId: () -> Long, fresh: Boolean): List<Shape>? {
+        if (v.size < 7) return null
+        val source = selectedShapes
+        val bounds = selectionBounds() ?: return null
+        val cols = v[0].toInt()
+        val rows = v[1].toInt()
+        if (cols !in 1..50 || rows !in 1..50 || cols * rows < 2) return null
+        if (cols * rows * source.size > 400) return null
+        val out = ArrayList<Shape>()
+        for (m in gridMatrices(bounds, cols, rows, v[2], v[3], v[4], v[5], v[6])) {
+            val batch = source.map { transformedCopy(newId(), it, m) }
+            out.addAll(if (fresh) regroup(batch) else batch)
+        }
+        return out
+    }
+
+    /** Shows the grid while its dialog is open; null (a field is not a number) shows nothing. */
+    fun previewGrid(v: List<Float>?) {
+        if (v == null) {
+            clearGridPreview()
+            return
+        }
+        var t = 0L
+        val out = try {
+            gridCopies(v, { t -= 1L; t }, false)
+        } catch (e: Exception) {
+            null
+        }
+        previewExtra = out ?: emptyList()
+    }
+
+    fun clearGridPreview() {
+        if (previewExtra.isNotEmpty()) previewExtra = emptyList()
+    }
+
+    /** The selection becomes a grid of ordinary copies, kept together as one group. */
+    fun gridRepeat(v: List<Float>) {
+        clearGridPreview()
+        val source = selectedShapes
+        if (source.isEmpty() || v.size < 7) return
+        val cols = v[0].toInt()
+        val rows = v[1].toInt()
+        if (cols !in 1..50 || rows !in 1..50 || cols * rows < 2) {
+            message = "الأعمدة والصفوف من 1 إلى 50، ونسختان على الأقل"
+            return
+        }
+        if (cols * rows * source.size > 400) {
+            message = "العدد كبير: قلّل الأعمدة أو الصفوف أو الأشكال"
+            return
+        }
+        val copies = gridCopies(v, { nextId++ }, true) ?: return
+        val made = withNewGroup(copies, "تكرار شبكي")
+        remember()
+        replaceSelection(made)
+        message = "صارت النسخ مجموعة «تكرار شبكي». «فك التجميع» يحوّلها إلى نسخ عادية"
+    }
+
+    // ---- groups ----
+
+    private fun newGroupId(): Long = nextId++
+
+    /** Copies must not join the groups of their sources: each old group gets a fresh id. */
+    private fun regroup(copies: List<Shape>): List<Shape> {
+        val fresh = HashMap<Long, Long>()
+        return copies.map { s ->
+            if (s.groups.isEmpty()) {
+                s
+            } else {
+                s.copy(groups = s.groups.map { r -> GroupRef(fresh.getOrPut(r.id) { newGroupId() }, r.name) })
+            }
+        }
+    }
+
+    /** The shapes wrapped in one new group, made just inside the group entered. */
+    private fun withNewGroup(list: List<Shape>, name: String): List<Shape> {
+        val ref = GroupRef(newGroupId(), name)
+        val d = scope.size
+        return list.map { it.copy(groups = it.groups.take(d) + ref + it.groups.drop(d)) }
+    }
+
+    /** What a shape is picked as at the depth entered: its group, or itself. */
+    private fun unitKey(s: Shape): Long = s.groups.getOrNull(scope.size)?.id ?: -s.id
+
+    val canGroup: Boolean get() = selectedShapes.map { unitKey(it) }.distinct().size >= 2
+
+    val canUngroup: Boolean get() = selectedShapes.any { it.groups.size > scope.size }
+
+    /** The group every selected shape shares at the depth entered, or null. */
+    private fun commonGroup(): GroupRef? {
+        val d = scope.size
+        val sel = selectedShapes
+        val g = sel.firstOrNull()?.groups?.getOrNull(d) ?: return null
+        return if (sel.all { it.groups.getOrNull(d)?.id == g.id }) g else null
+    }
+
+    val canEnter: Boolean get() = commonGroup() != null
+
+    val currentGroupName: String? get() = commonGroup()?.name
+
+    fun groupSelected() {
+        val sel = selectedShapes
+        if (sel.map { unitKey(it) }.distinct().size < 2) {
+            message = "حدد عنصرين أو أكثر للتجميع"
+            return
+        }
+        val ids = sel.map { it.id }.toSet()
+        remember()
+        val members = withNewGroup(shapes.filter { it.id in ids }, "مجموعة")
+        val top = shapes.indexOfLast { it.id in ids }
+        val rest = shapes.filter { it.id !in ids }
+        val at = shapes.take(top).count { it.id !in ids }
+        shapes = rest.take(at) + members + rest.drop(at)
+        selectedIds = members.map { it.id }
+        multiSelect = false
+        message = "تم التجميع"
+    }
+
+    /** Takes the selection out of the group it sits in (the outermost one at this depth). */
+    fun ungroupSelected() {
+        val d = scope.size
+        if (selectedShapes.none { it.groups.size > d }) {
+            message = "لا توجد مجموعة محددة"
+            return
+        }
+        val ids = selectedIds.toSet()
+        remember()
+        shapes = shapes.map { s ->
+            if (s.id in ids && s.groups.size > d) s.copy(groups = s.groups.take(d) + s.groups.drop(d + 1)) else s
+        }
+        message = "تم فك التجميع"
+    }
+
+    /** Isolation mode: only the members of the selected group can be touched. */
+    fun enterGroup() {
+        val g = commonGroup()
+        if (g == null) {
+            message = "حدد مجموعة للدخول إليها"
+            return
+        }
+        entered = scope + g.id
+        message = "داخل المجموعة «${g.name}»: الأشكال الأخرى باهتة"
+    }
+
+    fun exitGroup() {
+        val sc = scope
+        if (sc.isEmpty()) return
+        val left = sc.last()
+        entered = sc.dropLast(1)
+        val d = entered.size
+        val back = shapes.filter { it.touchable && it.groups.getOrNull(d)?.id == left }.map { it.id }
+        selectedIds = back
+        message = null
+    }
+
+    fun renameGroup(name: String) {
+        val g = commonGroup() ?: return
+        val clean = name.trim().take(40)
+        if (clean.isEmpty() || clean == g.name) return
+        remember()
+        shapes = shapes.map { s ->
+            if (s.groups.any { it.id == g.id }) {
+                s.copy(groups = s.groups.map { r -> if (r.id == g.id) r.copy(name = clean) else r })
+            } else {
+                s
+            }
+        }
+    }
+
+    /** Every shape that sits in group [gid] (at any depth). */
+    fun groupMembers(gid: Long): List<Shape> = shapes.filter { s -> s.groups.any { it.id == gid } }
+
+    /** From the layers list: picks the whole group, whatever isolation was on. */
+    fun selectGroup(gid: Long) {
+        val members = groupMembers(gid).filter { it.touchable }
+        if (members.isEmpty()) return
+        entered = emptyList()
+        selectedIds = members.map { it.id }
+        multiSelect = false
+    }
+
+    fun toggleGroupHidden(gid: Long) {
+        val members = groupMembers(gid)
+        if (members.isEmpty()) return
+        val hide = members.any { !it.hidden }
+        remember()
+        shapes = shapes.map { s -> if (s.groups.any { it.id == gid }) s.copy(hidden = hide) else s }
+        selectedIds = selectedIds.filter { id -> shapes.firstOrNull { it.id == id }?.touchable == true }
+    }
+
+    fun toggleGroupLocked(gid: Long) {
+        val members = groupMembers(gid)
+        if (members.isEmpty()) return
+        val lock = members.any { !it.locked }
+        remember()
+        shapes = shapes.map { s -> if (s.groups.any { it.id == gid }) s.copy(locked = lock) else s }
+        selectedIds = selectedIds.filter { id -> shapes.firstOrNull { it.id == id }?.touchable == true }
+    }
+
+    // ---- compound paths ----
+
+    /** The selected shapes become one shape made of all their outlines (Even-Odd: overlaps are holes). */
+    fun makeCompound() {
+        val source = selectedShapes.sortedBy { s -> shapes.indexOfFirst { it.id == s.id } }
+        if (source.size < 2) {
+            message = "حدد شكلين أو أكثر"
+            return
+        }
+        val base = source.first()
+        val p = APath()
+        for (s in source) p.addPath(s.path)
+        p.fillType = APath.FillType.EVEN_ODD
+        val style = if (base.kind == ShapeKind.Line) PaintStyle.Fill else base.style
+        remember()
+        val made = customShape(nextId++, p, style, base.color, base.gradient, base.appearance).copy(groups = base.groups)
+        replaceSelection(listOf(made))
+        message = "صار مسارًا مركبًا: الأجزاء المتداخلة تصير ثقوبًا. «فك المسار المركب» يعيدها"
+    }
+
+    /** Each outline of a compound path becomes a shape of its own, with the same paint. */
+    fun releaseCompound() {
+        val ids = selectedIds.toSet()
+        val result = ArrayList<Shape>()
+        val sel = ArrayList<Long>()
+        var released = 0
+        for (s in shapes) {
+            if (s.id in ids && s.kind == ShapeKind.Custom) {
+                val cs = pathToContours(s.path)
+                if (cs.size >= 2) {
+                    for (c in cs) {
+                        val part = contoursToPath(listOf(c.copy(closed = true)), APath.FillType.WINDING)
+                        val ns = customShape(nextId++, part, s.style, s.color, s.gradient, s.appearance)
+                            .copy(groups = s.groups, hidden = s.hidden, locked = s.locked)
+                        result.add(ns)
+                        sel.add(ns.id)
+                    }
+                    released++
+                    continue
+                }
+            }
+            result.add(s)
+            if (s.id in ids) sel.add(s.id)
+        }
+        if (released == 0) {
+            message = "لا يوجد مسار مركب في التحديد"
+            return
+        }
+        remember()
+        shapes = result
+        selectedIds = sel
+        message = "فُكّ المسار المركب إلى أجزاء مستقلة"
+    }
+
+    /** Even-Odd or Non-Zero for the selected free-form shapes (it decides which parts are holes). */
+    fun setFillRule(evenOdd: Boolean) {
+        val want = if (evenOdd) APath.FillType.EVEN_ODD else APath.FillType.WINDING
+        val changed = HashMap<Long, Shape>()
+        for (s in selectedShapes) {
+            val src = s.base ?: continue
+            if (s.kind != ShapeKind.Custom || src.fillType == want) continue
+            val b = APath(src)
+            b.fillType = want
+            changed[s.id] = s.copy(base = b)
+        }
+        if (changed.isEmpty()) {
+            message = "لا شكل حرّ يحتاج تغيير القاعدة"
+            return
+        }
+        remember()
+        shapes = shapes.map { changed[it.id] ?: it }
+        message = if (evenOdd) "قاعدة التعبئة: Even-Odd" else "قاعدة التعبئة: Non-Zero"
+    }
+
+    /** The shapes in front cut holes in the back-most selected shape, in one tap. */
+    fun punchHole() {
+        val source = selectedShapes.sortedBy { s -> shapes.indexOfFirst { it.id == s.id } }
+        if (source.size < 2) {
+            message = "حدد الشكل الخلفي ثم الشكل الذي سيثقبه"
+            return
+        }
+        val back = source.first()
+        if (!back.isFilled()) {
+            message = "الشكل الخلفي يجب أن يكون معبّأ"
+            return
+        }
+        val results = combinePaths(listOf(back.path) + source.drop(1).map { it.path }, BoolOp.Difference)
+        if (results == null) {
+            message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+            return
+        }
+        if (results.isEmpty()) {
+            message = "النتيجة فارغة: تأكد من تداخل الأشكال"
+            return
+        }
+        remember()
+        val made = results.map { path ->
+            customShape(nextId++, path, back.style, back.color, back.gradient, back.appearance).copy(groups = back.groups)
+        }
+        replaceSelection(made)
+        message = "تم الثقب. «تراجع» يعيده"
     }
 
     /** Sets position and size of the single selected shape from typed numbers. */
@@ -1416,8 +1781,9 @@ class Editor {
         selectedIds = emptyList()
         multiSelect = false
         draft = null
+        entered = emptyList()
         // Only ever grows, so ids restored by undo can never collide with new ones.
-        nextId = maxOf(nextId, (list.maxOfOrNull { it.id } ?: 0L) + 1L)
+        nextId = maxOf(nextId, maxIdOf(list) + 1L)
         fit()
     }
 
@@ -1460,7 +1826,7 @@ class Editor {
         val source = selectedShapes
         if (source.isEmpty()) return
         remember()
-        val copies = source.map { it.moved(Offset(40f, 40f)).copy(id = nextId++) }
+        val copies = regroup(source.map { it.moved(Offset(40f, 40f)).copy(id = nextId++) })
         shapes = shapes + copies
         selectedIds = copies.map { it.id }
     }
@@ -1483,7 +1849,16 @@ class Editor {
         for (s in selectedShapes) f(s)?.let { results[s.id] = it }
         if (results.isEmpty()) return 0
         remember()
-        shapes = shapes.map { results[it.id] ?: it }
+        shapes = shapes.map { old ->
+            val made = results[old.id]
+            if (made == null) {
+                old
+            } else if (made.groups.isEmpty() && old.groups.isNotEmpty()) {
+                made.copy(groups = old.groups)
+            } else {
+                made
+            }
+        }
         return results.size
     }
 
@@ -1572,7 +1947,7 @@ class Editor {
         }
         val outline = strokeOutline(contoursToPath(listOf(open), s.sharpPath.fillType))
         remember()
-        val ns = customShape(s.id, outline, PaintStyle.Fill, s.color, s.gradient)
+        val ns = customShape(s.id, outline, PaintStyle.Fill, s.color, s.gradient).copy(groups = s.groups)
         shapes = shapes.map { if (it.id == s.id) ns else it }
         pointSel = null
         message = "صار الشكل خطًّا مفتوحًا بسُمك الخط"

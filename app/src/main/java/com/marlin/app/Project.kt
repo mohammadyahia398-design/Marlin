@@ -77,6 +77,11 @@ fun projectToJson(shapes: List<Shape>): String {
         if (s.cornerKind != CornerKind.Round) o.put("cornerKind", s.cornerKind.name)
         if (s.hidden) o.put("hidden", true)
         if (s.locked) o.put("locked", true)
+        if (s.groups.isNotEmpty()) {
+            val ga = JSONArray()
+            for (g in s.groups) ga.put(JSONObject().put("id", g.id).put("name", g.name))
+            o.put("groups", ga)
+        }
         s.gradient?.let { o.put("gradient", gradientJson(it)) }
         val ap = s.appearance
         if (ap != null) o.put("appearance", appearanceToJson(ap))
@@ -115,6 +120,14 @@ fun projectFromJson(text: String): List<Shape>? {
             val appearance = o.optJSONObject("appearance")?.let { appearanceFromJson(it) }
             val base = if (pj != null) pathFromJson(pj, o.optBoolean("evenOdd", false)) else null
             val cornerKind = CornerKind.entries.firstOrNull { it.name == o.optString("cornerKind") } ?: CornerKind.Round
+            val groups = ArrayList<GroupRef>()
+            val ga = o.optJSONArray("groups")
+            if (ga != null) {
+                for (k in 0 until ga.length()) {
+                    val g = ga.getJSONObject(k)
+                    groups.add(GroupRef(g.getLong("id"), g.optString("name", "")))
+                }
+            }
             out.add(
                 Shape(
                     id = id,
@@ -130,6 +143,7 @@ fun projectFromJson(text: String): List<Shape>? {
                     locked = o.optBoolean("locked", false),
                     appearance = appearance,
                     cornerKind = cornerKind,
+                    groups = groups,
                 ),
             )
         }

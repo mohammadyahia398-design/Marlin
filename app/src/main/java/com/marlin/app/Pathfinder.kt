@@ -43,7 +43,7 @@ fun trimShapes(ordered: List<Shape>): Trimmed? {
                 result = if (isSliver(visible)) {
                     null
                 } else {
-                    customShape(s.id, visible, s.style, s.color, s.gradient, s.appearance)
+                    customShape(s.id, visible, s.style, s.color, s.gradient, s.appearance).copy(groups = s.groups)
                 }
             }
         }

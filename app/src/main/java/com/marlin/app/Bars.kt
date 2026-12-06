@@ -160,6 +160,7 @@ private fun ShapeActions(editor: Editor) {
 private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
     ActionRow {
         ActionButton(if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد", true) { editor.toggleMultiSelect() }
+        if (editor.scope.isNotEmpty()) ActionButton("خروج من المجموعة", true) { editor.exitGroup() }
         val sel = editor.selectedShapes
         if (sel.isEmpty()) return@ActionRow
         val many = sel.size >= 2
@@ -203,6 +204,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("قلب عمودي") { editor.flipSelected(false) },
                 MenuEntry("قيم", editor.single != null) { open("box") },
                 MenuEntry("تكرار دائري") { open("radial") },
+                MenuEntry("تكرار شبكي") { open("grid") },
                 MenuEntry("تناظر") { open("mirror") },
             ),
         )
@@ -222,6 +224,28 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                     "تحويل الحد",
                     sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },
                 ) { editor.outlineSelected() },
+            ),
+        )
+        MenuButton(
+            "مجموعة",
+            true,
+            listOf(
+                MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() },
+                MenuEntry("فك التجميع", editor.canUngroup) { editor.ungroupSelected() },
+                MenuEntry("دخول المجموعة", editor.canEnter) { editor.enterGroup() },
+                MenuEntry("خروج من المجموعة", editor.scope.isNotEmpty()) { editor.exitGroup() },
+                MenuEntry("تسمية", editor.canEnter) { open("rename") },
+            ),
+        )
+        MenuButton(
+            "مسار مركب",
+            true,
+            listOf(
+                MenuEntry("إنشاء مسار مركب", many) { editor.makeCompound() },
+                MenuEntry("فك المسار المركب", sel.any { it.kind == ShapeKind.Custom }) { editor.releaseCompound() },
+                MenuEntry("قاعدة التعبئة: Even-Odd", sel.any { it.kind == ShapeKind.Custom }) { editor.setFillRule(true) },
+                MenuEntry("قاعدة التعبئة: Non-Zero", sel.any { it.kind == ShapeKind.Custom }) { editor.setFillRule(false) },
+                MenuEntry("ثقب بالشكل الأمامي", many) { editor.punchHole() },
             ),
         )
         MenuButton(

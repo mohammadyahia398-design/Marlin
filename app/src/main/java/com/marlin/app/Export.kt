@@ -73,6 +73,10 @@ private fun num(v: Float): String {
     return if (s.isEmpty() || s == "-0") "0" else s
 }
 
+/** Text for an XML attribute; "@" is written as an entity because "@" is the id placeholder. */
+private fun xmlText(s: String): String =
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("@", "&#64;")
+
 private fun hex(c: Long): String = String.format(Locale.US, "#%06X", c and 0xFFFFFF)
 
 private fun opacity(c: Long, attr: String): String {
@@ -131,7 +135,19 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean): String? {
     val body = StringBuilder()
     val m = 2f * STROKE_WIDTH
 
+    // Neighbouring shapes of one group share a <g>, nested groups nest.
+    var openGroups: List<GroupRef> = emptyList()
+    val groupUses = HashMap<Long, Int>()
     shapes.forEachIndexed { i, s ->
+        var common = 0
+        while (common < openGroups.size && common < s.groups.size && openGroups[common].id == s.groups[common].id) common++
+        repeat(openGroups.size - common) { body.append("</g>\n") }
+        for (g in s.groups.drop(common)) {
+            val uses = (groupUses[g.id] ?: 0) + 1
+            groupUses[g.id] = uses
+            body.append("<g id=\"@group-${g.id}-$uses\" data-name=\"${xmlText(g.name)}\">\n")
+        }
+        openGroups = s.groups
         val n = i + 1
         val layers = s.appearance
         if (layers != null) {
@@ -174,6 +190,8 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean): String? {
             }
         }
     }
+
+    repeat(openGroups.size) { body.append("</g>\n") }
 
     // Unique ids, so several exported files can sit in one page without clashing.
     val prefix = "m" + Integer.toHexString((defs.toString() + body.toString()).hashCode()) + "-"

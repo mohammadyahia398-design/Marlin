@@ -218,7 +218,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 if (editor.pointMulti && pointHad) anchorRef?.let { editor.unchoosePoint(it) }
                             } else if (editor.tool == Tool.Corner || editor.tool == Tool.Point) {
                                 if (id != null) {
-                                    editor.selectOnly(id)
+                                    editor.selectOnly(id, true)
                                 } else if (mode == Gesture.Pan && !(editor.tool == Tool.Point && editor.pointMulti)) {
                                     editor.clearSelection()
                                 }
@@ -257,10 +257,15 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             if (editor.golden != GoldenMode.Off) drawGolden(editor.golden, s)
 
             val build = editor.build
+            val gridShown = editor.previewExtra.isNotEmpty()
             for (orig in editor.shapes) {
+                if (gridShown && orig.id in editor.selectedIds) continue
                 val shape = editor.preview[orig.id] ?: orig
-                if (!shape.hidden && (build == null || shape.id !in build.sources)) drawShape(shape, brushOf(shape), 1f)
+                if (!shape.hidden && (build == null || shape.id !in build.sources)) {
+                    drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f)
+                }
             }
+            for (extra in editor.previewExtra) drawShape(extra, brushOf(extra), 0.85f)
             if (build != null) drawRegions(build, editor.buildStroke, editor.buildMode, s)
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)

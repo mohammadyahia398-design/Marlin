@@ -283,6 +283,17 @@ fun MarlinScreen() {
         }
         "preview" -> PreviewDialog(editor.visibleShapes) { dialog = null }
         "layers" -> LayersDialog(editor) { dialog = null }
+        "grid" -> if (b != null) GridDialog(editor, b.width(), b.height()) { dialog = null }
+        "rename" -> editor.currentGroupName?.let { name ->
+            RenameDialog(
+                initial = name,
+                onOk = { text ->
+                    dialog = null
+                    editor.renameGroup(text)
+                },
+                onCancel = { dialog = null },
+            )
+        }
         "squares" -> NumberDialog(
             title = "شبكة المربعات",
             labels = listOf("عدد الأعمدة (2 – 60)", "عدد الصفوف (2 – 60)"),

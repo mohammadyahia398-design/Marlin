@@ -72,7 +72,42 @@ fun transformedCopy(id: Long, s: Shape, m: Matrix): Shape {
     val p = APath(s.sharpPath)
     p.transform(m)
     return customShape(id, p, s.style, s.color, s.gradient)
-        .copy(corners = s.corners, appearance = s.appearance, cornerKind = s.cornerKind)
+        .copy(corners = s.corners, appearance = s.appearance, cornerKind = s.cornerKind, groups = s.groups)
+}
+
+/**
+ * Grid repeat: copy k = row * [cols] + col sits [dx] right and [dy] down per step; odd rows are
+ * pushed a further [rowShift] to the right (a brick pattern). Each step also turns the copy by
+ * [rotStep] degrees and scales it by [scaleStep] percent (compounding). Copy 0 is the source itself.
+ */
+fun gridMatrices(
+    bounds: RectF,
+    cols: Int,
+    rows: Int,
+    dx: Float,
+    dy: Float,
+    rowShift: Float,
+    rotStep: Float,
+    scaleStep: Float,
+): List<Matrix> {
+    val out = ArrayList<Matrix>()
+    val factor = (1f + scaleStep / 100f).coerceAtLeast(0.01f)
+    for (r in 0 until rows) {
+        for (c in 0 until cols) {
+            val k = r * cols + c
+            val tx = c * dx + if (r % 2 == 1) rowShift else 0f
+            val ty = r * dy
+            val cx = bounds.centerX() + tx
+            val cy = bounds.centerY() + ty
+            val s = Math.pow(factor.toDouble(), k.toDouble()).toFloat().coerceIn(0.02f, 50f)
+            val m = Matrix()
+            m.setTranslate(tx, ty)
+            if (s != 1f) m.postScale(s, s, cx, cy)
+            if (rotStep != 0f) m.postRotate(rotStep * k, cx, cy)
+            out.add(m)
+        }
+    }
+    return out
 }
 
 /** Sets position and size from typed numbers: x, y, then size (the fields depend on the kind). */
