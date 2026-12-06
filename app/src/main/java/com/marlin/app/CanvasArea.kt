@@ -56,6 +56,24 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val hitTolerance = 16.dp.toPx()
                     val snapRadius = 12.dp.toPx()
                     val dragSlop = 6.dp.toPx()
+                    if (editor.eyedropperOn) {
+                        eyedropperGesture(editor, down, dragSlop, hitTolerance)
+                        return@awaitEachGesture
+                    }
+                    if (editor.rulersOn) {
+                        val ruler = RULER_DP.dp.toPx()
+                        if (down.position.x < ruler || down.position.y < ruler) {
+                            rulerGesture(editor, down, ruler)
+                            return@awaitEachGesture
+                        }
+                        if (editor.tool == Tool.Select) {
+                            val g = editor.guideAt(startWorld, 10.dp.toPx())
+                            if (g != null && editor.hitTest(startWorld, hitTolerance) == null) {
+                                guideMoveGesture(editor, down, g, ruler)
+                                return@awaitEachGesture
+                            }
+                        }
+                    }
                     if (editor.tool == Tool.Board) {
                         boardGesture(editor, down, dragSlop, 18.dp.toPx())
                         return@awaitEachGesture
@@ -361,6 +379,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawCircle(SnapColor, radius = 7.dp.toPx() / s, center = it, style = Stroke(width = 2.dp.toPx() / s))
             }
         }
+        if (editor.rulersOn) drawRulers(editor)
     }
 }
 

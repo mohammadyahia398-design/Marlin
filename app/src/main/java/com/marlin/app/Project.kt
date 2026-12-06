@@ -175,10 +175,12 @@ fun projectToJson(
     shapes: List<Shape>,
     boards: List<Artboard> = DEFAULT_BOARDS,
     symbols: List<SymbolDef> = emptyList(),
+    guides: List<RulerGuide> = emptyList(),
 ): String {
     val root = JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", shapesToJsonArray(shapes))
     if (boards != DEFAULT_BOARDS) root.put("boards", boardsToJson(boards))
     if (symbols.isNotEmpty()) root.put("symbols", symbolsToJson(symbols))
+    if (guides.isNotEmpty()) root.put("guides", guidesToJson(guides))
     return root.toString()
 }
 

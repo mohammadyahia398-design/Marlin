@@ -1430,6 +1430,106 @@ class Editor {
     var guideStep by mutableFloatStateOf(100f)
         private set
 
+    // ---- rulers, guides and the eyedropper ----
+
+    var rulersOn by mutableStateOf(false)
+        private set
+    var guidesLocked by mutableStateOf(false)
+        private set
+    var rulerGuides by mutableStateOf(listOf<RulerGuide>())
+        private set
+    private var nextGuideId = 1
+    var eyedropperOn by mutableStateOf(false)
+        private set
+
+    fun toggleRulers() {
+        rulersOn = !rulersOn
+        message = null
+    }
+
+    fun toggleGuidesLock() {
+        guidesLocked = !guidesLocked
+    }
+
+    fun clearRulerGuides() {
+        rulerGuides = emptyList()
+        nextGuideId = 1
+    }
+
+    /** Brings back the guides of a saved or opened project; they show up with the rulers. */
+    fun loadGuides(list: List<RulerGuide>) {
+        rulerGuides = list.mapIndexed { i, g -> g.copy(id = i + 1) }
+        nextGuideId = list.size + 1
+        if (list.isNotEmpty()) rulersOn = true
+    }
+
+    /** The guide under [p] (world), if it can be grabbed: nothing while the guides are locked. */
+    fun guideAt(p: Offset, tolPx: Float): RulerGuide? =
+        if (guidesLocked) null else nearestGuide(rulerGuides, p, tolPx / scale)
+
+    fun guideNew(vertical: Boolean, at: Float): Int? {
+        if (guidesLocked) {
+            message = "الأدلة مقفلة: افتح القفل من عرض"
+            return null
+        }
+        val id = nextGuideId++
+        rulerGuides = rulerGuides + RulerGuide(id, vertical, at)
+        return id
+    }
+
+    fun guideMove(id: Int, at: Float) {
+        rulerGuides = rulerGuides.map { if (it.id == id) it.copy(at = at) else it }
+    }
+
+    fun guideDrop(id: Int) {
+        rulerGuides = rulerGuides.filter { it.id != id }
+    }
+
+    fun toggleEyedropper() {
+        if (eyedropperOn) {
+            eyedropperOn = false
+            message = null
+            return
+        }
+        if (selectedIds.isEmpty()) {
+            message = "حدّد شكلًا أولًا ثم اضغط القطارة"
+            return
+        }
+        eyedropperOn = true
+        message = "المس الشكل الذي تريد نسخ مظهره"
+    }
+
+    /** Gives the selected shapes the look (color, gradient, borders, shadows, mixing) of the shape at [p]. */
+    fun eyedropperPick(p: Offset, tolPx: Float) {
+        val src = hitTest(p, tolPx)
+        if (src == null) {
+            message = "لا يوجد شكل هنا"
+            return
+        }
+        val ids = selectedIds.filter { it != src.id }
+        eyedropperOn = false
+        if (ids.isEmpty()) {
+            message = "هذا هو الشكل المحدد نفسه"
+            return
+        }
+        remember()
+        shapes = shapes.map { s ->
+            when {
+                s.id !in ids -> s
+                s.kind == ShapeKind.Line -> s.copy(color = src.color, shadows = src.shadows, mix = src.mix)
+                else -> s.copy(
+                    style = src.style,
+                    color = src.color,
+                    gradient = src.gradient,
+                    appearance = src.appearance,
+                    shadows = src.shadows,
+                    mix = src.mix,
+                )
+            }
+        }
+        message = "تم نسخ المظهر"
+    }
+
     fun toggleGuideGrid() {
         guideGridOn = !guideGridOn
         guides = emptyList()
@@ -1447,10 +1547,24 @@ class Editor {
 
     /** Alignment with other shapes first; grid and golden lines fill whichever axis is still free. */
     private fun withGrid(al: Align?, xs: FloatArray, ys: FloatArray, tol: Float): Align? {
-        if (!guideGridOn && !golden.lines) return al
+        val ruled = rulersOn && rulerGuides.isNotEmpty()
+        if (!guideGridOn && !golden.lines && !ruled) return al
         var dx = al?.shift?.x ?: 0f
         var dy = al?.shift?.y ?: 0f
         val extra = ArrayList(al?.guides ?: emptyList())
+        if (ruled) {
+            // The guides the user pulled out win over alignment, the grid and the golden lines.
+            guidePull(rulerGuides, true, xs, tol)?.let {
+                extra.removeAll { g -> g.vertical }
+                dx = it.first
+                extra.add(Guide(true, it.second))
+            }
+            guidePull(rulerGuides, false, ys, tol)?.let {
+                extra.removeAll { g -> !g.vertical }
+                dy = it.first
+                extra.add(Guide(false, it.second))
+            }
+        }
         fun pull(values: FloatArray): Pair<Float, Float>? =
             (if (golden.lines) goldenPull(values, tol) else null)
                 ?: (if (guideGridOn) gridPull(values, guideStep, tol) else null)

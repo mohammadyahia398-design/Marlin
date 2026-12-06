@@ -172,6 +172,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
         ActionButton("لون", true) { open("color") }
         ActionButton("شفافية", true) { open("opacity") }
         ActionButton("مظهر", true) { open("appearance") }
+        ActionButton(if (editor.eyedropperOn) "✓ قطارة" else "قطارة", true) { editor.toggleEyedropper() }
         ActionButton(styled?.style?.label ?: "تعبئة", styled != null) { editor.cycleStyle() }
         MenuButton(
             "محاذاة",
@@ -301,6 +302,11 @@ fun MainBar(
             view.add(MenuEntry("مسافة الشبكة: ${fmt(editor.guideStep)}") { open("guideGrid") })
         }
         view.add(MenuEntry(editor.golden.label) { editor.cycleGolden() })
+        view.add(MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() })
+        if (editor.rulersOn) {
+            view.add(MenuEntry(if (editor.guidesLocked) "✓ قفل الأدلة" else "قفل الأدلة") { editor.toggleGuidesLock() })
+            view.add(MenuEntry("مسح الأدلة (${editor.rulerGuides.size})", editor.rulerGuides.isNotEmpty()) { editor.clearRulerGuides() })
+        }
         val many = editor.boards.size > 1
         val cur = editor.boards.getOrNull(editor.activeBoard)
         view.add(MenuEntry("اللوحة: ${cur?.name.orEmpty()} (${editor.activeBoard + 1}/${editor.boards.size})", false) {})
