@@ -287,6 +287,8 @@ fun MarlinScreen() {
             if (spec != null && editor.selectedIds.isNotEmpty()) EffectDialog(editor, spec) { dialog = null }
         }
         "shadow" -> if (editor.selectedIds.isNotEmpty()) ShadowDialog(editor) { dialog = null }
+        "mix" -> if (editor.selectedIds.isNotEmpty()) MixDialog(editor) { dialog = null }
+        "lockup" -> if (editor.selectedIds.size >= 2) LockupDialog(editor) { dialog = null }
         "blend" -> if (editor.canBlend) BlendDialog(editor) { dialog = null }
         "text" -> TextDialog(
             canPath = editor.single != null,

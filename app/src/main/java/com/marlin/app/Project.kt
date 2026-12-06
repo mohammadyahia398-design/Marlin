@@ -68,6 +68,7 @@ private fun shapeToJson(s: Shape): JSONObject {
     o.put("style", s.style.name)
     o.put("color", s.color)
     if (s.shadows.isNotEmpty()) o.put("shadows", shadowsToJson(s.shadows))
+    if (s.mix != MixMode.Normal) o.put("mix", s.mix.name)
     if (s.corners.isNotEmpty()) {
         val c = JSONObject()
         for ((i, r) in s.corners) c.put(i.toString(), r3(r))
@@ -153,6 +154,7 @@ private fun shapeFromJson(o: JSONObject): Shape {
         cornerKind = cornerKind,
         cornerKinds = cornerKinds,
         shadows = shadowsFromJson(o.optJSONArray("shadows")),
+        mix = MixMode.named(o.optString("mix", "")),
         groups = groups,
     )
 }

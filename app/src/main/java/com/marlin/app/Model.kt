@@ -64,6 +64,8 @@ data class Shape(
     val groups: List<GroupRef> = emptyList(),
     /** Drop shadows and glows, drawn under (inner glows over) the shape. */
     val shadows: List<ShadowFx> = emptyList(),
+    /** How the shape mixes with what lies under it. */
+    val mix: MixMode = MixMode.Normal,
 ) {
     val touchable: Boolean get() = !hidden && !locked
 

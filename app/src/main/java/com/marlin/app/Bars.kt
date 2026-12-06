@@ -229,6 +229,8 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("رؤوس أسهم", sel.any { it.kind == ShapeKind.Line }) { open("arrows") },
                 MenuEntry("Live Paint (تقسيم إلى مناطق)", many) { editor.livePaint() },
                 MenuEntry("ظل وتوهج") { open("shadow") },
+                MenuEntry("منسّق الشعار", many) { open("lockup") },
+                MenuEntry("أسلوب المزج") { open("mix") },
                 MenuEntry("تمازج (Blend)", editor.canBlend) { open("blend") },
                 MenuEntry(
                     "تحويل الحد",

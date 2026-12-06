@@ -2569,6 +2569,35 @@ class Editor {
         message = if (list.isEmpty()) "أُزيلت الظلال والتوهج" else null
     }
 
+    // ---- mix modes ----
+
+    /** Sets the mix mode of every selected shape as one undo step. */
+    fun applyMix(mode: MixMode) {
+        val ids = selectedIds.toSet()
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.map { if (it.id in ids) it.copy(mix = mode) else it }
+    }
+
+    // ---- logo lockup ----
+
+    /** Shows the lockup without touching the shapes; null clears it. */
+    fun previewLockup(shifts: Map<Long, Offset>?) {
+        if (shifts == null) {
+            clearPreview()
+            return
+        }
+        preview = selectedShapes.mapNotNull { s -> shifts[s.id]?.let { s.id to s.moved(it) } }.toMap()
+    }
+
+    /** Moves the shapes by [shifts] as one undo step. */
+    fun applyLockup(shifts: Map<Long, Offset>) {
+        clearPreview()
+        if (shifts.isEmpty()) return
+        remember()
+        shapes = shapes.map { s -> shifts[s.id]?.let { s.moved(it) } ?: s }
+    }
+
     // ---- blend ----
 
     /** The two selected shapes, the lower one first; null unless exactly two are selected. */

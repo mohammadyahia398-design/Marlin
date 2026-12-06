@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -660,6 +661,19 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
 }
 
 private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float) {
+    if (s.mix != MixMode.Normal) {
+        val layer = androidx.compose.ui.graphics.Paint().also { it.blendMode = s.mix.compose }
+        drawIntoCanvas { c ->
+            c.saveLayer(androidx.compose.ui.geometry.Rect(-1e6f, -1e6f, 1e6f, 1e6f), layer)
+            drawShapeFx(s, brush, alpha)
+            c.restore()
+        }
+        return
+    }
+    drawShapeFx(s, brush, alpha)
+}
+
+private fun DrawScope.drawShapeFx(s: Shape, brush: Brush, alpha: Float) {
     if (s.shadows.isEmpty()) {
         drawShapeBody(s, brush, alpha)
         return

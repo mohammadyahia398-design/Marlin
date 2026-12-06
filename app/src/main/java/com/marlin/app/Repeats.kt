@@ -72,7 +72,7 @@ fun transformedCopy(id: Long, s: Shape, m: Matrix): Shape {
     val p = APath(s.sharpPath)
     p.transform(m)
     return customShape(id, p, s.style, s.color, s.gradient)
-        .copy(corners = s.corners, appearance = s.appearance, cornerKind = s.cornerKind, groups = s.groups, shadows = s.shadows)
+        .copy(corners = s.corners, appearance = s.appearance, cornerKind = s.cornerKind, groups = s.groups, shadows = s.shadows, mix = s.mix)
 }
 
 /**
