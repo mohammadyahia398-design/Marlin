@@ -370,6 +370,14 @@ class Editor {
         shapes = shapes.map { if (it.id == s.id) s.copy(corners = emptyMap()) else it }
     }
 
+    /** Round, chamfer and inverted round take turns as the cut of the selected shape's corners. */
+    fun cycleCornerKind() {
+        val s = single ?: return
+        remember()
+        val next = CornerKind.entries[(s.cornerKind.ordinal + 1) % CornerKind.entries.size]
+        shapes = shapes.map { if (it.id == s.id) s.copy(cornerKind = next) else it }
+        if (s.corners.isEmpty()) message = "اسحب نقطة الزاوية نحو الداخل ليظهر النوع"
+    }
 
     // ---- tool switching ----
 
@@ -1625,6 +1633,56 @@ class Editor {
         selectedIds = if (type == BoolOp.Split) emptyList() else created.map { it.id }
         multiSelect = false
         if (type == BoolOp.Split) message = "تم التقسيم: حرّك أو احذف أي قطعة"
+    }
+
+    /** The selected shapes in drawing order, back first, or null (with a message) when they cannot be used. */
+    private fun fillsBackToFront(): List<Shape>? {
+        val source = selectedShapes
+        if (source.size < 2) return null
+        if (source.any { !it.isFilled() }) {
+            message = "هذه العملية للأشكال المعبّأة فقط"
+            return null
+        }
+        return source.sortedBy { s -> shapes.indexOfFirst { it.id == s.id } }
+    }
+
+    /** The selection's shapes are replaced by [made], which take the place of the first of them. */
+    private fun replaceSelection(made: List<Shape>) {
+        val at = shapes.indexOfFirst { it.id in selectedIds }
+        val rest = shapes.filter { it.id !in selectedIds }
+        shapes = rest.take(at) + made + rest.drop(at)
+        selectedIds = made.map { it.id }
+        multiSelect = false
+    }
+
+    /** Each shape loses what the shapes in front of it hide and keeps its own paint. */
+    fun trimHidden() {
+        val ordered = fillsBackToFront() ?: return
+        val result = trimShapes(ordered)
+        if (result == null) {
+            message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+            return
+        }
+        if (!result.changed) {
+            message = "لا يوجد تداخل: لا شيء يُزال"
+            return
+        }
+        remember()
+        replaceSelection(result.shapes)
+        message = "أُزيل المخفي: كل شكل بقي بلونه"
+    }
+
+    /** Trims, then joins the touching pieces that have the same paint into one shape. */
+    fun mergeSameColor() {
+        val ordered = fillsBackToFront() ?: return
+        val made = mergeShapes(ordered) { nextId++ }
+        if (made == null) {
+            message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+            return
+        }
+        remember()
+        replaceSelection(made)
+        message = "تم دمج الأجزاء المتشابهة اللون"
     }
 
     // ---- drawing ----

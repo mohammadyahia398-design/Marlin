@@ -50,6 +50,8 @@ data class Shape(
     val locked: Boolean = false,
     /** Several fills and borders; null means the single color and style above. */
     val appearance: Appearance? = null,
+    /** How the corners listed in [corners] are cut. */
+    val cornerKind: CornerKind = CornerKind.Round,
 ) {
     val touchable: Boolean get() = !hidden && !locked
 
@@ -67,7 +69,7 @@ data class Shape(
 
     /** Closed outline in world coordinates. Treat as read-only. */
     val path: APath by lazy {
-        if (corners.isEmpty()) sharpPath else roundCorners(sharpPath, corners)
+        if (corners.isEmpty()) sharpPath else roundCorners(sharpPath, corners, cornerKind)
     }
 
     private fun buildPath(): APath {

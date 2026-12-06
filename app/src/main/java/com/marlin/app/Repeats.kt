@@ -71,7 +71,8 @@ fun mirrorMatrix(cx: Float, cy: Float, deg: Float): Matrix {
 fun transformedCopy(id: Long, s: Shape, m: Matrix): Shape {
     val p = APath(s.sharpPath)
     p.transform(m)
-    return customShape(id, p, s.style, s.color, s.gradient).copy(corners = s.corners, appearance = s.appearance)
+    return customShape(id, p, s.style, s.color, s.gradient)
+        .copy(corners = s.corners, appearance = s.appearance, cornerKind = s.cornerKind)
 }
 
 /** Sets position and size from typed numbers: x, y, then size (the fields depend on the kind). */

@@ -183,8 +183,30 @@ private fun trim(run: List<Cubic>, from: Float, to: Float): List<Cubic> {
 
 private fun APath.add(c: Cubic) = cubicTo(c.p1.x, c.p1.y, c.p2.x, c.p2.y, c.p3.x, c.p3.y)
 
-/** radii maps a corner index (in findCorners order) to its rounding radius. */
-fun roundCorners(path: APath, radii: Map<Int, Float>): APath {
+/** How a corner is cut: a rounded arc, a straight bevel, or an arc cut into the shape. */
+enum class CornerKind(val label: String) {
+    Round("مدوّرة"),
+    Chamfer("مقطوعة"),
+    Inverted("مقعّرة"),
+}
+
+/** The arc from [p] to [q] centred on the corner [vertex]; [turn] is how far the outline turns there. */
+private fun invertedArc(p: Offset, q: Offset, vertex: Offset, turn: Float): Cubic {
+    val theta = Math.PI.toFloat() - turn
+    val radius = (p - vertex).getDistance()
+    val handle = 4f / 3f * tan(theta / 4f) * radius
+    // The handle is square to the radius and leans toward the other end of the arc.
+    fun side(from: Offset, toward: Offset): Offset {
+        val radial = unit(from - vertex)
+        val t = Offset(-radial.y, radial.x)
+        val d = toward - from
+        return if (d.x * t.x + d.y * t.y >= 0f) t else t * -1f
+    }
+    return Cubic(p, p + side(p, q) * handle, q + side(q, p) * handle, q)
+}
+
+/** radii maps a corner index (in findCorners order) to its radius; [kind] is how each corner is cut. */
+fun roundCorners(path: APath, radii: Map<Int, Float>, kind: CornerKind = CornerKind.Round): APath {
     val out = APath()
     out.fillType = path.fillType
     var first = 0
@@ -215,11 +237,17 @@ fun roundCorners(path: APath, radii: Map<Int, Float>): APath {
             val before = trimmed[k].lastOrNull() ?: continue
             val after = trimmed[next].firstOrNull() ?: continue
             val angle = min(turn(r[k].last(), r[next].first()), MAX_ANGLE)
-            val arc = cut[next] / tan(angle / 2f)
-            val handle = 4f / 3f * tan(angle / 4f) * arc
             val p = before.p3
             val q = after.p0
-            out.add(Cubic(p, p + before.endTangent * handle, q - after.startTangent * handle, q))
+            when (kind) {
+                CornerKind.Round -> {
+                    val arc = cut[next] / tan(angle / 2f)
+                    val handle = 4f / 3f * tan(angle / 4f) * arc
+                    out.add(Cubic(p, p + before.endTangent * handle, q - after.startTangent * handle, q))
+                }
+                CornerKind.Chamfer -> out.lineTo(q.x, q.y)
+                CornerKind.Inverted -> out.add(invertedArc(p, q, r[next].first().p0, angle))
+            }
         }
         out.close()
         first += n

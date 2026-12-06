@@ -74,6 +74,7 @@ fun projectToJson(shapes: List<Shape>): String {
             for ((i, r) in s.corners) c.put(i.toString(), r3(r))
             o.put("corners", c)
         }
+        if (s.cornerKind != CornerKind.Round) o.put("cornerKind", s.cornerKind.name)
         if (s.hidden) o.put("hidden", true)
         if (s.locked) o.put("locked", true)
         val g = s.gradient
@@ -124,6 +125,7 @@ fun projectFromJson(text: String): List<Shape>? {
             val pj = o.optJSONArray("path")
             val appearance = o.optJSONObject("appearance")?.let { appearanceFromJson(it) }
             val base = if (pj != null) pathFromJson(pj, o.optBoolean("evenOdd", false)) else null
+            val cornerKind = CornerKind.entries.firstOrNull { it.name == o.optString("cornerKind") } ?: CornerKind.Round
             out.add(
                 Shape(
                     id = id,
@@ -138,6 +140,7 @@ fun projectFromJson(text: String): List<Shape>? {
                     hidden = o.optBoolean("hidden", false),
                     locked = o.optBoolean("locked", false),
                     appearance = appearance,
+                    cornerKind = cornerKind,
                 ),
             )
         }

@@ -80,6 +80,9 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
     when (editor.tool) {
         Tool.Corner -> ActionRow {
             ActionButton(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا", true) { editor.toggleAllCorners() }
+            ActionButton("النوع: ${(editor.single?.cornerKind ?: CornerKind.Round).label}", editor.single != null) {
+                editor.cycleCornerKind()
+            }
             ActionButton("زوايا حادة", editor.single?.corners?.isNotEmpty() == true) { editor.sharpenCorners() }
             ShapeActions(editor)
         }
@@ -179,6 +182,8 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("تقاطع") { editor.combine(BoolOp.Intersect) },
                 MenuEntry("استبعاد") { editor.combine(BoolOp.Xor) },
                 MenuEntry("تقسيم") { editor.combine(BoolOp.Split) },
+                MenuEntry("إزالة المخفي") { editor.trimHidden() },
+                MenuEntry("دمج بنفس اللون") { editor.mergeSameColor() },
                 MenuEntry("قص بخط", lines == 1) { editor.cutByLine() },
                 MenuEntry("قناع القص") { editor.clipSelected() },
             ),
