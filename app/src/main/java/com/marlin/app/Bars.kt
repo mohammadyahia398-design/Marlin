@@ -277,6 +277,7 @@ fun MainBar(
     onSave: () -> Unit,
     onOpen: () -> Unit,
     onImage: () -> Unit,
+    onSvg: () -> Unit,
     onRemoveImage: () -> Unit,
 ) {
     ActionRow {
@@ -323,6 +324,7 @@ fun MainBar(
             MenuEntry("تصدير", visible) { open("export") },
             MenuEntry("معاينة", visible) { open("preview") },
             MenuEntry("صورة مرجعية", onClick = onImage),
+            MenuEntry("استيراد SVG", onClick = onSvg),
             MenuEntry("رسم بياني") { open("chart") },
         )
         if (hasImage) {

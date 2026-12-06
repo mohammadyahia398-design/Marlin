@@ -115,6 +115,31 @@ fun MarlinScreen() {
         }
     }
 
+    val svgLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val resolver = context.contentResolver
+            note = "جارٍ قراءة SVG…"
+            thread {
+                val text = try {
+                    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+                    if (bytes != null && bytes.size <= 5_000_000) String(bytes, Charsets.UTF_8) else null
+                } catch (e: Exception) {
+                    null
+                }
+                main.post {
+                    if (text == null) {
+                        flash("تعذّر قراءة الملف (الحد 5 ميجابايت)")
+                    } else {
+                        editor.importSvg(text)
+                        flash(editor.message ?: "تم استيراد SVG")
+                    }
+                }
+            }
+        }
+    }
+
     val imageLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -193,6 +218,7 @@ fun MarlinScreen() {
             onSave = { saveLauncher.launch("Marlin-project.json") },
             onOpen = { openLauncher.launch(arrayOf("*/*")) },
             onImage = { imageLauncher.launch(arrayOf("image/*")) },
+            onSvg = { svgLauncher.launch(arrayOf("*/*")) },
             onRemoveImage = { reference.remove(context) },
         )
     }

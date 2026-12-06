@@ -1,6 +1,6 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-06 (الدفعة 0.45)
+آخر تحديث: 2026-12-06 (الدفعة 0.46)
 
 ## البناء
 - آخر بناء أخضر: E (build #31). A وB وB2 وC وE كلها خضراء. لم تُجرَّب B2 وC وE على الجوال بعد
@@ -19,6 +19,16 @@
 - الفرشاة تُحوَّل إلى أشكال عند التطبيق، فلا تتغير إذا عُدّل المسار بعدها (لا فرشاة حية)
 - ملفات جديدة: `Symbols.kt`، `Recolor.kt`، `Brushes.kt`
 - ملفات معدّلة: `Model.kt` (GroupRef.symbol)، `Project.kt` (shapeToJson وshapesToJsonArray وsymbols)، `Editor.kt`، `Bars.kt`، `MainActivity.kt`، `Autosave.kt`، `Dialogs.kt` (parseNumber عامة)، `app/build.gradle.kts` (versionName 0.36)
+
+## الدفعة 0.46 (فوق 0.45)
+- versionName صار 0.46. لم يُجرَّب البناء
+- استيراد SVG (ملف ← استيراد SVG): يقرأ ملف SVG (حتى 5 ميغابايت) ويضعه في وسط اللوحة الحالية بحجم 80% منها، أشكالًا عادية في مجموعة «SVG» (حتى 500 شكل)
+- المدعوم: path (كل الأوامر M L H V C S Q T A Z نسبية ومطلقة، والأقواس تتحول إلى منحنيات)، rect (مع rx وry)، circle، ellipse، line، polyline، polygon، g متداخلة، transform (matrix وtranslate وscale وrotate وskewX وskewY)، fill وstroke وstroke-width وlinecap وlinejoin، fill-rule evenodd، الشفافية (opacity وfill-opacity وstroke-opacity)، style المضمّن، الألوان (HEX وrgb() والأسماء الشائعة)
+- لا يُستورد: التدرج (يصير لون أول نقطة فيه)، النص، الصور، القص والأقنعة، الفلاتر، use، العلامات (markers)، الأنماط، class وأوراق الأنماط
+- الحد الخارجي مع تعبئة يصير مظهرًا (تعبئة + حد وسط)، والحد وحده يصير مظهرًا بلا تعبئة
+- الكود: `svgShapes` في `SvgImport.kt`؛ `Editor.importSvg`؛ زر في `MainBar`
+- ملف جديد: `SvgImport.kt`. ملفات معدّلة: `Editor.kt`، `Bars.kt`، `MainActivity.kt`، `app/build.gradle.kts`، `docs/STATUS.md`
+- مؤجل: استيراد SVG بتدرجاته ونصوصه وأقنعته
 
 ## الدفعة 0.45 (فوق 0.44)
 - versionName صار 0.45. لم يُجرَّب البناء

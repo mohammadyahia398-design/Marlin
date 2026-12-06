@@ -2072,6 +2072,26 @@ class Editor {
         message = "أُنشئ الرسم: ${grouped.size} شكلًا"
     }
 
+    /** The drawing of an SVG file, fitted to the current board as ordinary shapes in one group. */
+    fun importSvg(text: String) {
+        val board = boards.getOrNull(activeBoard)?.rect ?: boards[0].rect
+        val made = try {
+            svgShapes(text.removePrefix("\uFEFF"), board) { nextId++ }
+        } catch (e: Exception) {
+            null
+        }
+        if (made.isNullOrEmpty()) {
+            message = "تعذّر استيراد SVG: لا أشكال مدعومة أو الملف غير صالح"
+            return
+        }
+        val grouped = withNewGroup(made, "SVG")
+        remember()
+        shapes = shapes + grouped
+        selectedIds = grouped.map { it.id }
+        multiSelect = false
+        message = "استُورد SVG: ${grouped.size} شكلًا (التدرج صار لونًا واحدًا، والنص والصور لا تُستورد)"
+    }
+
     // ---- groups ----
 
     private fun newGroupId(): Long = nextId++
