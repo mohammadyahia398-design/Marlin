@@ -58,6 +58,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         boardGesture(editor, down, dragSlop, 18.dp.toPx())
                         return@awaitEachGesture
                     }
+                    if (editor.tool == Tool.Squares) {
+                        squaresGesture(editor, down, dragSlop)
+                        return@awaitEachGesture
+                    }
                     if (editor.tool == Tool.Builder) {
                         builderGesture(editor, down, dragSlop)
                         return@awaitEachGesture
@@ -245,10 +249,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
 
             val build = editor.build
             for (shape in editor.shapes) {
-                if (build == null || shape.id !in build.sources) drawShape(shape, brushOf(shape), 1f)
+                if (!shape.hidden && (build == null || shape.id !in build.sources)) drawShape(shape, brushOf(shape), 1f)
             }
             if (build != null) drawRegions(build, editor.buildStroke, editor.buildMode, s)
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
+            if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
             editor.draft?.let { drawShape(it, brushOf(it), 0.6f) }
 
             for (g in editor.guides) {
@@ -394,6 +399,60 @@ private suspend fun AwaitPointerEventScope.builderGesture(
         if (pressed == 0) break
     }
     if (!multi) editor.buildRelease()
+}
+
+private fun DrawScope.drawSquares(grid: SquareGrid, filled: Set<Int>, s: Float) {
+    val side = Size(grid.cell, grid.cell)
+    for (i in filled) {
+        drawRect(SelectColor.copy(alpha = 0.65f), topLeft = grid.corner(i % grid.cols, i / grid.cols), size = side)
+    }
+    val width = 1.dp.toPx() / s
+    for (x in 0..grid.cols) drawLine(BoardBorder, grid.corner(x, 0), grid.corner(x, grid.rows), strokeWidth = width)
+    for (y in 0..grid.rows) drawLine(BoardBorder, grid.corner(0, y), grid.corner(grid.cols, y), strokeWidth = width)
+}
+
+/** Squares: a finger that starts inside the grid paints, outside it pans; two fingers zoom. */
+private suspend fun AwaitPointerEventScope.squaresGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    slop: Float,
+) {
+    var last = editor.toWorld(down.position)
+    val inside = editor.squares.cellAt(last) != null
+    editor.squareDown()
+    var multi = false
+    var dragged = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            if (!multi) editor.squareCancelStroke()
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            val total = ch.position - down.position
+            var started = false
+            if (!dragged && total.getDistance() > slop) {
+                dragged = true
+                started = true
+            }
+            if (dragged) {
+                if (inside) {
+                    val now = editor.toWorld(ch.position)
+                    editor.squareDrag(last, now)
+                    last = now
+                } else {
+                    editor.pan(if (started) total else ch.positionChange())
+                }
+            }
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    if (multi) return
+    if (!dragged) editor.squareTap(last)
+    editor.squareUp()
 }
 
 private enum class Press { Tap, Drag, Multi }

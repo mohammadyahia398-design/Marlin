@@ -8,8 +8,8 @@ import java.text.Bidi
 import android.graphics.Path as APath
 
 /*
- * Text to outlines using the phone's own fonts, so every installed language works
- * without adding anything to the APK.
+ * Text to outlines using the phone's fonts or one the user added; nothing is added
+ * to the APK.
  */
 
 const val MAX_TEXT = 200
@@ -162,14 +162,14 @@ private fun layLine(paint: Paint, line: String, y: Float, letters: Boolean): Lis
 fun textOutlines(
     text: String,
     size: Float,
-    bold: Boolean,
+    face: Typeface,
     letters: Boolean,
     cx: Float,
     cy: Float,
 ): List<APath> {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.textSize = size
-    paint.typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+    paint.typeface = face
     paint.isLinearText = true
     paint.isSubpixelText = true
     // Latin ligatures would glue letters together; Arabic joining is not affected.

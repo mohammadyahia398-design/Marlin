@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 import android.graphics.Path as APath
 
-enum class Tool { Select, Circle, Square, Line, Corner, Point, Pen, Board, Builder }
+enum class Tool { Select, Circle, Square, Line, Corner, Point, Pen, Board, Builder, Squares }
 
 enum class ShapeKind { Circle, Square, Line, Custom }
 
@@ -44,7 +44,13 @@ data class Shape(
     val corners: Map<Int, Float> = emptyMap(),
     /** Null for a solid [color]. */
     val gradient: Gradient? = null,
+    /** Not drawn, exported, touched or snapped to. */
+    val hidden: Boolean = false,
+    /** Drawn, but cannot be touched. */
+    val locked: Boolean = false,
 ) {
+    val touchable: Boolean get() = !hidden && !locked
+
     val radius: Float get() = (b - a).getDistance()
 
     val center: Offset get() = if (kind == ShapeKind.Circle) a else (a + b) / 2f

@@ -1,5 +1,12 @@
 package com.marlin.app
 
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +16,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,19 +28,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.concurrent.thread
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextDialog(
-    onOk: (text: String, size: Float, bold: Boolean, letters: Boolean) -> Unit,
+    onOk: (text: String, size: Float, face: Typeface, letters: Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
     var size by remember { mutableStateOf("200") }
     var bold by remember { mutableStateOf(true) }
     var letters by remember { mutableStateOf(true) }
+    val app = LocalContext.current.applicationContext
+    var added by remember { mutableStateOf(addedFonts(app)) }
+    var font by remember { mutableStateOf(SystemFonts[0]) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val main = remember { Handler(Looper.getMainLooper()) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            note = "جارٍ إضافة الخط…"
+            thread {
+                val made = importFont(app, uri)
+                main.post {
+                    if (made == null) {
+                        note = "ملف غير صالح: اختر خط TTF أو OTF"
+                    } else {
+                        added = addedFonts(app)
+                        font = made
+                        note = "أُضيف الخط"
+                    }
+                }
+            }
+        }
+    }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text("نص", fontSize = 18.sp) },
@@ -52,6 +86,16 @@ fun TextDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    for (f in SystemFonts + added) {
+                        FilterChip(selected = f == font, onClick = { font = f }, label = { Text(f.label) })
+                    }
+                }
+                TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("+ خط من ملف") }
+                note?.let { Text(it, fontSize = 12.sp) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = bold, onCheckedChange = { bold = it })
                     Text("خط عريض")
@@ -68,7 +112,7 @@ fun TextDialog(
                 onClick = {
                     // toIntOrNull also reads Arabic-Indic digits.
                     val v = size.trim().toIntOrNull()?.toFloat() ?: 200f
-                    onOk(text, v.coerceIn(20f, 800f), bold, letters)
+                    onOk(text, v.coerceIn(20f, 800f), font.typeface(bold), letters)
                 },
             ) { Text("موافق") }
         },

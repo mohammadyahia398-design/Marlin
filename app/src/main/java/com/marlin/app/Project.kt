@@ -74,6 +74,8 @@ fun projectToJson(shapes: List<Shape>): String {
             for ((i, r) in s.corners) c.put(i.toString(), r3(r))
             o.put("corners", c)
         }
+        if (s.hidden) o.put("hidden", true)
+        if (s.locked) o.put("locked", true)
         val g = s.gradient
         if (g != null) {
             o.put(
@@ -130,6 +132,8 @@ fun projectFromJson(text: String): List<Shape>? {
                     color = o.getLong("color"),
                     corners = corners,
                     gradient = gradient,
+                    hidden = o.optBoolean("hidden", false),
+                    locked = o.optBoolean("locked", false),
                 ),
             )
         }

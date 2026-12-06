@@ -187,10 +187,14 @@ fun MarlinScreen() {
             ) { editor.toggleMultiSelect() }
             ActionButton("تكرار", enabled = editor.selectedIds.isNotEmpty()) { editor.duplicateSelected() }
             ActionButton("حذف", enabled = editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
+            ActionButton("طبقات", enabled = true) {
+                editor.selectTool(Tool.Select)
+                dialog = "layers"
+            }
             ActionButton("حفظ", enabled = editor.shapes.isNotEmpty()) { saveLauncher.launch("Marlin-project.json") }
             ActionButton("فتح", enabled = true) { openLauncher.launch(arrayOf("*/*")) }
-            ActionButton("تصدير", enabled = editor.shapes.isNotEmpty()) { dialog = "export" }
-            ActionButton("معاينة", enabled = editor.shapes.isNotEmpty()) { dialog = "preview" }
+            ActionButton("تصدير", enabled = editor.visibleShapes.isNotEmpty()) { dialog = "export" }
+            ActionButton("معاينة", enabled = editor.visibleShapes.isNotEmpty()) { dialog = "preview" }
             ActionButton("صورة مرجعية", enabled = true) { imageLauncher.launch(arrayOf("image/*")) }
             if (reference.image != null) {
                 ActionButton("ضبط الصورة", enabled = true) { dialog = "image" }
@@ -238,6 +242,17 @@ fun MarlinScreen() {
                 ActionButton("إلغاء", enabled = true) { editor.cancelBuild() }
             }
             ActionRow { BuilderSwatches(editor) }
+        } else if (editor.tool == Tool.Squares) {
+            val any = editor.filled.isNotEmpty()
+            ActionRow {
+                ActionButton("الشبكة: ${editor.squares.cols} × ${editor.squares.rows}", enabled = !any) {
+                    dialog = "squares"
+                }
+                ActionButton(if (editor.erasing) "✓ ممحاة" else "ممحاة", enabled = true) { editor.toggleErasing() }
+                ActionButton("مسح", enabled = any) { editor.clearSquares() }
+                ActionButton("تم", enabled = true) { editor.finishSquares() }
+                ActionButton("إلغاء", enabled = true) { editor.cancelSquares() }
+            }
         } else if (editor.tool == Tool.Pen) {
             val n = editor.penAnchors.size
             ActionRow {
@@ -274,6 +289,14 @@ fun MarlinScreen() {
                 ActionButton("قلب أفقي", enabled = any) { editor.flipSelected(true) }
                 ActionButton("قلب عمودي", enabled = any) { editor.flipSelected(false) }
             }
+            if (editor.selectedIds.isNotEmpty()) {
+                ActionRow {
+                    for (edge in Edge.entries) {
+                        ActionButton(edge.label, enabled = true) { editor.alignSelected(edge) }
+                    }
+                    ActionButton("قناع القص", enabled = many) { editor.clipSelected() }
+                }
+            }
             ActionRow {
                 val sel = editor.selectedShapes
                 val anySel = sel.isNotEmpty()
@@ -301,6 +324,7 @@ fun MarlinScreen() {
                     editor.single?.cornerList.isNullOrEmpty() -> "هذا الشكل لا يحتوي زوايا"
                     else -> "اسحب نقطة الزاوية نحو الداخل لتدويرها"
                 }
+                editor.tool == Tool.Squares -> "المس أو اسحب لتعبئة المربعات، ثم «تم». إصبعان للتكبير"
                 editor.tool == Tool.Builder -> when (editor.buildMode) {
                     BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. ثم «تم»"
                     BuildMode.Delete -> "المس أو اسحب فوق الأجزاء لحذفها"
@@ -341,6 +365,7 @@ fun MarlinScreen() {
             ToolButton("قلم", editor.tool == Tool.Pen) { editor.selectTool(Tool.Pen) }
             ToolButton("بورد", editor.tool == Tool.Board) { editor.selectTool(Tool.Board) }
             ToolButton("بنّاء", editor.tool == Tool.Builder) { editor.useBuilder() }
+            ToolButton("مربعات", editor.tool == Tool.Squares) { editor.useSquares() }
             ToolButton("نص", false) { dialog = "text" }
         }
     }
@@ -351,7 +376,7 @@ fun MarlinScreen() {
             onOk = { o ->
                 dialog = null
                 note = "جارٍ التصدير…"
-                val shapes = editor.shapes
+                val shapes = editor.visibleShapes
                 val app = context.applicationContext
                 thread {
                     val msg = exportAll(app, shapes, o)
@@ -402,9 +427,9 @@ fun MarlinScreen() {
             )
         }
         "text" -> TextDialog(
-            onOk = { text, size, bold, letters ->
+            onOk = { text, size, face, letters ->
                 dialog = null
-                editor.addText(text, size, bold, letters)
+                editor.addText(text, size, face, letters)
             },
             onCancel = { dialog = null },
         )
@@ -428,7 +453,18 @@ fun MarlinScreen() {
                 onCancel = { dialog = null },
             )
         }
-        "preview" -> PreviewDialog(editor.shapes) { dialog = null }
+        "preview" -> PreviewDialog(editor.visibleShapes) { dialog = null }
+        "layers" -> LayersDialog(editor) { dialog = null }
+        "squares" -> NumberDialog(
+            title = "شبكة المربعات",
+            labels = listOf("عدد الأعمدة (2 – 60)", "عدد الصفوف (2 – 60)"),
+            initial = listOf("${editor.squares.cols}", "${editor.squares.rows}"),
+            onOk = { v ->
+                dialog = null
+                editor.resizeSquares(v[0].toInt(), v[1].toInt())
+            },
+            onCancel = { dialog = null },
+        )
         "guideGrid" -> NumberDialog(
             title = "شبكة الإنشاء",
             labels = listOf("المسافة بين الخطوط (10 – 500)"),

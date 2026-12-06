@@ -2,6 +2,7 @@ package com.marlin.app
 
 import android.graphics.Matrix
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.Path as APath
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -60,6 +61,16 @@ class Editor {
     var buildStroke by mutableStateOf(listOf<Int>())
         private set
 
+    // ---- square grid ----
+    var squares by mutableStateOf(SquareGrid(10, 10))
+        private set
+    var filled by mutableStateOf(setOf<Int>())
+        private set
+    private var filledPast by mutableStateOf(listOf<Set<Int>>())
+    private var filledStart = setOf<Int>()
+    var erasing by mutableStateOf(false)
+        private set
+
     // ---- several points ----
     var pointMulti by mutableStateOf(false)
         private set
@@ -96,9 +107,13 @@ class Editor {
 
     val canRedo: Boolean get() = build == null && future.isNotEmpty()
 
+    val visibleShapes: List<Shape> get() = shapes.filter { !it.hidden }
+
     val canUndo: Boolean
         get() = if (build != null) {
             buildPast.isNotEmpty()
+        } else if (tool == Tool.Squares && filledPast.isNotEmpty()) {
+            true
         } else {
             history.isNotEmpty() || penAnchors.isNotEmpty() || boardPoints.isNotEmpty()
         }
@@ -152,6 +167,7 @@ class Editor {
     /** Keeps what was being drawn with the pen or on the dot grid before another tool takes over. */
     private fun leavePen() {
         if (tool == Tool.Builder) finishBuild()
+        if (tool == Tool.Squares) finishSquares()
         if (tool == Tool.Board) {
             if (boardPoints.size >= 2) finishBoard(false) else cancelBoard()
         }
@@ -191,8 +207,8 @@ class Editor {
     }
 
     fun hitTest(p: Offset, tolPx: Float): Shape? =
-        shapes.lastOrNull { it.contains(p, 0f) }
-            ?: shapes.lastOrNull { it.contains(p, tolPx / scale) }
+        shapes.lastOrNull { it.touchable && it.contains(p, 0f) }
+            ?: shapes.lastOrNull { it.touchable && it.contains(p, tolPx / scale) }
 
     // ---- editing ----
 
@@ -204,6 +220,12 @@ class Editor {
 
     fun undo() {
         pointSet = emptySet()
+        if (tool == Tool.Squares && filledPast.isNotEmpty()) {
+            filled = filledPast.last()
+            filledPast = filledPast.dropLast(1)
+            message = null
+            return
+        }
         if (build != null) {
             val before = buildPast.lastOrNull() ?: return
             buildPast = buildPast.dropLast(1)
@@ -250,7 +272,7 @@ class Editor {
     /** total = finger travel since the move began, in world units. */
     fun moveSelected(anchorId: Long, total: Offset, snapPx: Float) {
         val anchor = moveStart.firstOrNull { it.id == anchorId } ?: return
-        val others = moveStart.filter { it.id !in selectedIds }
+        val others = moveStart.filter { it.id !in selectedIds && !it.hidden }
         val tol = snapPx / scale
         val moved = anchor.moved(total)
         val snap = snapShape(moved, others, tol)
@@ -278,7 +300,7 @@ class Editor {
 
     fun resizeSelected(worldPoint: Offset, snapPx: Float) {
         val s = single ?: return
-        val others = shapes.filter { it.id != s.id }
+        val others = shapes.filter { it.id != s.id && !it.hidden }
         val target = snapped(worldPoint, snapPx, others, if (s.kind == ShapeKind.Line) s.a else null)
         val resized = s.withEnd(target)
         // Never collapse a shape to a size that can no longer be grabbed.
@@ -505,7 +527,7 @@ class Editor {
         val s0 = pStartShape ?: return
         val c = pStart.getOrNull(ref.c) ?: return
         val a0 = c.anchors.getOrNull(ref.i) ?: return
-        val others = shapes.filter { it.id != s0.id }
+        val others = shapes.filter { it.id != s0.id && !it.hidden }
         val q = snapped(a0.p + travel, snapPx, others)
         val d = q - a0.p
         val moving = if (pointMulti && ref in pointSet) pointSet else setOf(ref)
@@ -660,7 +682,8 @@ class Editor {
         if (tool == Tool.Builder) return
         val picked = selectedIds.toSet()
         leavePen()
-        val sources = if (picked.size >= 2) shapes.filter { it.id in picked } else shapes
+        val usable = shapes.filter { it.touchable }
+        val sources = if (picked.size >= 2) usable.filter { it.id in picked } else usable
         if (sources.isEmpty()) {
             message = "ارسم أشكالًا متداخلة أولًا"
             return
@@ -751,6 +774,180 @@ class Editor {
         nextId += made.size
         shapes = list
         selectedIds = made.takeLast(1)
+    }
+
+    // ---- square grid ----
+
+    fun useSquares() {
+        if (tool == Tool.Squares) return
+        leavePen()
+        selectedIds = emptyList()
+        multiSelect = false
+        tool = Tool.Squares
+        erasing = false
+        message = null
+    }
+
+    fun toggleErasing() {
+        erasing = !erasing
+        message = null
+    }
+
+    fun resizeSquares(cols: Int, rows: Int) {
+        if (cols !in SQUARES_MIN..SQUARES_MAX || rows !in SQUARES_MIN..SQUARES_MAX) {
+            message = "الأعمدة والصفوف من $SQUARES_MIN إلى $SQUARES_MAX"
+            return
+        }
+        if (filled.isNotEmpty()) {
+            message = "اضغط «تم» أو «مسح» قبل تغيير الشبكة"
+            return
+        }
+        squares = SquareGrid(cols, rows)
+        filledPast = emptyList()
+        message = null
+    }
+
+    fun squareDown() {
+        filledStart = filled
+        message = null
+    }
+
+    private fun paintSquare(p: Offset) {
+        val i = squares.cellAt(p) ?: return
+        filled = if (erasing) filled - i else filled + i
+    }
+
+    fun squareTap(p: Offset) = paintSquare(p)
+
+    fun squareDrag(from: Offset, to: Offset) {
+        paintSquare(from)
+        for (q in strokeSamples(from, to, squares.cell / 4f)) paintSquare(q)
+    }
+
+    /** A second finger arrived: the stroke was really the start of a zoom. */
+    fun squareCancelStroke() {
+        filled = filledStart
+    }
+
+    fun squareUp() {
+        if (filled != filledStart) filledPast = (filledPast + listOf(filledStart)).takeLast(100)
+        filledStart = filled
+    }
+
+    fun clearSquares() {
+        if (filled.isEmpty()) return
+        filledPast = (filledPast + listOf(filled)).takeLast(100)
+        filled = emptySet()
+        filledStart = filled
+    }
+
+    fun cancelSquares() {
+        filled = emptySet()
+        filledPast = emptyList()
+        filledStart = emptySet()
+        if (tool == Tool.Squares) tool = Tool.Select
+    }
+
+    /** Cells that share a side become one shape; a single result opens ready for dragging its corners. */
+    fun finishSquares() {
+        val grid = squares
+        val groups = grid.groups(filled)
+        cancelSquares()
+        if (groups.isEmpty()) return
+        val made = groups.map { group ->
+            val loops = grid.outline(group).map { Contour(it.map { p -> Anchor.corner(p) }, true) }
+            customShape(nextId++, contoursToPath(loops, APath.FillType.WINDING), PaintStyle.Fill, SHAPE_COLOR)
+        }
+        remember()
+        shapes = shapes + made
+        selectedIds = made.map { it.id }
+        if (made.size == 1) {
+            tool = Tool.Point
+            message = "اسحب الزوايا لتغيير الشكل، أو المس ضلعًا لإضافة نقطة"
+        } else {
+            message = "صارت ${made.size} أشكال. لتعديل زوايا أحدها: «تحديد» ثم «نقاط»"
+        }
+    }
+
+    // ---- layers ----
+
+    fun selectLayer(id: Long) {
+        val s = shapes.firstOrNull { it.id == id } ?: return
+        if (!s.touchable) return
+        selectedIds = if (!multiSelect) {
+            listOf(id)
+        } else if (id in selectedIds) {
+            selectedIds - id
+        } else {
+            selectedIds + id
+        }
+    }
+
+    fun moveLayer(id: Long, up: Boolean) {
+        val i = shapes.indexOfFirst { it.id == id }
+        val j = if (up) i + 1 else i - 1
+        if (i < 0 || j !in shapes.indices) return
+        remember()
+        val list = shapes.toMutableList()
+        list[i] = shapes[j]
+        list[j] = shapes[i]
+        shapes = list
+    }
+
+    fun toggleHidden(id: Long) = changeLayer(id) { it.copy(hidden = !it.hidden) }
+
+    fun toggleLocked(id: Long) = changeLayer(id) { it.copy(locked = !it.locked) }
+
+    private fun changeLayer(id: Long, f: (Shape) -> Shape) {
+        if (shapes.none { it.id == id }) return
+        remember()
+        shapes = shapes.map { if (it.id == id) f(it) else it }
+        if (shapes.any { it.id == id && !it.touchable }) selectedIds = selectedIds - id
+    }
+
+    // ---- align and mask ----
+
+    /** One shape lines up with the board, several with the bounds of the selection. */
+    fun alignSelected(edge: Edge) {
+        val list = selectedShapes
+        if (list.isEmpty()) return
+        val frame = if (list.size == 1) RectF(0f, 0f, ARTBOARD, ARTBOARD) else selectionBounds() ?: return
+        val shifts = list.associate { it.id to alignShift(edge, boundsOf(it.path), frame) }
+        if (shifts.values.all { it.getDistance() < 0.001f }) return
+        remember()
+        shapes = shapes.map { s -> shifts[s.id]?.let { s.moved(it) } ?: s }
+    }
+
+    /** The front shape of the selection is the window: the others keep only what lies inside it. */
+    fun clipSelected() {
+        val ids = selectedIds.toSet()
+        val list = shapes.filter { it.id in ids }
+        if (list.size < 2) return
+        val mask = list.last()
+        val made = HashMap<Long, Shape>()
+        for (s in list.dropLast(1)) {
+            // An outline-only shape is clipped as the border that is seen.
+            val seen = if (s.kind == ShapeKind.Line || s.style == PaintStyle.Fill) {
+                s.path
+            } else {
+                borderOutline(s.path, s.style) ?: continue
+            }
+            val out = APath()
+            if (!out.op(seen, mask.path, APath.Op.INTERSECT)) {
+                message = "تعذّر القص، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+                return
+            }
+            if (!isSliver(out)) made[s.id] = customShape(s.id, out, PaintStyle.Fill, s.color, s.gradient)
+        }
+        if (made.isEmpty()) {
+            message = "لا يوجد تداخل مع الشكل الأمامي (القناع)"
+            return
+        }
+        remember()
+        shapes = shapes.mapNotNull { if (it.id in ids) made[it.id] else it }
+        selectedIds = made.keys.toList()
+        multiSelect = false
+        message = "تم القص داخل الشكل الأمامي. «تراجع» يعيده"
     }
 
     // ---- golden ratio ----
@@ -881,8 +1078,8 @@ class Editor {
 
     // ---- text ----
 
-    fun addText(text: String, size: Float, bold: Boolean, letters: Boolean) {
-        val outlines = textOutlines(text, size, bold, letters, ARTBOARD / 2f, ARTBOARD / 2f)
+    fun addText(text: String, size: Float, face: Typeface, letters: Boolean) {
+        val outlines = textOutlines(text, size, face, letters, ARTBOARD / 2f, ARTBOARD / 2f)
         if (outlines.isEmpty()) {
             message = "لا يمكن تحويل هذا النص إلى أشكال"
             return
@@ -1051,6 +1248,7 @@ class Editor {
         cancelPen()
         cancelBoard()
         cancelBuild()
+        cancelSquares()
         pointSet = emptySet()
         remember()
         shapes = list
@@ -1287,7 +1485,7 @@ class Editor {
     private fun snapped(
         p: Offset,
         snapPx: Float,
-        others: List<Shape> = shapes,
+        others: List<Shape> = visibleShapes,
         lineFrom: Offset? = null,
     ): Offset {
         val tol = snapPx / scale
@@ -1327,7 +1525,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares -> return
         }
         selectedIds = emptyList()
         multiSelect = false
@@ -1337,7 +1535,7 @@ class Editor {
 
     fun updateDraw(p: Offset, snapPx: Float) {
         val d = draft ?: return
-        draft = d.withEnd(snapped(p, snapPx, shapes, if (d.kind == ShapeKind.Line) d.a else null))
+        draft = d.withEnd(snapped(p, snapPx, visibleShapes, if (d.kind == ShapeKind.Line) d.a else null))
     }
 
     fun cancelDraw() {
@@ -1362,7 +1560,7 @@ class Editor {
     }
 
     private fun closeLoop(last: Shape) {
-        val lines = shapes.filter { it.kind == ShapeKind.Line }
+        val lines = shapes.filter { it.kind == ShapeKind.Line && it.touchable }
         val (used, corners) = findLoop(lines, last) ?: return
         val outline = polygon(corners)
         if (isSliver(outline)) return

@@ -15,7 +15,7 @@ android {
         // Grows with every Actions run, so each APK counts as newer.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.7.$build"
+        versionName = "0.8.$build"
     }
 
     // A fixed test key: every build has the same signature, so updates install in place.
