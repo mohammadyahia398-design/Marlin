@@ -77,13 +77,7 @@ fun projectToJson(shapes: List<Shape>): String {
         if (s.cornerKind != CornerKind.Round) o.put("cornerKind", s.cornerKind.name)
         if (s.hidden) o.put("hidden", true)
         if (s.locked) o.put("locked", true)
-        val g = s.gradient
-        if (g != null) {
-            o.put(
-                "gradient",
-                JSONObject().put("radial", g.radial).put("color2", g.color2).put("angle", r3(g.angle)),
-            )
-        }
+        s.gradient?.let { o.put("gradient", gradientJson(it)) }
         val ap = s.appearance
         if (ap != null) o.put("appearance", appearanceToJson(ap))
         val base = s.base
@@ -116,12 +110,7 @@ fun projectFromJson(text: String): List<Shape>? {
             if (cj != null) {
                 for (key in cj.keys()) corners[key.toInt()] = cj.getDouble(key).toFloat()
             }
-            val gj = o.optJSONObject("gradient")
-            val gradient = if (gj != null) {
-                Gradient(gj.getBoolean("radial"), gj.getLong("color2"), gj.getDouble("angle").toFloat())
-            } else {
-                null
-            }
+            val gradient = gradientFrom(o.optJSONObject("gradient"))
             val pj = o.optJSONArray("path")
             val appearance = o.optJSONObject("appearance")?.let { appearanceFromJson(it) }
             val base = if (pj != null) pathFromJson(pj, o.optBoolean("evenOdd", false)) else null
@@ -168,11 +157,29 @@ fun transformInPlace(s: Shape, m: Matrix, keepSquare: Boolean): Shape {
     return transformedCopy(s.id, s, m)
 }
 
-private fun gradientJson(g: Gradient): JSONObject =
-    JSONObject().put("radial", g.radial).put("color2", g.color2).put("angle", r3(g.angle))
+/** The optional "mids" list is written only for gradients that have middle stops. */
+private fun gradientJson(g: Gradient): JSONObject {
+    val o = JSONObject().put("radial", g.radial).put("color2", g.color2).put("angle", r3(g.angle))
+    if (g.mids.isNotEmpty()) {
+        val arr = JSONArray()
+        for (m in g.mids) arr.put(JSONObject().put("pos", r3(m.pos)).put("color", m.color))
+        o.put("mids", arr)
+    }
+    return o
+}
 
-private fun gradientFrom(j: JSONObject?): Gradient? =
-    if (j == null) null else Gradient(j.getBoolean("radial"), j.getLong("color2"), j.getDouble("angle").toFloat())
+private fun gradientFrom(j: JSONObject?): Gradient? {
+    if (j == null) return null
+    val mids = ArrayList<GradStop>()
+    val arr = j.optJSONArray("mids")
+    if (arr != null) {
+        for (i in 0 until minOf(arr.length(), GRAD_MIDS_MAX)) {
+            val m = arr.getJSONObject(i)
+            mids.add(GradStop(m.getDouble("pos").toFloat().coerceIn(0f, 1f), m.getLong("color")))
+        }
+    }
+    return Gradient(j.getBoolean("radial"), j.getLong("color2"), j.getDouble("angle").toFloat(), mids)
+}
 
 private fun appearanceToJson(ap: Appearance): JSONObject {
     val fills = JSONArray()
@@ -185,6 +192,10 @@ private fun appearanceToJson(ap: Appearance): JSONObject {
     for (b in ap.borders) {
         val o = JSONObject().put("color", b.color).put("width", r3(b.width)).put("position", b.position.name)
         b.gradient?.let { o.put("gradient", gradientJson(it)) }
+        // Cap, join and dash are written only when they differ from the plain solid border.
+        if (b.cap != CapKind.Butt) o.put("cap", b.cap.name)
+        if (b.join != JoinKind.Round) o.put("join", b.join.name)
+        if (b.dashed) o.put("dash", r3(b.dash)).put("gap", r3(b.gap))
         borders.put(o)
     }
     return JSONObject().put("fills", fills).put("borders", borders)
@@ -210,6 +221,10 @@ private fun appearanceFromJson(o: JSONObject): Appearance {
                     b.getDouble("width").toFloat().coerceIn(0.5f, 200f),
                     PaintStyle.valueOf(b.getString("position")),
                     gradientFrom(b.optJSONObject("gradient")),
+                    CapKind.entries.firstOrNull { it.name == b.optString("cap") } ?: CapKind.Butt,
+                    JoinKind.entries.firstOrNull { it.name == b.optString("join") } ?: JoinKind.Round,
+                    b.optDouble("dash", 0.0).toFloat().coerceIn(0f, 500f),
+                    b.optDouble("gap", 0.0).toFloat().coerceIn(0f, 500f),
                 ),
             )
         }

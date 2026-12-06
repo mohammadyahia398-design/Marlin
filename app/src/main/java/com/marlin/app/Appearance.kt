@@ -1,14 +1,13 @@
 package com.marlin.app
 
-import android.graphics.LinearGradient
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -21,13 +20,55 @@ const val APPEARANCE_MAX = 4
 /** One fill; its opacity is the alpha of [color]. */
 data class FillLayer(val color: Long, val gradient: Gradient? = null)
 
-/** One border: [position] is Inside, Center or Outside. */
+/** How a border's open ends (and dash ends) are drawn. */
+enum class CapKind(val label: String) { Butt("مسطحة"), Round("مدوّرة"), Square("مربعة") }
+
+/** How a border turns at a corner. */
+enum class JoinKind(val label: String) { Round("مدوّر"), Miter("حاد"), Bevel("مشطوف") }
+
+/** Where a miter join is cut off, in widths; the same value SVG and Android use by default. */
+const val MITER_LIMIT = 4f
+
+/**
+ * One border: [position] is Inside, Center or Outside. [dash] and [gap] are the lengths of a
+ * dash pattern; a [dash] of 0 draws a solid line.
+ */
 data class BorderLayer(
     val color: Long,
     val width: Float,
     val position: PaintStyle,
     val gradient: Gradient? = null,
+    val cap: CapKind = CapKind.Butt,
+    val join: JoinKind = JoinKind.Round,
+    val dash: Float = 0f,
+    val gap: Float = 0f,
+) {
+    val dashed: Boolean get() = dash > 0f && gap > 0f
+}
+
+/** A border's stroke at [scale] times its width (Inside and Outside draw double and clip). */
+fun BorderLayer.composeStroke(scale: Float): Stroke = Stroke(
+    width = width * scale,
+    miter = MITER_LIMIT,
+    cap = when (cap) {
+        CapKind.Butt -> StrokeCap.Butt
+        CapKind.Round -> StrokeCap.Round
+        CapKind.Square -> StrokeCap.Square
+    },
+    join = when (join) {
+        JoinKind.Round -> StrokeJoin.Round
+        JoinKind.Miter -> StrokeJoin.Miter
+        JoinKind.Bevel -> StrokeJoin.Bevel
+    },
+    pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(dash, gap), 0f) else null,
 )
+
+/** How far a border's corners and ends can reach past half its width, as a factor. */
+fun BorderLayer.reachFactor(): Float = when {
+    join == JoinKind.Miter -> MITER_LIMIT
+    cap == CapKind.Square -> 1.4143f
+    else -> 1f
+}
 
 private fun alphaOf(c: Long, a: Long): Long = (c and 0x00FFFFFFL) or (a shl 24)
 
@@ -36,10 +77,10 @@ data class Appearance(val fills: List<FillLayer>, val borders: List<BorderLayer>
     /** The same layers with one opacity (alpha 0 to 255). */
     fun withAlpha(a: Long): Appearance = Appearance(
         fills.map { f ->
-            f.copy(color = alphaOf(f.color, a), gradient = f.gradient?.let { it.copy(color2 = alphaOf(it.color2, a)) })
+            f.copy(color = alphaOf(f.color, a), gradient = f.gradient?.mapColors { c -> alphaOf(c, a) })
         },
         borders.map { b ->
-            b.copy(color = alphaOf(b.color, a), gradient = b.gradient?.let { it.copy(color2 = alphaOf(it.color2, a)) })
+            b.copy(color = alphaOf(b.color, a), gradient = b.gradient?.mapColors { c -> alphaOf(c, a) })
         },
     )
 }
@@ -55,29 +96,12 @@ fun Shape.appearanceOrDefault(): Appearance {
     }
 }
 
-fun brushFor(r: RectF, color: Long, g: Gradient?): Brush {
-    if (g == null) return SolidColor(Color(color))
-    val colors = listOf(Color(color), Color(g.color2))
-    return if (g.radial) {
-        Brush.radialGradient(colors, center = Offset(r.centerX(), r.centerY()), radius = radialRadius(r))
-    } else {
-        val (a, b) = linearEnds(r, g.angle)
-        Brush.linearGradient(colors, start = a, end = b)
-    }
-}
+fun brushFor(r: RectF, color: Long, g: Gradient?): Brush =
+    if (g == null) SolidColor(Color(color)) else gradientBrush(r, color, g)
 
 /** The same paint for bitmap export; null for a solid color. */
-fun shaderFor(r: RectF, color: Long, g: Gradient?): Shader? {
-    if (g == null) return null
-    val c1 = color.toInt()
-    val c2 = g.color2.toInt()
-    return if (g.radial) {
-        RadialGradient(r.centerX(), r.centerY(), radialRadius(r), c1, c2, Shader.TileMode.CLAMP)
-    } else {
-        val (a, b) = linearEnds(r, g.angle)
-        LinearGradient(a.x, a.y, b.x, b.y, c1, c2, Shader.TileMode.CLAMP)
-    }
-}
+fun shaderFor(r: RectF, color: Long, g: Gradient?): Shader? =
+    if (g == null) null else gradientShader(r, color, g)
 
 /** A shape with several fills and borders on screen. */
 fun DrawScope.drawAppearance(s: Shape, ap: Appearance, alpha: Float) {
@@ -87,13 +111,12 @@ fun DrawScope.drawAppearance(s: Shape, ap: Appearance, alpha: Float) {
     for (b in ap.borders) {
         val brush = brushFor(bounds, b.color, b.gradient)
         when (b.position) {
-            PaintStyle.Center ->
-                drawPath(path, brush, alpha, style = Stroke(width = b.width, join = StrokeJoin.Round))
+            PaintStyle.Center -> drawPath(path, brush, alpha, style = b.composeStroke(1f))
             PaintStyle.Inside -> clipPath(path) {
-                drawPath(path, brush, alpha, style = Stroke(width = b.width * 2f, join = StrokeJoin.Round))
+                drawPath(path, brush, alpha, style = b.composeStroke(2f))
             }
             PaintStyle.Outside -> clipPath(path, ClipOp.Difference) {
-                drawPath(path, brush, alpha, style = Stroke(width = b.width * 2f, join = StrokeJoin.Round))
+                drawPath(path, brush, alpha, style = b.composeStroke(2f))
             }
             PaintStyle.Fill -> {}
         }

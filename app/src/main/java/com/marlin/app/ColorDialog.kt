@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,11 +53,15 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
     var one by remember { mutableStateOf(hexOf(first.color)) }
     var two by remember { mutableStateOf(hexOf(g?.color2 ?: 0xFFF59E0B)) }
     var angle by remember { mutableStateOf(fmt(g?.angle ?: 0f)) }
+    val mids = remember {
+        mutableStateListOf<MidRow>().apply { g?.mids?.forEach { add(MidRow.from(it)) } }
+    }
+    val midValues = midsFrom(mids, 0xFFL)
     // Which of the two colors the swatches change.
     var editing by remember { mutableIntStateOf(0) }
     val c1 = parseHex(one)
     val c2 = parseHex(two)
-    val valid = c1 != null && (mode == 0 || c2 != null)
+    val valid = c1 != null && (mode == 0 || (c2 != null && midValues != null))
     val ctx = LocalContext.current.applicationContext
     var saved by remember { mutableStateOf(Swatches.load(ctx)) }
 
@@ -79,14 +84,19 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                 }
                 if (valid) {
                     val a = Color(c1 ?: 0L)
-                    val colors = listOf(a, if (mode == 0) a else Color(c2 ?: 0L))
+                    val stops = if (mode == 0) {
+                        arrayOf(0f to a, 1f to a)
+                    } else {
+                        Gradient(mode == 2, c2 ?: 0L, 0f, midValues ?: emptyList())
+                            .stopsFrom(c1 ?: 0L).map { it.pos to Color(it.color) }.toTypedArray()
+                    }
                     Box(
                         Modifier
                             .fillMaxWidth()
                             .padding(vertical = 6.dp)
                             .height(32.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (mode == 2) Brush.radialGradient(colors) else Brush.horizontalGradient(colors))
+                            .background(if (mode == 2) Brush.radialGradient(*stops) else Brush.horizontalGradient(*stops))
                             .border(1.dp, Color.Gray, RoundedCornerShape(8.dp)),
                     )
                 }
@@ -99,6 +109,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         two = it
                         editing = 1
                     }
+                    MidStopsEditor(mids)
                 }
                 for (row in Palette) {
                     Row(
@@ -175,7 +186,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         null
                     } else {
                         val deg = angle.trim().toIntOrNull()?.toFloat() ?: 0f
-                        Gradient(mode == 2, c2 ?: color, deg)
+                        Gradient(mode == 2, c2 ?: color, deg, midValues ?: emptyList())
                     }
                     onOk(color, gradient)
                 },

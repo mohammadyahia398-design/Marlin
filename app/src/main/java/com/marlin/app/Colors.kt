@@ -15,8 +15,32 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
 
-/** A two-color fill: from the shape's own color to [color2]. [angle] only matters when linear. */
-data class Gradient(val radial: Boolean, val color2: Long, val angle: Float)
+/** One extra color stop of a gradient; [pos] runs from 0 (the first color) to 1 (the second). */
+data class GradStop(val pos: Float, val color: Long)
+
+/** The most extra stops a gradient can carry between its first and second color. */
+const val GRAD_MIDS_MAX = 6
+
+/**
+ * A gradient from the shape's own color to [color2], with optional [mids] stops between them.
+ * [angle] only matters when linear.
+ */
+data class Gradient(
+    val radial: Boolean,
+    val color2: Long,
+    val angle: Float,
+    val mids: List<GradStop> = emptyList(),
+)
+
+/** Every stop in order: [first] at 0, the middle ones sorted, then the second color at 1. */
+fun Gradient.stopsFrom(first: Long): List<GradStop> =
+    listOf(GradStop(0f, first)) +
+        mids.map { it.copy(pos = it.pos.coerceIn(0f, 1f)) }.sortedBy { it.pos } +
+        GradStop(1f, color2)
+
+/** The same gradient with every color but the first mapped through [f]. */
+fun Gradient.mapColors(f: (Long) -> Long): Gradient =
+    copy(color2 = f(color2), mids = mids.map { it.copy(color = f(it.color)) })
 
 /** Start and end of a linear gradient that just covers [r]. */
 fun linearEnds(r: RectF, angle: Float): Pair<Offset, Offset> {
@@ -29,31 +53,40 @@ fun linearEnds(r: RectF, angle: Float): Pair<Offset, Offset> {
 
 fun radialRadius(r: RectF): Float = max(hypot(r.width(), r.height()) / 2f, 0.5f)
 
+/** The on-screen paint of a gradient that starts with [first] and covers [r]. */
+fun gradientBrush(r: RectF, first: Long, g: Gradient): Brush {
+    val stops = g.stopsFrom(first).map { it.pos to Color(it.color) }.toTypedArray()
+    return if (g.radial) {
+        Brush.radialGradient(*stops, center = Offset(r.centerX(), r.centerY()), radius = radialRadius(r))
+    } else {
+        val (a, b) = linearEnds(r, g.angle)
+        Brush.linearGradient(*stops, start = a, end = b)
+    }
+}
+
+/** The same gradient for bitmap export. */
+fun gradientShader(r: RectF, first: Long, g: Gradient): Shader {
+    val stops = g.stopsFrom(first)
+    val colors = IntArray(stops.size) { stops[it].color.toInt() }
+    val at = FloatArray(stops.size) { stops[it].pos }
+    return if (g.radial) {
+        RadialGradient(r.centerX(), r.centerY(), radialRadius(r), colors, at, Shader.TileMode.CLAMP)
+    } else {
+        val (a, b) = linearEnds(r, g.angle)
+        LinearGradient(a.x, a.y, b.x, b.y, colors, at, Shader.TileMode.CLAMP)
+    }
+}
+
 /** The paint of a shape on screen. */
 fun brushOf(s: Shape): Brush {
     val g = s.gradient ?: return SolidColor(Color(s.color))
-    val r = boundsOf(s.path)
-    val colors = listOf(Color(s.color), Color(g.color2))
-    return if (g.radial) {
-        Brush.radialGradient(colors, center = Offset(r.centerX(), r.centerY()), radius = radialRadius(r))
-    } else {
-        val (a, b) = linearEnds(r, g.angle)
-        Brush.linearGradient(colors, start = a, end = b)
-    }
+    return gradientBrush(boundsOf(s.path), s.color, g)
 }
 
 /** The same gradient for bitmap export; null for a solid color. */
 fun shaderOf(s: Shape): Shader? {
     val g = s.gradient ?: return null
-    val r = boundsOf(s.path)
-    val c1 = s.color.toInt()
-    val c2 = g.color2.toInt()
-    return if (g.radial) {
-        RadialGradient(r.centerX(), r.centerY(), radialRadius(r), c1, c2, Shader.TileMode.CLAMP)
-    } else {
-        val (a, b) = linearEnds(r, g.angle)
-        LinearGradient(a.x, a.y, b.x, b.y, c1, c2, Shader.TileMode.CLAMP)
-    }
+    return gradientShader(boundsOf(s.path), s.color, g)
 }
 
 /** "#RRGGBB" or "RGB" to an opaque color; null when it is not a color. */

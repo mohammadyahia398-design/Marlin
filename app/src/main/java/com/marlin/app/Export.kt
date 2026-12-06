@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.provider.MediaStore
@@ -37,8 +38,8 @@ private fun reach(s: Shape): Float {
         return ap.borders.maxOfOrNull {
             when (it.position) {
                 PaintStyle.Fill, PaintStyle.Inside -> 0f
-                PaintStyle.Center -> it.width / 2f
-                PaintStyle.Outside -> it.width
+                PaintStyle.Center -> it.width / 2f * it.reachFactor()
+                PaintStyle.Outside -> it.width * it.reachFactor()
             }
         } ?: 0f
     }
@@ -103,10 +104,14 @@ private fun pathData(p: APath, ox: Float, oy: Float): String {
     return sb.toString()
 }
 
+/** One <stop> per gradient stop: the first color, any middle stops, then the second color. */
+private fun svgStops(first: Long, g: Gradient): String = g.stopsFrom(first).joinToString("") {
+    "<stop offset=\"${num(it.pos)}\" stop-color=\"${hex(it.color)}\"${opacity(it.color, "stop-opacity")}/>"
+}
+
 private fun gradientDef(s: Shape, g: Gradient, n: Int, ox: Float, oy: Float): String {
     val b = boundsOf(s.path)
-    val stops = "<stop offset=\"0\" stop-color=\"${hex(s.color)}\"${opacity(s.color, "stop-opacity")}/>" +
-        "<stop offset=\"1\" stop-color=\"${hex(g.color2)}\"${opacity(g.color2, "stop-opacity")}/>"
+    val stops = svgStops(s.color, g)
     return if (g.radial) {
         "<radialGradient id=\"@grad-$n\" gradientUnits=\"userSpaceOnUse\" cx=\"${num(b.centerX() - ox)}\" " +
             "cy=\"${num(b.centerY() - oy)}\" r=\"${num(radialRadius(b))}\">$stops</radialGradient>\n"
@@ -332,8 +337,7 @@ fun exportAll(ctx: Context, shapes: List<Shape>, o: ExportOptions): String {
 }
 
 private fun gradientDef2(b: RectF, color: Long, g: Gradient, id: String, ox: Float, oy: Float): String {
-    val stops = "<stop offset=\"0\" stop-color=\"${hex(color)}\"${opacity(color, "stop-opacity")}/>" +
-        "<stop offset=\"1\" stop-color=\"${hex(g.color2)}\"${opacity(g.color2, "stop-opacity")}/>"
+    val stops = svgStops(color, g)
     return if (g.radial) {
         "<radialGradient id=\"@grad-$id\" gradientUnits=\"userSpaceOnUse\" cx=\"${num(b.centerX() - ox)}\" " +
             "cy=\"${num(b.centerY() - oy)}\" r=\"${num(radialRadius(b))}\">$stops</radialGradient>\n"
@@ -344,11 +348,30 @@ private fun gradientDef2(b: RectF, color: Long, g: Gradient, id: String, ox: Flo
     }
 }
 
+/** The join, cap and dash attributes of one border, each with a leading space. */
+private fun svgStrokeExtras(bd: BorderLayer): String {
+    val sb = StringBuilder()
+    sb.append(
+        when (bd.join) {
+            JoinKind.Round -> " stroke-linejoin=\"round\""
+            JoinKind.Miter -> " stroke-linejoin=\"miter\" stroke-miterlimit=\"${num(MITER_LIMIT)}\""
+            JoinKind.Bevel -> " stroke-linejoin=\"bevel\""
+        },
+    )
+    when (bd.cap) {
+        CapKind.Butt -> {}
+        CapKind.Round -> sb.append(" stroke-linecap=\"round\"")
+        CapKind.Square -> sb.append(" stroke-linecap=\"square\"")
+    }
+    if (bd.dashed) sb.append(" stroke-dasharray=\"${num(bd.dash)} ${num(bd.gap)}\"")
+    return sb.toString()
+}
+
 /** One SVG path per fill and per border, bottom layer first. */
 private fun appearanceSvg(s: Shape, ap: Appearance, n: Int, r: RectF, defs: StringBuilder, body: StringBuilder) {
     val w = r.width()
     val h = r.height()
-    val m = 2f * (ap.borders.maxOfOrNull { it.width } ?: STROKE_WIDTH)
+    val m = 2f * (ap.borders.maxOfOrNull { it.width * it.reachFactor() } ?: STROKE_WIDTH)
     val d = pathData(s.path, r.left, r.top)
     val rule = if (s.path.fillType == APath.FillType.EVEN_ODD) "evenodd" else "nonzero"
     val ruleAttr = if (rule == "evenodd") " fill-rule=\"evenodd\"" else ""
@@ -369,13 +392,14 @@ private fun appearanceSvg(s: Shape, ap: Appearance, n: Int, r: RectF, defs: Stri
         val paint = paintOf(bd.color, bd.gradient, id)
         val op = if (bd.gradient == null) opacity(bd.color, "stroke-opacity") else ""
         val head = "<path id=\"@shape-$id\" d=\"$d\" fill=\"none\" stroke=\"$paint\" "
+        val extra = svgStrokeExtras(bd)
         when (bd.position) {
             PaintStyle.Center ->
-                body.append(head + "stroke-width=\"${num(bd.width)}\" stroke-linejoin=\"round\"$op/>\n")
+                body.append(head + "stroke-width=\"${num(bd.width)}\"$extra$op/>\n")
             PaintStyle.Inside -> {
                 defs.append("<clipPath id=\"@clip-$id\"><path d=\"$d\" clip-rule=\"$rule\"/></clipPath>\n")
                 body.append(
-                    head + "stroke-width=\"${num(bd.width * 2f)}\" stroke-linejoin=\"round\" " +
+                    head + "stroke-width=\"${num(bd.width * 2f)}\"$extra " +
                         "clip-path=\"url(#@clip-$id)\"$op/>\n",
                 )
             }
@@ -383,7 +407,7 @@ private fun appearanceSvg(s: Shape, ap: Appearance, n: Int, r: RectF, defs: Stri
                 val frame = "M${num(-m)} ${num(-m)}H${num(w + m)}V${num(h + m)}H${num(-m)}Z"
                 defs.append("<clipPath id=\"@clip-$id\"><path d=\"$frame$d\" clip-rule=\"evenodd\"/></clipPath>\n")
                 body.append(
-                    head + "stroke-width=\"${num(bd.width * 2f)}\" stroke-linejoin=\"round\" " +
+                    head + "stroke-width=\"${num(bd.width * 2f)}\"$extra " +
                         "clip-path=\"url(#@clip-$id)\"$op/>\n",
                 )
             }
@@ -406,6 +430,18 @@ private fun paintAppearance(c: Canvas, s: Shape, ap: Appearance, paint: Paint) {
         paint.color = bd.color.toInt()
         paint.shader = shaderFor(b, bd.color, bd.gradient)
         if (paint.shader != null) paint.alpha = 255
+        paint.strokeCap = when (bd.cap) {
+            CapKind.Butt -> Paint.Cap.BUTT
+            CapKind.Round -> Paint.Cap.ROUND
+            CapKind.Square -> Paint.Cap.SQUARE
+        }
+        paint.strokeJoin = when (bd.join) {
+            JoinKind.Round -> Paint.Join.ROUND
+            JoinKind.Miter -> Paint.Join.MITER
+            JoinKind.Bevel -> Paint.Join.BEVEL
+        }
+        paint.strokeMiter = MITER_LIMIT
+        paint.pathEffect = if (bd.dashed) DashPathEffect(floatArrayOf(bd.dash, bd.gap), 0f) else null
         when (bd.position) {
             PaintStyle.Center -> {
                 paint.strokeWidth = bd.width
@@ -429,4 +465,7 @@ private fun paintAppearance(c: Canvas, s: Shape, ap: Appearance, paint: Paint) {
         }
     }
     paint.shader = null
+    paint.pathEffect = null
+    paint.strokeCap = Paint.Cap.BUTT
+    paint.strokeJoin = Paint.Join.ROUND
 }

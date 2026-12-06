@@ -63,13 +63,15 @@ private class FillRow(fill: FillLayer) {
     var mode by mutableIntStateOf(if (g == null) 0 else if (g.radial) 2 else 1)
     var hex2 by mutableStateOf(hexOf(g?.color2 ?: 0xFFF59E0B))
     var angle by mutableStateOf(fmt(g?.angle ?: 0f))
+    val mids = mutableStateListOf<MidRow>().apply { g?.mids?.forEach { add(MidRow.from(it)) } }
 
     fun toFill(): FillLayer? {
         val color = colorOf(hex, opacity) ?: return null
         if (mode == 0) return FillLayer(color)
         val second = colorOf(hex2, opacity) ?: return null
         val deg = numOf(angle) ?: return null
-        return FillLayer(color, Gradient(mode == 2, second, deg))
+        val middle = midsFrom(mids, (color shr 24) and 0xFFL) ?: return null
+        return FillLayer(color, Gradient(mode == 2, second, deg, middle))
     }
 }
 
@@ -79,6 +81,10 @@ private class BorderRow(border: BorderLayer) {
     var hex by mutableStateOf(hexOf(border.color))
     var opacity by mutableStateOf(fmt(percentOf(border.color)))
     var width by mutableStateOf(fmt(border.width))
+    var cap by mutableIntStateOf(border.cap.ordinal)
+    var join by mutableIntStateOf(border.join.ordinal)
+    var dash by mutableStateOf(fmt(border.dash))
+    var gap by mutableStateOf(fmt(border.gap))
     var position by mutableIntStateOf(
         when (border.position) {
             PaintStyle.Inside -> 0
@@ -95,7 +101,9 @@ private class BorderRow(border: BorderLayer) {
             2 -> PaintStyle.Outside
             else -> PaintStyle.Center
         }
-        return BorderLayer(color, w, place, gradient)
+        val d = numOf(dash)?.takeIf { it == 0f || it in 0.5f..500f } ?: return null
+        val gp = if (d == 0f) 0f else numOf(gap)?.takeIf { it in 0.5f..500f } ?: return null
+        return BorderLayer(color, w, place, gradient, CapKind.entries[cap], JoinKind.entries[join], d, gp)
     }
 }
 
@@ -195,6 +203,7 @@ private fun FillEditor(index: Int, row: FillRow, onDelete: () -> Unit) {
         Field(if (row.mode == 0) "اللون HEX" else "اللون الأول HEX", row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
         if (row.mode != 0) {
             Field("اللون الثاني HEX", row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
+            MidStopsEditor(row.mids)
         }
         if (row.mode == 1) {
             Field("زاوية التدرج", row.angle, numOf(row.angle) == null) { row.angle = it.take(6) }
@@ -211,5 +220,19 @@ private fun BorderEditor(index: Int, row: BorderRow, onDelete: () -> Unit) {
         Field("اللون HEX", row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
         Field("السُمك (0.5 – 200)", row.width, numOf(row.width)?.let { it !in 0.5f..200f } ?: true) { row.width = it.take(6) }
         Field("الوضوح % (0 – 100)", row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
+        Text("الزوايا", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Choices(JoinKind.entries.map { it.label }, row.join) { row.join = it }
+        Text("النهايات", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Choices(CapKind.entries.map { it.label }, row.cap) { row.cap = it }
+        Field(
+            "طول الشرطة (0 = خط متصل)",
+            row.dash,
+            numOf(row.dash)?.let { it != 0f && it !in 0.5f..500f } ?: true,
+        ) { row.dash = it.take(6) }
+        if ((numOf(row.dash) ?: 0f) > 0f) {
+            Field("المسافة بين الشرطات", row.gap, numOf(row.gap)?.let { it !in 0.5f..500f } ?: true) {
+                row.gap = it.take(6)
+            }
+        }
     }
 }

@@ -1263,7 +1263,7 @@ class Editor {
             } else {
                 s.copy(
                     color = withAlpha(s.color),
-                    gradient = s.gradient?.let { it.copy(color2 = withAlpha(it.color2)) },
+                    gradient = s.gradient?.mapColors { c -> withAlpha(c) },
                     appearance = s.appearance?.withAlpha(a),
                 )
             }
@@ -1294,7 +1294,7 @@ class Editor {
                 val a = (s.color shr 24) and 0xFFL
                 s.copy(
                     color = keep(color, a),
-                    gradient = gradient?.let { it.copy(color2 = keep(it.color2, a)) },
+                    gradient = gradient?.mapColors { c -> keep(c, a) },
                     appearance = null,
                 )
             }
