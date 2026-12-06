@@ -58,6 +58,8 @@ data class Shape(
     val appearance: Appearance? = null,
     /** How the corners listed in [corners] are cut. */
     val cornerKind: CornerKind = CornerKind.Round,
+    /** Corner index to its own cut; corners not listed use [cornerKind]. */
+    val cornerKinds: Map<Int, CornerKind> = emptyMap(),
     /** Groups the shape sits in, outermost first (empty = not grouped). */
     val groups: List<GroupRef> = emptyList(),
 ) {
@@ -77,7 +79,7 @@ data class Shape(
 
     /** Closed outline in world coordinates. Treat as read-only. */
     val path: APath by lazy {
-        if (corners.isEmpty()) sharpPath else roundCorners(sharpPath, corners, cornerKind)
+        if (corners.isEmpty()) sharpPath else roundCorners(sharpPath, corners, cornerKind, cornerKinds)
     }
 
     private fun buildPath(): APath {

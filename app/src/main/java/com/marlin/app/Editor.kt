@@ -93,6 +93,11 @@ class Editor {
         private set
 
     private var cornerStart: Shape? = null
+    private var groupStart: List<Shape> = emptyList()
+    private var groupBox: RectF? = null
+
+    /** The corner (shape id, index) whose cut the type button changes; null = whole shape. */
+    var pickedCorner by mutableStateOf<Pair<Long, Int>?>(null)
 
     // ---- shape builder ----
     var build by mutableStateOf<BuildState?>(null)
@@ -443,6 +448,37 @@ class Editor {
 
     fun beginResize() = remember()
 
+    /** Bottom-right of the bounds of two or more selected shapes (a group), or null. */
+    fun groupHandle(): Offset? {
+        if (selectedIds.size < 2) return null
+        val b = selectionBounds() ?: return null
+        return Offset(b.right, b.bottom)
+    }
+
+    fun hitGroupHandle(p: Offset, radiusPx: Float): Boolean {
+        val h = groupHandle() ?: return false
+        return (p - h).getDistance() <= radiusPx / scale
+    }
+
+    fun beginGroupScale() {
+        remember()
+        groupStart = shapes
+        groupBox = selectionBounds()
+    }
+
+    /** Scales the selection evenly from its top-left corner so its bottom-right follows the finger. */
+    fun scaleGroup(worldPoint: Offset) {
+        val b = groupBox ?: return
+        val dx = b.right - b.left
+        val dy = b.bottom - b.top
+        val len2 = dx * dx + dy * dy
+        if (len2 < 0.001f) return
+        val f = (((worldPoint.x - b.left) * dx + (worldPoint.y - b.top) * dy) / len2).coerceIn(0.05f, 20f)
+        val m = Matrix()
+        m.setScale(f, f, b.left, b.top)
+        shapes = groupStart.map { if (it.id in selectedIds) transformInPlace(it, m, true) else it }
+    }
+
     fun resizeSelected(worldPoint: Offset, snapPx: Float) {
         val s = single ?: return
         val others = shapes.filter { it.id != s.id && !it.hidden }
@@ -478,6 +514,19 @@ class Editor {
         cornerStart = single
     }
 
+    /** The picked corner of the selected shape, or null. */
+    val activeCorner: Int?
+        get() {
+            val p = pickedCorner ?: return null
+            val s = single ?: return null
+            return if (p.first == s.id && p.second in s.cornerList.indices) p.second else null
+        }
+
+    fun pickCorner(index: Int) {
+        val s = single ?: return
+        pickedCorner = if (pickedCorner == s.id to index) null else s.id to index
+    }
+
     /** Dragging from a corner toward the middle of the shape rounds it; dragging back sharpens it. */
     fun dragCorner(index: Int, travel: Offset) {
         val s = cornerStart ?: return
@@ -491,6 +540,7 @@ class Editor {
         }
         val radius = ((s.corners[index] ?: 0f).coerceAtMost(corner.maxRadius) + amount * 1.5f)
             .coerceAtLeast(0f)
+        pickedCorner = s.id to index
         val targets = if (allCorners) s.cornerList.indices.toList() else listOf(index)
         val updated = s.corners + targets.associateWith { radius.coerceAtMost(s.cornerList[it].maxRadius) }
         shapes = shapes.map { if (it.id == s.id) s.copy(corners = updated) else it }
@@ -500,15 +550,23 @@ class Editor {
         val s = single ?: return
         if (s.corners.isEmpty()) return
         remember()
-        shapes = shapes.map { if (it.id == s.id) s.copy(corners = emptyMap()) else it }
+        shapes = shapes.map { if (it.id == s.id) s.copy(corners = emptyMap(), cornerKinds = emptyMap()) else it }
     }
 
     /** Round, chamfer and inverted round take turns as the cut of the selected shape's corners. */
     fun cycleCornerKind() {
         val s = single ?: return
         remember()
+        val one = activeCorner
+        if (one != null && !allCorners) {
+            val cur = s.cornerKinds[one] ?: s.cornerKind
+            val next = CornerKind.entries[(cur.ordinal + 1) % CornerKind.entries.size]
+            shapes = shapes.map { if (it.id == s.id) s.copy(cornerKinds = s.cornerKinds + (one to next)) else it }
+            if ((s.corners[one] ?: 0f) <= 0f) message = "اسحب هذه الزاوية نحو الداخل ليظهر النوع"
+            return
+        }
         val next = CornerKind.entries[(s.cornerKind.ordinal + 1) % CornerKind.entries.size]
-        shapes = shapes.map { if (it.id == s.id) s.copy(cornerKind = next) else it }
+        shapes = shapes.map { if (it.id == s.id) s.copy(cornerKind = next, cornerKinds = emptyMap()) else it }
         if (s.corners.isEmpty()) message = "اسحب نقطة الزاوية نحو الداخل ليظهر النوع"
     }
 

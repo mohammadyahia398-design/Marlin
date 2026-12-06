@@ -80,7 +80,8 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
     when (editor.tool) {
         Tool.Corner -> ActionRow {
             ActionButton(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا", true) { editor.toggleAllCorners() }
-            ActionButton("النوع: ${(editor.single?.cornerKind ?: CornerKind.Round).label}", editor.single != null) {
+            val shown = editor.activeCorner?.let { editor.single?.cornerKinds?.get(it) } ?: editor.single?.cornerKind ?: CornerKind.Round
+            ActionButton((if (editor.activeCorner != null && !editor.allCorners) "نوع الزاوية: " else "النوع: ") + shown.label, editor.single != null) {
                 editor.cycleCornerKind()
             }
             ActionButton("زوايا حادة", editor.single?.corners?.isNotEmpty() == true) { editor.sharpenCorners() }

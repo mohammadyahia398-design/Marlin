@@ -206,7 +206,12 @@ private fun invertedArc(p: Offset, q: Offset, vertex: Offset, turn: Float): Cubi
 }
 
 /** radii maps a corner index (in findCorners order) to its radius; [kind] is how each corner is cut. */
-fun roundCorners(path: APath, radii: Map<Int, Float>, kind: CornerKind = CornerKind.Round): APath {
+fun roundCorners(
+    path: APath,
+    radii: Map<Int, Float>,
+    kind: CornerKind = CornerKind.Round,
+    kinds: Map<Int, CornerKind> = emptyMap(),
+): APath {
     val out = APath()
     out.fillType = path.fillType
     var first = 0
@@ -239,7 +244,7 @@ fun roundCorners(path: APath, radii: Map<Int, Float>, kind: CornerKind = CornerK
             val angle = min(turn(r[k].last(), r[next].first()), MAX_ANGLE)
             val p = before.p3
             val q = after.p0
-            when (kind) {
+            when (kinds[first + next] ?: kind) {
                 CornerKind.Round -> {
                     val arc = cut[next] / tan(angle / 2f)
                     val handle = 4f / 3f * tan(angle / 4f) * arc
