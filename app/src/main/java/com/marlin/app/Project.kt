@@ -59,7 +59,7 @@ private fun pathFromJson(a: JSONArray, evenOdd: Boolean): APath {
 }
 
 /** The whole drawing as JSON text (the project file). */
-fun projectToJson(shapes: List<Shape>): String {
+fun projectToJson(shapes: List<Shape>, boards: List<Artboard> = DEFAULT_BOARDS): String {
     val arr = JSONArray()
     for (s in shapes) {
         val o = JSONObject()
@@ -92,7 +92,9 @@ fun projectToJson(shapes: List<Shape>): String {
         }
         arr.put(o)
     }
-    return JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", arr).toString()
+    val root = JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", arr)
+    if (boards != DEFAULT_BOARDS) root.put("boards", boardsToJson(boards))
+    return root.toString()
 }
 
 /** Null when the text is not a Marlin project (or comes from a newer version). */

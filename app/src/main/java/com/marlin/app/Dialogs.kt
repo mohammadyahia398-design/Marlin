@@ -152,11 +152,16 @@ fun GridDialog(editor: Editor, width: Float, height: Float, onClose: () -> Unit)
 
 /** Asks for a group's name. */
 @Composable
-fun RenameDialog(initial: String, onOk: (String) -> Unit, onCancel: () -> Unit) {
+fun RenameDialog(
+    initial: String,
+    onOk: (String) -> Unit,
+    onCancel: () -> Unit,
+    title: String = "اسم المجموعة",
+) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("اسم المجموعة", fontSize = 18.sp) },
+        title = { Text(title, fontSize = 18.sp) },
         text = {
             OutlinedTextField(
                 value = text,

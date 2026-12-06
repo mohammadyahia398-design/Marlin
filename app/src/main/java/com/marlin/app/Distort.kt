@@ -179,6 +179,51 @@ fun twist(cs: List<Contour>, degrees: Float): List<Contour> {
     }
 }
 
+/** How many pieces each segment is cut into before an envelope, so straight sides can bend. */
+private const val ENVELOPE_PARTS = 12
+
+/**
+ * Bends the drawing like an envelope. [style]: 1 arc, 2 flag, 3 bulge, 4 perspective.
+ * [bend] is the main amount, [hDist] and [vDist] add a shear along each axis (all in percent).
+ */
+fun envelope(cs: List<Contour>, style: Int, bend: Float, hDist: Float, vDist: Float): List<Contour> {
+    val pts = cs.flatMap { c -> c.anchors.map { it.p } }
+    if (pts.isEmpty()) return cs
+    val x0 = pts.minOf { it.x }
+    val x1 = pts.maxOf { it.x }
+    val y0 = pts.minOf { it.y }
+    val y1 = pts.maxOf { it.y }
+    val cx = (x0 + x1) / 2f
+    val cy = (y0 + y1) / 2f
+    val hw = max((x1 - x0) / 2f, 1f)
+    val hh = max((y1 - y0) / 2f, 1f)
+    val k = bend / 100f
+    val kh = hDist / 100f
+    val kv = vDist / 100f
+    fun warp(q: Offset): Offset {
+        val u = ((q.x - cx) / hw).coerceIn(-1.5f, 1.5f)
+        val v = ((q.y - cy) / hh).coerceIn(-1.5f, 1.5f)
+        var x = q.x
+        var y = q.y
+        when (style) {
+            1 -> y -= k * hh * cos(u.coerceIn(-1f, 1f) * (PI / 2.0).toFloat())
+            2 -> y += k * hh * sin(u * PI.toFloat())
+            3 -> {
+                x = cx + (q.x - cx) * (1f + 0.5f * k * (1f - min(v * v, 1f)))
+                y = cy + (q.y - cy) * (1f + 0.5f * k * (1f - min(u * u, 1f)))
+            }
+            else -> x = cx + (q.x - cx) * (1f + 0.5f * k * v)
+        }
+        x += kh * hw * v
+        y += kv * hh * u
+        return Offset(x, y)
+    }
+    return cs.map { c ->
+        val sub = subdivided(c, ENVELOPE_PARTS)
+        sub.copy(anchors = sub.anchors.map { Anchor(warp(it.p), warp(it.hIn), warp(it.hOut), it.smooth) })
+    }
+}
+
 /** Every point gets smooth handles; [strength] 100 is the full smoothing, 0 leaves straight sides. */
 fun smoothContours(cs: List<Contour>, strength: Float): List<Contour> {
     val f = (strength / 100f).coerceIn(0f, 1.5f)
@@ -250,6 +295,16 @@ val EFFECTS = listOf(
         "twist", "التواء", "الالتواء",
         listOf("الزاوية بالدرجات (الوسط يلتف أكثر من الحافة)"), listOf("90"),
     ),
+    EffectSpec(
+        "envelope", "مغلف (Envelope)", "المغلف",
+        listOf(
+            "النمط (1 قوس، 2 علم، 3 انتفاخ، 4 منظور)",
+            "الانحناء % (من -100 إلى 100)",
+            "تشويه أفقي % (من -100 إلى 100)",
+            "تشويه عمودي % (من -100 إلى 100)",
+        ),
+        listOf("1", "50", "0", "0"),
+    ),
 )
 
 fun effectSpec(key: String): EffectSpec? = EFFECTS.firstOrNull { it.key == key }
@@ -266,6 +321,10 @@ fun runEffect(key: String, v: List<Float>, cs: List<Contour>): List<Contour>? {
             cs, abs(v[0]).coerceIn(0.5f, 100f), v[1].toInt().coerceIn(1, 20), v[2] >= 0.5f, v[3].toInt(),
         )
         "twist" -> twist(cs, v[0].coerceIn(-720f, 720f))
+        "envelope" -> envelope(
+            cs, v[0].toInt().coerceIn(1, 4), v[1].coerceIn(-100f, 100f),
+            v[2].coerceIn(-100f, 100f), v[3].coerceIn(-100f, 100f),
+        )
         else -> null
     }
 }

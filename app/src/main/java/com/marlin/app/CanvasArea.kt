@@ -243,13 +243,15 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             translate(o.x, o.y)
             scale(s, s, Offset.Zero)
         }) {
-            drawRect(Color.White, topLeft = Offset.Zero, size = Size(ARTBOARD, ARTBOARD))
-            drawRect(
-                BoardBorder,
-                topLeft = Offset.Zero,
-                size = Size(ARTBOARD, ARTBOARD),
-                style = Stroke(width = 1f / s),
-            )
+            editor.boards.forEachIndexed { i, ab ->
+                drawRect(Color.White, topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
+                drawRect(
+                    BoardBorder,
+                    topLeft = Offset(ab.x, ab.y),
+                    size = Size(ab.w, ab.h),
+                    style = Stroke(width = (if (i == editor.activeBoard && editor.boards.size > 1) 3f else 1f) / s),
+                )
+            }
 
             drawReference(reference)
             if (editor.guideGridOn) drawConstructionGrid(editor.guideStep, s)

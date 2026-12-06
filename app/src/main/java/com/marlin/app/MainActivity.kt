@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,7 +69,7 @@ fun MarlinScreen() {
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null) {
-            val bytes = projectToJson(editor.shapes).toByteArray(Charsets.UTF_8)
+            val bytes = projectToJson(editor.shapes, editor.boards).toByteArray(Charsets.UTF_8)
             val resolver = context.contentResolver
             thread {
                 val msg = try {
@@ -92,7 +93,8 @@ fun MarlinScreen() {
                 val loaded = try {
                     val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                     if (bytes != null && bytes.size <= 20_000_000) {
-                        projectFromJson(String(bytes, Charsets.UTF_8))
+                        val text = String(bytes, Charsets.UTF_8)
+                        projectFromJson(text)?.let { it to boardsFromProject(text) }
                     } else {
                         null
                     }
@@ -103,7 +105,8 @@ fun MarlinScreen() {
                     if (loaded == null) {
                         flash("ملف غير صالح: اختر ملف مشروع Marlin")
                     } else {
-                        editor.loadProject(loaded)
+                        editor.loadBoards(loaded.second)
+                        editor.loadProject(loaded.first)
                         flash("تم فتح المشروع (يمكنك التراجع)")
                     }
                 }
@@ -196,13 +199,16 @@ fun MarlinScreen() {
     val b = editor.selectionBounds()
     when (dialog) {
         "export" -> ExportDialog(
+            boardCount = editor.boards.size,
             onOk = { o ->
                 dialog = null
                 note = "جارٍ التصدير…"
                 val shapes = editor.visibleShapes
+                val boards = editor.boards
+                val active = editor.activeBoard
                 val app = context.applicationContext
                 thread {
-                    val msg = exportAll(app, shapes, o)
+                    val msg = exportAll(app, shapes, o, boards, active)
                     val main = Handler(Looper.getMainLooper())
                     main.post { note = msg }
                     main.postDelayed({ if (note == msg) note = null }, 6000)
@@ -249,7 +255,7 @@ fun MarlinScreen() {
                 onCancel = { dialog = null },
             )
         }
-        "smooth", "pucker", "zigzag", "roughen", "twist" -> {
+        "smooth", "pucker", "zigzag", "roughen", "twist", "envelope" -> {
             val spec = effectSpec(dialog.orEmpty())
             if (spec != null && editor.selectedIds.isNotEmpty()) EffectDialog(editor, spec) { dialog = null }
         }
@@ -281,6 +287,68 @@ fun MarlinScreen() {
                 onCancel = { dialog = null },
             )
         }
+        "trace" -> if (reference.image != null) {
+            NumberDialog(
+                title = "تتبع الصورة",
+                labels = listOf(
+                    "العتبة (0 – 255، الأكبر = مساحة أكثر)",
+                    "تسامح التبسيط (0.5 – 5، الأكبر = نقاط أقل)",
+                    "تجاهل البقع الأصغر من (بكسل)",
+                    "منحنيات ناعمة (1 = نعم، 0 = أضلاع مستقيمة)",
+                    "عكس (1 = تتبّع الفاتح بدل الداكن)",
+                ),
+                initial = listOf("128", "1.5", "12", "1", "0"),
+                onOk = { v ->
+                    dialog = null
+                    val img = reference.image
+                    if (img != null) {
+                        val bmp = img.asAndroidBitmap()
+                        val k = ARTBOARD / maxOf(img.width, img.height) * reference.size / 100f
+                        val ox = reference.x - img.width * k / 2f
+                        val oy = reference.y - img.height * k / 2f
+                        val opts = TraceOptions(
+                            v[0].toInt().coerceIn(0, 255), v[1], v[2].coerceAtLeast(0f), v[3] >= 0.5f, v[4] >= 0.5f,
+                        )
+                        note = "جارٍ التتبع…"
+                        thread {
+                            val cs = try {
+                                traceBitmap(bmp, opts, ox, oy, k)
+                            } catch (e: Throwable) {
+                                null
+                            }
+                            main.post {
+                                if (cs == null) {
+                                    flash("لم يُنتج التتبع شيئًا: غيّر العتبة، أو زد التسامح إن كانت التفاصيل كثيرة")
+                                } else {
+                                    note = null
+                                    editor.addTraced(cs)
+                                }
+                            }
+                        }
+                    }
+                },
+                onCancel = { dialog = null },
+            )
+        }
+        "newBoard" -> NumberDialog(
+            title = "لوحة جديدة",
+            labels = listOf("العرض (50 – 5000)", "الارتفاع (50 – 5000)"),
+            initial = listOf("1000", "1000"),
+            onOk = { v ->
+                dialog = null
+                editor.addBoard(v[0], v[1])
+            },
+            onCancel = { dialog = null },
+        )
+        "renameBoard" -> RenameDialog(
+            initial = editor.boards.getOrNull(editor.activeBoard)?.name.orEmpty(),
+            onOk = { text ->
+                dialog = null
+                editor.renameActiveBoard(text)
+            },
+            onCancel = { dialog = null },
+            title = "اسم اللوحة",
+        )
         "preview" -> PreviewDialog(editor.visibleShapes) { dialog = null }
         "layers" -> LayersDialog(editor) { dialog = null }
         "grid" -> if (b != null) GridDialog(editor, b.width(), b.height()) { dialog = null }

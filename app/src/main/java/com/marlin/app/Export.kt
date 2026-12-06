@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.pdf.PdfDocument
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.PathIterator
 import androidx.compose.ui.graphics.PathSegment
@@ -24,6 +25,10 @@ data class ExportOptions(
     val transparent: Boolean,
     val crop: Boolean,
     val templates: List<Template> = emptyList(),
+    /** A PDF with one page per exported board. */
+    val pdf: Boolean = false,
+    /** Every artboard instead of only the current one (ignored with [crop]). */
+    val allBoards: Boolean = false,
 )
 
 val EXPORT_SIZES = listOf(256, 512, 1024, 2048)
@@ -53,9 +58,9 @@ private fun reachOf(style: PaintStyle): Float = when (style) {
 }
 
 /** The exported area: the whole artboard, or the drawing's exact bounds. Null when there is nothing. */
-fun exportRect(shapes: List<Shape>, crop: Boolean): RectF? {
+fun exportRect(shapes: List<Shape>, crop: Boolean, area: RectF? = null): RectF? {
     if (shapes.isEmpty()) return null
-    if (!crop) return RectF(0f, 0f, ARTBOARD, ARTBOARD)
+    if (!crop) return area?.let { RectF(it) } ?: RectF(0f, 0f, ARTBOARD, ARTBOARD)
     var all: RectF? = null
     for (s in shapes) {
         val b = boundsOf(s.path)
@@ -127,8 +132,8 @@ private fun gradientDef(s: Shape, g: Gradient, n: Int, ox: Float, oy: Float): St
 }
 
 /** The drawing as SVG, or null when there is nothing to export. */
-fun buildSvg(shapes: List<Shape>, crop: Boolean): String? {
-    val r = exportRect(shapes, crop) ?: return null
+fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
+    val r = exportRect(shapes, crop, area) ?: return null
     val w = r.width()
     val h = r.height()
     val defs = StringBuilder()
@@ -211,8 +216,8 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean): String? {
 // ---- PNG ----
 
 /** The drawing as a bitmap [widthPx] wide; the height follows the area's proportions. */
-fun renderPng(shapes: List<Shape>, widthPx: Int, crop: Boolean, transparent: Boolean): Bitmap? {
-    val r = exportRect(shapes, crop) ?: return null
+fun renderPng(shapes: List<Shape>, widthPx: Int, crop: Boolean, transparent: Boolean, area: RectF? = null): Bitmap? {
+    val r = exportRect(shapes, crop, area) ?: return null
     val heightPx = (widthPx * r.height() / r.width()).roundToInt().coerceAtLeast(1)
     val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
@@ -280,6 +285,31 @@ private fun paintShapes(c: Canvas, shapes: List<Shape>) {
     }
 }
 
+// ---- PDF ----
+
+/** One PDF page is this many points per drawing unit (1000 units = 750 points, 96 dpi). */
+private const val PDF_SCALE = 0.75f
+
+/** Writes one page per rectangle in [areas]; the drawing is vector, not a picture. */
+private fun writePdf(shapes: List<Shape>, areas: List<RectF>, out: OutputStream) {
+    val doc = PdfDocument()
+    try {
+        areas.forEachIndexed { i, r ->
+            val pw = (r.width() * PDF_SCALE).roundToInt().coerceAtLeast(1)
+            val ph = (r.height() * PDF_SCALE).roundToInt().coerceAtLeast(1)
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(pw, ph, i + 1).create())
+            val c = page.canvas
+            c.scale(pw / r.width(), ph / r.height())
+            c.translate(-r.left, -r.top)
+            paintShapes(c, shapes)
+            doc.finishPage(page)
+        }
+        doc.writeTo(out)
+    } finally {
+        doc.close()
+    }
+}
+
 // ---- saving ----
 
 /** Writes one file into Download/Marlin through MediaStore (no storage permission needed). */
@@ -306,30 +336,58 @@ private fun saveFile(ctx: Context, name: String, mime: String, write: (OutputStr
 }
 
 /** Writes everything asked for and returns a short result message. Call off the main thread. */
-fun exportAll(ctx: Context, shapes: List<Shape>, o: ExportOptions): String {
+fun exportAll(
+    ctx: Context,
+    shapes: List<Shape>,
+    o: ExportOptions,
+    boards: List<Artboard> = DEFAULT_BOARDS,
+    active: Int = 0,
+): String {
     var saved = 0
     var failed = 0
+    // Each target is a board number and the area it covers; null area = the drawing's own bounds.
+    val targets: List<Pair<Int, RectF?>> = when {
+        o.crop -> listOf(0 to null)
+        o.allBoards -> boards.mapIndexed { i, b -> i to b.rect }
+        else -> listOf(active to boards.getOrNull(active)?.rect)
+    }
+    val many = targets.size > 1
+    fun tag(i: Int): String = if (many) "-b${i + 1}" else ""
     if (o.svg) {
-        val svg = buildSvg(shapes, o.crop)
-        val ok = svg != null &&
-            saveFile(ctx, "$BASE_NAME.svg", "image/svg+xml") { it.write(svg.toByteArray(Charsets.UTF_8)) }
+        for ((i, area) in targets) {
+            val svg = buildSvg(shapes, o.crop, area)
+            val ok = svg != null &&
+                saveFile(ctx, "$BASE_NAME${tag(i)}.svg", "image/svg+xml") { it.write(svg.toByteArray(Charsets.UTF_8)) }
+            if (ok) saved++ else failed++
+        }
+    }
+    if (o.pdf) {
+        val areas = targets.mapNotNull { (_, area) -> exportRect(shapes, o.crop, area) }
+        val ok = areas.isNotEmpty() &&
+            try {
+                saveFile(ctx, "$BASE_NAME.pdf", "application/pdf") { writePdf(shapes, areas, it) }
+            } catch (e: Throwable) {
+                false
+            }
         if (ok) saved++ else failed++
     }
     for (px in o.sizes) {
-        val bmp = try {
-            renderPng(shapes, px, o.crop, o.transparent)
-        } catch (e: Throwable) {
-            null
+        for ((i, area) in targets) {
+            val bmp = try {
+                renderPng(shapes, px, o.crop, o.transparent, area)
+            } catch (e: Throwable) {
+                null
+            }
+            if (bmp == null) {
+                failed++
+                continue
+            }
+            val ok = saveFile(ctx, "$BASE_NAME${tag(i)}-$px.png", "image/png") {
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            bmp.recycle()
+            if (ok) saved++ else failed++
         }
-        if (bmp == null) {
-            failed++
-            continue
-        }
-        val ok = saveFile(ctx, "$BASE_NAME-$px.png", "image/png") {
-            bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
-        bmp.recycle()
-        if (ok) saved++ else failed++
     }
     for (t in o.templates) {
         val bmp = try {

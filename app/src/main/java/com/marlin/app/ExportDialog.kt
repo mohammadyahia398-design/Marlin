@@ -24,13 +24,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ExportDialog(onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
+fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
     var svg by remember { mutableStateOf(true) }
+    var pdf by remember { mutableStateOf(false) }
+    var allBoards by remember { mutableStateOf(boardCount > 1) }
     val sizes = remember { mutableStateListOf(1024) }
     var transparent by remember { mutableStateOf(true) }
     var crop by remember { mutableStateOf(false) }
     val templates = remember { mutableStateListOf<Template>() }
-    val nothing = !svg && sizes.isEmpty() && templates.isEmpty()
+    val nothing = !svg && !pdf && sizes.isEmpty() && templates.isEmpty()
 
     AlertDialog(
         onDismissRequest = onCancel,
@@ -38,6 +40,7 @@ fun ExportDialog(onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 CheckRow("SVG (متجه)", svg) { svg = it }
+                CheckRow("PDF (متجه، صفحة لكل لوحة)", pdf) { pdf = it }
                 Text("PNG (العرض بالبكسل)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 for (px in EXPORT_SIZES) {
                     CheckRow("$px", px in sizes) { on ->
@@ -53,6 +56,9 @@ fun ExportDialog(onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
                 Text("الخيارات", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 CheckRow("خلفية شفافة (PNG)", transparent) { transparent = it }
                 CheckRow("قص حول الرسم", crop) { crop = it }
+                if (boardCount > 1) {
+                    CheckRow("كل اللوحات (وإلا الحالية فقط)", allBoards) { allBoards = it }
+                }
                 Text(
                     "يُحفظ في Download/Marlin",
                     fontSize = 12.sp,
@@ -63,7 +69,14 @@ fun ExportDialog(onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
         confirmButton = {
             TextButton(
                 enabled = !nothing,
-                onClick = { onOk(ExportOptions(svg, sizes.sorted(), transparent, crop, templates.toList())) },
+                onClick = {
+                    onOk(
+                        ExportOptions(
+                            svg, sizes.sorted(), transparent, crop, templates.toList(),
+                            pdf = pdf, allBoards = allBoards && boardCount > 1,
+                        ),
+                    )
+                },
             ) { Text("تصدير") }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },

@@ -220,6 +220,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("تعرّج (Zig Zag)") { open("zigzag") },
                 MenuEntry("خشونة") { open("roughen") },
                 MenuEntry("التواء") { open("twist") },
+                MenuEntry("مغلف (Envelope)") { open("envelope") },
                 MenuEntry(
                     "تحويل الحد",
                     sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },
@@ -288,6 +289,15 @@ fun MainBar(
             view.add(MenuEntry("مسافة الشبكة: ${fmt(editor.guideStep)}") { open("guideGrid") })
         }
         view.add(MenuEntry(editor.golden.label) { editor.cycleGolden() })
+        val many = editor.boards.size > 1
+        val cur = editor.boards.getOrNull(editor.activeBoard)
+        view.add(MenuEntry("اللوحة: ${cur?.name.orEmpty()} (${editor.activeBoard + 1}/${editor.boards.size})", false) {})
+        view.add(MenuEntry("لوحة جديدة") { open("newBoard") })
+        view.add(MenuEntry("اللوحة التالية", many) { editor.stepBoard(1) })
+        view.add(MenuEntry("اللوحة السابقة", many) { editor.stepBoard(-1) })
+        view.add(MenuEntry("كل اللوحات", many) { editor.fitAll() })
+        view.add(MenuEntry("تسمية اللوحة") { open("renameBoard") })
+        view.add(MenuEntry("حذف اللوحة", many) { editor.deleteActiveBoard() })
         MenuButton("عرض", true, view)
         val visible = editor.visibleShapes.isNotEmpty()
         val file = mutableListOf(
@@ -299,6 +309,7 @@ fun MainBar(
         )
         if (hasImage) {
             file.add(MenuEntry("ضبط الصورة") { open("image") })
+            file.add(MenuEntry("تتبع الصورة (Image Trace)") { open("trace") })
             file.add(MenuEntry("إزالة الصورة", onClick = onRemoveImage))
         }
         MenuButton("ملف", true, file)

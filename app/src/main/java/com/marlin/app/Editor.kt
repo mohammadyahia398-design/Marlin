@@ -18,6 +18,12 @@ private val PieceColors = longArrayOf(0xFF1F2937, 0xFFF59E0B, 0xFF0D9488, 0xFF7C
 /** Editor state. Screen position = world * scale + offset. */
 class Editor {
     var shapes by mutableStateOf(listOf<Shape>())
+
+    /** The artboards, left to right. The first is the one every drawing starts with. */
+    var boards by mutableStateOf(DEFAULT_BOARDS)
+
+    /** Index of the board that is fitted, exported by default and shown as current. */
+    var activeBoard by mutableStateOf(0)
         private set
 
     /** In selection order: the first one is the base for subtraction. */
@@ -181,13 +187,83 @@ class Editor {
     }
 
     fun fit() {
-        if (viewSize.width <= 0f) return
-        val s = min(viewSize.width, viewSize.height) * 0.9f / ARTBOARD
+        val b = boards.getOrNull(activeBoard) ?: boards.first()
+        fitRect(b.x, b.y, b.w, b.h)
+    }
+
+    /** Shows every board at once. */
+    fun fitAll() {
+        val x0 = boards.minOf { it.x }
+        val y0 = boards.minOf { it.y }
+        val x1 = boards.maxOf { it.x + it.w }
+        val y1 = boards.maxOf { it.y + it.h }
+        fitRect(x0, y0, x1 - x0, y1 - y0)
+    }
+
+    private fun fitRect(x: Float, y: Float, w: Float, h: Float) {
+        if (viewSize.width <= 0f || viewSize.height <= 0f) return
+        val s = min(viewSize.width / w, viewSize.height / h) * 0.9f
         scale = s
         offset = Offset(
-            (viewSize.width - ARTBOARD * s) / 2f,
-            (viewSize.height - ARTBOARD * s) / 2f,
+            (viewSize.width - w * s) / 2f - x * s,
+            (viewSize.height - h * s) / 2f - y * s,
         )
+    }
+
+    /** Adds a board [w] by [h] to the right of the last one and shows it. */
+    fun addBoard(w: Float, h: Float) {
+        if (boards.size >= MAX_BOARDS) {
+            message = "الحد الأقصى $MAX_BOARDS لوحات"
+            return
+        }
+        if (w < BOARD_MIN || h < BOARD_MIN || w > BOARD_MAX || h > BOARD_MAX) {
+            message = "المقاس من ${BOARD_MIN.toInt()} إلى ${BOARD_MAX.toInt()}"
+            return
+        }
+        boards = boards + boardAfter(boards, w, h)
+        activeBoard = boards.size - 1
+        fit()
+    }
+
+    /** Removes the current board; the shapes on it stay where they are. */
+    fun deleteActiveBoard() {
+        if (boards.size <= 1) {
+            message = "لا يمكن حذف اللوحة الوحيدة"
+            return
+        }
+        val i = activeBoard.coerceIn(0, boards.size - 1)
+        boards = boards.filterIndexed { k, _ -> k != i }
+        activeBoard = i.coerceAtMost(boards.size - 1)
+        fit()
+        message = "حُذفت اللوحة (الأشكال بقيت مكانها)"
+    }
+
+    /** Moves to the next ([step] = 1) or previous (-1) board and shows it. */
+    fun stepBoard(step: Int) {
+        if (boards.size <= 1) return
+        activeBoard = (activeBoard + step + boards.size) % boards.size
+        fit()
+    }
+
+    fun renameActiveBoard(name: String) {
+        val t = name.trim()
+        if (t.isEmpty()) return
+        val i = activeBoard
+        boards = boards.mapIndexed { k, b -> if (k == i) b.copy(name = t.take(40)) else b }
+    }
+
+    /** The boards saved last time; only used when the drawing has not been touched yet. */
+    fun restoreBoards(list: List<Artboard>) {
+        if (shapes.isNotEmpty() || history.isNotEmpty() || list.isEmpty()) return
+        boards = list
+        activeBoard = 0
+        fit()
+    }
+
+    /** Opening a project brings its boards with it. */
+    fun loadBoards(list: List<Artboard>) {
+        boards = list.ifEmpty { DEFAULT_BOARDS }
+        activeBoard = 0
     }
 
     fun zoomPan(zoom: Float, pan: Offset, centroid: Offset) {
@@ -1922,6 +1998,17 @@ class Editor {
 
     fun clearPreview() {
         if (preview.isNotEmpty()) preview = emptyMap()
+    }
+
+    /** Adds traced outlines as one new shape (holes are cut out) and selects it. */
+    fun addTraced(cs: List<Contour>) {
+        if (cs.isEmpty()) return
+        val path = contoursToPath(cs, APath.FillType.EVEN_ODD)
+        val s = customShape(nextId++, path, PaintStyle.Fill, SHAPE_COLOR)
+        remember()
+        shapes = shapes + s
+        selectedIds = listOf(s.id)
+        message = "تم التتبع: ${cs.sumOf { it.anchors.size }} نقطة"
     }
 
     /** Applies the effect to every selected shape as one undo step. */
