@@ -1,6 +1,7 @@
 package com.marlin.app
 
 import android.graphics.RectF
+import android.graphics.Typeface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,9 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import android.graphics.Path as APath
 
 // v0.40 mesh gradient (approximated by small flat cells), v0.42 charts.
@@ -90,13 +93,32 @@ private fun palette(text: String): List<Long> {
 private fun values(text: String): List<Float> =
     text.split(',', '،', ';', ' ').mapNotNull { if (it.isBlank()) null else parseNumber(it) }
 
-/** A chart inside [area]: kind 1 bars, 2 line, 3 pie. Null for no values or too many. */
+private fun fmtNum(v: Float): String =
+    if (v == v.toInt().toFloat()) v.toInt().toString() else String.format(java.util.Locale.US, "%.1f", v)
+
+/** [text] as one outline centred on (cx, cy); with [right] its right edge sits at cx instead. */
+private fun textPath(text: String, size: Float, cx: Float, cy: Float, right: Boolean = false): APath? {
+    if (text.isBlank()) return null
+    val parts = textOutlines(text, size, Typeface.DEFAULT, false, cx, cy)
+    if (parts.isEmpty()) return null
+    val all = APath()
+    parts.forEach { all.addPath(it) }
+    if (right) all.offset(cx - boundsOf(all).right, 0f)
+    return all
+}
+
+/**
+ * A chart inside [area]: kind 1 bars, 2 line, 3 pie. Null for no values or too many.
+ * [labels] names the values; [numbers] adds the values and a vertical scale.
+ */
 fun chartShapes(
     kind: Int,
     data: List<Float>,
     area: RectF,
     gap: Float,
     colors: List<Long>,
+    labels: List<String>,
+    numbers: Boolean,
     newId: () -> Long,
 ): List<Shape>? {
     val v = data.map { max(0f, it) }
@@ -107,6 +129,18 @@ fun chartShapes(
     val axis = 0xFF6B7280
     fun add(p: APath, c: Long) {
         out.add(customShape(newId(), p, PaintStyle.Fill, c))
+    }
+    val ink = 0xFF374151
+    val fs = min(area.width() / n * 0.45f, 22f).coerceAtLeast(9f)
+    fun text(t: String, cx: Float, cy: Float, right: Boolean = false) {
+        textPath(t, fs, cx, cy, right)?.let { add(it, ink) }
+    }
+    fun scale() {
+        if (!numbers) return
+        add(APath().apply { addRect(area.left - 3f, area.top, area.left, area.bottom + 3f, APath.Direction.CW) }, axis)
+        for (f in floatArrayOf(0f, 0.5f, 1f)) {
+            text(fmtNum(top * f), area.left - 8f, area.bottom - f * area.height(), right = true)
+        }
     }
     when (kind) {
         1 -> {
@@ -119,11 +153,14 @@ fun chartShapes(
                     APath().apply { addRect(x, area.bottom - h, x + bw, area.bottom, APath.Direction.CW) },
                     colors[i % colors.size],
                 )
+                if (numbers) text(fmtNum(data[i]), x + bw / 2f, area.bottom - h - fs)
+                labels.getOrNull(i)?.let { text(it, area.left + i * slot + slot / 2f, area.bottom + 3f + fs * 1.3f) }
             }
             add(
                 APath().apply { addRect(area.left, area.bottom, area.right, area.bottom + 3f, APath.Direction.CW) },
                 axis,
             )
+            scale()
         }
         2 -> {
             val xs = FloatArray(n) { if (n == 1) area.centerX() else area.left + area.width() * it / (n - 1) }
@@ -137,11 +174,14 @@ fun chartShapes(
             }
             for (i in 0 until n) {
                 add(APath().apply { addCircle(xs[i], ys[i], 6f, APath.Direction.CW) }, colors[0])
+                if (numbers) text(fmtNum(data[i]), xs[i], ys[i] - fs * 1.2f)
+                labels.getOrNull(i)?.let { text(it, xs[i], area.bottom + 3f + fs * 1.3f) }
             }
             add(
                 APath().apply { addRect(area.left, area.bottom, area.right, area.bottom + 3f, APath.Direction.CW) },
                 axis,
             )
+            scale()
         }
         3 -> {
             val total = v.sum()
@@ -162,6 +202,12 @@ fun chartShapes(
                     p.close()
                 }
                 add(p, colors[i % colors.size])
+                val caption = listOfNotNull(labels.getOrNull(i), if (numbers) fmtNum(data[i]) else null).joinToString(" ")
+                if (caption.isNotBlank()) {
+                    val mid = Math.toRadians((start + sweep / 2f).toDouble())
+                    val d = r + fs * 1.8f
+                    text(caption, cx + d * cos(mid).toFloat(), cy + d * sin(mid).toFloat())
+                }
                 start += sweep
             }
         }
@@ -177,7 +223,9 @@ fun chartFromTexts(t: List<String>, board: RectF, newId: () -> Long): List<Shape
     val h = (parseNumber(t[3]) ?: return null).coerceIn(20f, 3000f)
     val gap = parseNumber(t[4]) ?: return null
     val area = RectF(board.centerX() - w / 2f, board.centerY() - h / 2f, board.centerX() + w / 2f, board.centerY() + h / 2f)
-    return chartShapes(kind, values(t[1]), area, gap, palette(t[5]), newId)
+    val names = t.getOrNull(6).orEmpty().split(',', '،', ';').map { it.trim() }.filter { it.isNotEmpty() }
+    val numbers = (parseNumber(t.getOrNull(7).orEmpty()) ?: 0f) != 0f
+    return chartShapes(kind, values(t[1]), area, gap, palette(t[5]), names, numbers, newId)
 }
 
 /** Several text fields; OK gives their texts as typed. */
@@ -247,8 +295,10 @@ fun ChartDialog(editor: Editor, onClose: () -> Unit) {
             "الارتفاع",
             "تباعد الأعمدة (%)",
             "الألوان HEX (بفاصلة)",
+            "التسميات (بفاصلة، اختياري)",
+            "الأرقام والمقياس (1 نعم، 0 لا)",
         ),
-        initial = listOf("1", "40, 70, 55, 90, 30", "400", "300", "30", CHART_COLORS.joinToString(", ")),
+        initial = listOf("1", "40, 70, 55, 90, 30", "400", "300", "30", CHART_COLORS.joinToString(", "), "", "1"),
         onOk = { t ->
             onClose()
             editor.applyChart(t)
