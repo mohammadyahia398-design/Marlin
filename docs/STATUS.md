@@ -20,6 +20,14 @@
 - ملفات جديدة: `Symbols.kt`، `Recolor.kt`، `Brushes.kt`
 - ملفات معدّلة: `Model.kt` (GroupRef.symbol)، `Project.kt` (shapeToJson وshapesToJsonArray وsymbols)، `Editor.kt`، `Bars.kt`، `MainActivity.kt`، `Autosave.kt`، `Dialogs.kt` (parseNumber عامة)، `app/build.gradle.kts` (versionName 0.36)
 
+## الدفعة 0.40–0.42 (فوق 0.39)
+- versionName صار 0.42. لم يُجرَّب البناء
+- v0.40 تدرج الشبكة (مسار ← تدرج الشبكة): لشكل واحد محدد. صفوف وأعمدة (حتى 400 خلية) وأربعة ألوان للزوايا (HEX). تقريب: يقصّ الشكل إلى خلايا بألوان مسطحة مخلوطة خطيًا، في مجموعة «تدرج شبكة». ليس تدرج شبكة حيًّا. الكود `meshCells` في `MeshCharts.kt`؛ `Editor.applyMesh`
+- v0.41 تصدير EPS وAI (نافذة التصدير): EPS نص PostScript بسيط، ألوان مسطحة (أول لون تعبئة بلا تدرج ولا شفافية)، وأول حد من المظهر. AI هو PDF بلاحقة .ai (يفتحه Illustrator كـPDF). ملف لكل لوحة في EPS. الكود `Eps.kt`، وخياران `eps` و`ai` في `ExportOptions`
+- v0.42 رسم بياني (ملف ← رسم بياني): نوع (1 أعمدة، 2 خطوط، 3 دائري)، قيم بفاصلة (حتى 40)، عرض وارتفاع، تباعد الأعمدة، ألوان HEX. يُنشأ في وسط اللوحة الحالية كأشكال عادية في مجموعة «رسم بياني». لا تسميات ولا محاور أرقام. الكود `chartShapes`؛ `Editor.applyChart`
+- ملفات جديدة: `MeshCharts.kt`، `Eps.kt`. ملفات معدّلة: `Editor.kt`، `Export.kt`، `ExportDialog.kt`، `Bars.kt`، `MainActivity.kt`، `app/build.gradle.kts`
+- فكرة EPS وتدرج الشبكة والرسم من vectorcraft (`eps` و`graph`)، وأُعيدت صياغتها بتبسيط كبير
+
 ## الدفعة 0.37–0.39 (فوق G = v0.36)
 - versionName صار 0.39. لم يُجرَّب البناء
 - v0.37 عرض متغير (مسار ← عرض متغير): على الخطوط والمسارات المحددة. النوع 1 عدسة (من عرض البداية إلى النهاية مع انتفاخ للأقصى)، 2 خطي، 3 موجات. معاينة حية. يحوّل الشكل إلى مسار عادي بنهايات مدوّرة، والمسار المغلق يصير حلقة. الكود `varWidthOutline` في `StrokeArt.kt`؛ `Editor.applyWidth`

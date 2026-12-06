@@ -29,6 +29,10 @@ data class ExportOptions(
     val pdf: Boolean = false,
     /** Every artboard instead of only the current one (ignored with [crop]). */
     val allBoards: Boolean = false,
+    /** EPS (PostScript), one file per exported board. */
+    val eps: Boolean = false,
+    /** AI: the drawing as PDF pages under an .ai name. */
+    val ai: Boolean = false,
 )
 
 val EXPORT_SIZES = listOf(256, 512, 1024, 2048)
@@ -366,6 +370,28 @@ fun exportAll(
         val ok = areas.isNotEmpty() &&
             try {
                 saveFile(ctx, "$BASE_NAME.pdf", "application/pdf") { writePdf(shapes, areas, it) }
+            } catch (e: Throwable) {
+                false
+            }
+        if (ok) saved++ else failed++
+    }
+    if (o.eps) {
+        for ((i, area) in targets) {
+            val r = exportRect(shapes, o.crop, area)
+            val ok = r != null &&
+                try {
+                    saveFile(ctx, "$BASE_NAME${tag(i)}.eps", "application/postscript") { writeEps(shapes, r, it) }
+                } catch (e: Throwable) {
+                    false
+                }
+            if (ok) saved++ else failed++
+        }
+    }
+    if (o.ai) {
+        val areas = targets.mapNotNull { (_, area) -> exportRect(shapes, o.crop, area) }
+        val ok = areas.isNotEmpty() &&
+            try {
+                saveFile(ctx, "$BASE_NAME.ai", "application/postscript") { writePdf(shapes, areas, it) }
             } catch (e: Throwable) {
                 false
             }

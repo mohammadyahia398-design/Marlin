@@ -1961,6 +1961,59 @@ class Editor {
         message = "صارت ${grouped.size} منطقة في مجموعة «Live Paint»: ادخل المجموعة وحدد منطقة لتلوينها"
     }
 
+    // ---- mesh gradient, charts ----
+
+    /** The one selected shape becomes a grid of flat cells blended from four corner colors. */
+    fun applyMesh(t: List<String>) {
+        val s = single
+        if (s == null) {
+            message = "حدد شكلًا واحدًا"
+            return
+        }
+        val rows = parseNumber(t.getOrElse(0) { "" })?.toInt()
+        val cols = parseNumber(t.getOrElse(1) { "" })?.toInt()
+        val cs = (2..5).map { parseHex(t.getOrElse(it) { "" }) }
+        if (rows == null || cols == null || cs.any { it == null }) {
+            message = "أدخل أعدادًا صحيحة وألوان HEX مثل #3B82F6"
+            return
+        }
+        val made = try {
+            meshCells(s, rows, cols, cs[0]!!, cs[1]!!, cs[2]!!, cs[3]!!) { nextId++ }
+        } catch (e: Exception) {
+            null
+        }
+        if (made.isNullOrEmpty()) {
+            message = "تعذّر التدرج: الصفوف والأعمدة حتى 20 (400 خلية)"
+            return
+        }
+        val grouped = withNewGroup(made.map { it.copy(groups = s.groups) }, "تدرج شبكة")
+        remember()
+        shapes = shapes.flatMap { if (it.id == s.id) grouped else listOf(it) }
+        selectedIds = grouped.map { it.id }
+        multiSelect = false
+        message = "صار التدرج ${grouped.size} خلية في مجموعة «تدرج شبكة»"
+    }
+
+    /** A chart of the typed values in the middle of the current board, as ordinary shapes in one group. */
+    fun applyChart(t: List<String>) {
+        val board = boards.getOrNull(activeBoard)?.rect ?: boards[0].rect
+        val made = try {
+            chartFromTexts(t, board) { nextId++ }
+        } catch (e: Exception) {
+            null
+        }
+        if (made.isNullOrEmpty()) {
+            message = "تعذّر الرسم: تحقق من النوع (1 إلى 3) والقيم (حتى 40)"
+            return
+        }
+        val grouped = withNewGroup(made.map { it.copy(groups = emptyList()) }, "رسم بياني")
+        remember()
+        shapes = shapes + grouped
+        selectedIds = grouped.map { it.id }
+        multiSelect = false
+        message = "أُنشئ الرسم: ${grouped.size} شكلًا"
+    }
+
     // ---- groups ----
 
     private fun newGroupId(): Long = nextId++

@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.sp
 fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
     var svg by remember { mutableStateOf(true) }
     var pdf by remember { mutableStateOf(false) }
+    var eps by remember { mutableStateOf(false) }
+    var ai by remember { mutableStateOf(false) }
     var allBoards by remember { mutableStateOf(boardCount > 1) }
     val sizes = remember { mutableStateListOf(1024) }
     var transparent by remember { mutableStateOf(true) }
     var crop by remember { mutableStateOf(false) }
     val templates = remember { mutableStateListOf<Template>() }
-    val nothing = !svg && !pdf && sizes.isEmpty() && templates.isEmpty()
+    val nothing = !svg && !pdf && !eps && !ai && sizes.isEmpty() && templates.isEmpty()
 
     AlertDialog(
         onDismissRequest = onCancel,
@@ -41,6 +43,8 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 CheckRow("SVG (متجه)", svg) { svg = it }
                 CheckRow("PDF (متجه، صفحة لكل لوحة)", pdf) { pdf = it }
+                CheckRow("EPS (متجه، ألوان مسطحة بلا تدرج)", eps) { eps = it }
+                CheckRow("AI (بصيغة PDF، يفتحه Illustrator)", ai) { ai = it }
                 Text("PNG (العرض بالبكسل)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 for (px in EXPORT_SIZES) {
                     CheckRow("$px", px in sizes) { on ->
@@ -73,7 +77,7 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
                     onOk(
                         ExportOptions(
                             svg, sizes.sorted(), transparent, crop, templates.toList(),
-                            pdf = pdf, allBoards = allBoards && boardCount > 1,
+                            pdf = pdf, allBoards = allBoards && boardCount > 1, eps = eps, ai = ai,
                         ),
                     )
                 },

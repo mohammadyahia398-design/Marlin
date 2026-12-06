@@ -223,6 +223,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("مغلف (Envelope)") { open("envelope") },
                 MenuEntry("فرشاة على مسار", many) { open("brush") },
                 MenuEntry("عرض متغير") { open("varwidth") },
+                MenuEntry("تدرج الشبكة", editor.single != null) { open("mesh") },
                 MenuEntry("رؤوس أسهم", sel.any { it.kind == ShapeKind.Line }) { open("arrows") },
                 MenuEntry("Live Paint (تقسيم إلى مناطق)", many) { editor.livePaint() },
                 MenuEntry(
@@ -321,6 +322,7 @@ fun MainBar(
             MenuEntry("تصدير", visible) { open("export") },
             MenuEntry("معاينة", visible) { open("preview") },
             MenuEntry("صورة مرجعية", onClick = onImage),
+            MenuEntry("رسم بياني") { open("chart") },
         )
         if (hasImage) {
             file.add(MenuEntry("ضبط الصورة") { open("image") })
