@@ -29,7 +29,8 @@ fun ExportDialog(onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
     val sizes = remember { mutableStateListOf(1024) }
     var transparent by remember { mutableStateOf(true) }
     var crop by remember { mutableStateOf(false) }
-    val nothing = !svg && sizes.isEmpty()
+    val templates = remember { mutableStateListOf<Template>() }
+    val nothing = !svg && sizes.isEmpty() && templates.isEmpty()
 
     AlertDialog(
         onDismissRequest = onCancel,
@@ -41,6 +42,12 @@ fun ExportDialog(onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
                 for (px in EXPORT_SIZES) {
                     CheckRow("$px", px in sizes) { on ->
                         if (on) sizes.add(px) else sizes.remove(px)
+                    }
+                }
+                Text("قوالب جاهزة (مربعة)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                for (t in Template.entries) {
+                    CheckRow(t.label, t in templates) { on ->
+                        if (on) templates.add(t) else templates.remove(t)
                     }
                 }
                 Text("الخيارات", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
@@ -56,7 +63,7 @@ fun ExportDialog(onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
         confirmButton = {
             TextButton(
                 enabled = !nothing,
-                onClick = { onOk(ExportOptions(svg, sizes.sorted(), transparent, crop)) },
+                onClick = { onOk(ExportOptions(svg, sizes.sorted(), transparent, crop, templates.toList())) },
             ) { Text("تصدير") }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },

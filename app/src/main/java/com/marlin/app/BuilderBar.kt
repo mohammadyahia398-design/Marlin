@@ -1,0 +1,35 @@
+package com.marlin.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+
+private val Swatches = longArrayOf(
+    0xFF1F2937, 0xFFFFFFFF, 0xFFDC2626, 0xFFF59E0B, 0xFF16A34A, 0xFF0D9488, 0xFF2563EB, 0xFF7C3AED,
+)
+
+/** Color circles of the builder; tapping the chosen one again goes back to automatic. */
+@Composable
+fun BuilderSwatches(editor: Editor) {
+    for (c in Swatches) {
+        val chosen = editor.buildColor == c
+        Box(
+            Modifier
+                .size(40.dp)
+                .background(Color(c), CircleShape)
+                .border(
+                    if (chosen) 4.dp else 1.dp,
+                    if (chosen) Color(0xFFDB2777) else Color(0xFF9CA3AF),
+                    CircleShape,
+                )
+                .clickable { editor.chooseBuildColor(if (chosen) null else c) },
+        )
+    }
+}

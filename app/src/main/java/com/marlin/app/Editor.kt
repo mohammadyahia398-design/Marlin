@@ -45,6 +45,26 @@ class Editor {
 
     private var cornerStart: Shape? = null
 
+    // ---- shape builder ----
+    var build by mutableStateOf<BuildState?>(null)
+        private set
+    private var buildPast by mutableStateOf(listOf<BuildState>())
+    var buildMode by mutableStateOf(BuildMode.Merge)
+        private set
+
+    /** Null keeps the color of the first piece touched. */
+    var buildColor by mutableStateOf<Long?>(null)
+        private set
+
+    /** Pieces under the current finger stroke, in touch order. */
+    var buildStroke by mutableStateOf(listOf<Int>())
+        private set
+
+    // ---- several points ----
+    var pointMulti by mutableStateOf(false)
+        private set
+    private var pointSet by mutableStateOf(setOf<AnchorRef>())
+
     // ---- point tool and pen ----
     private var pointSel by mutableStateOf<AnchorRef?>(null)
     private var pointShapeId = -1L
@@ -74,9 +94,14 @@ class Editor {
     private var fitted = false
     private var nextId = 1L
 
-    val canRedo: Boolean get() = future.isNotEmpty()
+    val canRedo: Boolean get() = build == null && future.isNotEmpty()
 
-    val canUndo: Boolean get() = history.isNotEmpty() || penAnchors.isNotEmpty() || boardPoints.isNotEmpty()
+    val canUndo: Boolean
+        get() = if (build != null) {
+            buildPast.isNotEmpty()
+        } else {
+            history.isNotEmpty() || penAnchors.isNotEmpty() || boardPoints.isNotEmpty()
+        }
 
     /** The selected shape when exactly one is selected. */
     val single: Shape?
@@ -126,6 +151,7 @@ class Editor {
 
     /** Keeps what was being drawn with the pen or on the dot grid before another tool takes over. */
     private fun leavePen() {
+        if (tool == Tool.Builder) finishBuild()
         if (tool == Tool.Board) {
             if (boardPoints.size >= 2) finishBoard(false) else cancelBoard()
         }
@@ -177,6 +203,14 @@ class Editor {
     }
 
     fun undo() {
+        pointSet = emptySet()
+        if (build != null) {
+            val before = buildPast.lastOrNull() ?: return
+            buildPast = buildPast.dropLast(1)
+            build = before
+            message = null
+            return
+        }
         if (tool == Tool.Board && boardPoints.isNotEmpty()) {
             boardPoints = boardPoints.dropLast(1)
             boardBulges = boardBulges.take((boardPoints.size - 1).coerceAtLeast(0))
@@ -198,6 +232,8 @@ class Editor {
     }
 
     fun redo() {
+        if (build != null) return
+        pointSet = emptySet()
         val next = future.lastOrNull() ?: return
         future = future.dropLast(1)
         history = (history + listOf(shapes)).takeLast(50)
@@ -331,6 +367,71 @@ class Editor {
             return single?.nodes?.get(ref.c)?.anchors?.get(ref.i)
         }
 
+    /** The chosen points when several can be chosen; empty if another shape is selected now. */
+    val chosenPoints: Set<AnchorRef>
+        get() {
+            val s = single ?: return emptySet()
+            if (!pointMulti || s.id != pointShapeId) return emptySet()
+            return pointSet.filter { s.nodes.getOrNull(it.c)?.anchors?.getOrNull(it.i) != null }.toSet()
+        }
+
+    fun togglePointMulti() {
+        val current = activeAnchor
+        pointMulti = !pointMulti
+        pointSet = if (pointMulti && current != null) setOf(current) else emptySet()
+        pointSel = null
+        message = null
+    }
+
+    fun chooseAllPoints() {
+        val s = single ?: return
+        pointShapeId = s.id
+        pointSet = s.nodes.flatMapIndexed { ci, c -> c.anchors.indices.map { AnchorRef(ci, it) } }.toSet()
+    }
+
+    fun clearPoints() {
+        pointSet = emptySet()
+    }
+
+    /** A press on a point adds it; returns true when it was already chosen (a tap then removes it). */
+    fun pressPoint(ref: AnchorRef): Boolean {
+        val had = ref in chosenPoints
+        val base = chosenPoints
+        pointShapeId = single?.id ?: return false
+        pointSet = base + ref
+        return had
+    }
+
+    fun unchoosePoint(ref: AnchorRef) {
+        pointSet = pointSet - ref
+    }
+
+    fun deleteChosenPoints() {
+        val s = single ?: return
+        val chosen = chosenPoints
+        if (chosen.isEmpty()) return
+        var refused = false
+        val cs = s.nodes.mapIndexed { ci, c ->
+            val kept = c.anchors.filterIndexed { ai, _ -> AnchorRef(ci, ai) !in chosen }
+            if (kept.size == c.anchors.size) {
+                c
+            } else if (kept.size < (if (c.closed) 3 else 2)) {
+                refused = true
+                c
+            } else {
+                c.copy(anchors = kept)
+            }
+        }
+        if (cs == s.nodes) {
+            message = "لا يمكن حذف المزيد من النقاط"
+            return
+        }
+        remember()
+        applyContours(s, cs)
+        pointSet = emptySet()
+        if (refused) message = "بقيت بعض النقاط: كل مسار يحتاج حدًا أدنى منها"
+    }
+
     fun selectAnchor(ref: AnchorRef) {
         pointShapeId = single?.id ?: return
         pointSel = ref
@@ -406,8 +507,15 @@ class Editor {
         val a0 = c.anchors.getOrNull(ref.i) ?: return
         val others = shapes.filter { it.id != s0.id }
         val q = snapped(a0.p + travel, snapPx, others)
-        val cs = pStart.toMutableList()
-        cs[ref.c] = c.replace(ref.i, a0.moved(q - a0.p))
+        val d = q - a0.p
+        val moving = if (pointMulti && ref in pointSet) pointSet else setOf(ref)
+        val cs = pStart.mapIndexed { ci, contour ->
+            contour.copy(
+                anchors = contour.anchors.mapIndexed { ai, a ->
+                    if (AnchorRef(ci, ai) in moving) a.moved(d) else a
+                },
+            )
+        }
         applyContours(s0, cs)
     }
 
@@ -430,6 +538,7 @@ class Editor {
         cs[hit.c] = nc
         applyContours(s, cs)
         pointShapeId = s.id
+        pointSet = emptySet()
         pointSel = AnchorRef(hit.c, idx)
     }
 
@@ -542,6 +651,116 @@ class Editor {
         penAnchors = emptyList()
         penPlaced = false
         message = if (closed) null else "المسار المفتوح صار خطًا بسُمك الخط العادي"
+    }
+
+    // ---- shape builder ----
+
+    /** Works on the selected shapes when there are two or more, otherwise on the whole drawing. */
+    fun useBuilder() {
+        if (tool == Tool.Builder) return
+        val picked = selectedIds.toSet()
+        leavePen()
+        val sources = if (picked.size >= 2) shapes.filter { it.id in picked } else shapes
+        if (sources.isEmpty()) {
+            message = "ارسم أشكالًا متداخلة أولًا"
+            return
+        }
+        if (sources.size > BUILD_MAX_SHAPES) {
+            message = "البنّاء يعمل على $BUILD_MAX_SHAPES شكلًا كحد أقصى: حدد بعضها أولًا"
+            return
+        }
+        val state = startBuild(sources, buildColor ?: SHAPE_COLOR)
+        if (state == null) {
+            message = "تعذّر تحليل الأشكال: قلّل عددها أو حرّك أحدها قليلًا"
+            return
+        }
+        build = state
+        buildPast = emptyList()
+        buildStroke = emptyList()
+        buildMode = BuildMode.Merge
+        selectedIds = emptyList()
+        multiSelect = false
+        tool = Tool.Builder
+        message = null
+    }
+
+    fun chooseBuildMode(m: BuildMode) {
+        buildMode = m
+        message = null
+    }
+
+    fun chooseBuildColor(c: Long?) {
+        buildColor = c
+        message = null
+    }
+
+    /** Adds the piece under [p] to the stroke; false when there is none there. */
+    fun buildTouch(p: Offset): Boolean {
+        val r = build?.regionAt(p) ?: return false
+        if (r.id !in buildStroke) buildStroke = buildStroke + r.id
+        return true
+    }
+
+    fun buildDrag(from: Offset, to: Offset) {
+        for (q in strokeSamples(from, to, 4f / scale)) buildTouch(q)
+    }
+
+    fun buildCancelStroke() {
+        buildStroke = emptyList()
+    }
+
+    fun buildRelease() {
+        val state = build ?: return
+        val ids = buildStroke
+        buildStroke = emptyList()
+        if (ids.isEmpty()) return
+        if (buildMode == BuildMode.Paint && buildColor == null) {
+            message = "اختر لونًا من الدوائر أولًا"
+            return
+        }
+        val next = state.apply(ids, buildMode, buildColor)
+        if (next == null) {
+            message = "تعذّر الدمج، جرّب أجزاء أقل"
+            return
+        }
+        buildPast = (buildPast + state).takeLast(50)
+        build = next
+        message = null
+    }
+
+    fun cancelBuild() {
+        build = null
+        buildPast = emptyList()
+        buildStroke = emptyList()
+        if (tool == Tool.Builder) tool = Tool.Select
+        message = null
+    }
+
+    /** Writes the result into the drawing as one undo step. */
+    fun finishBuild() {
+        val state = build
+        cancelBuild()
+        if (state == null || !state.changed) return
+        val result = state.finish(shapes, nextId)
+        if (result == null) {
+            message = "تعذّر تطبيق النتيجة، لم يتغير الرسم"
+            return
+        }
+        val (list, made) = result
+        remember()
+        nextId += made.size
+        shapes = list
+        selectedIds = made.takeLast(1)
+    }
+
+    // ---- golden ratio ----
+
+    var golden by mutableStateOf(GoldenMode.Off)
+        private set
+
+    fun cycleGolden() {
+        golden = GoldenMode.entries[(golden.ordinal + 1) % GoldenMode.entries.size]
+        guides = emptyList()
     }
 
     // ---- dot grid ----
@@ -700,21 +919,23 @@ class Editor {
         message = null
     }
 
-    /** Alignment with other shapes first; the construction grid fills whichever axis is still free. */
+    /** Alignment with other shapes first; grid and golden lines fill whichever axis is still free. */
     private fun withGrid(al: Align?, xs: FloatArray, ys: FloatArray, tol: Float): Align? {
-        if (!guideGridOn) return al
-        val found = al?.guides ?: emptyList()
+        if (!guideGridOn && !golden.lines) return al
         var dx = al?.shift?.x ?: 0f
         var dy = al?.shift?.y ?: 0f
-        val extra = ArrayList(found)
-        if (found.none { it.vertical }) {
-            gridPull(xs, guideStep, tol)?.let {
+        val extra = ArrayList(al?.guides ?: emptyList())
+        fun pull(values: FloatArray): Pair<Float, Float>? =
+            (if (golden.lines) goldenPull(values, tol) else null)
+                ?: (if (guideGridOn) gridPull(values, guideStep, tol) else null)
+        if (extra.none { it.vertical }) {
+            pull(xs)?.let {
                 dx = it.first
                 extra.add(Guide(true, it.second))
             }
         }
-        if (found.none { !it.vertical }) {
-            gridPull(ys, guideStep, tol)?.let {
+        if (extra.none { !it.vertical }) {
+            pull(ys)?.let {
                 dy = it.first
                 extra.add(Guide(false, it.second))
             }
@@ -829,6 +1050,8 @@ class Editor {
     fun loadProject(list: List<Shape>) {
         cancelPen()
         cancelBoard()
+        cancelBuild()
+        pointSet = emptySet()
         remember()
         shapes = list
         selectedIds = emptyList()
@@ -1074,6 +1297,14 @@ class Editor {
             guides = emptyList()
             return snap.point
         }
+        if (golden.circles) {
+            val on = goldenCirclePoint(p, tol)
+            if (on != null) {
+                guides = emptyList()
+                snapMark = on
+                return on
+            }
+        }
         if (lineFrom != null) {
             val ang = angleSnap(lineFrom, p)
             if (ang != null) {
@@ -1096,7 +1327,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder -> return
         }
         selectedIds = emptyList()
         multiSelect = false

@@ -58,6 +58,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         boardGesture(editor, down, dragSlop, 18.dp.toPx())
                         return@awaitEachGesture
                     }
+                    if (editor.tool == Tool.Builder) {
+                        builderGesture(editor, down, dragSlop)
+                        return@awaitEachGesture
+                    }
                     // Keeps the handle from jumping to the finger when grabbed off-center.
                     var grab = Offset.Zero
                     var mode = Gesture.Pan
@@ -69,6 +73,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var handleOut = true
                     var segHit: SegHit? = null
                     var penClosed = false
+                    var pointHad = false
 
                     if (editor.tool == Tool.Select) {
                         if (editor.hitHandle(startWorld, handleRadius)) {
@@ -98,7 +103,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             hitId = editor.hitTest(startWorld, hitTolerance)?.id
                         }
                     } else if (editor.tool == Tool.Point) {
-                        val hh = editor.pointHandleAt(startWorld, pointRadius)
+                        val hh = if (editor.pointMulti) null else editor.pointHandleAt(startWorld, pointRadius)
                         if (hh != null) {
                             mode = Gesture.PHandle
                             handleOut = hh.out
@@ -109,9 +114,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             if (an != null) {
                                 mode = Gesture.PAnchor
                                 anchorRef = an
-                                editor.selectAnchor(an)
+                                if (editor.pointMulti) pointHad = editor.pressPoint(an) else editor.selectAnchor(an)
                             } else {
-                                segHit = editor.pointSegmentAt(startWorld, hitTolerance)
+                                segHit = if (editor.pointMulti) null else editor.pointSegmentAt(startWorld, hitTolerance)
                                 if (segHit != null) {
                                     mode = Gesture.PSegment
                                 } else {
@@ -197,10 +202,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 segHit?.let { editor.addPointAt(it) }
                             } else if (mode == Gesture.PAnchor || mode == Gesture.PHandle) {
                                 // The anchor was already selected on press.
+                                if (editor.pointMulti && pointHad) anchorRef?.let { editor.unchoosePoint(it) }
                             } else if (editor.tool == Tool.Corner || editor.tool == Tool.Point) {
                                 if (id != null) {
                                     editor.selectOnly(id)
-                                } else if (mode == Gesture.Pan) {
+                                } else if (mode == Gesture.Pan && !(editor.tool == Tool.Point && editor.pointMulti)) {
                                     editor.clearSelection()
                                 }
                             } else if (id != null) {
@@ -235,9 +241,13 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             drawReference(reference)
             if (editor.guideGridOn) drawConstructionGrid(editor.guideStep, s)
 
+            if (editor.golden != GoldenMode.Off) drawGolden(editor.golden, s)
+
+            val build = editor.build
             for (shape in editor.shapes) {
-                drawShape(shape, brushOf(shape), 1f)
+                if (build == null || shape.id !in build.sources) drawShape(shape, brushOf(shape), 1f)
             }
+            if (build != null) drawRegions(build, editor.buildStroke, editor.buildMode, s)
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             editor.draft?.let { drawShape(it, brushOf(it), 0.6f) }
 
@@ -254,6 +264,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             }
             if (editor.tool == Tool.Point) {
                 val sel = editor.activeAnchor
+                val many = editor.chosenPoints
                 editor.single?.nodes?.forEachIndexed { ci, c ->
                     c.anchors.forEachIndexed { ai, a ->
                         val chosen = sel != null && sel.c == ci && sel.i == ai
@@ -266,7 +277,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             }
                         }
                         val r = 7.dp.toPx() / s
-                        drawCircle(if (chosen) SelectColor else Color.White, radius = r, center = a.p)
+                        drawCircle(if (chosen || AnchorRef(ci, ai) in many) SelectColor else Color.White, radius = r, center = a.p)
                         drawCircle(SelectColor, radius = r, center = a.p, style = Stroke(width = 2.dp.toPx() / s))
                     }
                 }
@@ -311,6 +322,78 @@ private fun DrawScope.drawConstructionGrid(step: Float, s: Float) {
         drawLine(color, Offset(v, 0f), Offset(v, ARTBOARD), strokeWidth = 1.dp.toPx() / s)
         drawLine(color, Offset(0f, v), Offset(ARTBOARD, v), strokeWidth = 1.dp.toPx() / s)
     }
+}
+
+private fun DrawScope.drawGolden(mode: GoldenMode, s: Float) {
+    val color = Color(0x88D97706)
+    val width = 1.dp.toPx() / s
+    if (mode.lines) {
+        for (v in GoldenLines) {
+            drawLine(color, Offset(v, 0f), Offset(v, ARTBOARD), strokeWidth = width)
+            drawLine(color, Offset(0f, v), Offset(ARTBOARD, v), strokeWidth = width)
+        }
+    }
+    if (mode.circles) {
+        for (r in GoldenRadii) {
+            drawCircle(color, radius = r, center = Offset(ARTBOARD / 2f, ARTBOARD / 2f), style = Stroke(width = width))
+        }
+    }
+}
+
+private fun DrawScope.drawRegions(state: BuildState, stroke: List<Int>, mode: BuildMode, s: Float) {
+    val mark = if (mode == BuildMode.Delete) Color(0xFFDC2626) else SelectColor
+    for (r in state.regions) {
+        val path = r.shape.path.asComposePath()
+        if (r.isGap) drawPath(path, Color(0x2238BDF8)) else drawShape(r.shape, brushOf(r.shape), 1f)
+        drawPath(path, BoardBorder, style = Stroke(width = 1.5.dp.toPx() / s))
+    }
+    for (r in state.regions) {
+        if (r.id !in stroke) continue
+        val path = r.shape.path.asComposePath()
+        drawPath(path, mark.copy(alpha = 0.4f))
+        drawPath(path, mark, style = Stroke(width = 2.dp.toPx() / s))
+    }
+}
+
+/** Builder: a finger that starts on a piece strokes over pieces, elsewhere it pans; two fingers zoom. */
+private suspend fun AwaitPointerEventScope.builderGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    slop: Float,
+) {
+    var last = editor.toWorld(down.position)
+    val onPiece = editor.buildTouch(last)
+    var multi = false
+    var dragged = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            if (!multi) editor.buildCancelStroke()
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            val total = ch.position - down.position
+            var started = false
+            if (!dragged && total.getDistance() > slop) {
+                dragged = true
+                started = true
+            }
+            if (dragged) {
+                if (onPiece) {
+                    val now = editor.toWorld(ch.position)
+                    editor.buildDrag(last, now)
+                    last = now
+                } else {
+                    editor.pan(if (started) total else ch.positionChange())
+                }
+            }
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    if (!multi) editor.buildRelease()
 }
 
 private enum class Press { Tap, Drag, Multi }

@@ -22,6 +22,7 @@ data class ExportOptions(
     val sizes: List<Int>,
     val transparent: Boolean,
     val crop: Boolean,
+    val templates: List<Template> = emptyList(),
 )
 
 val EXPORT_SIZES = listOf(256, 512, 1024, 2048)
@@ -176,6 +177,25 @@ fun renderPng(shapes: List<Shape>, widthPx: Int, crop: Boolean, transparent: Boo
     if (!transparent) c.drawColor(android.graphics.Color.WHITE)
     c.scale(widthPx / r.width(), heightPx / r.height())
     c.translate(-r.left, -r.top)
+    paintShapes(c, shapes)
+    return bmp
+}
+
+/** A square PNG for [t] with the drawing centered in it. */
+fun renderTemplate(shapes: List<Shape>, t: Template): Bitmap? {
+    val r = exportRect(shapes, true) ?: return null
+    val bmp = Bitmap.createBitmap(t.size, t.size, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    if (t.opaque) c.drawColor(android.graphics.Color.WHITE)
+    val k = templateScale(t, r.width(), r.height())
+    c.translate(t.size / 2f, t.size / 2f)
+    c.scale(k, k)
+    c.translate(-r.centerX(), -r.centerY())
+    paintShapes(c, shapes)
+    return bmp
+}
+
+private fun paintShapes(c: Canvas, shapes: List<Shape>) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.strokeJoin = Paint.Join.ROUND
     for (s in shapes) {
@@ -211,7 +231,6 @@ fun renderPng(shapes: List<Shape>, widthPx: Int, crop: Boolean, transparent: Boo
             }
         }
     }
-    return bmp
 }
 
 // ---- saving ----
@@ -260,6 +279,22 @@ fun exportAll(ctx: Context, shapes: List<Shape>, o: ExportOptions): String {
             continue
         }
         val ok = saveFile(ctx, "$BASE_NAME-$px.png", "image/png") {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bmp.recycle()
+        if (ok) saved++ else failed++
+    }
+    for (t in o.templates) {
+        val bmp = try {
+            renderTemplate(shapes, t)
+        } catch (e: Throwable) {
+            null
+        }
+        if (bmp == null) {
+            failed++
+            continue
+        }
+        val ok = saveFile(ctx, "$BASE_NAME-${t.file}.png", "image/png") {
             bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         bmp.recycle()

@@ -178,6 +178,7 @@ fun MarlinScreen() {
             if (editor.guideGridOn) {
                 ActionButton("مسافة الشبكة: ${fmt(editor.guideStep)}", enabled = true) { dialog = "guideGrid" }
             }
+            ActionButton(editor.golden.label, enabled = true) { editor.cycleGolden() }
             ActionButton("تراجع", enabled = editor.canUndo) { editor.undo() }
             ActionButton("إعادة", enabled = editor.canRedo) { editor.redo() }
             ActionButton(
@@ -210,12 +211,33 @@ fun MarlinScreen() {
             val a = editor.activeAnchorData
             ActionRow {
                 ActionButton(
+                    if (editor.pointMulti) "✓ عدة نقاط" else "عدة نقاط",
+                    enabled = true,
+                ) { editor.togglePointMulti() }
+                if (editor.pointMulti) {
+                    val count = editor.chosenPoints.size
+                    ActionButton("كل النقاط", enabled = editor.single != null) { editor.chooseAllPoints() }
+                    ActionButton("إلغاء التحديد", enabled = count > 0) { editor.clearPoints() }
+                    ActionButton("حذف النقاط ($count)", enabled = count > 0) { editor.deleteChosenPoints() }
+                }
+                ActionButton(
                     if (a?.smooth == true) "نقطة حادة" else "نقطة ناعمة",
                     enabled = a != null,
                 ) { editor.toggleSmooth() }
                 ActionButton("مقابض مستقلة", enabled = a?.smooth == true) { editor.breakHandles() }
                 ActionButton("حذف نقطة", enabled = a != null) { editor.deleteSelectedPoint() }
             }
+        } else if (editor.tool == Tool.Builder) {
+            ActionRow {
+                for (m in BuildMode.entries) {
+                    ActionButton(if (editor.buildMode == m) "✓ ${m.label}" else m.label, enabled = true) {
+                        editor.chooseBuildMode(m)
+                    }
+                }
+                ActionButton("تم", enabled = true) { editor.finishBuild() }
+                ActionButton("إلغاء", enabled = true) { editor.cancelBuild() }
+            }
+            ActionRow { BuilderSwatches(editor) }
         } else if (editor.tool == Tool.Pen) {
             val n = editor.penAnchors.size
             ActionRow {
@@ -279,6 +301,13 @@ fun MarlinScreen() {
                     editor.single?.cornerList.isNullOrEmpty() -> "هذا الشكل لا يحتوي زوايا"
                     else -> "اسحب نقطة الزاوية نحو الداخل لتدويرها"
                 }
+                editor.tool == Tool.Builder -> when (editor.buildMode) {
+                    BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. ثم «تم»"
+                    BuildMode.Delete -> "المس أو اسحب فوق الأجزاء لحذفها"
+                    BuildMode.Paint -> "اختر لونًا ثم المس الأجزاء"
+                }
+                editor.tool == Tool.Point && editor.pointMulti && editor.single != null ->
+                    "المس النقاط لتحديدها، واسحب إحداها لتحريكها معًا"
                 editor.tool == Tool.Point -> when {
                     editor.single == null -> "المس شكلًا لإظهار نقاطه"
                     editor.activeAnchor == null -> "اسحب نقطة، أو المس مقطعًا لإضافة نقطة"
@@ -311,6 +340,7 @@ fun MarlinScreen() {
             ToolButton("نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
             ToolButton("قلم", editor.tool == Tool.Pen) { editor.selectTool(Tool.Pen) }
             ToolButton("بورد", editor.tool == Tool.Board) { editor.selectTool(Tool.Board) }
+            ToolButton("بنّاء", editor.tool == Tool.Builder) { editor.useBuilder() }
             ToolButton("نص", false) { dialog = "text" }
         }
     }
