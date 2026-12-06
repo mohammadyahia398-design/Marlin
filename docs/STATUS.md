@@ -1,6 +1,6 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-06 (الدفعة 0.44)
+آخر تحديث: 2026-12-06 (الدفعة 0.45)
 
 ## البناء
 - آخر بناء أخضر: E (build #31). A وB وB2 وC وE كلها خضراء. لم تُجرَّب B2 وC وE على الجوال بعد
@@ -19,6 +19,14 @@
 - الفرشاة تُحوَّل إلى أشكال عند التطبيق، فلا تتغير إذا عُدّل المسار بعدها (لا فرشاة حية)
 - ملفات جديدة: `Symbols.kt`، `Recolor.kt`، `Brushes.kt`
 - ملفات معدّلة: `Model.kt` (GroupRef.symbol)، `Project.kt` (shapeToJson وshapesToJsonArray وsymbols)، `Editor.kt`، `Bars.kt`، `MainActivity.kt`، `Autosave.kt`، `Dialogs.kt` (parseNumber عامة)، `app/build.gradle.kts` (versionName 0.36)
+
+## الدفعة 0.45 (فوق 0.44)
+- versionName صار 0.45. لم يُجرَّب البناء
+- صيغ الخطوط على نمط Illustrator (نص ← + خط من ملف): TTF وOTF وTTC. TTC يعطي خطًا لكل عنصر فيه (حتى 64) باسم «اسم 1» و«اسم 2»…، ويُحفظ ملفه كما هو. يُحدَّد النوع من محتوى الملف لا من لاحقته. WOFF وWOFF2 مرفوضان (Illustrator لا يدعمهما أيضًا)
+- يمكن اختيار عدة ملفات في مرة واحدة (`OpenMultipleDocuments`)، والحد الأعلى للملف 40 ميغابايت (كان 15)
+- الكود: `importFont` تعيد قائمة، `FontChoice.index`، `ttcCount` في `Fonts.kt`
+- ملفات معدّلة: `Fonts.kt`، `TextDialog.kt`، `app/build.gradle.kts`، `docs/STATUS.md`
+- مؤجل: فرش تُضاف من ملفات (لاحقًا)، خطوط متغيرة بمحاور
 
 ## الدفعة 0.44 (فوق 0.43)
 - versionName صار 0.44. لم يُجرَّب البناء

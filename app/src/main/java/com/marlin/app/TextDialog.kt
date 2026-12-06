@@ -52,18 +52,18 @@ fun TextDialog(
     var font by remember { mutableStateOf(SystemFonts[0]) }
     var note by remember { mutableStateOf<String?>(null) }
     val main = remember { Handler(Looper.getMainLooper()) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            note = "جارٍ إضافة الخط…"
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            note = "جارٍ إضافة الخطوط…"
             thread {
-                val made = importFont(app, uri)
+                val made = uris.flatMap { importFont(app, it) }
                 main.post {
-                    if (made == null) {
-                        note = "ملف غير صالح: اختر خط TTF أو OTF"
+                    if (made.isEmpty()) {
+                        note = "ملف غير صالح: اختر خط TTF أو OTF أو TTC"
                     } else {
                         added = addedFonts(app)
-                        font = made
-                        note = "أُضيف الخط"
+                        font = made[0]
+                        note = "أُضيف ${made.size} خط"
                     }
                 }
             }
