@@ -41,7 +41,9 @@ private const val BASE_NAME = "Marlin-logo"
 private const val FOLDER = "Download/Marlin"
 
 /** How far a shape's border reaches beyond its outline. */
-private fun reach(s: Shape): Float {
+private fun reach(s: Shape): Float = maxOf(borderReach(s), shadowReach(s.shadows))
+
+private fun borderReach(s: Shape): Float {
     val ap = s.appearance
     if (ap != null) {
         return ap.borders.maxOfOrNull {
@@ -159,8 +161,16 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
         openGroups = s.groups
         val n = i + 1
         val layers = s.appearance
+        val fxBox = RectF(boundsOf(s.path)).also { it.offset(-r.left, -r.top) }
+        val fxEven = s.path.fillType == APath.FillType.EVEN_ODD
+        if (s.shadows.isNotEmpty()) {
+            fxSvg(s.shadows, pathData(s.path, r.left, r.top), fxEven, fxBox, "$n", false, defs, body)
+        }
         if (layers != null) {
             appearanceSvg(s, layers, n, r, defs, body)
+            if (s.shadows.isNotEmpty()) {
+                fxSvg(s.shadows, pathData(s.path, r.left, r.top), fxEven, fxBox, "$n", true, defs, body)
+            }
             return@forEachIndexed
         }
         val d = pathData(s.path, r.left, r.top)
@@ -198,6 +208,7 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
                 )
             }
         }
+        if (s.shadows.isNotEmpty()) fxSvg(s.shadows, d, fxEven, fxBox, "$n", true, defs, body)
     }
 
     repeat(openGroups.size) { body.append("</g>\n") }
@@ -250,10 +261,18 @@ private fun paintShapes(c: Canvas, shapes: List<Shape>) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.strokeJoin = Paint.Join.ROUND
     for (s in shapes) {
+        if (s.shadows.isNotEmpty()) paintFx(c, s.path, s.shadows, false)
+        paintOne(c, s, paint)
+        if (s.shadows.isNotEmpty()) paintFx(c, s.path, s.shadows, true)
+    }
+}
+
+private fun paintOne(c: Canvas, s: Shape, paint: Paint) {
+    run {
         val layers = s.appearance
         if (layers != null) {
             paintAppearance(c, s, layers, paint)
-            continue
+            return
         }
         paint.color = s.color.toInt()
         paint.shader = shaderOf(s)

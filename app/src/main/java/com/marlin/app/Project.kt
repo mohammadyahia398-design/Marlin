@@ -67,6 +67,7 @@ private fun shapeToJson(s: Shape): JSONObject {
     o.put("b", JSONArray().put(r3(s.b.x)).put(r3(s.b.y)))
     o.put("style", s.style.name)
     o.put("color", s.color)
+    if (s.shadows.isNotEmpty()) o.put("shadows", shadowsToJson(s.shadows))
     if (s.corners.isNotEmpty()) {
         val c = JSONObject()
         for ((i, r) in s.corners) c.put(i.toString(), r3(r))
@@ -151,6 +152,7 @@ private fun shapeFromJson(o: JSONObject): Shape {
         appearance = appearance,
         cornerKind = cornerKind,
         cornerKinds = cornerKinds,
+        shadows = shadowsFromJson(o.optJSONArray("shadows")),
         groups = groups,
     )
 }

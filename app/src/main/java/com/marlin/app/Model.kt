@@ -62,6 +62,8 @@ data class Shape(
     val cornerKinds: Map<Int, CornerKind> = emptyMap(),
     /** Groups the shape sits in, outermost first (empty = not grouped). */
     val groups: List<GroupRef> = emptyList(),
+    /** Drop shadows and glows, drawn under (inner glows over) the shape. */
+    val shadows: List<ShadowFx> = emptyList(),
 ) {
     val touchable: Boolean get() = !hidden && !locked
 

@@ -286,6 +286,8 @@ fun MarlinScreen() {
             val spec = effectSpec(dialog.orEmpty())
             if (spec != null && editor.selectedIds.isNotEmpty()) EffectDialog(editor, spec) { dialog = null }
         }
+        "shadow" -> if (editor.selectedIds.isNotEmpty()) ShadowDialog(editor) { dialog = null }
+        "blend" -> if (editor.canBlend) BlendDialog(editor) { dialog = null }
         "text" -> TextDialog(
             canPath = editor.single != null,
             onOk = { text, size, face, letters, onPath, reverse ->

@@ -124,6 +124,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton("إلغاء", true) { editor.cancelSquares() }
         }
         Tool.Pencil -> ActionRow {
+            ActionButton(if (editor.shaperOn) "✓ Shaper" else "Shaper", true) { editor.toggleShaper() }
             ActionButton(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد", true) { editor.togglePencilMerge() }
             ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
             ActionButton("السُمك: ${fmt(editor.pencilWidth)}", true) { open("pencil") }
@@ -227,6 +228,8 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("تدرج الشبكة", editor.single != null) { open("mesh") },
                 MenuEntry("رؤوس أسهم", sel.any { it.kind == ShapeKind.Line }) { open("arrows") },
                 MenuEntry("Live Paint (تقسيم إلى مناطق)", many) { editor.livePaint() },
+                MenuEntry("ظل وتوهج") { open("shadow") },
+                MenuEntry("تمازج (Blend)", editor.canBlend) { open("blend") },
                 MenuEntry(
                     "تحويل الحد",
                     sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },

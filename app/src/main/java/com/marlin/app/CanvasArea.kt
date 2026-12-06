@@ -277,6 +277,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 }
             }
             for (extra in editor.previewExtra) drawShape(extra, brushOf(extra), 0.85f)
+            for (extra in editor.previewBlend) drawShape(extra, brushOf(extra), 0.85f)
             if (build != null) drawRegions(build, editor.buildStroke, editor.buildMode, s)
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
@@ -659,6 +660,16 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
 }
 
 private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float) {
+    if (s.shadows.isEmpty()) {
+        drawShapeBody(s, brush, alpha)
+        return
+    }
+    drawFx(s.path, s.shadows, false, alpha)
+    drawShapeBody(s, brush, alpha)
+    drawFx(s.path, s.shadows, true, alpha)
+}
+
+private fun DrawScope.drawShapeBody(s: Shape, brush: Brush, alpha: Float) {
     val appearance = s.appearance
     if (appearance != null) {
         drawAppearance(s, appearance, alpha)

@@ -64,6 +64,12 @@ class Editor {
 
     /** Copies a dialog shows before they are made (grid repeat). Not in the history. */
     var previewExtra by mutableStateOf<List<Shape>>(emptyList())
+
+    /** The shapes a blend would add, shown while its dialog is open. */
+    var previewBlend by mutableStateOf<List<Shape>>(emptyList())
+
+    /** Pencil strokes that look like a circle, square, triangle, polygon or star become that shape. */
+    var shaperOn by mutableStateOf(false)
         private set
 
     /** Groups entered for isolation, outermost first. Not in the history. */
@@ -904,6 +910,11 @@ class Editor {
         pencilPoints = emptyList()
     }
 
+    fun toggleShaper() {
+        shaperOn = !shaperOn
+        message = if (shaperOn) "Shaper: ارسم دائرة أو مربعًا أو مثلثًا أو نجمة بخط مغلق" else null
+    }
+
     fun togglePencilMerge() {
         pencilMerge = !pencilMerge
     }
@@ -932,6 +943,17 @@ class Editor {
             val hit = pts.firstOrNull()?.let { hitTest(it, tapTolPx) }
             selectedIds = if (hit != null) listOf(hit.id) else emptyList()
             return
+        }
+        if (shaperOn) {
+            val found = recogniseShape(pts)
+            if (found != null) {
+                remember()
+                val made = found.make(nextId++)
+                shapes = shapes + made
+                selectedIds = listOf(made.id)
+                message = "Shaper: ${found.name}"
+                return
+            }
         }
         val contour = fitStroke(pts, pencilSmooth) ?: return
         val raw = contoursToPath(listOf(contour), APath.FillType.WINDING)
@@ -2432,10 +2454,11 @@ class Editor {
             val made = results[old.id]
             if (made == null) {
                 old
-            } else if (made.groups.isEmpty() && old.groups.isNotEmpty()) {
-                made.copy(groups = old.groups)
             } else {
-                made
+                var keep = made
+                if (keep.groups.isEmpty() && old.groups.isNotEmpty()) keep = keep.copy(groups = old.groups)
+                if (keep.shadows.isEmpty() && old.shadows.isNotEmpty()) keep = keep.copy(shadows = old.shadows)
+                keep
             }
         }
         return results.size
@@ -2520,6 +2543,90 @@ class Editor {
         clearPreview()
         val n = replaceSelected { reshaped(it, key, v) }
         message = if (n == 0) "تعذّر ${spec.name}" else null
+    }
+
+    // ---- shadows and glows ----
+
+    /** The effects of the first selected shape, to start the dialog from. */
+    val selectedShadows: List<ShadowFx> get() = selectedShapes.firstOrNull()?.shadows ?: emptyList()
+
+    /** Shows the effects on the selected shapes without touching them; null clears it. */
+    fun previewShadows(list: List<ShadowFx>?) {
+        if (list == null) {
+            clearPreview()
+            return
+        }
+        preview = selectedShapes.associate { it.id to it.copy(shadows = list) }
+    }
+
+    /** Sets the shadows and glows of every selected shape as one undo step; an empty list removes them. */
+    fun applyShadows(list: List<ShadowFx>) {
+        clearPreview()
+        val ids = selectedIds.toSet()
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.map { if (it.id in ids) it.copy(shadows = list.take(SHADOWS_MAX)) else it }
+        message = if (list.isEmpty()) "أُزيلت الظلال والتوهج" else null
+    }
+
+    // ---- blend ----
+
+    /** The two selected shapes, the lower one first; null unless exactly two are selected. */
+    private fun blendPair(): Pair<Shape, Shape>? {
+        val sel = selectedShapes
+        if (sel.size != 2) return null
+        val sorted = sel.sortedBy { s -> shapes.indexOfFirst { it.id == s.id } }
+        return sorted[0] to sorted[1]
+    }
+
+    val canBlend: Boolean get() = selectedIds.size == 2
+
+    /** Shows the blend while its dialog is open; null (a field is not a number) shows nothing. */
+    fun previewBlendSteps(v: List<Float>?) {
+        if (v == null || v.size < 2) {
+            clearBlendPreview()
+            return
+        }
+        val pair = blendPair()
+        var t = 0L
+        var made: List<Shape>? = null
+        try {
+            if (pair != null) made = blendShapes(pair.first, pair.second, v[0].toInt(), v[1]) { t -= 1L; t }
+        } catch (e: Exception) {
+            made = null
+        }
+        previewBlend = made ?: emptyList()
+    }
+
+    fun clearBlendPreview() {
+        if (previewBlend.isNotEmpty()) previewBlend = emptyList()
+    }
+
+    /** Adds the steps between the two selected shapes as one group, just above the lower shape. */
+    fun blendSelected(v: List<Float>) {
+        clearBlendPreview()
+        val pair = blendPair()
+        if (pair == null || v.size < 2) {
+            message = "حدد شكلين فقط للتمازج"
+            return
+        }
+        val steps = v[0].toInt()
+        if (steps !in 1..BLEND_MAX) {
+            message = "الخطوات من 1 إلى $BLEND_MAX"
+            return
+        }
+        val made = blendShapes(pair.first, pair.second, steps, v[1]) { nextId++ }
+        if (made == null) {
+            message = "تعذّر التمازج: الشكلان بلا مسار"
+            return
+        }
+        val grouped = withNewGroup(made, "تمازج")
+        remember()
+        val at = shapes.indexOfFirst { it.id == pair.first.id } + 1
+        shapes = shapes.take(at) + grouped + shapes.drop(at)
+        selectedIds = grouped.map { it.id }
+        multiSelect = false
+        message = "صارت الخطوات مجموعة «تمازج». «فك التجميع» يحوّلها إلى أشكال عادية"
     }
 
     /** Cuts the selected point open: the shape becomes a line as thick as a pen line. */
