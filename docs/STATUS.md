@@ -7,7 +7,7 @@
 - أدلة المحاذاة (ومعها السناب) كانت موجودة من قبل؛ هذه الدفعة تضيف الناقص من Smart Guides في vectorcraft (`align_rects` و`even_spacing` و`gap_marks` في `guides/targets.rs`)
 - خطوط المحاذاة صارت محدودة: تمتد من الشكل الذي تحاذيه إلى الشكل المتحرك بدل أن تقطع اللوحة كلها (خطوط الشبكة والمساطر تبقى كاملة)
 - أدلة المسافات: أثناء تحريك شكل، إن لم يحاذِ شيئًا على محور، ينجذب خلال التسامح إلى مسافة مساوية بين شكلين من صفّه (أو بين جاريه) وتُعلَّم الفجوات المتساوية بخط وعلامتين. زر «أدلة المسافات» في «عرض» (مفعّل افتراضيًا)
-- ملفات: `SmartGuides.kt` جديد، وتعديل `Snapping.kt` و`Editor.kt` و`CanvasArea.kt` و`Bars.kt` و`app/build.gradle.kts` و`docs/STATUS.md`
+- ملفات: `SmartGuides.kt` جديد، وتعديل `Snapping.kt` و`Editor.kt` و`CanvasArea.kt` و`Bars.kt` و`app/build.gradle.kts` و`docs/STATUS.md`، وملف جديد `docs/COMPARISON.md` (مقارنة مع vectorcraft، يُحدَّث كل دفعة)
 - مؤجل: تسميات الأدلة، Snap to Last Location، أدلة المسافات أثناء تغيير الحجم أو الرسم
 
 ## الدفعة 0.55 (فوق 0.54)
