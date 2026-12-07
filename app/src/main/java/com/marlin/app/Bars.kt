@@ -149,7 +149,12 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
                 ActionButton("السُمك: ${fmt(editor.pencilWidth)}", true) { open("pencil") }
                 ActionButton("لون", editor.selectedIds.isNotEmpty()) { open("color") }
             } else {
-                ActionButton("الحجم: ${editor.brushSizeLabel()}", true) { editor.cycleBrushSize() }
+                if (editor.brush.mode != BrushMode.Scissors) {
+                    ActionButton("الحجم: ${editor.brushSizeLabel()}", true) { editor.cycleBrushSize() }
+                }
+                if (editor.brush.mode == BrushMode.Eraser) {
+                    ActionButton(if (editor.brush.invert) "✓ عكس" else "عكس", true) { editor.toggleEraserInvert() }
+                }
                 if (editor.brush.mode == BrushMode.Blob) {
                     ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
                 }

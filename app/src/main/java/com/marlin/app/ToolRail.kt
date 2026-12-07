@@ -90,6 +90,7 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
                 plain(Tool.Point, "نقاط"),
                 RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() },
                 plain(Tool.Knife, "سكين"),
+                RailTool(Tool.Pencil, "مقص", { editor.brush.mode == BrushMode.Scissors }) { editor.useBrush(BrushMode.Scissors) },
                 RailTool(Tool.Pencil, "ممحاة", { editor.brush.mode == BrushMode.Eraser }) { editor.useBrush(BrushMode.Eraser) },
                 RailTool(Tool.Pencil, "ممحاة المسار", { editor.brush.mode == BrushMode.PathEraser }) { editor.useBrush(BrushMode.PathEraser) },
                 RailTool(Tool.Pencil, "فرشاة الكتلة", { editor.brush.mode == BrushMode.Blob }) { editor.useBrush(BrushMode.Blob) },

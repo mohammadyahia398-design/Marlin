@@ -1051,6 +1051,10 @@ class Editor {
         val pts = pencilPoints
         pencilPoints = emptyList()
         if (pts.size < 2) {
+            if (brush.mode == BrushMode.Scissors) {
+                pts.firstOrNull()?.let { scissorsTap(it, tapTolPx) }
+                return
+            }
             // A tap without drawing selects the shape under the finger (or clears the selection).
             val hit = pts.firstOrNull()?.let { hitTest(it, tapTolPx) }
             selectedIds = if (hit != null) listOf(hit.id) else emptyList()
@@ -1110,7 +1114,9 @@ class Editor {
             BrushMode.Blob -> "ارسم قرب شكل ليلتحم به، أو بعيدًا عنه لشكل جديد"
             BrushMode.Eraser -> "امسح بإصبعك على الأشكال. بلا تحديد يمسح من كل الأشكال"
             BrushMode.PathEraser -> "اسحب على حدّ الشكل لحذف ذلك المقطع منه"
+            BrushMode.Scissors -> "المس حدّ شكل لقصّه عند تلك النقطة"
         }
+        if (mode != BrushMode.Eraser) brush.invert = false
     }
 
     fun cycleBrushSize() {
@@ -1179,7 +1185,7 @@ class Editor {
                     if (!RectF.intersects(boundsOf(t.path), box)) continue
                     val touched = combinePaths(listOf(t.path, stroke), BoolOp.Intersect)
                     if (touched == null || touched.isEmpty()) continue
-                    val rest = combinePaths(listOf(t.path, stroke), BoolOp.Difference) ?: continue
+                    val rest = if (brush.invert) touched else combinePaths(listOf(t.path, stroke), BoolOp.Difference) ?: continue
                     edits[t.id] = rest.firstOrNull()?.let { tidy(it) }
                 }
                 if (edits.isEmpty()) {
@@ -1188,6 +1194,9 @@ class Editor {
                 }
                 applyBrushEdits(edits, false)
                 message = null
+            }
+            BrushMode.Scissors -> {
+                message = "المس حدّ شكل لقصّه (بلا سحب)"
             }
             BrushMode.PathEraser -> {
                 val line = brushCenterline(pts) ?: return
@@ -3045,6 +3054,49 @@ class Editor {
         shapes = shapes.map { if (it.id == s.id) ns else it }
         pointSel = null
         message = "صار الشكل خطًّا مفتوحًا بسُمك الخط"
+    }
+
+    /** Eraser: keep what the stroke covers instead of removing it. */
+    fun toggleEraserInvert() {
+        brush.invert = !brush.invert
+        message = if (brush.invert) "عكس الممحاة: يبقى ما تمسحه فقط" else "الممحاة العادية: يُحذف ما تمسحه"
+    }
+
+    /** Scissors: a tap on an outline cuts the shape there (vectorcraft path.split). */
+    fun scissorsTap(p: Offset, tolPx: Float) {
+        val tol = tolPx / scale
+        var target: Shape? = null
+        var bestD = Float.MAX_VALUE
+        for (s in pickable()) {
+            if (s.nodes.size != 1) continue
+            val d = scissorsDistance(s.nodes[0], p)
+            if (d <= tol && d < bestD) {
+                target = s
+                bestD = d
+            }
+        }
+        val s = target
+        if (s == null) {
+            message = "المس حدّ شكل ذي مسار واحد لقصّه"
+            return
+        }
+        val pieces = scissorsSplit(s.nodes[0], p, tol * 0.5f)
+        if (pieces == null) {
+            message = "لا يُقصّ المسار عند طرفه"
+            return
+        }
+        val fill = s.sharpPath.fillType
+        remember()
+        val made = pieces.mapIndexed { i, c ->
+            val outline = strokeOutline(contoursToPath(listOf(c), fill))
+            val id = if (i == 0) s.id else nextId++
+            customShape(id, outline, PaintStyle.Fill, s.color, s.gradient)
+                .copy(groups = s.groups, shadows = s.shadows, mix = s.mix)
+        }
+        shapes = shapes.flatMap { if (it.id == s.id) made else listOf(it) }
+        selectedIds = made.map { it.id }
+        pointSel = null
+        message = if (made.size == 1) "صار الشكل خطًّا مفتوحًا بسُمك الخط" else "انقسم الخط إلى شكلين"
     }
 
     /** Two chosen neighbouring points become one point between them. */

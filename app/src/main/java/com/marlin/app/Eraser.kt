@@ -10,7 +10,7 @@ import kotlin.math.ceil
 import android.graphics.Path as APath
 
 /** What the free-hand tool does with a stroke. */
-enum class BrushMode { Pencil, Blob, Eraser, PathEraser }
+enum class BrushMode { Pencil, Blob, Eraser, PathEraser, Scissors }
 
 val BRUSH_SIZES = listOf(8f, 20f, 48f)
 val BRUSH_SIZE_LABELS = listOf("صغير", "وسط", "كبير")
@@ -18,6 +18,8 @@ val BRUSH_SIZE_LABELS = listOf("صغير", "وسط", "كبير")
 class BrushState {
     var mode by mutableStateOf(BrushMode.Pencil)
     var size by mutableFloatStateOf(20f)
+    /** Eraser only: keep what the stroke covers instead of removing it. */
+    var invert by mutableStateOf(false)
 }
 
 internal fun polyPath(p: List<Offset>): APath {

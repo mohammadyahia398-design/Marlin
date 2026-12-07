@@ -381,7 +381,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 }
             }
             val ink = editor.pencilPoints
-            if (editor.tool == Tool.Pencil && ink.size >= 2) {
+            if (editor.tool == Tool.Pencil && editor.brush.mode != BrushMode.Scissors && ink.size >= 2) {
                 val line = Path()
                 line.moveTo(ink[0].x, ink[0].y)
                 for (i in 1 until ink.size) line.lineTo(ink[i].x, ink[i].y)

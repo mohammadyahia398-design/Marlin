@@ -201,6 +201,7 @@ fun MarlinScreen() {
                         editor.tool == Tool.Pencil -> when (editor.brush.mode) {
                             BrushMode.Eraser -> "امسح بإصبعك على الأشكال. بلا تحديد يمسح من الكل. إصبعان للتكبير"
                             BrushMode.PathEraser -> "اسحب على حدّ الشكل لحذف ذلك المقطع. إصبعان للتكبير"
+                            BrushMode.Scissors -> "المس حدّ شكل لقصّه عند تلك النقطة. إصبعان للتكبير"
                             BrushMode.Blob -> "ارسم قرب شكل ليلتحم به، أو بعيدًا لشكل جديد. إصبعان للتكبير"
                             BrushMode.Pencil -> "ارسم بإصبعك. الخط يندمج مع الشكل المحدد، والمس شكلًا لتحديده، وإصبعان للتكبير"
                         }
