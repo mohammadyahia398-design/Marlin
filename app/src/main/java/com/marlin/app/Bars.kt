@@ -173,6 +173,11 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
         ActionButton("شفافية", true) { open("opacity") }
         ActionButton("مظهر", true) { open("appearance") }
         ActionButton(if (editor.eyedropperOn) "✓ قطارة" else "قطارة", true) { editor.toggleEyedropper() }
+        ActionButton(if (editor.freeTransformOn) "✓ تحويل حر" else "تحويل حر", true) { editor.toggleFreeTransform() }
+        if (editor.freeTransformOn) {
+            ActionButton(if (editor.transformShear) "✓ ميل" else "ميل", true) { editor.toggleTransformShear() }
+            ActionButton(if (editor.transformRatio) "✓ نسبة" else "نسبة", true) { editor.toggleTransformRatio() }
+        }
         ActionButton(styled?.style?.label ?: "تعبئة", styled != null) { editor.cycleStyle() }
         MenuButton(
             "محاذاة",

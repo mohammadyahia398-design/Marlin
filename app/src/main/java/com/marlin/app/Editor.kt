@@ -576,10 +576,80 @@ class Editor {
         if (s.corners.isEmpty()) message = "اسحب نقطة الزاوية نحو الداخل ليظهر النوع"
     }
 
+    // ---- free transform ----
+
+    /** A mode over the select tool: the selection gets a box with eight handles and a turn handle. */
+    var freeTransformOn by mutableStateOf(false)
+    var transformShear by mutableStateOf(false)
+    var transformRatio by mutableStateOf(false)
+    private var ftStart: List<Shape> = emptyList()
+    private var ftBox: RectF? = null
+    private var ftHandle: FtHandle = FtHandle.BR
+
+    fun toggleFreeTransform() {
+        if (freeTransformOn) {
+            freeTransformOn = false
+            message = null
+            return
+        }
+        if (selectedIds.isEmpty()) {
+            message = "حدّد شكلًا أو أكثر ثم اضغط «تحويل حر»"
+            return
+        }
+        tool = Tool.Select
+        freeTransformOn = true
+        message = "اسحب ركنًا للتحجيم، أو ضلعًا للتمديد، أو الدائرة العلوية للتدوير"
+    }
+
+    fun toggleTransformShear() {
+        transformShear = !transformShear
+    }
+
+    fun toggleTransformRatio() {
+        transformRatio = !transformRatio
+    }
+
+    /** The box of the selection while the mode is on, otherwise null. */
+    fun transformBox(): RectF? = if (freeTransformOn) selectionBounds() else null
+
+    fun transformHandlePoint(h: FtHandle, rotatePx: Float): Offset? {
+        val b = transformBox() ?: return null
+        return ftPoint(b, h, rotatePx / scale)
+    }
+
+    fun hitTransformHandle(p: Offset, radiusPx: Float, rotatePx: Float): FtHandle? {
+        val b = transformBox() ?: return null
+        val r = radiusPx / scale
+        var best: FtHandle? = null
+        var bestD = Float.MAX_VALUE
+        for (h in FtHandle.entries) {
+            val d = (ftPoint(b, h, rotatePx / scale) - p).getDistance()
+            if (d <= r && d < bestD) {
+                best = h
+                bestD = d
+            }
+        }
+        return best
+    }
+
+    fun beginFreeTransform(h: FtHandle) {
+        remember()
+        ftStart = shapes
+        ftBox = selectionBounds()
+        ftHandle = h
+    }
+
+    fun applyFreeTransform(world: Offset, rotatePx: Float) {
+        val b = ftBox ?: return
+        val r = freeTransformMatrix(b, ftHandle, world, transformShear, transformRatio, rotatePx / scale) ?: return
+        shapes = ftStart.map { if (it.id in selectedIds) ftShape(it, r) else it }
+    }
+
     // ---- tool switching ----
 
     fun selectTool(t: Tool) {
         if (t != tool) leavePen()
+        freeTransformOn = false
         tool = t
         if (t == Tool.Knife) multiSelect = false
         if (t == Tool.Point || t == Tool.Pen || t == Tool.Board) {
