@@ -142,11 +142,19 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton("إلغاء", true) { editor.cancelSquares() }
         }
         Tool.Pencil -> ActionRow {
-            ActionButton(if (editor.shaperOn) "✓ Shaper" else "Shaper", true) { editor.toggleShaper() }
-            ActionButton(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد", true) { editor.togglePencilMerge() }
-            ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
-            ActionButton("السُمك: ${fmt(editor.pencilWidth)}", true) { open("pencil") }
-            ActionButton("لون", editor.selectedIds.isNotEmpty()) { open("color") }
+            if (editor.brush.mode == BrushMode.Pencil) {
+                ActionButton(if (editor.shaperOn) "✓ Shaper" else "Shaper", true) { editor.toggleShaper() }
+                ActionButton(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد", true) { editor.togglePencilMerge() }
+                ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
+                ActionButton("السُمك: ${fmt(editor.pencilWidth)}", true) { open("pencil") }
+                ActionButton("لون", editor.selectedIds.isNotEmpty()) { open("color") }
+            } else {
+                ActionButton("الحجم: ${editor.brushSizeLabel()}", true) { editor.cycleBrushSize() }
+                if (editor.brush.mode == BrushMode.Blob) {
+                    ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
+                }
+                ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+            }
         }
         Tool.Knife -> ActionRow {
             ActionButton("تم", true) { editor.selectTool(Tool.Select) }

@@ -1056,6 +1056,10 @@ class Editor {
             selectedIds = if (hit != null) listOf(hit.id) else emptyList()
             return
         }
+        if (brush.mode != BrushMode.Pencil) {
+            brushEnd(pts)
+            return
+        }
         if (shaperOn) {
             val found = recogniseShape(pts)
             if (found != null) {
@@ -1092,6 +1096,144 @@ class Editor {
         shapes = shapes + s
         selectedIds = listOf(s.id)
         if (pencilMerge) message = "الخط التالي يندمج معه. «شكل جديد» لبدء شكل آخر"
+    }
+
+    // ---- eraser, path eraser and blob brush (share the free-hand tool) ----
+
+    val brush = BrushState()
+
+    fun useBrush(mode: BrushMode) {
+        selectTool(Tool.Pencil)
+        brush.mode = mode
+        message = when (mode) {
+            BrushMode.Pencil -> null
+            BrushMode.Blob -> "ارسم قرب شكل ليلتحم به، أو بعيدًا عنه لشكل جديد"
+            BrushMode.Eraser -> "امسح بإصبعك على الأشكال. بلا تحديد يمسح من كل الأشكال"
+            BrushMode.PathEraser -> "اسحب على حدّ الشكل لحذف ذلك المقطع منه"
+        }
+    }
+
+    fun cycleBrushSize() {
+        brush.size = BRUSH_SIZES[(BRUSH_SIZES.indexOf(brush.size) + 1) % BRUSH_SIZES.size]
+    }
+
+    fun brushSizeLabel(): String = BRUSH_SIZE_LABELS.getOrElse(BRUSH_SIZES.indexOf(brush.size)) { "" }
+
+    /** The selected shapes, or every touchable shape when nothing is selected. */
+    private fun brushTargets(): List<Shape> {
+        val sel = selectedShapes.filter { it.touchable }
+        return if (sel.isNotEmpty()) sel else pickable()
+    }
+
+    private fun applyBrushEdits(edits: Map<Long, APath?>, asLines: Boolean) {
+        remember()
+        shapes = shapes.mapNotNull { s ->
+            if (!edits.containsKey(s.id)) return@mapNotNull s
+            val p = edits[s.id]
+            if (p == null || p.isEmpty) return@mapNotNull null
+            val made = if (asLines) {
+                customShape(s.id, p, PaintStyle.Fill, s.appearance?.fills?.firstOrNull()?.color ?: s.color)
+            } else {
+                customShape(s.id, p, s.style, s.color, s.gradient, s.appearance)
+            }
+            made.copy(groups = s.groups, shadows = s.shadows, mix = s.mix)
+        }
+        selectedIds = selectedIds.filter { id -> shapes.any { it.id == id } }
+    }
+
+    /** The shape the blob stroke joins: the closest one within [snap] of an end, or one it overlaps. */
+    private fun blobTarget(line: List<Offset>, size: Float, snap: Float): Shape? {
+        val stroke = strokeOutline(polyPath(line), size)
+        val box = boundsOf(stroke)
+        box.inset(-snap, -snap)
+        var best: Shape? = null
+        var bestD = Float.MAX_VALUE
+        for (t in brushTargets()) {
+            if (!RectF.intersects(boundsOf(t.path), box)) continue
+            val touched = combinePaths(listOf(t.path, stroke), BoolOp.Intersect)
+            val d = if (touched != null && touched.isNotEmpty()) {
+                0f
+            } else {
+                val o = outlinePoints(t.path, size)
+                minOf(nearestDist(line.first(), o), nearestDist(line.last(), o))
+            }
+            if (d <= snap && d < bestD) {
+                best = t
+                bestD = d
+            }
+        }
+        return best
+    }
+
+    private fun brushEnd(pts: List<Offset>) {
+        val size = brush.size
+        when (brush.mode) {
+            BrushMode.Pencil -> return
+            BrushMode.Eraser -> {
+                val contour = fitStroke(pts, 3f) ?: return
+                val stroke = strokeOutline(contoursToPath(listOf(contour), APath.FillType.WINDING), size)
+                if (stroke.isEmpty) return
+                val box = boundsOf(stroke)
+                val edits = HashMap<Long, APath?>()
+                for (t in brushTargets()) {
+                    if (!RectF.intersects(boundsOf(t.path), box)) continue
+                    val touched = combinePaths(listOf(t.path, stroke), BoolOp.Intersect)
+                    if (touched == null || touched.isEmpty()) continue
+                    val rest = combinePaths(listOf(t.path, stroke), BoolOp.Difference) ?: continue
+                    edits[t.id] = rest.firstOrNull()?.let { tidy(it) }
+                }
+                if (edits.isEmpty()) {
+                    message = "لا شكل تحت الممحاة"
+                    return
+                }
+                applyBrushEdits(edits, false)
+                message = null
+            }
+            BrushMode.PathEraser -> {
+                val line = brushCenterline(pts) ?: return
+                val radius = size / 2f
+                val box = RectF(boundsOf(polyPath(line)))
+                box.inset(-radius, -radius)
+                val edits = HashMap<Long, APath?>()
+                for (t in brushTargets()) {
+                    if (!RectF.intersects(boundsOf(t.path), box)) continue
+                    val runs = pathEraseRuns(t.path, line, radius) ?: continue
+                    edits[t.id] = if (runs.isEmpty()) null else runsToOutline(runs)
+                }
+                if (edits.isEmpty()) {
+                    message = "لم يلمس الخط حدّ أي شكل"
+                    return
+                }
+                applyBrushEdits(edits, true)
+                message = "المقاطع المتبقية صارت خطوطًا بسُمك الخط العادي"
+            }
+            BrushMode.Blob -> {
+                val line = brushCenterline(pts) ?: return
+                val snap = size * 1.2f + 16f / scale
+                val target = blobTarget(line, size, snap)
+                val fitted = if (target != null) {
+                    snapEnds(line, outlinePoints(target.path, size), snap, maxOf(size * 2.5f, 20f))
+                } else {
+                    line
+                }
+                val merged = blobMerge(target?.path, fitted, size)?.let { tidy(it) }
+                if (merged == null || merged.isEmpty || isSliver(merged)) {
+                    message = "تعذّر الرسم، جرّب خطًا آخر"
+                    return
+                }
+                remember()
+                if (target != null) {
+                    val s = customShape(target.id, merged, target.style, target.color, target.gradient, target.appearance)
+                        .copy(groups = target.groups, shadows = target.shadows, mix = target.mix)
+                    shapes = shapes.map { if (it.id == target.id) s else it }
+                    selectedIds = listOf(target.id)
+                } else {
+                    val s = customShape(nextId++, merged, PaintStyle.Fill, SHAPE_COLOR)
+                    shapes = shapes + s
+                    selectedIds = listOf(s.id)
+                }
+            }
+        }
     }
 
     // ---- shape builder ----

@@ -49,7 +49,7 @@ private enum class RailIcon(val res: Int) {
     Text(LucideR.drawable.lucide_ic_type),
 }
 
-private class RailTool(val tool: Tool, val label: String, val pick: () -> Unit)
+private class RailTool(val tool: Tool, val label: String, val active: () -> Boolean = { true }, val pick: () -> Unit)
 
 /** Tools down the left side; a group opens a menu and then shows the tool in use. */
 @Composable
@@ -83,13 +83,16 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("نجمة") { open("star") },
             ),
         )
-        RailGroup(editor, RailIcon.Draw, "رسم", listOf(plain(Tool.Pen, "قلم"), plain(Tool.Pencil, "قلم حر"), plain(Tool.Board, "بورد")))
+        RailGroup(editor, RailIcon.Draw, "رسم", listOf(plain(Tool.Pen, "قلم"), RailTool(Tool.Pencil, "قلم حر", { editor.brush.mode == BrushMode.Pencil }) { editor.useBrush(BrushMode.Pencil) }, plain(Tool.Board, "بورد")))
         RailGroup(
             editor, RailIcon.Edit, "تعديل",
             listOf(
                 plain(Tool.Point, "نقاط"),
                 RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() },
                 plain(Tool.Knife, "سكين"),
+                RailTool(Tool.Pencil, "ممحاة", { editor.brush.mode == BrushMode.Eraser }) { editor.useBrush(BrushMode.Eraser) },
+                RailTool(Tool.Pencil, "ممحاة المسار", { editor.brush.mode == BrushMode.PathEraser }) { editor.useBrush(BrushMode.PathEraser) },
+                RailTool(Tool.Pencil, "فرشاة الكتلة", { editor.brush.mode == BrushMode.Blob }) { editor.useBrush(BrushMode.Blob) },
             ),
         )
         RailGroup(
@@ -112,11 +115,11 @@ private fun RailGroup(
     extra: List<MenuEntry> = emptyList(),
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val current = tools.firstOrNull { it.tool == editor.tool }
+    val current = tools.firstOrNull { it.tool == editor.tool && it.active() }
     Box {
         RailButton(icon, current?.label ?: name, current != null) { expanded = true }
         val entries = tools.map {
-            MenuEntry(if (it.tool == editor.tool) "✓ ${it.label}" else it.label, onClick = it.pick)
+            MenuEntry(if (it.tool == editor.tool && it.active()) "✓ ${it.label}" else it.label, onClick = it.pick)
         }
         MenuItems(expanded, entries + extra) { expanded = false }
     }

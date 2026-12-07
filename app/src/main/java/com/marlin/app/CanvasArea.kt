@@ -387,8 +387,12 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 for (i in 1 until ink.size) line.lineTo(ink[i].x, ink[i].y)
                 drawPath(
                     line,
-                    SelectColor.copy(alpha = 0.7f),
-                    style = Stroke(width = editor.pencilWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    if (editor.brush.mode == BrushMode.Eraser || editor.brush.mode == BrushMode.PathEraser) {
+                        Color(0xFFDC2626).copy(alpha = 0.5f)
+                    } else {
+                        SelectColor.copy(alpha = 0.7f)
+                    },
+                    style = Stroke(width = if (editor.brush.mode == BrushMode.Pencil) editor.pencilWidth else editor.brush.size, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
             val loopPts = editor.pick.lasso
