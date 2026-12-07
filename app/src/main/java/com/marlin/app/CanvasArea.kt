@@ -56,6 +56,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val hitTolerance = 16.dp.toPx()
                     val snapRadius = 12.dp.toPx()
                     val dragSlop = 6.dp.toPx()
+                    if (editor.tool == Tool.Select && editor.pick.mode != PickMode.Off) {
+                        pickGesture(editor, down, dragSlop, hitTolerance)
+                        return@awaitEachGesture
+                    }
                     if (editor.eyedropperOn) {
                         eyedropperGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
@@ -385,6 +389,18 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     line,
                     SelectColor.copy(alpha = 0.7f),
                     style = Stroke(width = editor.pencilWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+            }
+            val loopPts = editor.pick.lasso
+            if (editor.pick.mode == PickMode.Lasso && loopPts.size >= 2) {
+                val loop = Path()
+                loop.moveTo(loopPts[0].x, loopPts[0].y)
+                for (i in 1 until loopPts.size) loop.lineTo(loopPts[i].x, loopPts[i].y)
+                drawPath(loop, SelectColor.copy(alpha = 0.12f))
+                drawPath(
+                    loop,
+                    SelectColor,
+                    style = Stroke(width = 2.dp.toPx() / s, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
             editor.snapMark?.let {

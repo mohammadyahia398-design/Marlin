@@ -28,14 +28,15 @@ class Editor {
 
     /** In selection order: the first one is the base for subtraction. */
     var selectedIds by mutableStateOf(listOf<Long>())
-        private set
+        internal set
     var draft by mutableStateOf<Shape?>(null)
         private set
     var tool by mutableStateOf(Tool.Line)
+    val pick = PickState()
     var multiSelect by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
-        private set
+        internal set
     var snapMark by mutableStateOf<Offset?>(null)
         private set
     var scale by mutableFloatStateOf(1f)
@@ -357,7 +358,7 @@ class Editor {
     // ---- select menu ----
 
     /** Shapes that can be picked now: visible, unlocked and inside the group entered. */
-    private fun pickable(): List<Shape> = shapes.filter { it.touchable && inScope(it) }
+    internal fun pickable(): List<Shape> = shapes.filter { it.touchable && inScope(it) }
 
     fun selectAll() {
         selectedIds = pickable().map { it.id }
@@ -1551,7 +1552,7 @@ class Editor {
         private set
     private var nextGuideId = 1
     var eyedropperOn by mutableStateOf(false)
-        private set
+        internal set
 
     fun toggleRulers() {
         rulersOn = !rulersOn
