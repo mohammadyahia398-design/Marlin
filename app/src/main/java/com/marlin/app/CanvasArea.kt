@@ -33,7 +33,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 
-private enum class Gesture { Pan, Move, Resize, GroupScale, Draw, Corner, PAnchor, PHandle, PSegment, Pen, FreeXform }
+private enum class Gesture { Pan, Move, Resize, Draw, Corner, PAnchor, PHandle, PSegment, Pen, FreeXform }
 
 private val BaseColor = Color(0xFFEA580C)
 private val SnapColor = Color(0xFFDB2777)
@@ -115,16 +115,13 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val rotatePx = 36.dp.toPx()
 
                     if (editor.tool == Tool.Select) {
-                        ftHit = if (editor.freeTransformOn) editor.hitTransformHandle(startWorld, handleRadius, rotatePx) else null
+                        ftHit = editor.hitTransformHandle(startWorld, handleRadius, rotatePx)
                         if (ftHit != null) {
                             mode = Gesture.FreeXform
                             editor.transformHandlePoint(ftHit, rotatePx)?.let { grab = it - startWorld }
-                        } else if (!editor.freeTransformOn && editor.hitHandle(startWorld, handleRadius)) {
+                        } else if (editor.transformBox() == null && editor.hitHandle(startWorld, handleRadius)) {
                             mode = Gesture.Resize
                             editor.single?.let { grab = it.b - startWorld }
-                        } else if (!editor.freeTransformOn && editor.hitGroupHandle(startWorld, handleRadius)) {
-                            mode = Gesture.GroupScale
-                            editor.groupHandle()?.let { grab = it - startWorld }
                         } else {
                             val hit = editor.hitTest(startWorld, hitTolerance)
                             if (hit != null) {
@@ -205,7 +202,6 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 started = true
                                 if (mode == Gesture.Move) editor.beginMove()
                                 if (mode == Gesture.Resize) editor.beginResize()
-                                if (mode == Gesture.GroupScale) editor.beginGroupScale()
                                 if (mode == Gesture.FreeXform) ftHit?.let { editor.beginFreeTransform(it) }
                                 if (mode == Gesture.Corner) editor.beginCorner()
                                 if (mode == Gesture.PAnchor || mode == Gesture.PHandle) editor.beginPointEdit()
@@ -220,9 +216,6 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 }
                                 Gesture.Resize -> if (dragged) {
                                     editor.resizeSelected(editor.toWorld(ch.position) + grab, snapRadius)
-                                }
-                                Gesture.GroupScale -> if (dragged) {
-                                    editor.scaleGroup(editor.toWorld(ch.position) + grab)
                                 }
                                 Gesture.FreeXform -> if (dragged) {
                                     editor.applyFreeTransform(editor.toWorld(ch.position) + grab, rotatePx)
@@ -379,18 +372,13 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 }
             } else if (editor.tool == Tool.Pencil) {
                 // The stroke itself is drawn below.
-            } else if (editor.tool == Tool.Select && editor.freeTransformOn) {
+            } else if (editor.transformBox() != null) {
                 drawFreeTransform(editor, s, 36.dp.toPx())
             } else {
                 editor.single?.let { sel ->
                     val r = 10.dp.toPx() / s
                     drawCircle(Color.White, radius = r, center = sel.b)
                     drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = 3.dp.toPx() / s))
-                }
-                if (editor.tool == Tool.Select) editor.groupHandle()?.let { h ->
-                    val r = 10.dp.toPx() / s
-                    drawCircle(Color.White, radius = r, center = h)
-                    drawCircle(BaseColor, radius = r, center = h, style = Stroke(width = 3.dp.toPx() / s))
                 }
             }
             val ink = editor.pencilPoints

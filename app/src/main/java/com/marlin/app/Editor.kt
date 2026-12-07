@@ -108,8 +108,6 @@ class Editor {
         private set
 
     private var cornerStart: Shape? = null
-    private var groupStart: List<Shape> = emptyList()
-    private var groupBox: RectF? = null
 
     /** The corner (shape id, index) whose cut the type button changes; null = whole shape. */
     var pickedCorner by mutableStateOf<Pair<Long, Int>?>(null)
@@ -526,37 +524,6 @@ class Editor {
 
     fun beginResize() = remember()
 
-    /** Bottom-right of the bounds of two or more selected shapes (a group), or null. */
-    fun groupHandle(): Offset? {
-        if (selectedIds.size < 2) return null
-        val b = selectionBounds() ?: return null
-        return Offset(b.right, b.bottom)
-    }
-
-    fun hitGroupHandle(p: Offset, radiusPx: Float): Boolean {
-        val h = groupHandle() ?: return false
-        return (p - h).getDistance() <= radiusPx / scale
-    }
-
-    fun beginGroupScale() {
-        remember()
-        groupStart = shapes
-        groupBox = selectionBounds()
-    }
-
-    /** Scales the selection evenly from its top-left corner so its bottom-right follows the finger. */
-    fun scaleGroup(worldPoint: Offset) {
-        val b = groupBox ?: return
-        val dx = b.right - b.left
-        val dy = b.bottom - b.top
-        val len2 = dx * dx + dy * dy
-        if (len2 < 0.001f) return
-        val f = (((worldPoint.x - b.left) * dx + (worldPoint.y - b.top) * dy) / len2).coerceIn(0.05f, 20f)
-        val m = Matrix()
-        m.setScale(f, f, b.left, b.top)
-        shapes = groupStart.map { if (it.id in selectedIds) transformInPlace(it, m, true) else it }
-    }
-
     fun resizeSelected(worldPoint: Offset, snapPx: Float) {
         val s = single ?: return
         val others = shapes.filter { it.id != s.id && !it.hidden }
@@ -681,8 +648,12 @@ class Editor {
         transformRatio = !transformRatio
     }
 
-    /** The box of the selection while the mode is on, otherwise null. */
-    fun transformBox(): RectF? = if (freeTransformOn) selectionBounds() else null
+    /** The selection box of the select tool. A single line keeps its end handle unless the mode is on. */
+    fun transformBox(): RectF? {
+        if (tool != Tool.Select) return null
+        if (!freeTransformOn && single?.kind == ShapeKind.Line) return null
+        return selectionBounds()
+    }
 
     fun transformHandlePoint(h: FtHandle, rotatePx: Float): Offset? {
         val b = transformBox() ?: return null
@@ -696,6 +667,8 @@ class Editor {
         var bestD = Float.MAX_VALUE
         for (h in FtHandle.entries) {
             val d = (ftPoint(b, h, rotatePx / scale) - p).getDistance()
+            // On small shapes, touches nearer the center move instead of resize.
+            if (h != FtHandle.Rot && (p - Offset(b.centerX(), b.centerY())).getDistance() < d) continue
             if (d <= r && d < bestD) {
                 best = h
                 bestD = d
