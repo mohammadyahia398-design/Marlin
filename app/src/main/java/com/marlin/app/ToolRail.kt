@@ -95,6 +95,9 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
                 RailTool(Tool.Pencil, "ممحاة", { editor.brush.mode == BrushMode.Eraser }) { editor.useBrush(BrushMode.Eraser) },
                 RailTool(Tool.Pencil, "ممحاة المسار", { editor.brush.mode == BrushMode.PathEraser }) { editor.useBrush(BrushMode.PathEraser) },
                 RailTool(Tool.Pencil, "فرشاة الكتلة", { editor.brush.mode == BrushMode.Blob }) { editor.useBrush(BrushMode.Blob) },
+                RailTool(Tool.Pencil, "تقشير", { editor.brush.mode == BrushMode.Scallop }) { editor.useBrush(BrushMode.Scallop) },
+                RailTool(Tool.Pencil, "تبلور", { editor.brush.mode == BrushMode.Crystallize }) { editor.useBrush(BrushMode.Crystallize) },
+                RailTool(Tool.Pencil, "تجعيد", { editor.brush.mode == BrushMode.Wrinkle }) { editor.useBrush(BrushMode.Wrinkle) },
             ),
         )
         RailGroup(

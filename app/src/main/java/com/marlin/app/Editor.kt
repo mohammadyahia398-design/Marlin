@@ -1141,6 +1141,9 @@ class Editor {
             BrushMode.Eraser -> "امسح بإصبعك على الأشكال. بلا تحديد يمسح من كل الأشكال"
             BrushMode.PathEraser -> "اسحب على حدّ الشكل لحذف ذلك المقطع منه"
             BrushMode.Scissors -> "المس حدّ شكل لقصّه عند تلك النقطة"
+            BrushMode.Scallop -> "اسحب على حدّ الشكل لتحويله إلى تقوّسات (تقشير)"
+            BrushMode.Crystallize -> "اسحب على حدّ الشكل لتحويله إلى أشواك (تبلور)"
+            BrushMode.Wrinkle -> "اسحب على حدّ الشكل لتجعيده"
         }
         if (mode != BrushMode.Eraser) brush.invert = false
     }
@@ -1223,6 +1226,29 @@ class Editor {
             }
             BrushMode.Scissors -> {
                 message = "المس حدّ شكل لقصّه (بلا سحب)"
+            }
+            BrushMode.Scallop, BrushMode.Crystallize, BrushMode.Wrinkle -> {
+                val line = brushCenterline(pts) ?: return
+                val kind = when (brush.mode) {
+                    BrushMode.Scallop -> LiquifyKind.Scallop
+                    BrushMode.Crystallize -> LiquifyKind.Crystallize
+                    else -> LiquifyKind.Wrinkle
+                }
+                val diameter = size * 4f
+                val box = RectF(boundsOf(polyPath(line)))
+                box.inset(-diameter / 2f, -diameter / 2f)
+                val edits = HashMap<Long, APath?>()
+                for (t in brushTargets()) {
+                    if (!RectF.intersects(boundsOf(t.path), box)) continue
+                    val done = liquifyStroke(pathToContours(t.path), line, kind, diameter, t.id) ?: continue
+                    edits[t.id] = contoursToPath(done, t.path.fillType)
+                }
+                if (edits.isEmpty()) {
+                    message = "لم تصل الفرشاة إلى حدّ أي شكل"
+                    return
+                }
+                applyBrushEdits(edits, false)
+                message = null
             }
             BrushMode.PathEraser -> {
                 val line = brushCenterline(pts) ?: return
