@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,22 +52,28 @@ private class RailTool(val tool: Tool, val label: String, val active: () -> Bool
 @Composable
 fun ToolRail(editor: Editor, open: (String) -> Unit) {
     fun plain(t: Tool, label: String) = RailTool(t, label) { editor.selectTool(t) }
+    Box(
+        Modifier
+            .width(60.dp)
+            .fillMaxHeight()
+            .background(Soft.mist)
+            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+    ) {
     Column(
         Modifier
-            .width(64.dp)
-            .fillMaxHeight()
-            .background(Color(0xFFF3F4F6))
+            .fillMaxSize()
+            .floating(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(26.dp))
             .verticalScroll(rememberScrollState())
-            .padding(4.dp),
+            .padding(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Image(
             painterResource(R.drawable.logo),
             contentDescription = null,
-            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
+            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp).size(30.dp).clip(SquircleShape(4.0)),
         )
-        Text("Marlin", fontSize = 11.sp)
         RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
         RailGroup(
             editor, RailIcon.Shapes, "أشكال",
@@ -110,6 +117,7 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
         Searchable("", listOf(MenuEntry("نص") { open("text") }))
         RailButton(RailIcon.Text.res, "نص", false) { open("text") }
     }
+    }
 }
 
 @Composable
@@ -130,7 +138,7 @@ private fun RailGroup(
         // The group wears the icon of the tool in use.
         val shown = current?.let { iconOf(it.label) } ?: icon.res
         RailButton(shown, current?.label ?: name, current != null) { expanded = true }
-        MenuItems(expanded, entries + extra) { expanded = false }
+        MenuItems(expanded, entries + extra, beside = true) { expanded = false }
     }
 }
 

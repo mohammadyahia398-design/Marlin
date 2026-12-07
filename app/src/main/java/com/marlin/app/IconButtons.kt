@@ -1,9 +1,13 @@
 package com.marlin.app
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -11,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,8 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
@@ -34,7 +40,8 @@ import kotlinx.coroutines.delay
 
 /**
  * A button that shows only its icon; a long press shows [name]. [value] stays readable under the
- * icon (a size or a distance). Without an icon the name is written instead.
+ * icon (a size or a distance). Without an icon the name is written instead. It springs when
+ * pressed, and the active one glows in the accent gradient.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -49,18 +56,40 @@ fun IconTap(
     outlined: Boolean = false,
 ) {
     var tip by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(10.dp)
-    val back = if (active) MaterialTheme.colorScheme.primary else Color.Transparent
-    val base = if (active) MaterialTheme.colorScheme.onPrimary else Color(0xFF1F2937)
-    val ink = if (enabled) base else base.copy(alpha = 0.35f)
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.86f else 1f,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "press",
+    )
+    val shape: Shape = if (icon != null) SquircleShape(4.0) else RoundedCornerShape(18.dp)
+    val fill: Brush = when {
+        active -> Soft.accent
+        outlined -> SolidColor(Soft.tint)
+        else -> SolidColor(Color.Transparent)
+    }
+    val base = if (active) Color.White else Soft.ink
+    val ink = if (enabled) base else base.copy(alpha = 0.32f)
     Box(
         modifier
             .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-            .clip(shape)
-            .background(back)
-            .then(if (outlined) Modifier.border(1.dp, Color(0xFFD1D5DB), shape) else Modifier)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .then(
+                if (active) {
+                    Modifier.shadow(8.dp, shape, clip = false, ambientColor = Soft.accentA, spotColor = Soft.accentA)
+                } else {
+                    Modifier
+                },
+            )
+            .background(fill, shape)
             // Always clickable, so a disabled button can still tell its name.
-            .combinedClickable(onLongClick = { tip = true }) { if (enabled) onClick() }
+            .combinedClickable(interactionSource = source, indication = null, onLongClick = { tip = true }) {
+                if (enabled) onClick()
+            }
             .padding(horizontal = 6.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -75,8 +104,8 @@ fun IconTap(
         if (tip) {
             val lift = with(LocalDensity.current) { 40.dp.roundToPx() }
             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -lift)) {
-                Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF111827)) {
-                    Text(name, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                Box(Modifier.background(Soft.ink, RoundedCornerShape(50))) {
+                    Text(name, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
             }
             LaunchedEffect(Unit) {

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,10 +35,10 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     }
 }
 
-/** The entries as a grid of icons; an entry without an icon keeps a written row. */
+/** The entries as a grid of icons in a soft panel; an entry without an icon keeps a written row. */
 @Composable
-fun MenuItems(open: Boolean, entries: List<MenuEntry>, onClose: () -> Unit) {
-    DropdownMenu(expanded = open, onDismissRequest = onClose) {
+fun MenuItems(open: Boolean, entries: List<MenuEntry>, beside: Boolean = false, onClose: () -> Unit) {
+    SoftMenu(open, onClose, beside) {
         // Written rows break the grid, the icons between them go four to a line.
         val lines = mutableListOf<MutableList<MenuEntry>>()
         for (e in entries) {
@@ -45,21 +47,19 @@ fun MenuItems(open: Boolean, entries: List<MenuEntry>, onClose: () -> Unit) {
                 (iconOf(last[0].label) ?: last[0].icon) != null
             if (joins) last?.add(e) else lines.add(mutableListOf(e))
         }
-        Column(Modifier.padding(horizontal = 6.dp)) {
-            for (line in lines) {
-                Row {
-                    for (e in line) {
-                        IconTap(
-                            iconOf(e.label) ?: e.icon,
-                            e.label.removePrefix("✓ "),
-                            onClick = {
-                                onClose()
-                                e.onClick()
-                            },
-                            enabled = e.enabled,
-                            active = e.label.startsWith("✓ "),
-                        )
-                    }
+        for (line in lines) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (e in line) {
+                    IconTap(
+                        iconOf(e.label) ?: e.icon,
+                        e.label.removePrefix("✓ "),
+                        onClick = {
+                            onClose()
+                            e.onClick()
+                        },
+                        enabled = e.enabled,
+                        active = e.label.startsWith("✓ "),
+                    )
                 }
             }
         }
@@ -78,12 +78,16 @@ private fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry>
 
 @Composable
 private fun ActionRow(content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .floating(shape)
+            .clip(shape)
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         content = content,
     )
 }

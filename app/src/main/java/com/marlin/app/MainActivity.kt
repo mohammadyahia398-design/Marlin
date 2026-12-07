@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
@@ -168,7 +170,7 @@ fun MarlinScreen() {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(Soft.mist)
             .systemBarsPadding(),
     ) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -221,11 +223,13 @@ fun MarlinScreen() {
                         editor.tool != Tool.Select -> "اسحب على اللوحة للرسم"
                         else -> "للدمج أو القص: فعّل «تحديد متعدد»"
                     },
+                    color = Soft.ink,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xCCFFFFFF))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                    fontSize = 11.sp,
+                        .align(Alignment.TopCenter)
+                        .padding(8.dp)
+                        .floating(RoundedCornerShape(18.dp), 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    fontSize = 12.sp,
                 )
             }
         }
