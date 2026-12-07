@@ -29,6 +29,9 @@ class Editor {
     /** In selection order: the first one is the base for subtraction. */
     var selectedIds by mutableStateOf(listOf<Long>())
         internal set
+    /** The key object of Align: the shape the others line up with; it stays still. */
+    var keyId by mutableStateOf<Long?>(null)
+        private set
     var draft by mutableStateOf<Shape?>(null)
         private set
     var tool by mutableStateOf(Tool.Line)
@@ -1506,8 +1509,42 @@ class Editor {
 
     // ---- align and mask ----
 
-    /** One shape lines up with the board, several with the bounds of the selection. */
+    /** The key object while it is still selected with at least one other shape. */
+    val key: Shape?
+        get() {
+            val k = keyId ?: return null
+            if (selectedIds.size < 2) return null
+            return if (k in selectedIds) shapes.firstOrNull { it.id == k } else null
+        }
+
+    /** Without a key the front shape of two or more selected becomes it; with one, it is dropped. */
+    fun toggleKey() {
+        if (key != null) {
+            keyId = null
+            return
+        }
+        val ids = selectedIds.toSet()
+        val top = shapes.lastOrNull { it.id in ids }
+        if (ids.size < 2 || top == null) {
+            message = "المفتاح يحتاج شكلين محدّدين"
+            return
+        }
+        keyId = top.id
+    }
+
+    private fun alignToKey(edge: Edge, k: Shape) {
+        // The key's own group stays with it.
+        val still = unitOf(k.id).toSet() + k.id
+        val boxes = selectedShapes.filter { it.id !in still }.associate { it.id to boundsOf(it.path) }
+        val shifts = keyShifts(edge, boundsOf(k.path), boxes)
+        if (shifts.values.all { it.getDistance() < 0.001f }) return
+        remember()
+        shapes = shapes.map { s -> shifts[s.id]?.let { s.moved(it) } ?: s }
+    }
+
+    /** One shape lines up with the board, several with the bounds of the selection or the key. */
     fun alignSelected(edge: Edge) {
+        key?.let { alignToKey(edge, it); return }
         val list = selectedShapes
         if (list.isEmpty()) return
         val frame = if (list.size == 1) RectF(0f, 0f, ARTBOARD, ARTBOARD) else selectionBounds() ?: return

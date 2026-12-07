@@ -228,6 +228,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
             "محاذاة",
             true,
             Edge.entries.map { edge -> MenuEntry(edge.label) { editor.alignSelected(edge) } } + listOf(
+                MenuEntry(if (editor.key != null) "إلغاء المفتاح" else "محاذاة إلى المفتاح", many || editor.key != null) { editor.toggleKey() },
                 MenuEntry("توزيع أفقي", three) { editor.distributeSelected(true) },
                 MenuEntry("توزيع عمودي", three) { editor.distributeSelected(false) },
             ),

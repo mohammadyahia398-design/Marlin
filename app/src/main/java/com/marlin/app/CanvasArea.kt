@@ -38,6 +38,7 @@ private enum class Gesture { Pan, Move, Resize, GroupScale, Draw, Corner, PAncho
 private val BaseColor = Color(0xFFEA580C)
 private val SnapColor = Color(0xFFDB2777)
 private val SelectColor = Color(0xFF2563EB)
+private val KeyColor = Color(0xFFDC2626)
 private val BoardBorder = Color(0xFF9CA3AF)
 private val GuideColor = Color(0xFFDB2777)
 
@@ -346,6 +347,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 val mark = if (i == 0 && editor.selectedIds.size > 1) BaseColor else SelectColor
                 drawPath(sel.path.asComposePath(), mark, style = Stroke(width = 2.dp.toPx() / s))
             }
+            editor.key?.let { drawPath(it.path.asComposePath(), KeyColor, style = Stroke(width = 3.dp.toPx() / s)) }
             if (editor.tool == Tool.Point) {
                 val sel = editor.activeAnchor
                 val many = editor.chosenPoints
