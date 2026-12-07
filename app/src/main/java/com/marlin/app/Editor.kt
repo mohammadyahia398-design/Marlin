@@ -99,6 +99,11 @@ class Editor {
     var guides by mutableStateOf(listOf<Guide>())
         private set
 
+    var spacingOn by mutableStateOf(true)
+        private set
+    var gaps by mutableStateOf(listOf<GapMark>())
+        private set
+
     private var cornerStart: Shape? = null
     private var groupStart: List<Shape> = emptyList()
     private var groupBox: RectF? = null
@@ -490,7 +495,25 @@ class Editor {
                 found = al.guides
             }
         }
+        var marks = emptyList<GapMark>()
+        if (snap == null && spacingOn) {
+            val boxes = others.map { it.box }
+            val r0 = RectF(moved.box)
+            r0.offset(d.x - total.x, d.y - total.y)
+            val lx = found.any { it.vertical }
+            val ly = found.any { !it.vertical }
+            val sx = if (lx) null else evenSpacing(r0, boxes, true, tol)
+            val sy = if (ly) null else evenSpacing(r0, boxes, false, tol)
+            if (sx != null || sy != null) {
+                d += Offset(sx?.shift ?: 0f, sy?.shift ?: 0f)
+                val done = RectF(r0)
+                done.offset(sx?.shift ?: 0f, sy?.shift ?: 0f)
+                if (!lx) evenSpacing(done, boxes, true, tol)?.let { marks = marks + it.marks }
+                if (!ly) evenSpacing(done, boxes, false, tol)?.let { marks = marks + it.marks }
+            }
+        }
         guides = found
+        gaps = marks
         shapes = moveStart.map { if (it.id in selectedIds) it.moved(d) else it }
     }
 
@@ -1935,9 +1958,15 @@ class Editor {
         guides = emptyList()
     }
 
+    fun toggleSpacing() {
+        spacingOn = !spacingOn
+        gaps = emptyList()
+    }
+
     fun endGesture() {
         snapMark = null
         guides = emptyList()
+        gaps = emptyList()
     }
 
     // ---- repeat, mirror, numbers ----

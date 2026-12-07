@@ -1,7 +1,10 @@
 package com.marlin.app
 
 import androidx.compose.ui.geometry.Offset
+import android.graphics.RectF
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.round
@@ -11,7 +14,7 @@ import kotlin.math.sin
 data class Snap(val shift: Offset, val point: Offset)
 
 /** A guide line across the board: vertical = a line at x = [at], otherwise at y = [at]. */
-data class Guide(val vertical: Boolean, val at: Float)
+data class Guide(val vertical: Boolean, val at: Float, val from: Float = Float.NaN, val to: Float = Float.NaN)
 
 data class Align(val shift: Offset, val guides: List<Guide>)
 
@@ -123,6 +126,8 @@ fun alignShape(moving: Shape, others: List<Shape>, tol: Float): Align? {
     var dy: Float? = null
     var gx = 0f
     var gy = 0f
+    var xo: RectF? = null
+    var yo: RectF? = null
     for (o in others) {
         val r = o.box
         for (a in mx) for (b in floatArrayOf(r.left, r.centerX(), r.right)) {
@@ -131,6 +136,7 @@ fun alignShape(moving: Shape, others: List<Shape>, tol: Float): Align? {
             if (abs(d) <= tol && (cur == null || abs(d) < abs(cur))) {
                 dx = d
                 gx = b
+                xo = r
             }
         }
         for (a in my) for (b in floatArrayOf(r.top, r.centerY(), r.bottom)) {
@@ -139,12 +145,16 @@ fun alignShape(moving: Shape, others: List<Shape>, tol: Float): Align? {
             if (abs(d) <= tol && (cur == null || abs(d) < abs(cur))) {
                 dy = d
                 gy = b
+                yo = r
             }
         }
     }
     val guides = ArrayList<Guide>()
-    if (dx != null) guides.add(Guide(true, gx))
-    if (dy != null) guides.add(Guide(false, gy))
+    // The line runs from the box it lines up with to the moved box (vectorcraft align_rects).
+    val sx = dx ?: 0f
+    val sy = dy ?: 0f
+    xo?.let { guides.add(Guide(true, gx, min(it.top, m.top + sy), max(it.bottom, m.bottom + sy))) }
+    yo?.let { guides.add(Guide(false, gy, min(it.left, m.left + sx), max(it.right, m.right + sx))) }
     if (guides.isEmpty()) return null
     return Align(Offset(dx ?: 0f, dy ?: 0f), guides)
 }

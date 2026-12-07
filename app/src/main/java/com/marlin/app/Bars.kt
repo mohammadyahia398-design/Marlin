@@ -365,6 +365,7 @@ fun MainBar(
         val view = mutableListOf(
             MenuEntry("ملاءمة") { editor.fit() },
             MenuEntry(if (editor.guidesOn) "✓ أدلة المحاذاة" else "أدلة المحاذاة") { editor.toggleGuides() },
+            MenuEntry(if (editor.spacingOn) "✓ أدلة المسافات" else "أدلة المسافات") { editor.toggleSpacing() },
             MenuEntry(if (editor.guideGridOn) "✓ شبكة الإنشاء" else "شبكة الإنشاء") { editor.toggleGuideGrid() },
         )
         if (editor.guideGridOn) {

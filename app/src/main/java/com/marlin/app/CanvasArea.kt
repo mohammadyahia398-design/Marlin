@@ -325,9 +325,20 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             }
 
             for (g in editor.guides) {
-                val p0 = if (g.vertical) Offset(g.at, 0f) else Offset(0f, g.at)
-                val p1 = if (g.vertical) Offset(g.at, ARTBOARD) else Offset(ARTBOARD, g.at)
+                val lo = if (g.from.isNaN()) 0f else g.from
+                val hi = if (g.to.isNaN()) ARTBOARD else g.to
+                val p0 = if (g.vertical) Offset(g.at, lo) else Offset(lo, g.at)
+                val p1 = if (g.vertical) Offset(g.at, hi) else Offset(hi, g.at)
                 drawLine(GuideColor, p0, p1, strokeWidth = 1.dp.toPx() / s)
+            }
+            for (m in editor.gaps) {
+                val tick = 5.dp.toPx() / s
+                val a = if (m.x) Offset(m.u0, m.c) else Offset(m.c, m.u0)
+                val b = if (m.x) Offset(m.u1, m.c) else Offset(m.c, m.u1)
+                val t = if (m.x) Offset(0f, tick) else Offset(tick, 0f)
+                drawLine(GuideColor, a, b, strokeWidth = 1.dp.toPx() / s)
+                drawLine(GuideColor, a - t, a + t, strokeWidth = 1.dp.toPx() / s)
+                drawLine(GuideColor, b - t, b + t, strokeWidth = 1.dp.toPx() / s)
             }
 
             editor.selectedShapes.forEachIndexed { i, sel ->
