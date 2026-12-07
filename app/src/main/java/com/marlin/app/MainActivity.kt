@@ -242,6 +242,7 @@ fun MarlinScreen() {
 
     val b = editor.selectionBounds()
     when (dialog) {
+        "search" -> CommandSearch { dialog = null }
         "export" -> ExportDialog(
             boardCount = editor.boards.size,
             onOk = { o ->

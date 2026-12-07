@@ -4,7 +4,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,10 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,9 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.R as LucideR
 
 class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () -> Unit) {
@@ -39,24 +33,35 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     }
 }
 
+/** The entries as a grid of icons; an entry without an icon keeps a written row. */
 @Composable
 fun MenuItems(open: Boolean, entries: List<MenuEntry>, onClose: () -> Unit) {
     DropdownMenu(expanded = open, onDismissRequest = onClose) {
+        // Written rows break the grid, the icons between them go four to a line.
+        val lines = mutableListOf<MutableList<MenuEntry>>()
         for (e in entries) {
-            val ic = e.icon
-            DropdownMenuItem(
-                text = { Text(e.label, fontSize = 15.sp) },
-                leadingIcon = if (ic != null) {
-                    { Icon(painterResource(ic), contentDescription = null, modifier = Modifier.size(20.dp)) }
-                } else {
-                    null
-                },
-                enabled = e.enabled,
-                onClick = {
-                    onClose()
-                    e.onClick()
-                },
-            )
+            val last = lines.lastOrNull()
+            val joins = (iconOf(e.label) ?: e.icon) != null && last != null && last.size < 4 &&
+                (iconOf(last[0].label) ?: last[0].icon) != null
+            if (joins) last?.add(e) else lines.add(mutableListOf(e))
+        }
+        Column(Modifier.padding(horizontal = 6.dp)) {
+            for (line in lines) {
+                Row {
+                    for (e in line) {
+                        IconTap(
+                            iconOf(e.label) ?: e.icon,
+                            e.label.removePrefix("✓ "),
+                            onClick = {
+                                onClose()
+                                e.onClick()
+                            },
+                            enabled = e.enabled,
+                            active = e.label.startsWith("✓ "),
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -64,8 +69,9 @@ fun MenuItems(open: Boolean, entries: List<MenuEntry>, onClose: () -> Unit) {
 @Composable
 private fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry>) {
     var open by remember { mutableStateOf(false) }
+    Searchable(label, if (enabled) entries else emptyList())
     Box {
-        ActionButton("$label ▴", enabled) { open = true }
+        IconTap(iconOf(label), label, onClick = { open = true }, enabled = enabled, value = "▴", outlined = true)
         MenuItems(open && enabled, entries) { open = false }
     }
 }
@@ -84,13 +90,16 @@ private fun ActionRow(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 private fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
+    Searchable("", listOf(MenuEntry(label, enabled, onClick)))
+    IconTap(
+        iconOf(label),
+        label.removePrefix("✓ "),
         onClick = onClick,
         enabled = enabled,
-        contentPadding = PaddingValues(horizontal = 12.dp),
-    ) {
-        Text(label, fontSize = 14.sp, maxLines = 1)
-    }
+        active = label.startsWith("✓ "),
+        value = if (label.contains(": ")) label.substringAfter(": ") else null,
+        outlined = true,
+    )
 }
 
 /** Options of the current tool, or of the selection. */
@@ -364,6 +373,7 @@ fun MainBar(
     onRemoveImage: () -> Unit,
 ) {
     ActionRow {
+        IconTap(iconOf("بحث"), "بحث", onClick = { open("search") }, outlined = true)
         ActionButton("تراجع", editor.canUndo) { editor.undo() }
         ActionButton("إعادة", editor.canRedo) { editor.redo() }
         ActionButton("طبقات", true) {

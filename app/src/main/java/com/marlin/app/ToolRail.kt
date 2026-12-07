@@ -3,7 +3,6 @@ package com.marlin.app
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,7 +32,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.R as LucideR
@@ -71,7 +67,7 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
             modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)),
         )
         Text("Marlin", fontSize = 11.sp)
-        RailButton(RailIcon.Select, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
+        RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
         RailGroup(
             editor, RailIcon.Shapes, "أشكال",
             listOf(plain(Tool.Circle, "دائرة"), plain(Tool.Square, "مربع"), plain(Tool.Line, "خط")),
@@ -111,7 +107,8 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
                 RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
             ),
         )
-        RailButton(RailIcon.Text, "نص", false) { open("text") }
+        Searchable("", listOf(MenuEntry("نص") { open("text") }))
+        RailButton(RailIcon.Text.res, "نص", false) { open("text") }
     }
 }
 
@@ -125,29 +122,19 @@ private fun RailGroup(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val current = tools.firstOrNull { it.tool == editor.tool && it.active() }
+    val entries = tools.map {
+        MenuEntry(if (it.tool == editor.tool && it.active()) "✓ ${it.label}" else it.label, onClick = it.pick)
+    }
+    Searchable(name, entries + extra)
     Box {
-        RailButton(icon, current?.label ?: name, current != null) { expanded = true }
-        val entries = tools.map {
-            MenuEntry(if (it.tool == editor.tool && it.active()) "✓ ${it.label}" else it.label, onClick = it.pick)
-        }
+        // The group wears the icon of the tool in use.
+        val shown = current?.let { iconOf(it.label) } ?: icon.res
+        RailButton(shown, current?.label ?: name, current != null) { expanded = true }
         MenuItems(expanded, entries + extra) { expanded = false }
     }
 }
 
 @Composable
-private fun RailButton(icon: RailIcon, label: String, selected: Boolean, onClick: () -> Unit) {
-    val back = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-    val ink = if (selected) MaterialTheme.colorScheme.onPrimary else Color(0xFF1F2937)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(back)
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(painterResource(icon.res), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
-        Text(label, color = ink, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
-    }
+private fun RailButton(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected)
 }

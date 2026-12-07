@@ -1,18 +1,15 @@
 package com.marlin.app
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.R as LucideR
 import kotlin.math.roundToInt
 
 /** Quick actions that follow the selection: under its box, above it when there is no room below. */
@@ -43,14 +40,14 @@ fun SelectionShortcuts(editor: Editor) {
     ) {
         Column {
             Row {
-                Shortcut("تكرار") { editor.duplicateSelected() }
+                Shortcut("تكرار", LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
                 Shortcut("حذف") { editor.deleteSelected() }
                 Shortcut("قلب أفقي") { editor.flipSelected(true) }
                 Shortcut("قلب عمودي") { editor.flipSelected(false) }
             }
             Row {
-                Shortcut("‎+90°") { editor.rotateSelected(90f) }
-                Shortcut("‎-90°") { editor.rotateSelected(-90f) }
+                Shortcut("تدوير +90°", LucideR.drawable.lucide_ic_rotate_cw_square) { editor.rotateSelected(90f) }
+                Shortcut("تدوير -90°", LucideR.drawable.lucide_ic_rotate_ccw_square) { editor.rotateSelected(-90f) }
                 Shortcut("للمقدمة") { editor.bringToFront() }
                 Shortcut("للخلف") { editor.sendToBack() }
             }
@@ -65,8 +62,6 @@ fun SelectionShortcuts(editor: Editor) {
 }
 
 @Composable
-private fun Shortcut(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 10.dp)) {
-        Text(label, fontSize = 13.sp, maxLines = 1)
-    }
+private fun Shortcut(label: String, icon: Int? = iconOf(label), onClick: () -> Unit) {
+    IconTap(icon, label, onClick = onClick)
 }
