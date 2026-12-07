@@ -15,7 +15,7 @@ android {
         // Grows with every Actions run, so each APK counts as newer.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.50.$build"
+        versionName = "0.51.$build"
     }
 
     // A fixed test key: every build has the same signature, so updates install in place.
@@ -59,4 +59,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.input:input-motionprediction:1.0.0")
+    implementation("com.composables:icons-lucide-android:2.2.1")
 }

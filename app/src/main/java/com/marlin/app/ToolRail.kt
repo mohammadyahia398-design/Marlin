@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,8 +38,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.R as LucideR
 
-private enum class RailIcon { Select, Shapes, Draw, Edit, Build, Text }
+private enum class RailIcon(val res: Int) {
+    Select(LucideR.drawable.lucide_ic_mouse_pointer_2),
+    Shapes(LucideR.drawable.lucide_ic_shapes),
+    Draw(LucideR.drawable.lucide_ic_pen_tool),
+    Edit(LucideR.drawable.lucide_ic_spline),
+    Build(LucideR.drawable.lucide_ic_combine),
+    Text(LucideR.drawable.lucide_ic_type),
+}
 
 private class RailTool(val tool: Tool, val label: String, val pick: () -> Unit)
 
@@ -126,44 +135,7 @@ private fun RailButton(icon: RailIcon, label: String, selected: Boolean, onClick
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Canvas(Modifier.size(24.dp)) { drawRailIcon(icon, ink) }
+        Icon(painterResource(icon.res), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
         Text(label, color = ink, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
-    }
-}
-
-private fun DrawScope.drawRailIcon(icon: RailIcon, ink: Color) {
-    val u = size.width / 24f
-    val line = Stroke(2f * u)
-    fun at(x: Float, y: Float) = Offset(x * u, y * u)
-    fun poly(vararg v: Float) = Path().apply {
-        moveTo(v[0] * u, v[1] * u)
-        for (i in 2 until v.size step 2) lineTo(v[i] * u, v[i + 1] * u)
-        close()
-    }
-    when (icon) {
-        RailIcon.Select -> drawPath(poly(6f, 3f, 19f, 14f, 12.5f, 14.5f, 16f, 21f, 13f, 22f, 10f, 15.5f, 6f, 19f), ink)
-        RailIcon.Shapes -> {
-            drawRect(ink, at(3f, 3f), Size(12f * u, 12f * u), style = line)
-            drawCircle(ink, 6f * u, at(15f, 15f), style = line)
-        }
-        RailIcon.Draw -> {
-            drawPath(poly(12f, 3f, 19f, 13f, 15f, 20f, 9f, 20f, 5f, 13f), ink, style = line)
-            drawLine(ink, at(12f, 3f), at(12f, 12f), 2f * u)
-            drawCircle(ink, 2f * u, at(12f, 13f))
-        }
-        RailIcon.Edit -> {
-            drawLine(ink, at(5f, 19f), at(19f, 5f), 2f * u)
-            for (p in listOf(at(5f, 19f), at(12f, 12f), at(19f, 5f))) {
-                drawRect(ink, p - at(3f, 3f), Size(6f * u, 6f * u))
-            }
-        }
-        RailIcon.Build -> {
-            drawCircle(ink, 6.5f * u, at(9f, 12f), style = line)
-            drawCircle(ink, 6.5f * u, at(15f, 12f), style = line)
-        }
-        RailIcon.Text -> {
-            drawLine(ink, at(5f, 5f), at(19f, 5f), 3f * u)
-            drawLine(ink, at(12f, 5f), at(12f, 20f), 3f * u)
-        }
     }
 }

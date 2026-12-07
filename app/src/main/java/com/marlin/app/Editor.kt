@@ -354,6 +354,47 @@ class Editor {
         selectedIds = emptyList()
     }
 
+    // ---- select menu ----
+
+    /** Shapes that can be picked now: visible, unlocked and inside the group entered. */
+    private fun pickable(): List<Shape> = shapes.filter { it.touchable && inScope(it) }
+
+    fun selectAll() {
+        selectedIds = pickable().map { it.id }
+        message = null
+    }
+
+    fun invertSelection() {
+        val now = selectedIds.toSet()
+        selectedIds = pickable().map { it.id }.filter { it !in now }
+        message = null
+    }
+
+    /** Picks every shape that has the same color, gradient, borders and paint style as the first one selected. */
+    fun selectSame() {
+        val first = selectedShapes.firstOrNull() ?: return
+        val same = pickable().filter {
+            it.color == first.color && it.gradient == first.gradient &&
+                it.appearance == first.appearance && it.style == first.style
+        }
+        selectedIds = same.map { it.id }
+        message = if (same.size > 1) null else "لا شكل آخر بنفس المظهر"
+    }
+
+    /** Moves the selection to the shape just above (or below) it in the stacking order. */
+    fun selectNext(above: Boolean) {
+        val list = pickable()
+        val at = list.indices.filter { list[it].id in selectedIds }
+        if (at.isEmpty()) return
+        val target = if (above) list.getOrNull(at.max() + 1) else list.getOrNull(at.min() - 1)
+        if (target == null) {
+            message = if (above) "لا شيء فوق التحديد" else "لا شيء تحت التحديد"
+            return
+        }
+        selectOnly(target.id)
+        message = null
+    }
+
     /** radiusPx and tolPx are screen pixels (converted from dp by the caller). */
     fun hitHandle(p: Offset, radiusPx: Float): Boolean {
         val s = single ?: return false
