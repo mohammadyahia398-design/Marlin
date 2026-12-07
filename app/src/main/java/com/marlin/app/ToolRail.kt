@@ -98,6 +98,10 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
                 RailTool(Tool.Pencil, "تقشير", { editor.brush.mode == BrushMode.Scallop }) { editor.useBrush(BrushMode.Scallop) },
                 RailTool(Tool.Pencil, "تبلور", { editor.brush.mode == BrushMode.Crystallize }) { editor.useBrush(BrushMode.Crystallize) },
                 RailTool(Tool.Pencil, "تجعيد", { editor.brush.mode == BrushMode.Wrinkle }) { editor.useBrush(BrushMode.Wrinkle) },
+                RailTool(Tool.Pencil, "دفع", { editor.brush.mode == BrushMode.Warp }) { editor.useBrush(BrushMode.Warp) },
+                RailTool(Tool.Pencil, "دوّامة", { editor.brush.mode == BrushMode.Twirl }) { editor.useBrush(BrushMode.Twirl) },
+                RailTool(Tool.Pencil, "تقعير", { editor.brush.mode == BrushMode.Pucker }) { editor.useBrush(BrushMode.Pucker) },
+                RailTool(Tool.Pencil, "انتفاخ", { editor.brush.mode == BrushMode.Bloat }) { editor.useBrush(BrushMode.Bloat) },
             ),
         )
         RailGroup(

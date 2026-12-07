@@ -10,7 +10,7 @@ import kotlin.math.ceil
 import android.graphics.Path as APath
 
 /** What the free-hand tool does with a stroke. */
-enum class BrushMode { Pencil, Blob, Eraser, PathEraser, Scissors, Scallop, Crystallize, Wrinkle }
+enum class BrushMode { Pencil, Blob, Eraser, PathEraser, Scissors, Scallop, Crystallize, Wrinkle, Warp, Twirl, Pucker, Bloat }
 
 val BRUSH_SIZES = listOf(8f, 20f, 48f)
 val BRUSH_SIZE_LABELS = listOf("صغير", "وسط", "كبير")

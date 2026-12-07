@@ -1144,6 +1144,10 @@ class Editor {
             BrushMode.Scallop -> "اسحب على حدّ الشكل لتحويله إلى تقوّسات (تقشير)"
             BrushMode.Crystallize -> "اسحب على حدّ الشكل لتحويله إلى أشواك (تبلور)"
             BrushMode.Wrinkle -> "اسحب على حدّ الشكل لتجعيده"
+            BrushMode.Warp -> "اسحب على حدّ الشكل لدفع حدّه باتجاه السحب"
+            BrushMode.Twirl -> "اسحب على حدّ الشكل لتلويه كدوّامة"
+            BrushMode.Pucker -> "اسحب على حدّ الشكل لشدّ حدّه نحو الفرشاة (تقعير)"
+            BrushMode.Bloat -> "اسحب على حدّ الشكل لنفخ حدّه بعيدًا عن الفرشاة"
         }
         if (mode != BrushMode.Eraser) brush.invert = false
     }
@@ -1227,11 +1231,16 @@ class Editor {
             BrushMode.Scissors -> {
                 message = "المس حدّ شكل لقصّه (بلا سحب)"
             }
-            BrushMode.Scallop, BrushMode.Crystallize, BrushMode.Wrinkle -> {
+            BrushMode.Scallop, BrushMode.Crystallize, BrushMode.Wrinkle,
+            BrushMode.Warp, BrushMode.Twirl, BrushMode.Pucker, BrushMode.Bloat -> {
                 val line = brushCenterline(pts) ?: return
                 val kind = when (brush.mode) {
                     BrushMode.Scallop -> LiquifyKind.Scallop
                     BrushMode.Crystallize -> LiquifyKind.Crystallize
+                    BrushMode.Warp -> LiquifyKind.Warp
+                    BrushMode.Twirl -> LiquifyKind.Twirl
+                    BrushMode.Pucker -> LiquifyKind.Pucker
+                    BrushMode.Bloat -> LiquifyKind.Bloat
                     else -> LiquifyKind.Wrinkle
                 }
                 val diameter = size * 4f

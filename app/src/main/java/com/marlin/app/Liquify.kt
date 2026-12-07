@@ -10,19 +10,26 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Scallop, Crystallize and Wrinkle brushes. Moved from vectorcraft `tools/src/distort/liquify.rs`
+ * Warp, Twirl, Pucker, Bloat, Scallop, Crystallize and Wrinkle brushes. Moved from vectorcraft `tools/src/distort/liquify.rs`
  * (`dabs`, `subdivide`, `displace`, `apply_dab`): a round brush, the falloff (1 - r^2)^2,
  * deterministic noise from a hash of the dab and anchor numbers. Defaults are vectorcraft's:
- * intensity 0.5, complexity 1, detail 2, wrinkle horizontal 0 and vertical 1, all of anchors and
- * handles affected. Simplify does not apply to these three tools.
+ * intensity 0.5, complexity 1, detail 2, twirl rate 40, simplify 50, wrinkle horizontal 0 and
+ * vertical 1, all of anchors and handles affected. Simplify (`simplify` in liquify.rs) applies to
+ * Warp, Twirl, Pucker and Bloat only. Holding the brush still (`holds`) is not ported.
  */
-enum class LiquifyKind { Scallop, Crystallize, Wrinkle }
+enum class LiquifyKind {
+    Warp, Twirl, Pucker, Bloat, Scallop, Crystallize, Wrinkle;
+
+    val simplifies: Boolean get() = this == Warp || this == Twirl || this == Pucker || this == Bloat
+}
 
 private const val LQ_INTENSITY = 0.5f
 private const val LQ_COMPLEXITY = 1f
 private const val LQ_DETAIL = 2f
 private const val LQ_HORIZONTAL = 0f
 private const val LQ_VERTICAL = 1f
+private const val LQ_RATE = 40f
+private const val LQ_SIMPLIFY = 50f
 private const val LQ_MAX_ANCHORS = 6000
 
 private fun lqHash(x0: Long): Long {
@@ -42,7 +49,10 @@ private class LqBrush(val kind: LiquifyKind, val diameter: Float) {
     val r: Float get() = diameter / 2f
     val spacingDab: Float get() = max(r * 0.2f, 0.5f)
     val spacingDetail: Float
-        get() = max(r * 2f / (LQ_DETAIL * 2f + 1f) / (1f + LQ_COMPLEXITY * 0.5f), 0.5f)
+        get() {
+            val extra = if (kind.simplifies) 1f else 1f + LQ_COMPLEXITY * 0.5f
+            return max(r * 2f / (LQ_DETAIL * 2f + 1f) / extra, 0.5f)
+        }
 
     fun falloff(c: Offset, q: Offset): Float {
         val d = q - c
@@ -140,7 +150,7 @@ private fun lqRot(v: Offset, phi: Float): Offset {
 
 /** Displaces one point; [anchorNew] is set for a handle of Scallop or Crystallize. */
 private fun lqDisplace(
-    br: LqBrush, c: Offset, dab: Long, key: Long, q: Offset, anchorNew: Offset?, anchorOld: Offset,
+    br: LqBrush, c: Offset, prev: Offset, dab: Long, key: Long, q: Offset, anchorNew: Offset?, anchorOld: Offset,
 ): Offset {
     val f = br.falloff(c, q)
     val i = LQ_INTENSITY
@@ -149,6 +159,13 @@ private fun lqDisplace(
     val len = d.getDistance()
     val dir = if (len > 1e-9f) d / len else Offset.Zero
     return when (br.kind) {
+        LiquifyKind.Warp -> q + (c - prev) * (LQ_INTENSITY * f)
+        LiquifyKind.Twirl -> {
+            val a = Math.toRadians(LQ_RATE.toDouble()).toFloat() * i * f * 0.25f
+            c + lqRot(d, a)
+        }
+        LiquifyKind.Pucker -> q - d * (i * f * 0.2f)
+        LiquifyKind.Bloat -> q + dir * (i * f * 0.1f * r)
         LiquifyKind.Scallop ->
             if (anchorNew == null) {
                 q - d * (i * f * 0.12f)
@@ -170,17 +187,17 @@ private fun lqDisplace(
     }
 }
 
-private fun lqApplyDab(c0: Contour, br: LqBrush, c: Offset, dab: Long, salt: Long): Contour {
+private fun lqApplyDab(c0: Contour, br: LqBrush, c: Offset, prev: Offset, dab: Long, salt: Long): Contour {
     val list = c0.anchors.toMutableList()
     for (ai in list.indices) {
         val old = list[ai]
         if (!br.inBox(c, old.p) && !br.inBox(c, old.hIn) && !br.inBox(c, old.hOut)) continue
         val key = lqHash(salt xor (ai.toLong() * 0x9e3779b9L))
-        val np = lqDisplace(br, c, dab, key, old.p, null, old.p)
-        val handled = br.kind != LiquifyKind.Wrinkle
+        val np = lqDisplace(br, c, prev, dab, key, old.p, null, old.p)
+        val handled = br.kind == LiquifyKind.Scallop || br.kind == LiquifyKind.Crystallize
         fun handle(h: Offset, has: Boolean, k: Long): Offset {
             if (!has) return np
-            return lqDisplace(br, c, dab, key xor k, h, if (handled) np else null, old.p)
+            return lqDisplace(br, c, prev, dab, key xor k, h, if (handled) np else null, old.p)
         }
         val hi = handle(old.hIn, old.hasIn, 1L)
         val ho = handle(old.hOut, old.hasOut, 2L)
@@ -191,9 +208,56 @@ private fun lqApplyDab(c0: Contour, br: LqBrush, c: Offset, dab: Long, salt: Lon
     return Contour(list, c0.closed)
 }
 
+private fun lqDistSeg(p: Offset, a: Offset, b: Offset): Float {
+    val abx = b.x - a.x
+    val aby = b.y - a.y
+    val l2 = abx * abx + aby * aby
+    if (l2 < 1e-18f) return (p - a).getDistance()
+    val t = (((p.x - a.x) * abx + (p.y - a.y) * aby) / l2).coerceIn(0f, 1f)
+    return (p - Offset(a.x + abx * t, a.y + aby * t)).getDistance()
+}
+
+/** Removes anchors lying flat between their neighbours (all control points within [tol] of the chord). */
+private fun lqSimplify(c0: Contour, tol: Float, region: FloatArray): Contour {
+    if (tol <= 0f) return c0
+    val min = if (c0.closed) 4 else 3
+    val n = c0.anchors.size
+    if (n < min) return c0
+    val work = c0.anchors.toMutableList()
+    val out = ArrayList<Anchor>(n)
+    out.add(work[0])
+    val last = if (c0.closed) n else n - 1
+    var i = 1
+    var idx = 1
+    while (idx < n) {
+        val k = work[idx]
+        val left = out.size + 1 + (n - idx - 1)
+        val pa = out.last()
+        val pb = if (idx + 1 < n) work[idx + 1] else out[0]
+        val inRegion = k.p.x >= region[0] && k.p.x <= region[2] && k.p.y >= region[1] && k.p.y <= region[3]
+        val flat = i < last && left >= min && inRegion &&
+            listOf(k.p, k.hIn, k.hOut, pa.hOut, pb.hIn).all { lqDistSeg(it, pa.p, pb.p) <= tol } &&
+            (k.p - pa.p).x * (pb.p - k.p).x + (k.p - pa.p).y * (pb.p - k.p).y > 0f
+        i++
+        idx++
+        if (!flat) {
+            out.add(k)
+            continue
+        }
+        val lab = (pa.p - pb.p).getDistance()
+        val lak = max((pa.p - k.p).getDistance(), 1e-9f)
+        val lkb = max((k.p - pb.p).getDistance(), 1e-9f)
+        out[out.size - 1] = pa.copy(hOut = pa.p + (pa.hOut - pa.p) * (lab / lak))
+        val hIn = pb.p + (pb.hIn - pb.p) * (lab / lkb)
+        if (idx < n) work[idx] = work[idx].copy(hIn = hIn) else out[0] = out[0].copy(hIn = hIn)
+    }
+    return Contour(out, c0.closed)
+}
+
 /**
  * Runs one brush stroke ([line], canvas points) of [diameter] over [cs]; [salt] keeps the noise of
- * different shapes apart. Returns null when nothing is within reach.
+ * different shapes apart. Returns null when nothing moved. Warp, Twirl, Pucker and Bloat are
+ * simplified afterwards where the brush moved something.
  */
 fun liquifyStroke(
     cs: List<Contour>, line: List<Offset>, kind: LiquifyKind, diameter: Float, salt: Long,
@@ -202,8 +266,10 @@ fun liquifyStroke(
     val dabs = lqDabs(line, br.spacingDab)
     if (dabs.isEmpty()) return null
     var out = cs
-    var changed = false
+    val region = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
+    var moved = false
     for ((di, c) in dabs.withIndex()) {
+        val prev = if (di > 0) dabs[di - 1] else c
         out = out.mapIndexed { si, cont ->
             if (cont.anchors.size < 2) return@mapIndexed cont
             var minX = Float.MAX_VALUE
@@ -220,10 +286,19 @@ fun liquifyStroke(
                 return@mapIndexed cont
             }
             val sub = lqSubdivide(cont, br, c, br.spacingDetail)
-            val done = lqApplyDab(sub, br, c, di.toLong(), lqHash(salt xor ((si + 1).toLong() * 0x123456789abcdefL)))
-            if (done != cont) changed = true
+            val done = lqApplyDab(sub, br, c, prev, di.toLong(), lqHash(salt xor ((si + 1).toLong() * 0x123456789abcdefL)))
+            if (done != sub) {
+                moved = true
+                region[0] = min(region[0], c.x - br.r); region[1] = min(region[1], c.y - br.r)
+                region[2] = max(region[2], c.x + br.r); region[3] = max(region[3], c.y + br.r)
+            }
             done
         }
     }
-    return if (changed) out else null
+    if (!moved) return null
+    if (kind.simplifies) {
+        val tol = LQ_SIMPLIFY / 100f * br.spacingDetail * 0.02f
+        out = out.map { lqSimplify(it, tol, region) }
+    }
+    return out
 }
