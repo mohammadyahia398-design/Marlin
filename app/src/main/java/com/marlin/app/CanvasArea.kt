@@ -294,21 +294,23 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
 
             if (editor.golden != GoldenMode.Off) drawGolden(editor.golden, s)
 
+            // Zero keeps the paint; Outline view draws every shape as a hairline of this width.
+            val hair = if (editor.outlineOn) 1.dp.toPx() / s else 0f
             val build = editor.build
             val gridShown = editor.previewExtra.isNotEmpty()
             for (orig in editor.shapes) {
                 if (gridShown && orig.id in editor.selectedIds) continue
                 val shape = editor.preview[orig.id] ?: orig
                 if (!shape.hidden && (build == null || shape.id !in build.sources)) {
-                    drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f)
+                    drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, hair)
                 }
             }
-            for (extra in editor.previewExtra) drawShape(extra, brushOf(extra), 0.85f)
-            for (extra in editor.previewBlend) drawShape(extra, brushOf(extra), 0.85f)
+            for (extra in editor.previewExtra) drawShape(extra, brushOf(extra), 0.85f, hair)
+            for (extra in editor.previewBlend) drawShape(extra, brushOf(extra), 0.85f, hair)
             if (build != null) drawRegions(build, editor.buildStroke, editor.buildMode, s)
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
-            editor.draft?.let { drawShape(it, brushOf(it), 0.6f) }
+            editor.draft?.let { drawShape(it, brushOf(it), 0.6f, hair) }
             editor.knifeLine?.let { (a, b) ->
                 val d = b - a
                 val l = d.getDistance()
@@ -712,7 +714,11 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
     }
 }
 
-private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float) {
+private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float, hair: Float = 0f) {
+    if (hair > 0f) {
+        drawPath(s.path.asComposePath(), Color.Black, alpha, style = Stroke(width = hair))
+        return
+    }
     if (s.mix != MixMode.Normal) {
         val layer = androidx.compose.ui.graphics.Paint().also { it.blendMode = s.mix.compose }
         drawIntoCanvas { c ->

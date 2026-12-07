@@ -615,6 +615,16 @@ class Editor {
         if (s.corners.isEmpty()) message = "اسحب نقطة الزاوية نحو الداخل ليظهر النوع"
     }
 
+    // ---- outline view ----
+
+    /** View only: shapes show as black hairlines without paint, effects or masks. Exports keep their paint. */
+    var outlineOn by mutableStateOf(false)
+        private set
+
+    fun toggleOutline() {
+        outlineOn = !outlineOn
+    }
+
     // ---- free transform ----
 
     /** A mode over the select tool: the selection gets a box with eight handles and a turn handle. */

@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -371,6 +372,7 @@ fun MainBar(
         }
         val view = mutableListOf(
             MenuEntry("ملاءمة") { editor.fit() },
+            MenuEntry(if (editor.outlineOn) "✓ عرض الخطوط" else "عرض الخطوط") { editor.toggleOutline() },
             MenuEntry(if (editor.guidesOn) "✓ أدلة المحاذاة" else "أدلة المحاذاة") { editor.toggleGuides() },
             MenuEntry(if (editor.spacingOn) "✓ أدلة المسافات" else "أدلة المسافات") { editor.toggleSpacing() },
             MenuEntry(if (editor.guideGridOn) "✓ شبكة الإنشاء" else "شبكة الإنشاء") { editor.toggleGuideGrid() },
@@ -407,10 +409,12 @@ fun MainBar(
         )
         ActionButton("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }
         val visible = editor.visibleShapes.isNotEmpty()
+        val context = LocalContext.current
         val file = mutableListOf(
             MenuEntry("حفظ", editor.shapes.isNotEmpty(), onSave),
             MenuEntry("فتح", onClick = onOpen),
             MenuEntry("تصدير", visible) { open("export") },
+            MenuEntry("مشاركة", visible) { shareDrawing(context, editor) },
             MenuEntry("معاينة", visible) { open("preview") },
             MenuEntry("صورة مرجعية", onClick = onImage),
             MenuEntry("استيراد SVG", onClick = onSvg),
