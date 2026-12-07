@@ -364,6 +364,7 @@ class Editor {
     fun clearSelection() {
         selectedIds = emptyList()
         pickedCorner = null
+        pickedExtra = emptySet()
     }
 
     // ---- select menu ----
@@ -570,6 +571,20 @@ class Editor {
 
     fun pickCorner(index: Int) {
         val s = single ?: return
+        if (cornerMulti) {
+            val all = cornerGroup()
+            if (index in all) {
+                val rest = all - index
+                val next = rest.lastOrNull()
+                pickedCorner = if (next == null) null else s.id to next
+                pickedExtra = if (next == null) emptySet() else rest - next
+            } else {
+                pickedExtra = all
+                pickedCorner = s.id to index
+            }
+            return
+        }
+        pickedExtra = emptySet()
         pickedCorner = if (pickedCorner == s.id to index) null else s.id to index
     }
 
@@ -607,7 +622,9 @@ class Editor {
         if (one != null && !allCorners) {
             val cur = s.cornerKinds[one] ?: s.cornerKind
             val next = CornerKind.entries[(cur.ordinal + 1) % CornerKind.entries.size]
-            shapes = shapes.map { if (it.id == s.id) s.copy(cornerKinds = s.cornerKinds + (one to next)) else it }
+            shapes = shapes.map {
+                if (it.id == s.id) s.copy(cornerKinds = s.cornerKinds + cornerGroup().associateWith { _ -> next }) else it
+            }
             if ((s.corners[one] ?: 0f) <= 0f) message = "اسحب هذه الزاوية نحو الداخل ليظهر النوع"
             return
         }
@@ -650,7 +667,10 @@ class Editor {
         val c = s.cornerList.getOrNull(index) ?: return
         val start = (s.corners[index] ?: 0f).coerceAtMost(c.maxRadius)
         val r = (start + cornerRadiusChange(c, travel)).coerceIn(0f, c.maxRadius)
-        pickedCorner = s.id to index
+        if (index !in cornerGroup()) {
+            pickedExtra = emptySet()
+            pickedCorner = s.id to index
+        }
         shapes = shapes.map {
             if (it.id == s.id) s.copy(corners = s.corners + (index to r), cornersOff = s.cornersOff - index) else it
         }
@@ -658,6 +678,45 @@ class Editor {
 
     fun closeCornerPanel() {
         pickedCorner = null
+        pickedExtra = emptySet()
+    }
+
+    /** Several corners picked at once: the multi switch adds a tapped handle to the group instead of replacing it. */
+    var cornerMulti by mutableStateOf(false)
+        private set
+
+    private var pickedExtra by mutableStateOf<Set<Int>>(emptySet())
+
+    fun toggleCornerMulti() {
+        cornerMulti = !cornerMulti
+        if (!cornerMulti) pickedExtra = emptySet()
+    }
+
+    /** The picked corners (the active one and, with the multi switch on, the others); empty while none is picked. */
+    fun cornerGroup(): Set<Int> {
+        val one = activeCorner ?: return emptySet()
+        if (!cornerMulti) return setOf(one)
+        val s = single ?: return setOf(one)
+        return pickedExtra.filter { it in s.cornerList.indices }.toSet() + one
+    }
+
+    /** Like [editCorner], but the change goes to every corner of the picked group when [index] is in it. */
+    private fun editCorners(index: Int, change: (Shape, Int, Corner) -> Shape) {
+        val s = single ?: return
+        val group = cornerGroup()
+        val targets = if (index in group) group.sorted() else listOf(index)
+        if (targets.none { it in s.cornerList.indices }) return
+        remember()
+        if (index !in group) {
+            pickedExtra = emptySet()
+            pickedCorner = s.id to index
+        }
+        var ns = s
+        for (i in targets) {
+            val c = s.cornerList.getOrNull(i) ?: continue
+            ns = change(ns, i, c)
+        }
+        shapes = shapes.map { if (it.id == s.id) ns else it }
     }
 
     private fun editCorner(index: Int, change: (Shape, Corner) -> Shape) {
@@ -672,7 +731,7 @@ class Editor {
     /** A corner with no radius yet gets a small one, so the new cut can be seen. */
     private fun starterRadius(c: Corner): Float = minOf(c.maxRadius, c.side * 0.2f)
 
-    fun setCornerKind(index: Int, kind: CornerKind) = editCorner(index) { s, c ->
+    fun setCornerKind(index: Int, kind: CornerKind) = editCorners(index) { s, index, c ->
         val r = s.corners[index] ?: 0f
         s.copy(
             cornerKinds = s.cornerKinds + (index to kind),
@@ -687,19 +746,22 @@ class Editor {
         setCornerKind(index, CornerKind.entries[(cur.ordinal + 1) % CornerKind.entries.size])
     }
 
-    fun setCornerRadius(index: Int, value: Float) = editCorner(index) { s, c ->
+    fun setCornerRadius(index: Int, value: Float) = editCorners(index) { s, index, c ->
         val r = value.coerceIn(0f, c.maxRadius)
         if (r < value) message = "الحد الأقصى لهذه الزاوية: " + fmt(c.maxRadius)
         s.copy(corners = s.corners + (index to r), cornersOff = s.cornersOff - index)
     }
 
-    fun nudgeCornerRadius(index: Int, delta: Float) {
-        val s = single ?: return
-        setCornerRadius(index, (s.corners[index] ?: 0f) + delta)
+    fun nudgeCornerRadius(index: Int, delta: Float) = editCorners(index) { s, i, c ->
+        val want = (s.corners[i] ?: 0f) + delta
+        if (want > c.maxRadius) message = "الحد الأقصى لهذه الزاوية: " + fmt(c.maxRadius)
+        s.copy(corners = s.corners + (i to want.coerceIn(0f, c.maxRadius)), cornersOff = s.cornersOff - i)
     }
 
-    fun toggleCornerOn(index: Int) = editCorner(index) { s, c ->
-        if (index in s.cornersOff) {
+    fun toggleCornerOn(index: Int) {
+        val turnOn = single?.cornersOff?.contains(index) == true
+        editCorners(index) { s, index, c ->
+        if (turnOn) {
             val r = s.corners[index] ?: 0f
             s.copy(
                 cornersOff = s.cornersOff - index,
@@ -708,10 +770,11 @@ class Editor {
         } else {
             s.copy(cornersOff = s.cornersOff + index)
         }
+        }
     }
 
     /** One corner goes back to sharp: no radius, no own cut, not switched off. */
-    fun sharpenCornerAt(index: Int) = editCorner(index) { s, _ ->
+    fun sharpenCornerAt(index: Int) = editCorners(index) { s, index, _ ->
         s.copy(corners = s.corners - index, cornerKinds = s.cornerKinds - index, cornersOff = s.cornersOff - index)
     }
 

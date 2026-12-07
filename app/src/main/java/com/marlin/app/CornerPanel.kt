@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ fun CornerPanel(editor: Editor) {
     val radius = (sel.corners[index] ?: 0f).coerceAtMost(corner.maxRadius)
     var text by remember(sel.id, index, radius) { mutableStateOf(fmt(radius)) }
     val focus = LocalFocusManager.current
+    val group = editor.cornerGroup()
     Box(Modifier.fillMaxSize().padding(top = 26.dp), contentAlignment = Alignment.TopCenter) {
         Surface(shape = RoundedCornerShape(12.dp), color = Color.White, shadowElevation = 4.dp) {
             Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -82,6 +84,10 @@ fun CornerPanel(editor: Editor) {
                     IconTap(iconOf("زيادة"), "زيادة", { editor.nudgeCornerRadius(index, CORNER_STEP) })
                     val toggle = if (on) "تعطيل الزاوية" else "تفعيل الزاوية"
                     IconTap(iconOf(toggle), toggle, { editor.toggleCornerOn(index) })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconTap(null, if (editor.cornerMulti) "✓ متعدد" else "متعدد", { editor.toggleCornerMulti() }, active = editor.cornerMulti, outlined = true)
+                    if (group.size > 1) Text("زوايا محددة: " + group.size, fontSize = 14.sp, color = Color(0xFF1F2937))
                 }
                 Row {
                     IconTap(iconOf("حادة"), "حادة", { editor.sharpenCornerAt(index) })

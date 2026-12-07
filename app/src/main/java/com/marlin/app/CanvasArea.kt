@@ -412,8 +412,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             if (editor.tool == Tool.Select) {
                 val active = editor.activeCorner
                 val off = editor.single?.cornersOff ?: emptySet()
+                val group = editor.cornerGroup()
                 for (h in editor.cornerHandlesFor(CORNER_INSET_DP.dp.toPx())) {
-                    val on = h.index == active
+                    val on = h.index == active || h.index in group
                     val r = (if (on) 10.dp else 8.dp).toPx() / s
                     drawCircle(Color.White, radius = r + 2.dp.toPx() / s, center = h.at)
                     if (h.index in off) {
