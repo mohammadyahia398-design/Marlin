@@ -3440,6 +3440,23 @@ class Editor {
         addGenerated(sectorPath(r, innerPercent, start, sweep, cx, cy))
     }
 
+    /** Spiral as a filled outline [width] thick (moved from vectorcraft `spiral_configured`). */
+    fun addSpiral(
+        r: Float, turns: Float, divergence: Float, innerPercent: Float,
+        width: Float, direction: Float, cx: Float, cy: Float,
+    ) {
+        if (r < 1f || turns < 0.25f || turns > 50f || divergence < 0.05f || divergence > 20f ||
+            innerPercent < 0f || innerPercent > 99f || width < 1f
+        ) {
+            message = "نصف القطر والسُمك 1 فأكثر، واللفات 0.25 إلى 50، والتباعد 0.05 إلى 20، والنسبة الداخلية 0 إلى 99"
+            return
+        }
+        val line = spiralPath(cx, cy, r, turns, divergence, innerPercent, direction >= 0f)
+        val outline = strokeOutline(line, width)
+        if (outline.isEmpty) return
+        addGenerated(outline)
+    }
+
     private fun addShape(s: Shape) {
         remember()
         nextId++

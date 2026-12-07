@@ -79,6 +79,7 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("مستطيل") { open("rect") },
                 MenuEntry("قطع ناقص") { open("ellipse") },
                 MenuEntry("قوس / قطاع") { open("arc") },
+                MenuEntry("حلزون") { open("spiral") },
                 MenuEntry("مضلع") { open("polygon") },
                 MenuEntry("نجمة") { open("star") },
             ),

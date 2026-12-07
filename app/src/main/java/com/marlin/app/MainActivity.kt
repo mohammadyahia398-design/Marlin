@@ -540,6 +540,20 @@ fun MarlinScreen() {
             },
             onCancel = { dialog = null },
         )
+        "spiral" -> NumberDialog(
+            title = "حلزون",
+            labels = listOf(
+                "نصف القطر الخارجي", "عدد اللفات (0.25 – 50)", "التباعد (1 = منتظم)",
+                "النسبة الداخلية % (0 – 99)", "سُمك الخط", "الاتجاه (1 = مع عقارب الساعة، -1 = عكسه)",
+                "المركز X", "المركز Y",
+            ),
+            initial = listOf("250", "3", "1", "0", "8", "1", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addSpiral(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7])
+            },
+            onCancel = { dialog = null },
+        )
         "rotate" -> if (editor.selectedIds.isNotEmpty()) {
             NumberDialog(
                 title = "تدوير",
