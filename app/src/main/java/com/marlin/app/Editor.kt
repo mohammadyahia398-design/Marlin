@@ -152,6 +152,10 @@ class Editor {
     private var penPlaced = false
     var penAnchors by mutableStateOf(listOf<Anchor>())
         private set
+    /** أداة «انحناء» (0.62): القلم نفسه لكن المنحنى يُحسب من النقاط بقاعدة Curvature. */
+    var curvature by mutableStateOf(false)
+        private set
+    private var curvePts = listOf<Pair<Offset, Boolean>>()
     // ---- dot grid ----
     var boardPoints by mutableStateOf(listOf<Offset>())
         private set
@@ -447,7 +451,7 @@ class Editor {
             return
         }
         if (tool == Tool.Pen && penAnchors.isNotEmpty()) {
-            penAnchors = penAnchors.dropLast(1)
+            if (curvature) curveSet(curvePts.dropLast(1)) else penAnchors = penAnchors.dropLast(1)
             penPlaced = false
             return
         }
@@ -973,6 +977,18 @@ class Editor {
 
     // ---- pen ----
 
+    /** يختار «قلم» (curved=false) أو «انحناء» (curved=true). */
+    fun usePen(curved: Boolean) {
+        if (tool == Tool.Pen && curvature != curved) leavePen()
+        curvature = curved
+        selectTool(Tool.Pen)
+    }
+
+    private fun curveSet(pts: List<Pair<Offset, Boolean>>) {
+        curvePts = pts
+        penAnchors = if (pts.isEmpty()) emptyList() else curvatureSpline(pts, false).anchors
+    }
+
     /** Returns true when the press closed the path (the gesture is then over). */
     fun penDown(p: Offset, snapPx: Float, closePx: Float): Boolean {
         if (selectedIds.isNotEmpty()) selectedIds = emptyList()
@@ -982,7 +998,7 @@ class Editor {
             return true
         }
         val q = snapped(p, snapPx)
-        penAnchors = penAnchors + Anchor.corner(q)
+        if (curvature) curveSet(curvePts + (q to false)) else penAnchors = penAnchors + Anchor.corner(q)
         penPlaced = true
         return false
     }
@@ -990,13 +1006,17 @@ class Editor {
     /** Dragging after a press pulls out symmetric handles: a smooth point. */
     fun penDrag(p: Offset) {
         if (!penPlaced) return
+        if (curvature) {
+            curveSet(curvePts.dropLast(1) + (p to false))
+            return
+        }
         val a = penAnchors.lastOrNull() ?: return
         penAnchors = penAnchors.dropLast(1) + Anchor(a.p, a.p * 2f - p, p, true)
     }
 
     fun penCancelPress() {
         if (penPlaced) {
-            penAnchors = penAnchors.dropLast(1)
+            if (curvature) curveSet(curvePts.dropLast(1)) else penAnchors = penAnchors.dropLast(1)
             penPlaced = false
         }
     }
@@ -1006,12 +1026,13 @@ class Editor {
     }
 
     fun cancelPen() {
+        curvePts = listOf()
         penAnchors = emptyList()
         penPlaced = false
     }
 
     fun finishPen(closed: Boolean) {
-        val list = penAnchors
+        val list = if (curvature) curvatureSpline(curvePts, closed).anchors else penAnchors
         if (list.size < (if (closed) 3 else 2)) {
             message = if (closed) "الإغلاق يحتاج 3 نقاط على الأقل" else "ضع نقطتين على الأقل"
             return
@@ -1026,6 +1047,7 @@ class Editor {
         val s = customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR)
         shapes = shapes + s
         selectedIds = listOf(s.id)
+        curvePts = listOf()
         penAnchors = emptyList()
         penPlaced = false
         message = if (closed) null else "المسار المفتوح صار خطًا بسُمك الخط العادي"

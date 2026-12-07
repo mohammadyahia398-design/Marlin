@@ -368,7 +368,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     }
                 }
             } else if (editor.tool == Tool.Pen) {
-                drawPenDraft(editor.penAnchors, s)
+                drawPenDraft(editor.penAnchors, s, !editor.curvature)
             } else if (editor.tool == Tool.Board) {
                 drawBoardDraft(editor, s)
             } else if (editor.tool == Tool.Corner) {
@@ -789,13 +789,13 @@ private fun DrawScope.drawShapeBody(s: Shape, brush: Brush, alpha: Float) {
     }
 }
 
-private fun DrawScope.drawPenDraft(list: List<Anchor>, s: Float) {
+private fun DrawScope.drawPenDraft(list: List<Anchor>, s: Float, handles: Boolean = true) {
     if (list.isEmpty()) return
     val path = contoursToPath(listOf(Contour(list, false)), android.graphics.Path.FillType.WINDING)
     drawPath(path.asComposePath(), SelectColor, style = Stroke(width = 2.dp.toPx() / s))
     val last = list.last()
     for ((has, h) in listOf(last.hasIn to last.hIn, last.hasOut to last.hOut)) {
-        if (!has) continue
+        if (!has || !handles) continue
         drawLine(SelectColor, last.p, h, strokeWidth = 1.5.dp.toPx() / s)
         drawCircle(SnapColor, radius = 5.dp.toPx() / s, center = h)
     }
