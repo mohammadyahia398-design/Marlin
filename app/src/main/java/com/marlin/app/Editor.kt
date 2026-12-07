@@ -1586,6 +1586,72 @@ class Editor {
         message = "تم القص داخل الشكل الأمامي. «تراجع» يعيده"
     }
 
+    // ---- opacity mask ----
+
+    /** Make Opacity Mask: the front shape of the selection is the mask art of the shapes behind it. */
+    fun makeOpacityMask() {
+        val ids = selectedIds.toSet()
+        val list = shapes.filter { it.id in ids }
+        if (list.size < 2) {
+            message = "قناع الشفافية يحتاج شكلين: الأمامي هو القناع"
+            return
+        }
+        val art = list.last()
+        val targets = list.dropLast(1)
+        if (targets.any { it.mask != null }) {
+            message = "في المحدّد شكل له قناع شفافية، أطلقه أولًا"
+            return
+        }
+        val mk = OpacityMask(art)
+        val ts = targets.map { it.id }.toSet()
+        remember()
+        shapes = shapes.mapNotNull {
+            when {
+                it.id == art.id -> null
+                it.id in ts -> it.copy(mask = mk)
+                else -> it
+            }
+        }
+        selectedIds = targets.map { it.id }
+        multiSelect = false
+        message = "تم قناع الشفافية: الفاتح يُظهر والداكن يُخفي. «تراجع» يعيده"
+    }
+
+    /** Release Opacity Mask: the mask art comes back as a shape over its shape. */
+    fun releaseOpacityMask() {
+        val ids = selectedIds.toSet()
+        if (shapes.none { it.id in ids && it.mask != null }) return
+        remember()
+        val out = ArrayList<Shape>()
+        val sel = ArrayList<Long>()
+        for (s in shapes) {
+            val mk = s.mask
+            if (s.id !in ids || mk == null) {
+                out.add(s)
+                continue
+            }
+            val back = mk.art.copy(id = nextId++, groups = s.groups)
+            out.add(s.copy(mask = null))
+            out.add(back)
+            sel.add(s.id)
+            sel.add(back.id)
+        }
+        shapes = out
+        selectedIds = sel
+        message = "أُطلق قناع الشفافية"
+    }
+
+    /** Flips the mask's invert, or its clip, on the selected shapes that have one. */
+    fun editOpacityMask(invert: Boolean) {
+        val ids = selectedIds.toSet()
+        if (shapes.none { it.id in ids && it.mask != null }) return
+        remember()
+        shapes = shapes.map { s ->
+            val mk = s.mask
+            if (s.id !in ids || mk == null) s else s.copy(mask = if (invert) mk.copy(invert = !mk.invert) else mk.copy(clip = !mk.clip))
+        }
+    }
+
     // ---- golden ratio ----
 
     var golden by mutableStateOf(GoldenMode.Off)

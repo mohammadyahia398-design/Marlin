@@ -66,6 +66,8 @@ data class Shape(
     val shadows: List<ShadowFx> = emptyList(),
     /** How the shape mixes with what lies under it. */
     val mix: MixMode = MixMode.Normal,
+    /** Luminance of this art sets the opacity of the shape; null for none. */
+    val mask: OpacityMask? = null,
 ) {
     val touchable: Boolean get() = !hidden && !locked
 
@@ -121,7 +123,7 @@ data class Shape(
             RectF(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y))
         }
 
-    fun moved(d: Offset): Shape = copy(a = a + d, b = b + d)
+    fun moved(d: Offset): Shape = copy(a = a + d, b = b + d, mask = mask?.moved(d))
 
     fun withEnd(p: Offset): Shape = when (kind) {
         ShapeKind.Square -> copy(b = squareEnd(a, p))

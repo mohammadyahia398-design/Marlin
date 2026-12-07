@@ -69,6 +69,7 @@ private fun shapeToJson(s: Shape): JSONObject {
     o.put("color", s.color)
     if (s.shadows.isNotEmpty()) o.put("shadows", shadowsToJson(s.shadows))
     if (s.mix != MixMode.Normal) o.put("mix", s.mix.name)
+    s.mask?.let { o.put("mask", JSONObject().put("art", shapeToJson(it.art)).put("clip", it.clip).put("invert", it.invert)) }
     if (s.corners.isNotEmpty()) {
         val c = JSONObject()
         for ((i, r) in s.corners) c.put(i.toString(), r3(r))
@@ -155,6 +156,9 @@ private fun shapeFromJson(o: JSONObject): Shape {
         cornerKinds = cornerKinds,
         shadows = shadowsFromJson(o.optJSONArray("shadows")),
         mix = MixMode.named(o.optString("mix", "")),
+        mask = o.optJSONObject("mask")?.let {
+            OpacityMask(shapeFromJson(it.getJSONObject("art")), it.optBoolean("clip", true), it.optBoolean("invert", false))
+        },
         groups = groups,
     )
 }
@@ -217,7 +221,7 @@ fun transformInPlace(s: Shape, m: Matrix, keepSquare: Boolean): Shape {
     if (keepsKind) {
         val pts = floatArrayOf(s.a.x, s.a.y, s.b.x, s.b.y)
         m.mapPoints(pts)
-        return s.copy(a = Offset(pts[0], pts[1]), b = Offset(pts[2], pts[3]))
+        return s.copy(a = Offset(pts[0], pts[1]), b = Offset(pts[2], pts[3]), mask = s.mask?.transformed(m))
     }
     return transformedCopy(s.id, s, m)
 }

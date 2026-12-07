@@ -137,6 +137,32 @@ private fun gradientDef(s: Shape, g: Gradient, n: Int, ox: Float, oy: Float): St
     }
 }
 
+/** An SVG luminance mask for [mk] (art filled with its color or gradient over black or white). */
+private fun maskSvg(mk: OpacityMask, n: Int, r: RectF, w: Float, h: Float, m: Float, defs: StringBuilder) {
+    val art = mk.art
+    val g = art.gradient
+    val fill = if (g == null) hex(art.color) else "url(#@grad-m$n)"
+    val op = if (g == null) opacity(art.color, "fill-opacity") else ""
+    if (g != null) defs.append(gradientDef2(boundsOf(art.path), art.color, g, "m$n", r.left, r.top))
+    val rule = if (art.path.fillType == APath.FillType.EVEN_ODD) " fill-rule=\"evenodd\"" else ""
+    val bg = if (mk.clip) "#000000" else "#ffffff"
+    val x = num(-m)
+    val dims = "x=\"$x\" y=\"$x\" width=\"${num(w + 2f * m)}\" height=\"${num(h + 2f * m)}\""
+    val inner = "<rect $dims fill=\"$bg\"/><path d=\"${pathData(art.path, r.left, r.top)}\"$rule fill=\"$fill\"$op/>"
+    val body = if (mk.invert) {
+        defs.append(
+            "<filter id=\"@oinv-$n\" color-interpolation-filters=\"sRGB\"><feColorMatrix type=\"matrix\" " +
+                "values=\"-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0\"/></filter>\n",
+        )
+        "<g filter=\"url(#@oinv-$n)\">$inner</g>"
+    } else {
+        inner
+    }
+    defs.append(
+        "<mask id=\"@omask-$n\" maskUnits=\"userSpaceOnUse\" $dims style=\"mask-type:luminance\">$body</mask>\n",
+    )
+}
+
 /** The drawing as SVG, or null when there is nothing to export. */
 fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
     val r = exportRect(shapes, crop, area) ?: return null
@@ -161,6 +187,11 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
         openGroups = s.groups
         val n = i + 1
         if (s.mix != MixMode.Normal) body.append("<g style=\"mix-blend-mode:${s.mix.css}\">\n")
+        val mk = s.mask
+        if (mk != null) {
+            maskSvg(mk, n, r, w, h, m, defs)
+            body.append("<g mask=\"url(#@omask-$n)\">\n")
+        }
         val layers = s.appearance
         val fxBox = RectF(boundsOf(s.path)).also { it.offset(-r.left, -r.top) }
         val fxEven = s.path.fillType == APath.FillType.EVEN_ODD
@@ -172,6 +203,7 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
             if (s.shadows.isNotEmpty()) {
                 fxSvg(s.shadows, pathData(s.path, r.left, r.top), fxEven, fxBox, "$n", true, defs, body)
             }
+            if (mk != null) body.append("</g>\n")
             if (s.mix != MixMode.Normal) body.append("</g>\n")
             return@forEachIndexed
         }
@@ -211,6 +243,7 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
             }
         }
         if (s.shadows.isNotEmpty()) fxSvg(s.shadows, d, fxEven, fxBox, "$n", true, defs, body)
+        if (mk != null) body.append("</g>\n")
         if (s.mix != MixMode.Normal) body.append("</g>\n")
     }
 
@@ -266,9 +299,23 @@ private fun paintShapes(c: Canvas, shapes: List<Shape>) {
     for (s in shapes) {
         val mixed = s.mix != MixMode.Normal
         if (mixed) c.saveLayer(null as RectF?, Paint().also { it.blendMode = s.mix.platform })
+        val mk = s.mask
+        if (mk != null) c.saveLayer(null as RectF?, null)
         if (s.shadows.isNotEmpty()) paintFx(c, s.path, s.shadows, false)
         paintOne(c, s, paint)
         if (s.shadows.isNotEmpty()) paintFx(c, s.path, s.shadows, true)
+        if (mk != null) {
+            // The mask art as luminance over the shape: DstIn keeps the shape where it is light.
+            val over = Paint().also {
+                it.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+                it.colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(maskMatrix(mk.invert)))
+            }
+            c.saveLayer(null as RectF?, over)
+            c.drawColor(if (mk.clip) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+            paintOne(c, mk.art, Paint(Paint.ANTI_ALIAS_FLAG).also { it.strokeJoin = Paint.Join.ROUND })
+            c.restore()
+            c.restore()
+        }
         if (mixed) c.restore()
     }
 }

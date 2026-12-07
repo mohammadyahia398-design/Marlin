@@ -729,12 +729,37 @@ private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float) {
         val layer = androidx.compose.ui.graphics.Paint().also { it.blendMode = s.mix.compose }
         drawIntoCanvas { c ->
             c.saveLayer(androidx.compose.ui.geometry.Rect(-1e6f, -1e6f, 1e6f, 1e6f), layer)
-            drawShapeFx(s, brush, alpha)
+            drawShapeMasked(s, brush, alpha)
             c.restore()
         }
         return
     }
-    drawShapeFx(s, brush, alpha)
+    drawShapeMasked(s, brush, alpha)
+}
+
+/** The shape through its opacity mask: the mask art as luminance is laid over it with DstIn. */
+private fun DrawScope.drawShapeMasked(s: Shape, brush: Brush, alpha: Float) {
+    val m = s.mask
+    if (m == null) {
+        drawShapeFx(s, brush, alpha)
+        return
+    }
+    val big = androidx.compose.ui.geometry.Rect(-1e6f, -1e6f, 1e6f, 1e6f)
+    val over = androidx.compose.ui.graphics.Paint().also {
+        it.blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+        it.colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+            androidx.compose.ui.graphics.ColorMatrix(maskMatrix(m.invert)),
+        )
+    }
+    drawIntoCanvas { c ->
+        c.saveLayer(big, androidx.compose.ui.graphics.Paint())
+        drawShapeFx(s, brush, alpha)
+        c.saveLayer(big, over)
+        drawRect(if (m.clip) Color.Black else Color.White, Offset(-1e6f, -1e6f), Size(2e6f, 2e6f))
+        drawShapeBody(m.art, brushOf(m.art), 1f)
+        c.restore()
+        c.restore()
+    }
 }
 
 private fun DrawScope.drawShapeFx(s: Shape, brush: Brush, alpha: Float) {

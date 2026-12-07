@@ -247,6 +247,10 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("دمج بنفس اللون") { editor.mergeSameColor() },
                 MenuEntry("قص بخط", lines == 1) { editor.cutByLine() },
                 MenuEntry("قناع القص") { editor.clipSelected() },
+                MenuEntry("قناع الشفافية") { editor.makeOpacityMask() },
+                MenuEntry("إطلاق قناع الشفافية", sel.any { it.mask != null }) { editor.releaseOpacityMask() },
+                MenuEntry("عكس قناع الشفافية", sel.any { it.mask != null }) { editor.editOpacityMask(true) },
+                MenuEntry("قناع الشفافية: تبديل القص", sel.any { it.mask != null }) { editor.editOpacityMask(false) },
             ),
         )
         MenuButton(
