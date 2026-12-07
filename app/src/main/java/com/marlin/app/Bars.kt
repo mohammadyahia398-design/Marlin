@@ -255,6 +255,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("تدوير") { open("rotate") }.withIcon(LucideR.drawable.lucide_ic_rotate_cw),
                 MenuEntry("قلب أفقي") { editor.flipSelected(true) }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal),
                 MenuEntry("قلب عمودي") { editor.flipSelected(false) }.withIcon(LucideR.drawable.lucide_ic_flip_vertical),
+                MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling),
                 MenuEntry("قيم", editor.single != null) { open("box") }.withIcon(LucideR.drawable.lucide_ic_scaling),
             ),
         )

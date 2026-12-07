@@ -3099,6 +3099,51 @@ class Editor {
         message = if (made.size == 1) "صار الشكل خطًّا مفتوحًا بسُمك الخط" else "انقسم الخط إلى شكلين"
     }
 
+    // ---- transform each ----
+
+    private fun eachTargets(): List<Shape> = selectedShapes.filter { it.touchable }
+
+    /** Shows the result on the selected shapes (or the copies it would make) without touching them. */
+    fun previewTransformEach(v: List<Float>?) {
+        clearEachPreview()
+        if (v == null || v.size < 7) return
+        val ts = eachTargets()
+        val ms = transformEachMatrices(ts.map { boundsOf(it.path) }, v) ?: return
+        if (v[6] != 0f) {
+            previewExtra = ts.mapIndexed { i, s -> transformInPlace(s.copy(id = -1L - i), ms[i], false) }
+        } else {
+            preview = ts.indices.associate { ts[it].id to transformInPlace(ts[it], ms[it], false) }
+        }
+    }
+
+    fun clearEachPreview() {
+        clearPreview()
+        clearGridPreview()
+    }
+
+    /** Scales, turns and moves every selected shape about its own center; with copy it adds copies. */
+    fun applyTransformEach(v: List<Float>) {
+        clearEachPreview()
+        val ts = eachTargets()
+        if (ts.isEmpty() || v.size < 7) return
+        val ms = transformEachMatrices(ts.map { boundsOf(it.path) }, v)
+        if (ms == null) {
+            message = "التكبير لا يكون صفرًا"
+            return
+        }
+        val copy = v[6] != 0f
+        if (!copy && v[0] == 100f && v[1] == 100f && v[2] == 0f && v[3] == 0f && v[4] == 0f) return
+        remember()
+        if (copy) {
+            val made = ts.mapIndexed { i, s -> transformInPlace(s.copy(id = nextId++), ms[i], false) }
+            shapes = shapes + made
+            selectedIds = made.map { it.id }
+        } else {
+            val byId = ts.indices.associate { ts[it].id to ms[it] }
+            shapes = shapes.map { s -> byId[s.id]?.let { transformInPlace(s, it, false) } ?: s }
+        }
+    }
+
     /** Two chosen neighbouring points become one point between them. */
     fun joinChosenPoints() {
         val s = single ?: return

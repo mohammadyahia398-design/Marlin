@@ -408,6 +408,7 @@ fun MarlinScreen() {
             title = "اسم الرمز",
         )
         "grid" -> if (b != null) GridDialog(editor, b.width(), b.height()) { dialog = null }
+        "each" -> if (editor.selectedIds.isNotEmpty()) TransformEachDialog(editor) { dialog = null }
         "rename" -> editor.currentGroupName?.let { name ->
             RenameDialog(
                 initial = name,
