@@ -33,7 +33,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 
-private enum class Gesture { Pan, Move, Resize, Draw, Corner, PAnchor, PHandle, PSegment, Pen, FreeXform }
+private enum class Gesture { Pan, Move, Resize, Draw, Corner, CornerHandle, PAnchor, PHandle, PSegment, Pen, FreeXform }
 
 private val BaseColor = Color(0xFFEA580C)
 private val SnapColor = Color(0xFFDB2777)
@@ -113,10 +113,17 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var pointHad = false
                     var ftHit: FtHandle? = null
                     val rotatePx = 36.dp.toPx()
+                    val cornerHitPx = 20.dp.toPx()
+                    val cornerInsetPx = CORNER_INSET_DP.dp.toPx()
 
                     if (editor.tool == Tool.Select) {
                         ftHit = editor.hitTransformHandle(startWorld, handleRadius, rotatePx)
-                        if (ftHit != null) {
+                        val rival = ftHit?.let { editor.transformHandlePoint(it, rotatePx) }
+                        val cornerHit = editor.hitCornerHandle(startWorld, cornerHitPx, cornerInsetPx, rival)
+                        if (cornerHit != null) {
+                            mode = Gesture.CornerHandle
+                            corner = cornerHit
+                        } else if (ftHit != null) {
                             mode = Gesture.FreeXform
                             editor.transformHandlePoint(ftHit, rotatePx)?.let { grab = it - startWorld }
                         } else if (editor.transformBox() == null && editor.hitHandle(startWorld, handleRadius)) {
@@ -177,8 +184,24 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
 
                     var multi = false
                     var dragged = false
+                    var cornerLong = false
+                    var lastMs = down.uptimeMillis
                     do {
-                        val event = awaitPointerEvent()
+                        // A held corner handle changes the corner's cut; the wait counts from the touch.
+                        val wait = viewConfiguration.longPressTimeoutMillis - (lastMs - down.uptimeMillis)
+                        val first = if (mode == Gesture.CornerHandle && !dragged && !cornerLong) {
+                            withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
+                        } else {
+                            awaitPointerEvent()
+                        }
+                        val event = if (first != null) {
+                            first
+                        } else {
+                            cornerLong = true
+                            editor.cycleKindAt(corner)
+                            awaitPointerEvent()
+                        }
+                        lastMs = event.changes.first().uptimeMillis
                         val pressedCount = event.changes.count { it.pressed }
                         if (pressedCount >= 2) {
                             if (!multi) {
@@ -203,7 +226,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 if (mode == Gesture.Move) editor.beginMove()
                                 if (mode == Gesture.Resize) editor.beginResize()
                                 if (mode == Gesture.FreeXform) ftHit?.let { editor.beginFreeTransform(it) }
-                                if (mode == Gesture.Corner) editor.beginCorner()
+                                if (mode == Gesture.Corner || mode == Gesture.CornerHandle) editor.beginCorner()
                                 if (mode == Gesture.PAnchor || mode == Gesture.PHandle) editor.beginPointEdit()
                             }
                             when (mode) {
@@ -222,6 +245,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 }
                                 Gesture.Corner -> if (dragged) {
                                     editor.dragCorner(corner, travel / editor.scale)
+                                }
+                                Gesture.CornerHandle -> if (dragged) {
+                                    editor.dragCornerHandle(corner, travel / editor.scale)
                                 }
                                 Gesture.PAnchor -> if (dragged) {
                                     anchorRef?.let { editor.dragAnchor(it, travel / editor.scale, snapRadius) }
@@ -250,8 +276,8 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             } else if (mode == Gesture.PAnchor || mode == Gesture.PHandle) {
                                 // The anchor was already selected on press.
                                 if (editor.pointMulti && pointHad) anchorRef?.let { editor.unchoosePoint(it) }
-                            } else if (mode == Gesture.Corner) {
-                                editor.pickCorner(corner)
+                            } else if (mode == Gesture.Corner || mode == Gesture.CornerHandle) {
+                                if (!cornerLong) editor.pickCorner(corner)
                             } else if (editor.tool == Tool.Corner || editor.tool == Tool.Point) {
                                 if (id != null) {
                                     editor.selectOnly(id, true)
@@ -381,6 +407,20 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val r = 10.dp.toPx() / s
                     drawCircle(Color.White, radius = r, center = sel.b)
                     drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = 3.dp.toPx() / s))
+                }
+            }
+            if (editor.tool == Tool.Select) {
+                val active = editor.activeCorner
+                val off = editor.single?.cornersOff ?: emptySet()
+                for (h in editor.cornerHandlesFor(CORNER_INSET_DP.dp.toPx())) {
+                    val on = h.index == active
+                    val r = (if (on) 10.dp else 8.dp).toPx() / s
+                    drawCircle(Color.White, radius = r + 2.dp.toPx() / s, center = h.at)
+                    if (h.index in off) {
+                        drawCircle(SelectColor, radius = r, center = h.at, style = Stroke(width = 2.dp.toPx() / s))
+                    } else {
+                        drawCircle(if (on) BaseColor else SelectColor, radius = r, center = h.at)
+                    }
                 }
             }
             val ink = editor.pencilPoints

@@ -143,7 +143,17 @@ private fun turn(prev: Cubic, next: Cubic): Float {
 private fun cornerStarts(c: List<Cubic>): List<Int> =
     c.indices.filter { turn(c[(it + c.size - 1) % c.size], c[it]) > CORNER_ANGLE }
 
-class Corner(val at: Offset, val maxRadius: Float)
+/**
+ * A corner of an outline. [u] and [v] are the unit directions of its two sides leaving it and
+ * [side] is the shorter of those two edges (zero when unknown).
+ */
+class Corner(
+    val at: Offset,
+    val maxRadius: Float,
+    val u: Offset = Offset.Zero,
+    val v: Offset = Offset.Zero,
+    val side: Float = 0f,
+)
 
 /** The stretches of outline between one corner and the next. */
 private fun runs(c: List<Cubic>, starts: List<Int>): List<List<Cubic>> = starts.indices.map { k ->
@@ -164,7 +174,13 @@ fun findCorners(path: APath): List<Corner> = parse(path).flatMap { contour ->
     r.indices.map { k ->
         val prev = r[(k + r.size - 1) % r.size]
         val reach = EDGE_SHARE * min(length(prev), length(r[k]))
-        Corner(r[k].first().p0, reach / halfTan(prev, r[k]))
+        Corner(
+            r[k].first().p0,
+            reach / halfTan(prev, r[k]),
+            u = prev.last().endTangent * -1f,
+            v = r[k].first().startTangent,
+            side = min(length(prev), length(r[k])),
+        )
     }
 }
 

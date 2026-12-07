@@ -363,6 +363,7 @@ class Editor {
 
     fun clearSelection() {
         selectedIds = emptyList()
+        pickedCorner = null
     }
 
     // ---- select menu ----
@@ -595,7 +596,7 @@ class Editor {
         val s = single ?: return
         if (s.corners.isEmpty()) return
         remember()
-        shapes = shapes.map { if (it.id == s.id) s.copy(corners = emptyMap(), cornerKinds = emptyMap()) else it }
+        shapes = shapes.map { if (it.id == s.id) s.copy(corners = emptyMap(), cornerKinds = emptyMap(), cornersOff = emptySet()) else it }
     }
 
     /** Round, chamfer and inverted round take turns as the cut of the selected shape's corners. */
@@ -613,6 +614,118 @@ class Editor {
         val next = CornerKind.entries[(s.cornerKind.ordinal + 1) % CornerKind.entries.size]
         shapes = shapes.map { if (it.id == s.id) s.copy(cornerKind = next, cornerKinds = emptyMap()) else it }
         if (s.corners.isEmpty()) message = "اسحب نقطة الزاوية نحو الداخل ليظهر النوع"
+    }
+
+    // ---- live corner handles ----
+
+    /** Blue handles on the corners of the selected shape in the select tool; View turns them off. */
+    var cornerHandlesOn by mutableStateOf(true)
+        private set
+
+    fun toggleCornerHandles() {
+        cornerHandlesOn = !cornerHandlesOn
+        if (!cornerHandlesOn) pickedCorner = null
+    }
+
+    /** The handles showing now: one shape selected, the plain select tool, big enough on screen. */
+    fun cornerHandlesFor(insetPx: Float): List<CornerHandle> {
+        if (!cornerHandlesOn || tool != Tool.Select || pick.mode != PickMode.Off || eyedropperOn) return emptyList()
+        val s = single ?: return emptyList()
+        if (!s.touchable || s.kind == ShapeKind.Line) return emptyList()
+        return cornerHandlesOf(s, scale, insetPx)
+    }
+
+    /** The handle under a touch, unless [rival] (the frame handle's point) is nearer to the touch. */
+    fun hitCornerHandle(p: Offset, radiusPx: Float, insetPx: Float, rival: Offset?): Int? {
+        val best = cornerHandlesFor(insetPx).minByOrNull { (it.at - p).getDistance() } ?: return null
+        val d = (best.at - p).getDistance()
+        if (d > radiusPx / scale) return null
+        if (rival != null && (rival - p).getDistance() < d) return null
+        return best.index
+    }
+
+    /** The radius follows the finger along the corner's bisector (vectorcraft's radius_change). */
+    fun dragCornerHandle(index: Int, travel: Offset) {
+        val s = cornerStart ?: return
+        val c = s.cornerList.getOrNull(index) ?: return
+        val start = (s.corners[index] ?: 0f).coerceAtMost(c.maxRadius)
+        val r = (start + cornerRadiusChange(c, travel)).coerceIn(0f, c.maxRadius)
+        pickedCorner = s.id to index
+        shapes = shapes.map {
+            if (it.id == s.id) s.copy(corners = s.corners + (index to r), cornersOff = s.cornersOff - index) else it
+        }
+    }
+
+    fun closeCornerPanel() {
+        pickedCorner = null
+    }
+
+    private fun editCorner(index: Int, change: (Shape, Corner) -> Shape) {
+        val s = single ?: return
+        val c = s.cornerList.getOrNull(index) ?: return
+        remember()
+        pickedCorner = s.id to index
+        val ns = change(s, c)
+        shapes = shapes.map { if (it.id == s.id) ns else it }
+    }
+
+    /** A corner with no radius yet gets a small one, so the new cut can be seen. */
+    private fun starterRadius(c: Corner): Float = minOf(c.maxRadius, c.side * 0.2f)
+
+    fun setCornerKind(index: Int, kind: CornerKind) = editCorner(index) { s, c ->
+        val r = s.corners[index] ?: 0f
+        s.copy(
+            cornerKinds = s.cornerKinds + (index to kind),
+            corners = if (r > 0f) s.corners else s.corners + (index to starterRadius(c)),
+            cornersOff = s.cornersOff - index,
+        )
+    }
+
+    fun cycleKindAt(index: Int) {
+        val s = single ?: return
+        val cur = s.cornerKinds[index] ?: s.cornerKind
+        setCornerKind(index, CornerKind.entries[(cur.ordinal + 1) % CornerKind.entries.size])
+    }
+
+    fun setCornerRadius(index: Int, value: Float) = editCorner(index) { s, c ->
+        val r = value.coerceIn(0f, c.maxRadius)
+        if (r < value) message = "الحد الأقصى لهذه الزاوية: " + fmt(c.maxRadius)
+        s.copy(corners = s.corners + (index to r), cornersOff = s.cornersOff - index)
+    }
+
+    fun nudgeCornerRadius(index: Int, delta: Float) {
+        val s = single ?: return
+        setCornerRadius(index, (s.corners[index] ?: 0f) + delta)
+    }
+
+    fun toggleCornerOn(index: Int) = editCorner(index) { s, c ->
+        if (index in s.cornersOff) {
+            val r = s.corners[index] ?: 0f
+            s.copy(
+                cornersOff = s.cornersOff - index,
+                corners = if (r > 0f) s.corners else s.corners + (index to starterRadius(c)),
+            )
+        } else {
+            s.copy(cornersOff = s.cornersOff + index)
+        }
+    }
+
+    /** One corner goes back to sharp: no radius, no own cut, not switched off. */
+    fun sharpenCornerAt(index: Int) = editCorner(index) { s, _ ->
+        s.copy(corners = s.corners - index, cornerKinds = s.cornerKinds - index, cornersOff = s.cornersOff - index)
+    }
+
+    /** Every corner takes this corner's radius (within its own limit), cut and on/off state. */
+    fun applyCornerToAll(index: Int) = editCorner(index) { s, _ ->
+        val r = s.corners[index] ?: 0f
+        val kind = s.cornerKinds[index] ?: s.cornerKind
+        val all = s.cornerList.indices
+        s.copy(
+            corners = all.associateWith { minOf(r, s.cornerList[it].maxRadius) },
+            cornerKind = kind,
+            cornerKinds = emptyMap(),
+            cornersOff = if (index in s.cornersOff) all.toSet() else emptySet(),
+        )
     }
 
     // ---- outline view ----

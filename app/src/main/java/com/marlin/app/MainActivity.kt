@@ -177,6 +177,7 @@ fun MarlinScreen() {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
                 SelectionShortcuts(editor)
+                CornerPanel(editor)
                 Text(
                     note ?: editor.message ?: when {
                         editor.tool == Tool.Corner -> when {

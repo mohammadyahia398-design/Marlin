@@ -81,6 +81,7 @@ private fun shapeToJson(s: Shape): JSONObject {
         for ((i, k) in s.cornerKinds) ck.put(i.toString(), k.name)
         o.put("cornerKinds", ck)
     }
+    if (s.cornersOff.isNotEmpty()) o.put("cornersOff", JSONArray(s.cornersOff.toList()))
     if (s.hidden) o.put("hidden", true)
     if (s.locked) o.put("locked", true)
     if (s.groups.isNotEmpty()) {
@@ -131,6 +132,11 @@ private fun shapeFromJson(o: JSONObject): Shape {
             cornerKinds[key.toInt()] = k
         }
     }
+    val cornersOff = HashSet<Int>()
+    val coj = o.optJSONArray("cornersOff")
+    if (coj != null) {
+        for (k in 0 until coj.length()) cornersOff.add(coj.getInt(k))
+    }
     val groups = ArrayList<GroupRef>()
     val ga = o.optJSONArray("groups")
     if (ga != null) {
@@ -154,6 +160,7 @@ private fun shapeFromJson(o: JSONObject): Shape {
         appearance = appearance,
         cornerKind = cornerKind,
         cornerKinds = cornerKinds,
+        cornersOff = cornersOff,
         shadows = shadowsFromJson(o.optJSONArray("shadows")),
         mix = MixMode.named(o.optString("mix", "")),
         mask = o.optJSONObject("mask")?.let {

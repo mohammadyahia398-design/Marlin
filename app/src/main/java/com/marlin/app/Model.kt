@@ -68,6 +68,8 @@ data class Shape(
     val mix: MixMode = MixMode.Normal,
     /** Luminance of this art sets the opacity of the shape; null for none. */
     val mask: OpacityMask? = null,
+    /** Corners switched off: their radius is kept but they draw sharp. */
+    val cornersOff: Set<Int> = emptySet(),
 ) {
     val touchable: Boolean get() = !hidden && !locked
 
@@ -85,7 +87,8 @@ data class Shape(
 
     /** Closed outline in world coordinates. Treat as read-only. */
     val path: APath by lazy {
-        if (corners.isEmpty()) sharpPath else roundCorners(sharpPath, corners, cornerKind, cornerKinds)
+        val live = if (cornersOff.isEmpty()) corners else corners - cornersOff
+        if (live.isEmpty()) sharpPath else roundCorners(sharpPath, live, cornerKind, cornerKinds)
     }
 
     private fun buildPath(): APath {

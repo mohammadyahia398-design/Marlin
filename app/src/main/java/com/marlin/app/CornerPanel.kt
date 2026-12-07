@@ -1,0 +1,94 @@
+package com.marlin.app
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private const val CORNER_STEP = 2f
+
+/** A number typed with Arabic or Latin digits; null when it is not one. */
+private fun parseRadius(t: String): Float? {
+    val ascii = t.trim().map {
+        when (it) {
+            in '\u0660'..'\u0669' -> '0' + (it - '\u0660')
+            '\u066B', '\u060C', ',' -> '.'
+            else -> it
+        }
+    }.joinToString("")
+    return ascii.toFloatOrNull()
+}
+
+/** The small panel of the picked corner of the selected shape; it takes no room while none is picked. */
+@Composable
+fun CornerPanel(editor: Editor) {
+    if (editor.tool != Tool.Select || !editor.cornerHandlesOn) return
+    val sel = editor.single ?: return
+    val index = editor.activeCorner ?: return
+    val corner = sel.cornerList.getOrNull(index) ?: return
+    val kind = sel.cornerKinds[index] ?: sel.cornerKind
+    val on = index !in sel.cornersOff
+    val radius = (sel.corners[index] ?: 0f).coerceAtMost(corner.maxRadius)
+    var text by remember(sel.id, index, radius) { mutableStateOf(fmt(radius)) }
+    val focus = LocalFocusManager.current
+    Box(Modifier.fillMaxSize().padding(top = 26.dp), contentAlignment = Alignment.TopCenter) {
+        Surface(shape = RoundedCornerShape(12.dp), color = Color.White, shadowElevation = 4.dp) {
+            Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row {
+                    for (k in CornerKind.entries) {
+                        IconTap(null, k.label, { editor.setCornerKind(index, k) }, active = on && kind == k, outlined = true)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconTap(iconOf("نقص"), "نقص", { editor.nudgeCornerRadius(index, -CORNER_STEP) })
+                    BasicTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 16.sp, color = Color(0xFF1F2937), textAlign = TextAlign.Center),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            parseRadius(text)?.let { editor.setCornerRadius(index, it) }
+                            focus.clearFocus()
+                        }),
+                        modifier = Modifier
+                            .width(64.dp)
+                            .border(1.dp, Color(0xFFD1D5DB), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 6.dp, vertical = 10.dp),
+                    )
+                    IconTap(iconOf("زيادة"), "زيادة", { editor.nudgeCornerRadius(index, CORNER_STEP) })
+                    val toggle = if (on) "تعطيل الزاوية" else "تفعيل الزاوية"
+                    IconTap(iconOf(toggle), toggle, { editor.toggleCornerOn(index) })
+                }
+                Row {
+                    IconTap(iconOf("حادة"), "حادة", { editor.sharpenCornerAt(index) })
+                    IconTap(iconOf("تطبيق على الكل"), "تطبيق على الكل", { editor.applyCornerToAll(index) })
+                    IconTap(iconOf("إغلاق اللوحة"), "إغلاق اللوحة", { editor.closeCornerPanel() })
+                }
+            }
+        }
+    }
+}

@@ -201,6 +201,14 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "تتبع الصورة (Image Trace)" to LucideR.drawable.lucide_ic_scan_line,
     "إزالة الصورة" to LucideR.drawable.lucide_ic_image_off,
     "بحث" to LucideR.drawable.lucide_ic_search,
+    "مقابض الزوايا" to LucideR.drawable.lucide_ic_square_round_corner,
+    "نقص" to LucideR.drawable.lucide_ic_minus,
+    "زيادة" to LucideR.drawable.lucide_ic_plus,
+    "تعطيل الزاوية" to LucideR.drawable.lucide_ic_eye,
+    "تفعيل الزاوية" to LucideR.drawable.lucide_ic_eye_off,
+    "حادة" to LucideR.drawable.lucide_ic_triangle,
+    "تطبيق على الكل" to LucideR.drawable.lucide_ic_scan,
+    "إغلاق اللوحة" to LucideR.drawable.lucide_ic_x,
 )
 
 /** The name without the "✓ " mark, the " ▴" of menus and a trailing count such as " (3)". */
