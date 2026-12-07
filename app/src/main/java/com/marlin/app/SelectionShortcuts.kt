@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
@@ -22,14 +23,21 @@ fun SelectionShortcuts(editor: Editor) {
             val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
             val w = constraints.maxWidth
             val h = constraints.maxHeight
-            val s = editor.scale
-            val o = editor.offset
+            // The box as it shows on screen: its four corners, since the view may be turned.
+            val pts = listOf(
+                editor.toScreen(Offset(b.left, b.top)),
+                editor.toScreen(Offset(b.right, b.top)),
+                editor.toScreen(Offset(b.right, b.bottom)),
+                editor.toScreen(Offset(b.left, b.bottom)),
+            )
+            val top = pts.minOf { it.y }
+            val bottom = pts.maxOf { it.y }
             val gap = 28.dp.roundToPx()
-            var y = (b.bottom * s + o.y).roundToInt() + gap
+            var y = bottom.roundToInt() + gap
             // Above the box the turn handle needs its own room.
-            if (y + bar.height > h) y = (b.top * s + o.y).roundToInt() - 36.dp.roundToPx() - gap - bar.height
+            if (y + bar.height > h) y = top.roundToInt() - 36.dp.roundToPx() - gap - bar.height
             if (y < 0) y = h - bar.height
-            val x = (b.centerX() * s + o.x).roundToInt() - bar.width / 2
+            val x = ((pts.minOf { it.x } + pts.maxOf { it.x }) / 2f).roundToInt() - bar.width / 2
             layout(w, h) {
                 bar.place(x.coerceIn(0, maxOf(0, w - bar.width)), y.coerceIn(0, maxOf(0, h - bar.height)))
             }

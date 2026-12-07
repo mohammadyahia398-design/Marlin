@@ -26,7 +26,7 @@
 - [ ] Objects on Path
 - [ ] Dimension وMeasure
 - [ ] Symbol Sprayer وعائلته
-- [ ] Rotate View
+- [x] Rotate View: خطوات 15° و 90° من «عرض»، ورجوع إلى 0°، وتدوير بإصبعين اختياري، ولاصقة زاوية تعيده مستقيمًا (0.68). مؤجل: السحب بأداة ومحاذاة Shift، تدوير إلى التحديد
 - [ ] Print Tiling
 
 ## ناقص: ميزات

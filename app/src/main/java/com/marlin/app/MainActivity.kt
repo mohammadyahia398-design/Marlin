@@ -178,6 +178,7 @@ fun MarlinScreen() {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
                 SelectionShortcuts(editor)
                 CornerPanel(editor)
+                ViewAngleChip(editor)
                 Text(
                     note ?: editor.message ?: when {
                         editor.tool == Tool.Corner -> when {

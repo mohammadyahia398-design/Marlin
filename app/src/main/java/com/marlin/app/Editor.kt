@@ -11,11 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 
 private val PieceColors = longArrayOf(0xFF1F2937, 0xFFF59E0B, 0xFF0D9488, 0xFF7C3AED, 0xFF64748B)
 
-/** Editor state. Screen position = world * scale + offset. */
+/** Editor state. Screen position = offset + turn(viewAngle, world * scale). */
 class Editor {
     var shapes by mutableStateOf(listOf<Shape>())
 
@@ -195,7 +197,62 @@ class Editor {
     val selectedShapes: List<Shape>
         get() = selectedIds.mapNotNull { id -> shapes.firstOrNull { it.id == id } }
 
-    fun toWorld(p: Offset): Offset = Offset((p.x - offset.x) / scale, (p.y - offset.y) / scale)
+    /** How far the view is turned, in degrees clockwise, between -180 and 180. Only the view turns: the drawing does not. */
+    var viewAngle by mutableFloatStateOf(0f)
+        private set
+
+    /** Two fingers that twist also turn the view; off by default so a zoom never turns it by accident. */
+    var twoFingerRotate by mutableStateOf(false)
+        private set
+
+    fun toggleTwoFingerRotate() {
+        twoFingerRotate = !twoFingerRotate
+    }
+
+    fun toWorld(p: Offset): Offset {
+        val r = Math.toRadians(viewAngle.toDouble())
+        val c = cos(r).toFloat()
+        val s = sin(r).toFloat()
+        val dx = p.x - offset.x
+        val dy = p.y - offset.y
+        return Offset((dx * c + dy * s) / scale, (-dx * s + dy * c) / scale)
+    }
+
+    fun toScreen(w: Offset): Offset {
+        val r = Math.toRadians(viewAngle.toDouble())
+        val c = cos(r).toFloat()
+        val s = sin(r).toFloat()
+        val x = w.x * scale
+        val y = w.y * scale
+        return Offset(x * c - y * s + offset.x, x * s + y * c + offset.y)
+    }
+
+    /** Turns the view by [delta] degrees about the screen point [about], as vectorcraft's Rotate View turns about a point. */
+    fun turnView(delta: Float, about: Offset) {
+        if (delta == 0f || !delta.isFinite()) return
+        val r = Math.toRadians(delta.toDouble())
+        val c = cos(r).toFloat()
+        val s = sin(r).toFloat()
+        val dx = offset.x - about.x
+        val dy = offset.y - about.y
+        offset = Offset(about.x + dx * c - dy * s, about.y + dx * s + dy * c)
+        var a = viewAngle + delta
+        while (a > 180f) a -= 360f
+        while (a <= -180f) a += 360f
+        viewAngle = a
+    }
+
+    /** Turns the view to [angle] degrees about the middle of the canvas (vectorcraft's `view.rotate`). */
+    fun rotateViewTo(angle: Float) {
+        if (viewSize.width <= 0f || !angle.isFinite()) return
+        turnView(angle - viewAngle, Offset(viewSize.width / 2f, viewSize.height / 2f))
+        var a = angle
+        while (a > 180f) a -= 360f
+        while (a <= -180f) a += 360f
+        viewAngle = a
+    }
+
+    fun turnViewBy(delta: Float) = rotateViewTo(viewAngle + delta)
 
     // ---- view ----
 
@@ -226,6 +283,7 @@ class Editor {
         if (viewSize.width <= 0f || viewSize.height <= 0f) return
         val s = min(viewSize.width / w, viewSize.height / h) * 0.9f
         scale = s
+        viewAngle = 0f
         offset = Offset(
             (viewSize.width - w * s) / 2f - x * s,
             (viewSize.height - h * s) / 2f - y * s,

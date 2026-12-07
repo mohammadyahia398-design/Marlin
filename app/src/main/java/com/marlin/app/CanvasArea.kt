@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -65,7 +66,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         eyedropperGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
                     }
-                    if (editor.rulersOn) {
+                    if (editor.rulersOn && editor.viewAngle == 0f) {
                         val ruler = RULER_DP.dp.toPx()
                         if (down.position.x < ruler || down.position.y < ruler) {
                             rulerGesture(editor, down, ruler)
@@ -215,6 +216,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 event.calculatePan(),
                                 event.calculateCentroid(),
                             )
+                            if (editor.twoFingerRotate) editor.turnView(event.calculateRotation(), event.calculateCentroid())
                             event.changes.forEach { it.consume() }
                         } else if (!multi) {
                             val ch = event.changes.first()
@@ -303,6 +305,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
         val o = editor.offset
         withTransform({
             translate(o.x, o.y)
+            rotate(editor.viewAngle, Offset.Zero)
             scale(s, s, Offset.Zero)
         }) {
             editor.boards.forEachIndexed { i, ab ->
@@ -455,7 +458,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawCircle(SnapColor, radius = 7.dp.toPx() / s, center = it, style = Stroke(width = 2.dp.toPx() / s))
             }
         }
-        if (editor.rulersOn) drawRulers(editor)
+        if (editor.rulersOn && editor.viewAngle == 0f) drawRulers(editor)
     }
 }
 
