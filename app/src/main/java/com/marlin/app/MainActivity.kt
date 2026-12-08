@@ -255,6 +255,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                             editor.single?.cornerList.isNullOrEmpty() -> "هذا الشكل لا يحتوي زوايا"
                             else -> "اسحب نقطة الزاوية نحو الداخل لتدويرها"
                         }
+                        editor.tool == Tool.Measure ->
+                            if (editor.measureLine == null) "اسحب من نقطة إلى نقطة لقياس المسافة. إصبعان للتكبير" else "«تثبيت البعد» يرسمه على اللوحة، أو اسحب لقياس جديد"
                         editor.tool == Tool.Squares -> "المس أو اسحب لتعبئة المربعات، ثم «تم». إصبعان للتكبير"
                         editor.tool == Tool.Builder -> when (editor.buildMode) {
                             BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. ثم «تم»"

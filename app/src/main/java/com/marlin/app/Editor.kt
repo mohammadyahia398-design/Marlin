@@ -1012,6 +1012,35 @@ class Editor {
         shapes = ftStart.map { if (it.id in selectedIds) ftShape(it, r) else it }
     }
 
+    // ---- measure ----
+
+    /** The two ends of the distance being measured, in artboard pixels. */
+    var measureLine by mutableStateOf<Pair<Offset, Offset>?>(null)
+        private set
+
+    /** Both ends snap to shapes; the second also snaps to 15-degree angles. */
+    fun measureDrag(from: Offset, to: Offset, snapPx: Float) {
+        val a = snapped(from, snapPx)
+        val b = snapped(to, snapPx, visibleShapes, a)
+        measureLine = a to b
+    }
+
+    fun restoreMeasure(old: Pair<Offset, Offset>?) {
+        measureLine = old
+    }
+
+    /** The measured distance becomes a drawn dimension line: one ordinary shape. */
+    fun pinDimension() {
+        val (a, b) = measureLine ?: return
+        if ((b - a).getDistance() < 1f) return
+        val outline = dimensionOutline(a, b)
+        if (outline.isEmpty) return
+        remember()
+        shapes = shapes + customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR).copy(name = "بُعد")
+        measureLine = null
+        message = "أُضيف خط البُعد كشكل. تحرّكه بأداة «تحديد»"
+    }
+
     // ---- tool switching ----
 
     fun selectTool(t: Tool) {
@@ -1020,6 +1049,11 @@ class Editor {
         spin = SpinMode.Off
         tool = t
         if (t == Tool.Knife) multiSelect = false
+        measureLine = null
+        if (t == Tool.Measure) {
+            multiSelect = false
+            selectedIds = emptyList()
+        }
         if (t == Tool.Point || t == Tool.Pen || t == Tool.Board) {
             multiSelect = false
             selectedIds = if (t == Tool.Point) selectedIds.takeLast(1) else emptyList()
@@ -4819,7 +4853,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife, Tool.Measure -> return
         }
         selectedIds = emptyList()
         multiSelect = false

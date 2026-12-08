@@ -99,6 +99,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 RailTool(Tool.Pencil, "فرشاة الكتلة", { editor.brush.mode == BrushMode.Blob }) { editor.useBrush(BrushMode.Blob) },
                 RailTool(Tool.Builder, "بنّاء") { editor.useBuilder() },
                 RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
+                plain(Tool.Measure, "قياس المسافة"),
             ),
         )
         RailGroup(

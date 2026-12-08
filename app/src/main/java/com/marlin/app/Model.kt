@@ -9,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 import android.graphics.Path as APath
 
-enum class Tool { Select, Circle, Square, Line, Corner, Point, Pen, Board, Builder, Squares, Pencil, Knife }
+enum class Tool { Select, Circle, Square, Line, Corner, Point, Pen, Board, Builder, Squares, Pencil, Knife, Measure }
 
 enum class ShapeKind { Circle, Square, Line, Custom }
 

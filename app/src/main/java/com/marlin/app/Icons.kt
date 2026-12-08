@@ -177,6 +177,7 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "شبكة الإنشاء" to LucideR.drawable.lucide_ic_grid_3x3,
     "مسافة الشبكة" to LucideR.drawable.lucide_ic_settings_2,
     "ذهبية" to LucideR.drawable.lucide_ic_shell,
+    "قياس المسافة" to LucideR.drawable.lucide_ic_ruler_dimension_line,
     "المساطر والأدلة" to LucideR.drawable.lucide_ic_ruler,
     "قفل الأدلة" to LucideR.drawable.lucide_ic_lock,
     "مسح الأدلة" to LucideR.drawable.lucide_ic_eraser,

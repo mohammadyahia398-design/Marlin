@@ -184,6 +184,12 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton("تم", true) { editor.selectTool(Tool.Select) }
             ActionButton("حذف الشكل", editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
         }
+        Tool.Measure -> ActionRow {
+            val has = editor.measureLine != null
+            ActionButton("تثبيت البعد", has) { editor.pinDimension() }
+            ActionButton("مسح القياس", has) { editor.restoreMeasure(null) }
+            ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+        }
         Tool.Pen -> ActionRow {
             val n = editor.penAnchors.size
             ActionButton("إنهاء", n >= 2) { editor.finishPen(false) }

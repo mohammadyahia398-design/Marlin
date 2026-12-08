@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.atan2
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -26,11 +27,17 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun DimensionLabel(editor: Editor, left: Int, top: Int, bottom: Int, modifier: Modifier = Modifier) {
-    if (!editor.showDims) return
+    // The measure tool always shows its numbers; the other labels can be hidden.
+    val measured = if (editor.tool == Tool.Measure) editor.measureLine else null
+    if (!editor.showDims && measured == null) return
     val draft = editor.draft
     val box: RectF
     val text: String
-    if (draft != null) {
+    if (measured != null) {
+        val (a, b) = measured
+        box = RectF(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y))
+        text = measureText(a, b)
+    } else if (draft != null) {
         box = boundsOf(draft.path)
         text = dimensionText(draft, box)
     } else if (editor.tool == Tool.Select && editor.selectedIds.isNotEmpty()) {

@@ -106,6 +106,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         knifeGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
                     }
+                    if (editor.tool == Tool.Measure) {
+                        measureGesture(editor, down, dragSlop, snapRadius)
+                        return@awaitEachGesture
+                    }
                     // Keeps the handle from jumping to the finger when grabbed off-center.
                     var grab = Offset.Zero
                     var mode = Gesture.Pan
@@ -372,6 +376,16 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 }
             }
 
+            if (editor.tool == Tool.Measure) {
+                editor.measureLine?.let { (a, b) ->
+                    drawLine(GuideColor, a, b, strokeWidth = 2.dp.toPx() / s)
+                    for (p in listOf(a, b)) {
+                        drawCircle(Color.White, radius = 5.dp.toPx() / s, center = p)
+                        drawCircle(GuideColor, radius = 5.dp.toPx() / s, center = p, style = Stroke(width = 2.dp.toPx() / s))
+                    }
+                }
+            }
+
             for (g in editor.guides) {
                 val lo = if (g.from.isNaN()) 0f else g.from
                 val hi = if (g.to.isNaN()) ARTBOARD else g.to
@@ -581,6 +595,35 @@ private suspend fun AwaitPointerEventScope.builderGesture(
         if (pressed == 0) break
     }
     if (!multi) editor.buildRelease()
+}
+
+/** Measure: a drag lays the distance line, two fingers zoom and keep the previous one. */
+private suspend fun AwaitPointerEventScope.measureGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    slop: Float,
+    snapRadius: Float,
+) {
+    val start = editor.toWorld(down.position)
+    val before = editor.measureLine
+    var multi = false
+    var dragged = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            if (!multi) editor.restoreMeasure(before)
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            if (!dragged && (ch.position - down.position).getDistance() > slop) dragged = true
+            if (dragged) editor.measureDrag(start, editor.toWorld(ch.position), snapRadius)
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    editor.endGesture()
 }
 
 /** Pencil: one finger draws a free stroke (a tap selects a shape); a second finger cancels it and zooms. */
