@@ -91,11 +91,12 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "حلزون"),
             ),
         )
-        RailGroup(editor, RailIcon.Draw, "رسم", listOf(RailTool(Tool.Pen, "قلم", { !editor.curvature }) { editor.usePen(false) }, RailTool(Tool.Pen, "انحناء", { editor.curvature }) { editor.usePen(true) }, RailTool(Tool.Pencil, "قلم حر", { editor.brush.mode == BrushMode.Pencil }) { editor.useBrush(BrushMode.Pencil) }, plain(Tool.Board, "بورد")), sections = listOf(
-            "مسارات" to listOf("قلم", "انحناء"),
-            "رسم حر" to listOf("قلم حر"),
-            "شبكة النقاط" to listOf("بورد"),
-        ))
+        RailGroup(editor, RailIcon.Draw, "رسم", listOf(RailTool(Tool.Pen, "قلم", { !editor.curvature }) { editor.usePen(false) }, RailTool(Tool.Pen, "انحناء", { editor.curvature }) { editor.usePen(true) }, RailTool(Tool.Pencil, "قلم حر", { editor.brush.mode == BrushMode.Pencil }) { editor.useBrush(BrushMode.Pencil) }, plain(Tool.Board, "بورد")),
+            sections = listOf(
+                "قلم" to listOf("قلم", "انحناء", "قلم حر"),
+                "أخرى" to listOf("بورد"),
+            ),
+        )
         RailGroup(
             editor, RailIcon.Edit, "تعديل",
             listOf(
@@ -128,9 +129,8 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 RailTool(Tool.Pencil, "انتفاخ", { editor.brush.mode == BrushMode.Bloat }) { editor.useBrush(BrushMode.Bloat) },
             ),
             sections = listOf(
-                "تشكيل الحدّ" to listOf("تقشير", "تبلور", "تجعيد"),
-                "تحريك" to listOf("دفع", "دوّامة"),
-                "نفخ وتقعير" to listOf("تقعير", "انتفاخ"),
+                "الحواف" to listOf("تقشير", "تبلور", "تجعيد"),
+                "السحب والنفخ" to listOf("دفع", "دوّامة", "تقعير", "انتفاخ"),
             ),
         )
         Searchable("", listOf(MenuEntry("نص") { open("text") }))
