@@ -137,6 +137,8 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         RailAction(LucideR.drawable.lucide_ic_copy_check, "تكرار", hasSel) { editor.duplicateSelected() }
         RailAction(LucideR.drawable.lucide_ic_rotate_cw, "تدوير 90", hasSel) { editor.rotateSelected(90f) }
         RailAction(LucideR.drawable.lucide_ic_flip_horizontal_2, "قلب أفقي", hasSel) { editor.flipSelected(true) }
+        RailButton(LucideR.drawable.lucide_ic_refresh_cw, "تدوير حر", editor.spin == SpinMode.Rotate) { editor.toggleSpin(SpinMode.Rotate) }
+        RailButton(LucideR.drawable.lucide_ic_scaling, "قياس", editor.spin == SpinMode.Scale) { editor.toggleSpin(SpinMode.Scale) }
     }
     }
 }

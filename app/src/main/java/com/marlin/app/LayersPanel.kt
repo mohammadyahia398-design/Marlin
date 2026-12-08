@@ -572,6 +572,8 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             onFold,
         )
         LpGroupThumb(editor.layerTreeShapes(layer.id), 28.dp)
+        val masked = editor.activeMasks()[layer.id] != null
+        if (masked) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع قص", tint = ink, modifier = Modifier.size(14.dp))
         Text(
             "${layer.name} (${members.size})",
             Modifier.weight(1f),
@@ -605,6 +607,8 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
                     MenuEntry("رفع الطبقة", editor.canMoveLayer(layer.id, true)) { editor.moveLayerOrder(layer.id, true) },
                     MenuEntry("خفض الطبقة", editor.canMoveLayer(layer.id, false)) { editor.moveLayerOrder(layer.id, false) },
                     MenuEntry("إخراج من الطبقة الأب", layer.parent != 0L) { editor.unnestLayer(layer.id) },
+                    MenuEntry(if (masked) "إلغاء قناع الطبقة" else "قناع من الشكل العلوي", masked || editor.layerTreeShapes(layer.id).size > 1) { editor.toggleLayerMask(layer.id) }
+                        .withIcon(LucideR.drawable.lucide_ic_venetian_mask),
                     MenuEntry("حذف الطبقة", editor.layers.size > 1) { editor.deleteLayer(layer.id) },
                 ),
             ) { menu = false }
@@ -784,6 +788,7 @@ private fun LpShapeRow(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(Modifier.alpha(if (s.hidden) 0.4f else 1f)) { LpThumb(s) }
+        if (editor.layers.any { it.mask == s.id }) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع", tint = ink, modifier = Modifier.size(14.dp))
         Text(
             s.name.ifEmpty { "${lpKindName(s.kind)} ${s.id}" },
             Modifier.weight(1f).alpha(if (s.hidden) 0.5f else 1f),

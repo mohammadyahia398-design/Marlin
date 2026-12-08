@@ -36,7 +36,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 
-private enum class Gesture { Pan, Move, Resize, Draw, Corner, CornerHandle, PAnchor, PHandle, PSegment, Pen, FreeXform }
+private enum class Gesture { Pan, Move, Resize, Draw, Corner, CornerHandle, PAnchor, PHandle, PSegment, Pen, FreeXform, Spin }
 
 private val BaseColor = Color(0xFFEA580C)
 private val SnapColor = Color(0xFFDB2777)
@@ -123,7 +123,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val cornerHitPx = 20.dp.toPx() * touch
                     val cornerInsetPx = CORNER_INSET_DP.dp.toPx()
 
-                    if (editor.tool == Tool.Select) {
+                    if (editor.tool == Tool.Select && editor.spin != SpinMode.Off && editor.selectedIds.isNotEmpty()) {
+                        mode = Gesture.Spin
+                    } else if (editor.tool == Tool.Select) {
                         ftHit = editor.hitTransformHandle(startWorld, handleRadius, rotatePx)
                         val rival = ftHit?.let { editor.transformHandlePoint(it, rotatePx) }
                         val cornerHit = editor.hitCornerHandle(startWorld, cornerHitPx, cornerInsetPx, rival)
@@ -234,6 +236,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 if (mode == Gesture.Move) editor.beginMove()
                                 if (mode == Gesture.Resize) editor.beginResize()
                                 if (mode == Gesture.FreeXform) ftHit?.let { editor.beginFreeTransform(it) }
+                                if (mode == Gesture.Spin) editor.beginSpin(startWorld)
                                 if (mode == Gesture.Corner || mode == Gesture.CornerHandle) editor.beginCorner()
                                 if (mode == Gesture.PAnchor || mode == Gesture.PHandle) editor.beginPointEdit()
                             }
@@ -250,6 +253,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 }
                                 Gesture.FreeXform -> if (dragged) {
                                     editor.applyFreeTransform(editor.toWorld(ch.position) + grab, rotatePx)
+                                }
+                                Gesture.Spin -> if (dragged) {
+                                    editor.applySpin(editor.toWorld(ch.position))
                                 }
                                 Gesture.Corner -> if (dragged) {
                                     editor.dragCorner(corner, travel / editor.scale)
@@ -333,11 +339,22 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             val hair = if (editor.outlineOn) 1.dp.toPx() / s else 0f
             val build = editor.build
             val gridShown = editor.previewExtra.isNotEmpty()
+            // Layer masks, taken from the shapes as drawn now so they follow a drag.
+            val masks = if (hair > 0f) emptyMap() else editor.activeMasks(editor.shapes.map { editor.preview[it.id] ?: it })
+            val maskIds = masks.values.map { it.id }.toHashSet()
             for (orig in editor.shapes) {
                 if (gridShown && orig.id in editor.selectedIds) continue
                 val shape = editor.preview[orig.id] ?: orig
                 if (!shape.hidden && (build == null || shape.id !in build.sources)) {
-                    drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, hair, editor.layerAlpha(shape.layer))
+                    if (shape.id in maskIds) {
+                        // A mask is not painted; a dashed line shows where it is.
+                        val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx() / s, 6.dp.toPx() / s))
+                        drawPath(shape.path.asComposePath(), Color.Gray, style = Stroke(width = 1.5.dp.toPx() / s, pathEffect = dash))
+                    } else {
+                        clipped(editor.clipsFor(shape.layer, masks)) {
+                            drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, hair, editor.layerAlpha(shape.layer))
+                        }
+                    }
                 }
             }
             for (extra in editor.previewExtra) drawShape(extra, brushOf(extra), 0.85f, hair)
@@ -760,6 +777,15 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
         val r = (if (first) 8 else 5).dp.toPx() / s
         drawAnchorBox(if (first && pts.size >= 3) SnapColor else Color.White, r, p, s)
     }
+}
+
+/** Draws [block] inside every one of the mask shapes. */
+private fun DrawScope.clipped(masks: List<Shape>, block: DrawScope.() -> Unit) {
+    if (masks.isEmpty()) {
+        block()
+        return
+    }
+    clipPath(masks[0].path.asComposePath()) { clipped(masks.drop(1), block) }
 }
 
 private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float, hair: Float = 0f, fade: Float = 1f) {

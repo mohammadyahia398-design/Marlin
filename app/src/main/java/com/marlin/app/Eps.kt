@@ -99,6 +99,14 @@ fun writeEps(shapes: List<Shape>, area: RectF, out: OutputStream) {
         }
         if (fill == null && border == null) continue
         val eo = s.path.fillType == APath.FillType.EVEN_ODD
+        if (s.clips.isNotEmpty()) {
+            sb.append("gsave\n")
+            for (p in s.clips) {
+                sb.append("newpath\n")
+                epsPath(p, area, sb)
+                sb.append(if (p.fillType == APath.FillType.EVEN_ODD) "eoclip\n" else "clip\n")
+            }
+        }
         sb.append("newpath\n")
         epsPath(s.path, area, sb)
         if (fill != null) {
@@ -108,6 +116,7 @@ fun writeEps(shapes: List<Shape>, area: RectF, out: OutputStream) {
             sb.append(rgb(border.first)).append(" setrgbcolor ").append(n(border.second * sc)).append(" setlinewidth stroke\n")
         }
         sb.append("newpath\n")
+        if (s.clips.isNotEmpty()) sb.append("grestore\n")
     }
     sb.append("grestore\nshowpage\n%%EOF\n")
     out.write(sb.toString().toByteArray(Charsets.US_ASCII))

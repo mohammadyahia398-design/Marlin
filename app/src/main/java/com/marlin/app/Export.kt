@@ -72,6 +72,8 @@ fun exportRect(shapes: List<Shape>, crop: Boolean, area: RectF? = null): RectF? 
         val b = boundsOf(s.path)
         val k = reach(s)
         b.inset(-k, -k)
+        // A masked shape reaches no further than its masks.
+        if (!s.clips.all { b.intersect(boundsOf(it)) }) continue
         if (all == null) all = RectF(b) else all.union(b)
     }
     return all?.takeIf { it.width() > 0f && it.height() > 0f }
@@ -186,6 +188,11 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
         }
         openGroups = s.groups
         val n = i + 1
+        s.clips.forEachIndexed { k, p ->
+            val even = if (p.fillType == APath.FillType.EVEN_ODD) " clip-rule=\"evenodd\"" else ""
+            defs.append("<clipPath id=\"@lclip-$n-$k\"><path d=\"${pathData(p, r.left, r.top)}\"$even/></clipPath>\n")
+            body.append("<g clip-path=\"url(#@lclip-$n-$k)\">\n")
+        }
         val wrapped = s.mix != MixMode.Normal || s.fade < 1f
         if (wrapped) {
             body.append("<g")
@@ -210,7 +217,7 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
                 fxSvg(s.shadows, pathData(s.path, r.left, r.top), fxEven, fxBox, "$n", true, defs, body)
             }
             if (mk != null) body.append("</g>\n")
-            if (wrapped) body.append("</g>\n")
+            if (wrapped) body.append("</g>\n"); repeat(s.clips.size) { body.append("</g>\n") }
             return@forEachIndexed
         }
         val d = pathData(s.path, r.left, r.top)
@@ -250,7 +257,7 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
         }
         if (s.shadows.isNotEmpty()) fxSvg(s.shadows, d, fxEven, fxBox, "$n", true, defs, body)
         if (mk != null) body.append("</g>\n")
-        if (wrapped) body.append("</g>\n")
+        if (wrapped) body.append("</g>\n"); repeat(s.clips.size) { body.append("</g>\n") }
     }
 
     repeat(openGroups.size) { body.append("</g>\n") }
@@ -299,10 +306,16 @@ fun renderTemplate(shapes: List<Shape>, t: Template): Bitmap? {
     return bmp
 }
 
-private fun paintShapes(c: Canvas, shapes: List<Shape>) {
+private fun paintShapes(c: Canvas, shapes: List<Shape>, vector: Boolean = false) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.strokeJoin = Paint.Join.ROUND
     for (s in shapes) {
+        // Layer masks: a vector clip in PDF; in a bitmap they are applied after painting, for a smooth edge.
+        val clipping = s.clips.isNotEmpty()
+        if (clipping && vector) {
+            c.save()
+            for (p in s.clips) c.clipPath(p)
+        }
         val mixed = s.mix != MixMode.Normal || s.fade < 1f
         if (mixed) {
             val over = Paint()
@@ -310,6 +323,7 @@ private fun paintShapes(c: Canvas, shapes: List<Shape>) {
             over.alpha = Math.round(s.fade * 255f)
             c.saveLayer(null as RectF?, over)
         }
+        if (clipping && !vector) c.saveLayer(null as RectF?, null)
         val mk = s.mask
         if (mk != null) c.saveLayer(null as RectF?, null)
         if (s.shadows.isNotEmpty()) paintFx(c, s.path, s.shadows, false)
@@ -327,7 +341,17 @@ private fun paintShapes(c: Canvas, shapes: List<Shape>) {
             c.restore()
             c.restore()
         }
+        if (clipping && !vector) {
+            val keep = Paint().also { it.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+            for (p in s.clips) {
+                c.saveLayer(null as RectF?, keep)
+                c.drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG))
+                c.restore()
+            }
+            c.restore()
+        }
         if (mixed) c.restore()
+        if (clipping && vector) c.restore()
     }
 }
 
@@ -388,7 +412,7 @@ private fun writePdf(shapes: List<Shape>, areas: List<RectF>, out: OutputStream)
             val c = page.canvas
             c.scale(pw / r.width(), ph / r.height())
             c.translate(-r.left, -r.top)
-            paintShapes(c, shapes)
+            paintShapes(c, shapes, vector = true)
             doc.finishPage(page)
         }
         doc.writeTo(out)

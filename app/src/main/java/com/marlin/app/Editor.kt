@@ -486,9 +486,18 @@ class Editor {
         return toHandle <= radiusPx / scale && toHandle < (p - s.center).getDistance()
     }
 
-    fun hitTest(p: Offset, tolPx: Float): Shape? =
-        shapes.lastOrNull { it.touchable && inScope(it) && it.contains(p, 0f) }
-            ?: shapes.lastOrNull { it.touchable && inScope(it) && it.contains(p, tolPx / scale) }
+    fun hitTest(p: Offset, tolPx: Float): Shape? {
+        val masks = activeMasks()
+        val maskIds = masks.values.map { it.id }.toHashSet()
+        // The part of a shape its mask cuts away cannot be touched.
+        fun seen(s: Shape, tol: Float) = s.touchable && inScope(s) && s.contains(p, tol) &&
+            clipsFor(s.layer, masks).all { it.id == s.id || it.contains(p, tol) }
+        val near = tolPx / scale
+        // A mask lies over its content, so the content is picked first.
+        return shapes.lastOrNull { it.id !in maskIds && seen(it, 0f) }
+            ?: shapes.lastOrNull { seen(it, 0f) }
+            ?: shapes.lastOrNull { seen(it, near) }
+    }
 
     // ---- editing ----
 
@@ -946,11 +955,63 @@ class Editor {
         shapes = ftStart.map { if (it.id in selectedIds) ftShape(it, r) else it }
     }
 
+    // ---- rotate / scale by dragging anywhere ----
+
+    /** While on, a drag on the canvas turns or sizes the selection about its center. */
+    var spin by mutableStateOf(SpinMode.Off)
+        private set
+    private var spinFrom = Offset.Zero
+
+    fun toggleSpin(mode: SpinMode) {
+        if (spin == mode) {
+            spin = SpinMode.Off
+            message = null
+            return
+        }
+        if (selectedIds.isEmpty()) {
+            message = "حدّد شكلًا أولًا"
+            return
+        }
+        selectTool(Tool.Select)
+        spin = mode
+        message = if (mode == SpinMode.Rotate) {
+            "اسحب في أي مكان لتدوير التحديد"
+        } else {
+            "اسحب بعيدًا عن المركز للتكبير، ونحوه للتصغير"
+        }
+    }
+
+    fun beginSpin(from: Offset) {
+        remember()
+        ftStart = shapes
+        ftBox = selectionBounds()
+        spinFrom = from
+    }
+
+    fun applySpin(to: Offset) {
+        val b = ftBox ?: return
+        val c = Offset(b.centerX(), b.centerY())
+        val a = spinFrom - c
+        val v = to - c
+        val m = Matrix()
+        val r = if (spin == SpinMode.Rotate) {
+            m.setRotate(Math.toDegrees((kotlin.math.atan2(v.y, v.x) - kotlin.math.atan2(a.y, a.x)).toDouble()).toFloat(), c.x, c.y)
+            FtResult(m, false, true)
+        } else {
+            // Measured against at least 48px, so a drag that starts on the center does not leap in size.
+            val grow = (1f + (v.getDistance() - a.getDistance()) / maxOf(a.getDistance(), 48f / scale)).coerceIn(0.02f, 50f)
+            m.setScale(grow, grow, c.x, c.y)
+            FtResult(m, true, false)
+        }
+        shapes = ftStart.map { if (it.id in selectedIds) ftShape(it, r) else it }
+    }
+
     // ---- tool switching ----
 
     fun selectTool(t: Tool) {
         if (t != tool) leavePen()
         freeTransformOn = false
+        spin = SpinMode.Off
         tool = t
         if (t == Tool.Knife) multiSelect = false
         if (t == Tool.Point || t == Tool.Pen || t == Tool.Board) {
@@ -2609,11 +2670,61 @@ class Editor {
         layers = layers.map { if (it.id == id) it.copy(opacity = v) else it }
     }
 
-    /** What export, share and preview draw: the visible shapes carrying their layer's opacity. */
+    /**
+     * The masks in effect, by layer id. A mask that is hidden, deleted or moved out of its layer does
+     * nothing. [list] is the shapes as drawn now, so a mask follows its own drag.
+     */
+    fun activeMasks(list: List<Shape> = shapes): Map<Long, Shape> {
+        if (layers.none { it.mask != 0L }) return emptyMap()
+        val out = HashMap<Long, Shape>()
+        for (l in layers) {
+            if (l.mask == 0L) continue
+            val m = list.firstOrNull { it.id == l.mask } ?: continue
+            if (!m.hidden && m.layer in layerTreeIds(l.id)) out[l.id] = m
+        }
+        return out
+    }
+
+    /** The masks that clip art in this layer: its own and every parent's. */
+    fun clipsFor(layerId: Long, masks: Map<Long, Shape>): List<Shape> {
+        if (masks.isEmpty()) return emptyList()
+        val out = ArrayList<Shape>()
+        var id = layerId
+        var steps = 0
+        while (id != 0L && steps < 16) {
+            masks[id]?.let { out.add(it) }
+            id = layers.firstOrNull { it.id == id }?.parent ?: 0L
+            steps++
+        }
+        return out
+    }
+
+    /** The layer's front visible shape becomes its mask, or the mask is taken off. Not an undo step. */
+    fun toggleLayerMask(id: Long) {
+        val l = layers.firstOrNull { it.id == id } ?: return
+        var mask = 0L
+        if (activeMasks()[id] == null) {
+            val art = layerTreeShapes(id).filter { !it.hidden }
+            if (art.size < 2) {
+                message = "القناع يحتاج شكلين ظاهرين على الأقل في الطبقة"
+                return
+            }
+            mask = art.last().id
+            message = "الشكل العلوي صار قناعًا (خط متقطع)"
+        }
+        layers = layers.map { if (it.id == l.id) it.copy(mask = mask) else it }
+    }
+
+    /** What export, share and preview draw: visible shapes with their layer's opacity and masks; masks themselves are left out. */
     val artShapes: List<Shape>
-        get() = visibleShapes.map { s ->
-            val a = layerAlpha(s.layer)
-            if (a < 1f) s.copy(fade = a) else s
+        get() {
+            val masks = activeMasks()
+            val maskIds = masks.values.map { it.id }.toHashSet()
+            return visibleShapes.filter { it.id !in maskIds }.map { s ->
+                val a = layerAlpha(s.layer)
+                val clips = clipsFor(s.layer, masks).map { it.path }
+                if (a < 1f || clips.isNotEmpty()) s.copy(fade = a, clips = clips) else s
+            }
         }
 
     /** The layer and every layer nested in it, however deep. */

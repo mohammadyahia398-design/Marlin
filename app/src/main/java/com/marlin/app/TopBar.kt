@@ -101,11 +101,11 @@ fun TopBar(
             if (wide) {
                 GlassDivider(false)
                 IconTap(iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() }, enabled = hasSel)
-                IconTap(null, "؟", onClick = { open("help") }, outlined = true)
+                IconTap(R.drawable.ic_marlin_help, "مساعدة", onClick = { open("help") })
             }
             GlassDivider(false)
             Box {
-                IconTap(null, "…", onClick = { moreOpen = true }, outlined = true)
+                IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { moreOpen = true })
                 val entries = mutableListOf(
                     MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
                     MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),

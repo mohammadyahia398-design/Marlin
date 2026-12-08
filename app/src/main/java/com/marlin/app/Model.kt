@@ -38,6 +38,8 @@ data class Layer(
     val parent: Long = 0L,
     /** 0..1, multiplies the opacity of its art and of its sublayers' art. */
     val opacity: Float = 1f,
+    /** Id of the shape that clips the rest of the layer and its sublayers (0 = no mask). */
+    val mask: Long = 0L,
 )
 
 /** How a shape is painted. The three outline modes control where the border sits. */
@@ -97,6 +99,8 @@ data class Shape(
     val layer: Long = LAYER_UNSET,
     /** The layer opacity, set only on the copies handed to export and preview; never saved. */
     val fade: Float = 1f,
+    /** Layer mask outlines, set on the same export copies as [fade]. */
+    val clips: List<APath> = emptyList(),
 ) {
     val touchable: Boolean get() = !hidden && !locked
 

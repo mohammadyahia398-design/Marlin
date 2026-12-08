@@ -17,6 +17,9 @@ private val FtColor = Color(0xFF2563EB)
 /** The eight box handles and the rotation handle above the top edge. */
 enum class FtHandle { TL, T, TR, R, BR, B, BL, L, Rot }
 
+/** What a drag anywhere on the canvas does to the selection. */
+enum class SpinMode { Off, Rotate, Scale }
+
 /** A transform from a drag, and whether it scales evenly or only turns. */
 class FtResult(val m: Matrix, val uniform: Boolean, val rotating: Boolean)
 
