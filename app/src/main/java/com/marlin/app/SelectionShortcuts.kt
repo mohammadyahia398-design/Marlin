@@ -14,8 +14,10 @@ import kotlin.math.roundToInt
 
 /** Quick actions that follow the selection: under its box, above it when there is no room below. */
 @Composable
-fun SelectionShortcuts(editor: Editor) {
+fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int = 0) {
     if (editor.tool != Tool.Select || editor.pick.mode != PickMode.Off || editor.eyedropperOn) return
+    // The corner panel is open: the shortcuts would only sit under it.
+    if (cornerPanelShown(editor)) return
     val b = editor.selectionBounds() ?: return
     SoftSurface(
         modifier = Modifier.layout { measurable, constraints ->
@@ -29,16 +31,22 @@ fun SelectionShortcuts(editor: Editor) {
                 editor.toScreen(Offset(b.right, b.bottom)),
                 editor.toScreen(Offset(b.left, b.bottom)),
             )
-            val top = pts.minOf { it.y }
-            val bottom = pts.maxOf { it.y }
+            val boxTop = pts.minOf { it.y }
+            val boxBottom = pts.maxOf { it.y }
             val gap = 28.dp.roundToPx()
-            var y = bottom.roundToInt() + gap
+            // The free band: below the top bar, above the dock, right of the tool columns.
+            val minY = top + 6.dp.roundToPx()
+            val maxY = maxOf(minY, h - bottom - bar.height)
+            val minX = left
+            val maxX = maxOf(minX, w - bar.width)
+            var y = boxBottom.roundToInt() + gap
             // Above the box the turn handle needs its own room.
-            if (y + bar.height > h) y = top.roundToInt() - 36.dp.roundToPx() - gap - bar.height
-            if (y < 0) y = h - bar.height
+            if (y > maxY) y = boxTop.roundToInt() - 36.dp.roundToPx() - gap - bar.height
+            // No room on either side: stay in the band, over the shape rather than over the bars.
+            if (y < minY || y > maxY) y = maxY
             val x = ((pts.minOf { it.x } + pts.maxOf { it.x }) / 2f).roundToInt() - bar.width / 2
             layout(w, h) {
-                bar.place(x.coerceIn(0, maxOf(0, w - bar.width)), y.coerceIn(0, maxOf(0, h - bar.height)))
+                bar.place(x.coerceIn(minX, maxX), y.coerceIn(minY, maxY))
             }
         },
         shape = RoundedCornerShape(20.dp),

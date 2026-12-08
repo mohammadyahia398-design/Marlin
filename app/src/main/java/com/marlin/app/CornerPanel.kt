@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -42,9 +43,17 @@ private fun parseRadius(t: String): Float? {
     return ascii.toFloatOrNull()
 }
 
+/** True while the corner panel is on screen; other floating pieces step aside for it. */
+fun cornerPanelShown(editor: Editor): Boolean {
+    if (editor.tool != Tool.Select || !editor.cornerHandlesOn) return false
+    val sel = editor.single ?: return false
+    val index = editor.activeCorner ?: return false
+    return sel.cornerList.getOrNull(index) != null
+}
+
 /** The small panel of the picked corner of the selected shape; it takes no room while none is picked. */
 @Composable
-fun CornerPanel(editor: Editor) {
+fun CornerPanel(editor: Editor, onHeight: (Int) -> Unit = {}) {
     if (editor.tool != Tool.Select || !editor.cornerHandlesOn) return
     val sel = editor.single ?: return
     val index = editor.activeCorner ?: return
@@ -56,7 +65,7 @@ fun CornerPanel(editor: Editor) {
     val focus = LocalFocusManager.current
     val group = editor.cornerGroup()
     Box(Modifier.fillMaxSize().padding(top = 70.dp), contentAlignment = Alignment.TopCenter) {
-        SoftSurface(shape = RoundedCornerShape(20.dp)) {
+        SoftSurface(shape = RoundedCornerShape(20.dp), modifier = Modifier.onSizeChanged { onHeight(it.height) }) {
             Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {
                     for (k in CornerKind.entries) {

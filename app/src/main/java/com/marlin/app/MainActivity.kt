@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.IOException
@@ -85,6 +88,11 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     val compact = config.screenHeightDp < 480
     var panel by remember(wide) { mutableStateOf(wide) }
     var note by remember { mutableStateOf<String?>(null) }
+    // Sizes of the floating pieces, so the ones that move (shortcuts, hint, corner panel) keep clear of them.
+    var railW by remember { mutableIntStateOf(0) }
+    var topH by remember { mutableIntStateOf(0) }
+    var dockH by remember { mutableIntStateOf(0) }
+    var cornerH by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     var projectName by remember { mutableStateOf(ProjectStore.name(context.applicationContext, projectId)) }
     val main = remember { Handler(Looper.getMainLooper()) }
@@ -207,10 +215,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
-                SelectionShortcuts(editor)
+                SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { 12.dp.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
-                ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 56.dp, bottom = if (compact) 52.dp else 60.dp)) { dialog = it }
-                BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter)) {
+                ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 56.dp, bottom = if (compact) 52.dp else 60.dp).onSizeChanged { railW = it.width }) { dialog = it }
+                BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockH = it.height }) {
                     MainBar(
                         editor,
                         hasImage = reference.image != null,
@@ -230,12 +238,15 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onBack = onExit,
                     onRename = { dialog = "renameProject" },
                     open = { dialog = it },
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { topH = it.height },
                 )
-                CornerPanel(editor)
+                CornerPanel(editor) { cornerH = it }
                 if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
                 ViewAngleChip(editor)
-                if (!compact || editor.tool != Tool.Select || note != null || editor.message != null) Text(
+                val cornerOpen = cornerPanelShown(editor)
+                val hintShown = if (cornerOpen) note != null || editor.message != null
+                else !compact || editor.tool != Tool.Select || note != null || editor.message != null
+                if (hintShown) Text(
                     note ?: editor.message ?: when {
                         editor.tool == Tool.Corner -> when {
                             editor.single == null -> "المس شكلًا لإظهار زواياه"
@@ -280,7 +291,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     color = Soft.ink,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(start = 8.dp, end = 8.dp, top = if (compact) 46.dp else 64.dp, bottom = 8.dp)
+                        // While the corner panel is open the message sits under it, not over it.
+                        .padding(start = 8.dp, end = 8.dp, top = if (cornerOpen) 74.dp + with(LocalDensity.current) { cornerH.toDp() } else if (compact) 46.dp else 64.dp, bottom = 8.dp)
                         .floating(RoundedCornerShape(18.dp), 6.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     fontSize = 12.sp,
