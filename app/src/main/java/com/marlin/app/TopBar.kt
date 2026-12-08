@@ -2,6 +2,7 @@ package com.marlin.app
 
 import com.composables.icons.lucide.R as LucideR
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,13 +34,21 @@ fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier
         ),
     )
     val shape = RoundedCornerShape(26.dp)
-    Box(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+        // Cut, copy and paste show beside history only where the bar has room (tablet, landscape).
+        val wide = maxWidth >= 520.dp
         Row(
             Modifier.glass(shape).padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
             IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
+            if (wide) {
+                GlassDivider(false)
+                IconTap(LucideR.drawable.lucide_ic_scissors, "قص", onClick = { editor.cutSelected() }, enabled = hasSel)
+                IconTap(LucideR.drawable.lucide_ic_copy, "نسخ", onClick = { editor.copySelected() }, enabled = hasSel)
+                IconTap(null, "لصق", onClick = { editor.pasteClip() }, enabled = editor.canPaste, outlined = true)
+            }
             GlassDivider(false)
             Box {
                 IconTap(null, "${(editor.scale * 100f).roundToInt()}%", onClick = { zoomOpen = true }, outlined = true, more = true)

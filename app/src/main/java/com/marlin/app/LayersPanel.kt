@@ -424,6 +424,36 @@ private fun LpThumb(s: Shape) {
     }
 }
 
+/** A group's thumbnail: its visible shapes (all of them if every one is hidden) drawn together in one box. */
+@Composable
+private fun LpGroupThumb(members: List<Shape>) {
+    val shown = members.filter { !it.hidden }.ifEmpty { members }
+    Canvas(Modifier.size(32.dp).background(Soft.surface, RoundedCornerShape(12.dp))) {
+        val all = android.graphics.RectF(shown[0].box)
+        for (m in shown.drop(1)) all.union(m.box)
+        val w = maxOf(all.width(), 1f)
+        val h = maxOf(all.height(), 1f)
+        val k = minOf(size.width * 0.72f / w, size.height * 0.72f / h)
+        drawIntoCanvas { c ->
+            val mx = android.graphics.Matrix()
+            mx.postTranslate(-all.centerX(), -all.centerY())
+            mx.postScale(k, k)
+            mx.postTranslate(size.width / 2f, size.height / 2f)
+            for (m in shown) {
+                val p = APath(m.path)
+                p.transform(mx)
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                paint.color = m.color.toInt()
+                if (m.style != PaintStyle.Fill) {
+                    paint.style = android.graphics.Paint.Style.STROKE
+                    paint.strokeWidth = 2.5f
+                }
+                c.nativeCanvas.drawPath(p, paint)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int, onFold: () -> Unit) {
@@ -459,7 +489,11 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             Modifier.size(width = 24.dp, height = 34.dp),
             onFold,
         )
-        Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (chosen) Color.White else Soft.accentA, modifier = Modifier.size(18.dp))
+        if (members.isEmpty()) {
+            Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (chosen) Color.White else Soft.accentA, modifier = Modifier.size(18.dp))
+        } else {
+            LpGroupThumb(members)
+        }
         Text(
             "${row.name.ifEmpty { "مجموعة" }} (${members.size})",
             Modifier.weight(1f),
