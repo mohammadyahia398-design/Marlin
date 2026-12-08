@@ -73,6 +73,8 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
+        Searchable("", listOf(MenuEntry("نقاط") { editor.selectTool(Tool.Point) }))
+        RailButton(LucideR.drawable.lucide_ic_waypoints, "نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
         RailGroup(
             editor, RailIcon.Shapes, "أشكال",
             listOf(plain(Tool.Circle, "دائرة"), plain(Tool.Square, "مربع"), plain(Tool.Line, "خط")),
@@ -89,7 +91,6 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         RailGroup(
             editor, RailIcon.Edit, "تعديل",
             listOf(
-                plain(Tool.Point, "نقاط"),
                 RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() },
                 plain(Tool.Knife, "سكين"),
                 RailTool(Tool.Pencil, "مقص", { editor.brush.mode == BrushMode.Scissors }) { editor.useBrush(BrushMode.Scissors) },
@@ -117,7 +118,27 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     }
     PaintDots(editor, open)
     }
-    // The second column starts level with the tools, below the «+».
+    // The second column starts level with the tools, below the «+»; it shows only when it has work.
+    if (hasSel || editor.canPaste) {
+        ActionColumn(editor, hasSel)
+    }
+    }
+}
+
+@Composable
+private fun ActionColumn(editor: Editor, hasSel: Boolean) {
+    var turnOpen by remember { mutableStateOf(false) }
+    var flipOpen by remember { mutableStateOf(false) }
+    val turning = editor.spin == SpinMode.Rotate
+    val turns = listOf(
+        MenuEntry(if (turning) "✓ تدوير حر" else "تدوير حر", hasSel) { editor.toggleSpin(SpinMode.Rotate) },
+        MenuEntry("تدوير 90", hasSel) { editor.rotateSelected(90f) },
+    )
+    val flips = listOf(
+        MenuEntry("قلب أفقي", hasSel) { editor.flipSelected(true) },
+        MenuEntry("قلب عمودي", hasSel) { editor.flipSelected(false) },
+    )
+    Searchable("", turns + flips)
     Column(
         Modifier
             .padding(top = if (LocalCompact.current) 48.dp else 54.dp)
@@ -128,18 +149,24 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        RailButton(
-            LucideR.drawable.lucide_ic_scissors, "مقص",
-            editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Scissors,
-        ) { editor.useBrush(BrushMode.Scissors) }
         RailAction(LucideR.drawable.lucide_ic_file_input, "لصق", editor.canPaste) { editor.pasteClip() }
         RailAction(LucideR.drawable.lucide_ic_copy, "نسخ", hasSel) { editor.copySelected() }
         RailAction(LucideR.drawable.lucide_ic_copy_check, "تكرار", hasSel) { editor.duplicateSelected() }
-        RailAction(LucideR.drawable.lucide_ic_rotate_cw, "تدوير 90", hasSel) { editor.rotateSelected(90f) }
-        RailAction(LucideR.drawable.lucide_ic_flip_horizontal_2, "قلب أفقي", hasSel) { editor.flipSelected(true) }
-        RailButton(LucideR.drawable.lucide_ic_refresh_cw, "تدوير حر", editor.spin == SpinMode.Rotate) { editor.toggleSpin(SpinMode.Rotate) }
+        Box {
+            IconTap(
+                LucideR.drawable.lucide_ic_refresh_cw, "تدوير", onClick = { turnOpen = true },
+                modifier = Modifier.fillMaxWidth(), enabled = hasSel, active = turning, more = true,
+            )
+            MenuItems(turnOpen, turns, beside = true) { turnOpen = false }
+        }
         RailButton(LucideR.drawable.lucide_ic_scaling, "قياس", editor.spin == SpinMode.Scale) { editor.toggleSpin(SpinMode.Scale) }
-    }
+        Box {
+            IconTap(
+                LucideR.drawable.lucide_ic_flip_horizontal_2, "قلب", onClick = { flipOpen = true },
+                modifier = Modifier.fillMaxWidth(), enabled = hasSel, more = true,
+            )
+            MenuItems(flipOpen, flips, beside = true) { flipOpen = false }
+        }
     }
 }
 

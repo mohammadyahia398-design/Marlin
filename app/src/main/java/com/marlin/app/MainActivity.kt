@@ -233,7 +233,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
                 CornerPanel(editor)
-                if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName) { dialog = it }
+                if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
                 ViewAngleChip(editor)
                 if (!compact || editor.tool != Tool.Select || note != null || editor.message != null) Text(
                     note ?: editor.message ?: when {
@@ -286,7 +286,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     fontSize = 12.sp,
                 )
             }
-            if (wide) SidePanel(editor, panel, { panel = false }, pinned = true, title = projectName) { dialog = it }
+            if (wide) SidePanel(editor, panel, { panel = false }, pinned = true, title = projectName, reference = reference) { dialog = it }
         }
     }
     }

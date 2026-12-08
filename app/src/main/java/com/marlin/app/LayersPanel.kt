@@ -1,5 +1,8 @@
 package com.marlin.app
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -182,7 +185,7 @@ private fun lpIndent(depth: Int): Dp = (minOf(depth, 4) * 10).dp
  * symbol library. It slides in from the right edge and leaves the canvas usable beside it.
  */
 @Composable
-fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boolean = false, title: String = "الرسم", open: (String) -> Unit) {
+fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boolean = false, title: String = "الرسم", reference: Reference? = null, open: (String) -> Unit) {
     var tab by remember { mutableStateOf(PanelTab.Layers) }
     // Folded groups are remembered while the editor screen lives, even with the panel closed.
     var folded by remember { mutableStateOf(emptySet<Long>()) }
@@ -191,14 +194,17 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
     val body: @Composable (Modifier) -> Unit = { frame ->
         SoftSurface(frame, shape = RoundedCornerShape(26.dp)) {
             Column(Modifier.fillMaxSize().background(Soft.surface).padding(10.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(tab.label, color = Soft.ink, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
-                    LpIcon(LucideR.drawable.lucide_ic_x, 20.dp, Soft.ink, onClick = onClose)
+                // The layers tab carries the title and the close button in its own header line.
+                if (tab != PanelTab.Layers) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tab.label, color = Soft.ink, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
+                        LpIcon(LucideR.drawable.lucide_ic_x, 20.dp, Soft.ink, onClick = onClose)
+                    }
+                    Box(Modifier.height(4.dp))
                 }
-                Box(Modifier.height(4.dp))
                 when (tab) {
                     PanelTab.Layers -> {
-                        LpHeader(editor, open, searching, filter) { on, f ->
+                        LpHeader(editor, open, searching, filter, onClose) { on, f ->
                             searching = on
                             filter = f
                         }
@@ -213,6 +219,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                         } else {
                             LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
                         }
+                        if (reference != null && !filter.active) LpReferenceRow(reference, open)
                     }
                     PanelTab.Select -> LpSelect(editor, open, Modifier.weight(1f))
                     PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
@@ -276,12 +283,12 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean, filter: LpFilter, onSearch: (Boolean, LpFilter) -> Unit) {
+private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean, filter: LpFilter, onClose: () -> Unit, onSearch: (Boolean, LpFilter) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var fmenu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text("تحديد") })
-        Box(Modifier.weight(1f))
+        Text(PanelTab.Layers.label, Modifier.weight(1f), color = Soft.ink, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 1)
         // Closing the search clears it.
         LpIcon(LucideR.drawable.lucide_ic_search, 22.dp, if (searching) Soft.accentA else Soft.ink) {
             onSearch(!searching, LpFilter())
@@ -299,6 +306,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
                 ) + addShapeEntries(open),
             ) { menu = false }
         }
+        LpIcon(LucideR.drawable.lucide_ic_x, 20.dp, Soft.ink, onClick = onClose)
     }
     if (searching) {
         Row(
@@ -481,6 +489,40 @@ private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
             Text("${Math.round(layer.opacity * 100f)}%", color = tint, fontSize = 11.sp, maxLines = 1)
         }
         MenuItems(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setLayerOpacity(layer.id, p.toInt()) } }) { menu = false }
+    }
+}
+
+/** The tracing picture under all layers: touch it to place it, the eye hides it. It is never exported. */
+@Composable
+private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
+    val image = reference.image ?: return
+    val context = LocalContext.current
+    // The clearness to return to when the eye is opened again.
+    var last by remember { mutableStateOf(40f) }
+    val shown = reference.opacity > 0f
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .height(44.dp)
+            .background(Soft.tint, RoundedCornerShape(16.dp))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open("image") }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Image(image, contentDescription = null, modifier = Modifier.size(28.dp))
+        Text("صورة مرجعية", Modifier.weight(1f), color = Soft.ink, fontSize = 13.sp, maxLines = 1)
+        Text("${Math.round(reference.opacity)}%", color = Soft.ink, fontSize = 11.sp, maxLines = 1)
+        LpIcon(
+            if (shown) LucideR.drawable.lucide_ic_eye else LucideR.drawable.lucide_ic_eye_off,
+            18.dp,
+            Soft.ink,
+            Modifier.size(width = 28.dp, height = 34.dp),
+        ) {
+            if (shown) last = reference.opacity
+            reference.place(context, reference.size, reference.x, reference.y, if (shown) 0f else last)
+        }
     }
 }
 
