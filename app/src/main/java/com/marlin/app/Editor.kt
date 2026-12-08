@@ -71,6 +71,10 @@ class Editor {
     var pencilMerge by mutableStateOf(true)
         private set
     var pencilPoints by mutableStateOf(listOf<Offset>())
+    /** One width multiplier per ink point (the stylus's pressure and tilt; 1 for a finger). */
+    var pencilForce by mutableStateOf(listOf<Float>())
+    /** The pencil follows the stylus's pressure and tilt. */
+    var pencilPressureOn by mutableStateOf(true)
         private set
 
     /** Live preview of a path effect: shapes drawn in place of the real ones, by id. Not in the history. */
@@ -1364,6 +1368,7 @@ class Editor {
 
     fun pencilBegin(p: Offset) {
         pencilPoints = listOf(p)
+        pencilForce = listOf(Stylus.force())
         message = null
     }
 
@@ -1371,10 +1376,16 @@ class Editor {
         val last = pencilPoints.lastOrNull() ?: return
         if ((p - last).getDistance() * scale < 2f || pencilPoints.size >= 4000) return
         pencilPoints = pencilPoints + p
+        pencilForce = pencilForce + Stylus.force()
     }
 
     fun pencilCancel() {
         pencilPoints = emptyList()
+        pencilForce = emptyList()
+    }
+
+    fun togglePencilPressure() {
+        pencilPressureOn = !pencilPressureOn
     }
 
     fun toggleShaper() {
@@ -1404,7 +1415,9 @@ class Editor {
     /** The stroke becomes a filled outline; with a shape selected it is united with it as one shape. */
     fun pencilEnd(tapTolPx: Float) {
         val pts = pencilPoints
+        val force = pencilForce
         pencilPoints = emptyList()
+        pencilForce = emptyList()
         if (pts.size < 2) {
             if (brush.mode == BrushMode.Scissors) {
                 pts.firstOrNull()?.let { scissorsTap(it, tapTolPx) }
@@ -1432,7 +1445,10 @@ class Editor {
         }
         val contour = fitStroke(pts, pencilSmooth) ?: return
         val raw = contoursToPath(listOf(contour), APath.FillType.WINDING)
-        val stroke = strokeOutline(raw, pencilWidth)
+        // A stylus makes the line wider where it pressed firmly or leaned; a finger keeps it even.
+        val profile = if (pencilPressureOn && forceVaries(force, pts.size)) forceProfile(pts, force) else null
+        val stroke = (if (profile != null) pressureOutline(raw) { t -> pencilWidth * profile(t) } else null)
+            ?: strokeOutline(raw, pencilWidth)
         if (stroke.isEmpty || isSliver(stroke)) {
             message = "الخط قصير جدًا"
             return

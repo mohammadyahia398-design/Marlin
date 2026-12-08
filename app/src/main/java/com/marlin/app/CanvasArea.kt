@@ -451,6 +451,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             }
             val ink = editor.pencilPoints
             if (editor.tool == Tool.Pencil && editor.brush.mode != BrushMode.Scissors && ink.size >= 2) {
+                val shaped = if (editor.brush.mode == BrushMode.Pencil && editor.pencilPressureOn) inkOutline(ink, editor.pencilForce, editor.pencilWidth) else null
+                if (shaped != null) {
+                    drawPath(shaped, SelectColor.copy(alpha = 0.7f))
+                } else {
                 val line = Path()
                 line.moveTo(ink[0].x, ink[0].y)
                 for (i in 1 until ink.size) line.lineTo(ink[i].x, ink[i].y)
@@ -463,6 +467,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     },
                     style = Stroke(width = if (editor.brush.mode == BrushMode.Pencil) editor.pencilWidth else editor.brush.size, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
+                }
             }
             val loopPts = editor.pick.lasso
             if (editor.pick.mode == PickMode.Lasso && loopPts.size >= 2) {

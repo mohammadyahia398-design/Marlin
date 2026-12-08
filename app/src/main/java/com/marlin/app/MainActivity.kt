@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         Prediction.feed(ev)
+        Stylus.feed(ev)
         return super.dispatchTouchEvent(ev)
     }
 }

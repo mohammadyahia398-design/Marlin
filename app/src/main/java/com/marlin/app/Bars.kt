@@ -162,6 +162,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
         Tool.Pencil -> ActionRow {
             if (editor.brush.mode == BrushMode.Pencil) {
                 ActionButton(if (editor.shaperOn) "✓ Shaper" else "Shaper", true) { editor.toggleShaper() }
+                ActionButton(if (editor.pencilPressureOn) "✓ الضغط والميل" else "الضغط والميل", true) { editor.togglePencilPressure() }
                 ActionButton(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد", true) { editor.togglePencilMerge() }
                 ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
                 ActionButton("السُمك: ${fmt(editor.pencilWidth)}", true) { open("pencil") }
