@@ -36,6 +36,8 @@ data class Layer(
     val locked: Boolean = false,
     /** The layer this one sits inside (0 = none). A layer's sublayers sit right below it in the list, so its art draws over theirs. */
     val parent: Long = 0L,
+    /** 0..1, multiplies the opacity of its art and of its sublayers' art. */
+    val opacity: Float = 1f,
 )
 
 /** How a shape is painted. The three outline modes control where the border sits. */
@@ -93,6 +95,8 @@ data class Shape(
     val name: String = "",
     /** The [Layer] the shape sits in. */
     val layer: Long = LAYER_UNSET,
+    /** The layer opacity, set only on the copies handed to export and preview; never saved. */
+    val fade: Float = 1f,
 ) {
     val touchable: Boolean get() = !hidden && !locked
 

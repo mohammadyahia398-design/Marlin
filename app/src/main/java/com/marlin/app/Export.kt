@@ -186,7 +186,13 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
         }
         openGroups = s.groups
         val n = i + 1
-        if (s.mix != MixMode.Normal) body.append("<g style=\"mix-blend-mode:${s.mix.css}\">\n")
+        val wrapped = s.mix != MixMode.Normal || s.fade < 1f
+        if (wrapped) {
+            body.append("<g")
+            if (s.mix != MixMode.Normal) body.append(" style=\"mix-blend-mode:${s.mix.css}\"")
+            if (s.fade < 1f) body.append(" opacity=\"${num(s.fade)}\"")
+            body.append(">\n")
+        }
         val mk = s.mask
         if (mk != null) {
             maskSvg(mk, n, r, w, h, m, defs)
@@ -204,7 +210,7 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
                 fxSvg(s.shadows, pathData(s.path, r.left, r.top), fxEven, fxBox, "$n", true, defs, body)
             }
             if (mk != null) body.append("</g>\n")
-            if (s.mix != MixMode.Normal) body.append("</g>\n")
+            if (wrapped) body.append("</g>\n")
             return@forEachIndexed
         }
         val d = pathData(s.path, r.left, r.top)
@@ -244,7 +250,7 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
         }
         if (s.shadows.isNotEmpty()) fxSvg(s.shadows, d, fxEven, fxBox, "$n", true, defs, body)
         if (mk != null) body.append("</g>\n")
-        if (s.mix != MixMode.Normal) body.append("</g>\n")
+        if (wrapped) body.append("</g>\n")
     }
 
     repeat(openGroups.size) { body.append("</g>\n") }
@@ -297,8 +303,13 @@ private fun paintShapes(c: Canvas, shapes: List<Shape>) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.strokeJoin = Paint.Join.ROUND
     for (s in shapes) {
-        val mixed = s.mix != MixMode.Normal
-        if (mixed) c.saveLayer(null as RectF?, Paint().also { it.blendMode = s.mix.platform })
+        val mixed = s.mix != MixMode.Normal || s.fade < 1f
+        if (mixed) {
+            val over = Paint()
+            if (s.mix != MixMode.Normal) over.blendMode = s.mix.platform
+            over.alpha = Math.round(s.fade * 255f)
+            c.saveLayer(null as RectF?, over)
+        }
         val mk = s.mask
         if (mk != null) c.saveLayer(null as RectF?, null)
         if (s.shadows.isNotEmpty()) paintFx(c, s.path, s.shadows, false)

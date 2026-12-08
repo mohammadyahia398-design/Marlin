@@ -60,6 +60,8 @@ fun TopBar(
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (LocalCompact.current) 3.dp else 8.dp), contentAlignment = Alignment.TopCenter) {
         // Cut, copy, paste, delete and help show in the bar only where it has room (tablet, landscape).
         val wide = maxWidth >= 520.dp
+        // Deselect and order need still more room.
+        val roomy = maxWidth >= 780.dp
         Row(
             Modifier.widthIn(max = maxWidth).glass(shape).padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -91,6 +93,11 @@ fun TopBar(
                     ),
                 ) { zoomOpen = false }
             }
+            if (roomy) {
+                IconTap(LucideR.drawable.lucide_ic_square_x, "إلغاء التحديد", onClick = { editor.clearSelection() }, enabled = hasSel)
+                IconTap(LucideR.drawable.lucide_ic_bring_to_front, "للأمام", onClick = { editor.bringToFront() }, enabled = hasSel)
+                IconTap(LucideR.drawable.lucide_ic_send_to_back, "للخلف", onClick = { editor.sendToBack() }, enabled = hasSel)
+            }
             if (wide) {
                 GlassDivider(false)
                 IconTap(iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() }, enabled = hasSel)
@@ -105,6 +112,11 @@ fun TopBar(
                     MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
                 )
                 if (!wide) entries.add(MenuEntry("حذف", hasSel) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2))
+                if (!roomy) {
+                    entries.add(MenuEntry("إلغاء التحديد", hasSel) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_square_x))
+                    entries.add(MenuEntry("للأمام", hasSel) { editor.bringToFront() }.withIcon(LucideR.drawable.lucide_ic_bring_to_front))
+                    entries.add(MenuEntry("للخلف", hasSel) { editor.sendToBack() }.withIcon(LucideR.drawable.lucide_ic_send_to_back))
+                }
                 entries.add(MenuEntry("ملاءمة") { editor.fit() })
                 entries.add(MenuEntry("مساعدة") { open("help") })
                 MenuItems(moreOpen, entries) { moreOpen = false }

@@ -182,7 +182,7 @@ private fun lpIndent(depth: Int): Dp = (minOf(depth, 4) * 10).dp
  * symbol library. It slides in from the right edge and leaves the canvas usable beside it.
  */
 @Composable
-fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boolean = false, open: (String) -> Unit) {
+fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boolean = false, title: String = "الرسم", open: (String) -> Unit) {
     var tab by remember { mutableStateOf(PanelTab.Layers) }
     // Folded groups are remembered while the editor screen lives, even with the panel closed.
     var folded by remember { mutableStateOf(emptySet<Long>()) }
@@ -202,7 +202,17 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                             searching = on
                             filter = f
                         }
-                        LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
+                        val allShut = !filter.active && Long.MIN_VALUE in folded
+                        if (!filter.active) {
+                            LpRootRow(editor, title, allShut) {
+                                folded = if (allShut) folded - Long.MIN_VALUE else folded + Long.MIN_VALUE
+                            }
+                        }
+                        if (allShut) {
+                            Box(Modifier.weight(1f))
+                        } else {
+                            LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
+                        }
                     }
                     PanelTab.Select -> LpSelect(editor, open, Modifier.weight(1f))
                     PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
@@ -457,6 +467,49 @@ private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color, showFul
     }
 }
 
+/** The layer's own opacity: it multiplies its art's, without changing the shapes. */
+@Composable
+private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Box(
+            Modifier
+                .size(width = 36.dp, height = 34.dp)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menu = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("${Math.round(layer.opacity * 100f)}%", color = tint, fontSize = 11.sp, maxLines = 1)
+        }
+        MenuItems(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setLayerOpacity(layer.id, p.toInt()) } }) { menu = false }
+    }
+}
+
+/** The row above all layers: the whole drawing under the project's name. Touching it folds the list. */
+@Composable
+private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 4.dp)
+            .height(44.dp)
+            .background(LpPeach, RoundedCornerShape(16.dp))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFold)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        LpIcon(
+            if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
+            18.dp,
+            Soft.ink,
+            Modifier.size(width = 24.dp, height = 34.dp),
+            onFold,
+        )
+        LpGroupThumb(editor.shapes, 28.dp)
+        Text(title, Modifier.weight(1f), color = Soft.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+    }
+}
+
 @Composable
 private fun LpThumb(s: Shape) {
     Canvas(Modifier.size(32.dp).background(Soft.tint, RoundedCornerShape(12.dp))) {
@@ -518,7 +571,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             Modifier.size(width = 24.dp, height = 34.dp),
             onFold,
         )
-        Icon(painterResource(LucideR.drawable.lucide_ic_layers), null, tint = if (chosen) Color.White else Soft.accentA, modifier = Modifier.size(18.dp))
+        LpGroupThumb(editor.layerTreeShapes(layer.id), 28.dp)
         Text(
             "${layer.name} (${members.size})",
             Modifier.weight(1f),
@@ -527,19 +580,19 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             fontSize = 13.sp,
             maxLines = 1,
         )
-        if (members.isNotEmpty()) LpPercent(editor, members, ink, chosen) else Box(Modifier.width(36.dp))
-        LpIcon(
-            if (hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            18.dp,
-            ink,
-            Modifier.size(width = 28.dp, height = 34.dp),
-        ) { editor.toggleLayerHidden(layer.id) }
+        LpLayerPercent(editor, layer, ink)
         LpIcon(
             if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             18.dp,
             if (chosen) Color.White else if (locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleLayerLocked(layer.id) }
+        LpIcon(
+            if (hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
+            18.dp,
+            ink,
+            Modifier.size(width = 28.dp, height = 34.dp),
+        ) { editor.toggleLayerHidden(layer.id) }
         // Keeps the layer's eye and lock in line with those of the other rows. Long press opens the menu.
         Box(Modifier.width(22.dp)) {
             MenuItems(
@@ -570,9 +623,10 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
 }
 
 @Composable
-private fun LpGroupThumb(members: List<Shape>) {
+private fun LpGroupThumb(members: List<Shape>, side: Dp = 32.dp) {
     val shown = members.filter { !it.hidden }.ifEmpty { members }
-    Canvas(Modifier.size(32.dp).background(Soft.surface, RoundedCornerShape(12.dp))) {
+    Canvas(Modifier.size(side).background(Soft.surface, RoundedCornerShape(12.dp))) {
+        if (shown.isEmpty()) return@Canvas
         val all = android.graphics.RectF(shown[0].box)
         for (m in shown.drop(1)) all.union(m.box)
         val w = maxOf(all.width(), 1f)
@@ -648,17 +702,17 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         )
         LpPercent(editor, members, ink, chosen)
         LpIcon(
-            if (allHidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            18.dp,
-            ink,
-            Modifier.size(width = 28.dp, height = 34.dp),
-        ) { editor.toggleGroupHidden(row.id) }
-        LpIcon(
             if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             18.dp,
             if (chosen) Color.White else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleGroupLocked(row.id) }
+        LpIcon(
+            if (allHidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
+            18.dp,
+            ink,
+            Modifier.size(width = 28.dp, height = 34.dp),
+        ) { editor.toggleGroupHidden(row.id) }
         // Keeps the group's eye and lock in line with those of the shape rows. Long press opens the menu.
         Box(Modifier.width(22.dp)) {
             MenuItems(
@@ -740,17 +794,17 @@ private fun LpShapeRow(
         )
         LpPercent(editor, listOf(s), ink, chosen)
         LpIcon(
-            if (s.hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            18.dp,
-            ink,
-            Modifier.size(width = 28.dp, height = 34.dp),
-        ) { editor.toggleHidden(s.id) }
-        LpIcon(
             if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             18.dp,
             if (chosen) Color.White else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleLocked(s.id) }
+        LpIcon(
+            if (s.hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
+            18.dp,
+            ink,
+            Modifier.size(width = 28.dp, height = 34.dp),
+        ) { editor.toggleHidden(s.id) }
         // The grip: drag it over the rows. Dropping on a group row enters it; dropping beside a row outside it leaves.
         Box(
             Modifier

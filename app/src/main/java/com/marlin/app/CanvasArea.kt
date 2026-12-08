@@ -337,7 +337,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 if (gridShown && orig.id in editor.selectedIds) continue
                 val shape = editor.preview[orig.id] ?: orig
                 if (!shape.hidden && (build == null || shape.id !in build.sources)) {
-                    drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, hair)
+                    drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, hair, editor.layerAlpha(shape.layer))
                 }
             }
             for (extra in editor.previewExtra) drawShape(extra, brushOf(extra), 0.85f, hair)
@@ -762,13 +762,16 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
     }
 }
 
-private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float, hair: Float = 0f) {
+private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float, hair: Float = 0f, fade: Float = 1f) {
     if (hair > 0f) {
         drawPath(s.path.asComposePath(), Color.Black, alpha, style = Stroke(width = hair))
         return
     }
-    if (s.mix != MixMode.Normal) {
-        val layer = androidx.compose.ui.graphics.Paint().also { it.blendMode = s.mix.compose }
+    if (s.mix != MixMode.Normal || fade < 1f) {
+        val layer = androidx.compose.ui.graphics.Paint().also {
+            if (s.mix != MixMode.Normal) it.blendMode = s.mix.compose
+            it.alpha = fade
+        }
         drawIntoCanvas { c ->
             c.saveLayer(androidx.compose.ui.geometry.Rect(-1e6f, -1e6f, 1e6f, 1e6f), layer)
             drawShapeMasked(s, brush, alpha)

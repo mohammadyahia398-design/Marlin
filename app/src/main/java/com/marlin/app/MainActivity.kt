@@ -233,7 +233,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
                 CornerPanel(editor)
-                if (!wide) SidePanel(editor, panel, { panel = false }) { dialog = it }
+                if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName) { dialog = it }
                 ViewAngleChip(editor)
                 if (!compact || editor.tool != Tool.Select || note != null || editor.message != null) Text(
                     note ?: editor.message ?: when {
@@ -286,7 +286,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     fontSize = 12.sp,
                 )
             }
-            if (wide) SidePanel(editor, panel, { panel = false }, pinned = true) { dialog = it }
+            if (wide) SidePanel(editor, panel, { panel = false }, pinned = true, title = projectName) { dialog = it }
         }
     }
     }
@@ -312,7 +312,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onOk = { o ->
                 dialog = null
                 note = "جارٍ التصدير…"
-                val shapes = editor.visibleShapes
+                val shapes = editor.artShapes
                 val boards = editor.boards
                 val active = editor.activeBoard
                 val app = context.applicationContext
@@ -472,7 +472,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
             title = "اسم اللوحة",
         )
-        "preview" -> PreviewDialog(editor.visibleShapes) { dialog = null }
+        "preview" -> PreviewDialog(editor.artShapes) { dialog = null }
         "layers" -> LaunchedEffect(Unit) {
             panel = !panel
             dialog = null

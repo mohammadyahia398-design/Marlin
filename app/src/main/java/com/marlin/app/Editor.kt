@@ -2589,6 +2589,33 @@ class Editor {
 
     fun layerShapes(id: Long): List<Shape> = shapes.filter { it.layer == id }
 
+    /** The opacity the layer's art is drawn with: its own times that of every parent. */
+    fun layerAlpha(layerId: Long): Float {
+        var id = layerId
+        var a = 1f
+        var steps = 0
+        while (id != 0L && steps < 16) {
+            val l = layers.firstOrNull { it.id == id } ?: break
+            a *= l.opacity
+            id = l.parent
+            steps++
+        }
+        return a
+    }
+
+    /** Not an undo step, like the other layer settings. */
+    fun setLayerOpacity(id: Long, percent: Int) {
+        val v = percent.coerceIn(0, 100) / 100f
+        layers = layers.map { if (it.id == id) it.copy(opacity = v) else it }
+    }
+
+    /** What export, share and preview draw: the visible shapes carrying their layer's opacity. */
+    val artShapes: List<Shape>
+        get() = visibleShapes.map { s ->
+            val a = layerAlpha(s.layer)
+            if (a < 1f) s.copy(fade = a) else s
+        }
+
     /** The layer and every layer nested in it, however deep. */
     fun layerTreeIds(id: Long): Set<Long> {
         val ids = hashSetOf(id)

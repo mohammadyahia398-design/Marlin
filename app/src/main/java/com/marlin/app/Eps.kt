@@ -85,6 +85,7 @@ fun writeEps(shapes: List<Shape>, area: RectF, out: OutputStream) {
     sb.append("%%HiResBoundingBox: 0 0 ${n(area.width() * sc)} ${n(area.height() * sc)}\n")
     sb.append("%%Creator: Marlin\n%%Pages: 1\n%%EndComments\n%%Page: 1 1\ngsave\n")
     for (s in shapes) {
+        if (s.fade <= 0f) continue
         val ap = s.appearance
         val fill: Long? = when {
             ap != null -> ap.fills.firstOrNull()?.color

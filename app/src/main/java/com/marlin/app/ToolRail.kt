@@ -1,6 +1,7 @@
 package com.marlin.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,8 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     AddButton(open)
     Column(
         Modifier
+            // Gives up height first, so the color circles under it stay on screen.
+            .weight(1f, fill = false)
             .fillMaxWidth()
             .glass(RoundedCornerShape(24.dp))
             .verticalScroll(rememberScrollState())
@@ -112,6 +115,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         Searchable("", listOf(MenuEntry("نص") { open("text") }))
         RailButton(RailIcon.Text.res, "نص", false) { open("text") }
     }
+    PaintDots(editor, open)
     }
     // The second column starts level with the tools, below the «+».
     Column(
@@ -134,6 +138,56 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         RailAction(LucideR.drawable.lucide_ic_rotate_cw, "تدوير 90", hasSel) { editor.rotateSelected(90f) }
         RailAction(LucideR.drawable.lucide_ic_flip_horizontal_2, "قلب أفقي", hasSel) { editor.flipSelected(true) }
     }
+    }
+}
+
+/** The fill and border colors of the first selected shape; a slash means it has none. */
+@Composable
+private fun PaintDots(editor: Editor, open: (String) -> Unit) {
+    val first = editor.selectedShapes.firstOrNull()
+    val ap = first?.appearance
+    val fill: Long? = when {
+        first == null -> null
+        ap != null -> ap.fills.firstOrNull()?.color
+        first.style == PaintStyle.Fill -> first.color
+        else -> null
+    }
+    val border: Long? = when {
+        first == null -> null
+        ap != null -> ap.borders.firstOrNull()?.color
+        first.style != PaintStyle.Fill -> first.color
+        else -> null
+    }
+    Column(
+        Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PaintDot(fill, false, first != null) { open("color") }
+        PaintDot(border, true, first != null) { open("appearance") }
+    }
+}
+
+@Composable
+private fun PaintDot(color: Long?, ring: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(if (LocalCompact.current) 32.dp else 40.dp).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(26.dp)) {
+            val r = size.minDimension / 2f
+            val edge = Color(0x55000000)
+            if (color == null) {
+                drawCircle(edge, r, style = Stroke(1.5.dp.toPx()))
+                drawLine(Color(0xFFD9534F), Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), 2.dp.toPx())
+            } else if (ring) {
+                val w = 6.dp.toPx()
+                drawCircle(Color(color), r - w / 2f, style = Stroke(w))
+                drawCircle(edge, r, style = Stroke(1.dp.toPx()))
+            } else {
+                drawCircle(Color(color), r)
+                drawCircle(edge, r, style = Stroke(1.dp.toPx()))
+            }
+        }
     }
 }
 

@@ -15,7 +15,7 @@ private const val SHARE_SIDE = 2048
 
 /** Sends the visible drawing as a PNG on white to whatever app the user picks. */
 fun shareDrawing(ctx: Context, editor: Editor) {
-    val shapes = editor.visibleShapes
+    val shapes = editor.artShapes
     val main = Handler(Looper.getMainLooper())
     thread {
         try {

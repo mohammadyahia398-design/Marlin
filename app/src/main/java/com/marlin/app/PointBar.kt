@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
 
 /** The floating bar under the canvas for the point tool: add, convert, cut and delete. */
 @Composable
@@ -39,6 +40,7 @@ fun PointBar(editor: Editor, modifier: Modifier = Modifier) {
             GlassDivider(true)
             IconTap(iconOf("مقص"), "مقص", onClick = { editor.cutAtPoint() }, enabled = a != null, dark = true)
             IconTap(iconOf("حذف نقطة"), "حذف نقطة", onClick = { editor.deleteSelectedPoint() }, enabled = a != null, dark = true)
+            IconTap(LucideR.drawable.lucide_ic_eraser, "ممحاة المسار", onClick = { editor.useBrush(BrushMode.PathEraser) }, dark = true)
             GlassDivider(true)
             IconTap(iconOf("حذف الشكل"), "حذف الشكل", onClick = { editor.deleteSelected() }, enabled = editor.selectedIds.isNotEmpty(), dark = true)
         }
