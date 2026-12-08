@@ -1790,6 +1790,46 @@ class Editor {
         shapes = list
     }
 
+    /**
+     * Drop from the layers list. [onGroup] false: the shape lands next to the shape row [targetId]
+     * (above it when [down] is false) and takes its groups. [onGroup] true: moving down enters the
+     * group at its top, moving up lands above the whole group, beside it.
+     */
+    fun dropLayer(id: Long, targetId: Long, onGroup: Boolean, down: Boolean) {
+        val s = shapes.firstOrNull { it.id == id } ?: return
+        val rest = shapes.filter { it.id != id }
+        val path: List<GroupRef>
+        val at: Int
+        if (!onGroup) {
+            val t = rest.firstOrNull { it.id == targetId } ?: return
+            val i = rest.indexOf(t)
+            path = t.groups
+            at = if (down) i else i + 1
+        } else {
+            val inside = rest.filter { m -> m.groups.any { it.id == targetId } }
+            if (inside.isEmpty()) return
+            val k = inside.first().groups.indexOfFirst { it.id == targetId }
+            path = inside.first().groups.take(if (down) k + 1 else k)
+            at = rest.indexOf(inside.last()) + 1
+        }
+        placeLayer(s, rest, path, at)
+    }
+
+    /** Drop above the top row or below the bottom row: out of every group. */
+    fun dropLayerRoot(id: Long, top: Boolean) {
+        val s = shapes.firstOrNull { it.id == id } ?: return
+        val rest = shapes.filter { it.id != id }
+        placeLayer(s, rest, emptyList(), if (top) rest.size else 0)
+    }
+
+    private fun placeLayer(s: Shape, rest: List<Shape>, path: List<GroupRef>, at: Int) {
+        val list = rest.toMutableList()
+        list.add(at.coerceIn(0, list.size), s.copy(groups = path))
+        if (path == s.groups && list.map { it.id } == shapes.map { it.id }) return
+        remember()
+        shapes = list
+    }
+
     fun toggleHidden(id: Long) = changeLayer(id) { it.copy(hidden = !it.hidden) }
 
     fun toggleLocked(id: Long) = changeLayer(id) { it.copy(locked = !it.locked) }

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -40,10 +41,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -294,18 +302,74 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
 private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, filter: LpFilter, modifier: Modifier) {
     val rows = ArrayList<LpRow>()
     lpTree(editor.shapes.asReversed(), 0, folded, rows, filter)
+    var dragId by remember { mutableStateOf<Long?>(null) }
+    var dragDy by remember { mutableStateOf(0f) }
+    val stepPx = with(LocalDensity.current) { (LpRowH + 4.dp).toPx() }
     if (rows.isEmpty()) {
         Text(if (filter.active) "لا نتائج" else "لا توجد أشكال بعد", color = Soft.ink.copy(alpha = 0.6f), fontSize = 13.sp, modifier = modifier.padding(8.dp))
         return
     }
+    val from = if (dragId == null) -1 else rows.indexOfFirst { it is LpShape && it.shape.id == dragId }
+    val raw = if (from < 0) 0 else from + Math.round(dragDy / stepPx)
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        items(rows, key = { r -> if (r is LpGroup) -r.id else (r as LpShape).shape.id }) { row ->
+        itemsIndexed(rows, key = { _, r -> if (r is LpGroup) -r.id else (r as LpShape).shape.id }) { i, row ->
+            val mark = lpMarkAt(rows, from, raw, i)
             if (row is LpGroup) {
-                LpGroupRow(editor, row, row.id in folded) { onFold(row.id) }
+                LpGroupRow(editor, row, row.id in folded, mark) { onFold(row.id) }
             } else if (row is LpShape) {
-                LpShapeRow(editor, row.shape, row.depth)
+                LpShapeRow(
+                    editor, row.shape, row.depth, mark,
+                    dragging = dragId == row.shape.id,
+                    offset = dragDy,
+                    onDragStart = { dragId = row.shape.id; dragDy = 0f },
+                    onDrag = { dragDy += it },
+                    onDragEnd = {
+                        if (from >= 0) lpDropRow(editor, rows, from, raw)
+                        dragId = null
+                        dragDy = 0f
+                    },
+                    onDragCancel = { dragId = null; dragDy = 0f },
+                )
             }
         }
+    }
+}
+
+/** 0 none, 1 line above the row, 2 line below it, 3 box (drop into the group). */
+private fun lpMarkAt(rows: List<LpRow>, from: Int, raw: Int, i: Int): Int {
+    if (from < 0) return 0
+    if (raw < 0 && i == 0) return 1
+    if (raw > rows.lastIndex && i == rows.lastIndex) return 2
+    val to = raw.coerceIn(0, rows.lastIndex)
+    if (i != to || to == from) return 0
+    val down = to > from
+    return if (rows[i] is LpGroup && down) 3 else if (down) 2 else 1
+}
+
+private fun lpDropRow(editor: Editor, rows: List<LpRow>, from: Int, raw: Int) {
+    val id = (rows[from] as? LpShape)?.shape?.id ?: return
+    if (raw < 0) {
+        editor.dropLayerRoot(id, true)
+        return
+    }
+    if (raw > rows.lastIndex) {
+        editor.dropLayerRoot(id, false)
+        return
+    }
+    if (raw == from) return
+    val down = raw > from
+    when (val t = rows[raw]) {
+        is LpGroup -> editor.dropLayer(id, t.id, true, down)
+        is LpShape -> editor.dropLayer(id, t.shape.id, false, down)
+    }
+}
+
+private fun Modifier.lpMark(mark: Int): Modifier = if (mark == 0) this else drawBehind {
+    val t = 3.dp.toPx()
+    when (mark) {
+        1 -> drawRect(LpOrange, Offset(0f, 0f), Size(size.width, t))
+        2 -> drawRect(LpOrange, Offset(0f, size.height - t), Size(size.width, t))
+        else -> drawRoundRect(LpOrange, style = Stroke(2.dp.toPx()), cornerRadius = CornerRadius(16.dp.toPx()))
     }
 }
 
@@ -359,7 +423,7 @@ private fun LpThumb(s: Shape) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: () -> Unit) {
+private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int, onFold: () -> Unit) {
     val members = editor.groupMembers(row.id)
     val allHidden = members.isNotEmpty() && members.all { it.hidden }
     val allLocked = members.isNotEmpty() && members.all { it.locked }
@@ -375,6 +439,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: ()
             .height(44.dp)
             .padding(start = lpIndent(row.depth))
             .background(bg, RoundedCornerShape(16.dp))
+            .lpMark(mark)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -441,20 +506,39 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: ()
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LpShapeRow(editor: Editor, s: Shape, depth: Int) {
+private fun LpShapeRow(
+    editor: Editor,
+    s: Shape,
+    depth: Int,
+    mark: Int,
+    dragging: Boolean,
+    offset: Float,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+) {
     val chosen = s.id in editor.selectedIds
     val bg by animateColorAsState(if (chosen) LpOrange else Color.Transparent, label = "lpRowBg")
     val ink = if (chosen) Color.White else Soft.ink
-    val stepPx = with(LocalDensity.current) { LpRowH.toPx() }
-    var drag by remember { mutableStateOf(0f) }
+    val startNow by rememberUpdatedState(onDragStart)
+    val dragNow by rememberUpdatedState(onDrag)
+    val endNow by rememberUpdatedState(onDragEnd)
+    val cancelNow by rememberUpdatedState(onDragCancel)
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     Row(
         Modifier
+            .zIndex(if (dragging) 1f else 0f)
+            .graphicsLayer {
+                translationY = if (dragging) offset else 0f
+                alpha = if (dragging) 0.85f else 1f
+            }
             .fillMaxWidth()
             .height(LpRowH)
             .padding(start = lpIndent(depth))
             .background(bg, RoundedCornerShape(16.dp))
+            .lpMark(mark)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -486,26 +570,18 @@ private fun LpShapeRow(editor: Editor, s: Shape, depth: Int) {
             if (chosen) Color.White else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleLocked(s.id) }
-        // The grip: drag it up or down, and the shape moves one place per row height.
+        // The grip: drag it over the rows. Dropping on a group row enters it; dropping beside a row outside it leaves.
         Box(
             Modifier
                 .size(width = 22.dp, height = LpRowH)
                 .pointerInput(s.id) {
                     detectDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = { drag = 0f },
-                        onDragCancel = { drag = 0f },
+                        onDragStart = { startNow() },
+                        onDragEnd = { endNow() },
+                        onDragCancel = { cancelNow() },
                     ) { change, amount ->
                         change.consume()
-                        drag += amount.y
-                        while (drag <= -stepPx) {
-                            editor.moveLayer(s.id, true)
-                            drag += stepPx
-                        }
-                        while (drag >= stepPx) {
-                            editor.moveLayer(s.id, false)
-                            drag -= stepPx
-                        }
+                        dragNow(amount.y)
                     }
                 },
             contentAlignment = Alignment.Center,
