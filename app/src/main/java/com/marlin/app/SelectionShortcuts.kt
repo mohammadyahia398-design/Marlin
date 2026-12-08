@@ -3,7 +3,6 @@ package com.marlin.app
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +17,7 @@ import kotlin.math.roundToInt
 fun SelectionShortcuts(editor: Editor) {
     if (editor.tool != Tool.Select || editor.pick.mode != PickMode.Off || editor.eyedropperOn) return
     val b = editor.selectionBounds() ?: return
-    Surface(
+    SoftSurface(
         modifier = Modifier.layout { measurable, constraints ->
             val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
             val w = constraints.maxWidth
@@ -42,9 +41,7 @@ fun SelectionShortcuts(editor: Editor) {
                 bar.place(x.coerceIn(0, maxOf(0, w - bar.width)), y.coerceIn(0, maxOf(0, h - bar.height)))
             }
         },
-        shape = RoundedCornerShape(12.dp),
-        color = Color.White,
-        shadowElevation = 4.dp,
+        shape = RoundedCornerShape(20.dp),
     ) {
         Column {
             Row {

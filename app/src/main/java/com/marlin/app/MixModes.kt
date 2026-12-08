@@ -3,9 +3,7 @@ package com.marlin.app
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.sp
 
@@ -43,13 +41,13 @@ enum class MixMode(
 @Composable
 fun MixDialog(editor: Editor, onClose: () -> Unit) {
     val current = editor.selectedShapes.firstOrNull()?.mix ?: MixMode.Normal
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onClose,
         title = { Text("أسلوب المزج", fontSize = 18.sp) },
         text = {
             Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
                 for (m in MixMode.entries) {
-                    TextButton(
+                    SoftButton(
                         onClick = {
                             onClose()
                             editor.applyMix(m)
@@ -59,6 +57,6 @@ fun MixDialog(editor: Editor, onClose: () -> Unit) {
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
     )
 }

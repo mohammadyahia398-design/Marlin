@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +45,7 @@ fun LayersDialog(editor: Editor, onClose: () -> Unit) {
         if (g != null && seen.add(g.id)) rows.add(GroupRow(g.id, g.name))
         rows.add(ShapeRow(s))
     }
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onClose,
         title = { Text("الطبقات", fontSize = 18.sp) },
         text = {
@@ -65,7 +63,7 @@ fun LayersDialog(editor: Editor, onClose: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("إغلاق") } },
+        confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
     )
 }
 
@@ -92,11 +90,11 @@ private fun GroupItem(editor: Editor, row: GroupRow) {
             modifier = Modifier.fillMaxWidth().clickable { editor.selectGroup(row.id) }.padding(4.dp),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { editor.selectGroup(row.id) }) { Text("تحديد") }
-            TextButton(onClick = { editor.toggleGroupHidden(row.id) }) {
+            SoftButton(onClick = { editor.selectGroup(row.id) }) { Text("تحديد") }
+            SoftButton(onClick = { editor.toggleGroupHidden(row.id) }) {
                 Text(if (allHidden) "إظهار" else "إخفاء")
             }
-            TextButton(onClick = { editor.toggleGroupLocked(row.id) }) {
+            SoftButton(onClick = { editor.toggleGroupLocked(row.id) }) {
                 Text(if (allLocked) "فتح القفل" else "قفل")
             }
         }
@@ -129,12 +127,12 @@ private fun ShapeItem(editor: Editor, s: Shape) {
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { editor.moveLayer(s.id, true) }) { Text("▲") }
-            TextButton(onClick = { editor.moveLayer(s.id, false) }) { Text("▼") }
-            TextButton(onClick = { editor.toggleHidden(s.id) }) {
+            SoftButton(onClick = { editor.moveLayer(s.id, true) }) { Text("▲") }
+            SoftButton(onClick = { editor.moveLayer(s.id, false) }) { Text("▼") }
+            SoftButton(onClick = { editor.toggleHidden(s.id) }) {
                 Text(if (s.hidden) "إظهار" else "إخفاء")
             }
-            TextButton(onClick = { editor.toggleLocked(s.id) }) {
+            SoftButton(onClick = { editor.toggleLocked(s.id) }) {
                 Text(if (s.locked) "فتح القفل" else "قفل")
             }
         }

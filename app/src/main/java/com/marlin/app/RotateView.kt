@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,10 +20,8 @@ fun ViewAngleChip(editor: Editor) {
     val angle = editor.viewAngle
     if (angle == 0f) return
     Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.TopStart) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = Color.White,
-            shadowElevation = 4.dp,
+        SoftSurface(
+            shape = RoundedCornerShape(20.dp),
             modifier = Modifier.clickable { editor.rotateViewTo(0f) },
         ) {
             Text(

@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -240,13 +237,13 @@ fun TextFieldsDialog(
     error: String? = null,
 ) {
     val texts = remember { mutableStateListOf<String>().apply { addAll(initial) } }
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onCancel,
         title = { Text(title, fontSize = 18.sp) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 labels.forEachIndexed { i, label ->
-                    OutlinedTextField(
+                    SoftField(
                         value = texts[i],
                         onValueChange = { texts[i] = it },
                         label = { Text(label) },
@@ -254,11 +251,11 @@ fun TextFieldsDialog(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     )
                 }
-                if (error != null) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                if (error != null) Text(error, color = Soft.danger, fontSize = 12.sp)
             }
         },
-        confirmButton = { TextButton(onClick = { onOk(texts.toList()) }) { Text(okLabel) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+        confirmButton = { SoftButton(onClick = { onOk(texts.toList()) }) { Text(okLabel) } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
     )
 }
 

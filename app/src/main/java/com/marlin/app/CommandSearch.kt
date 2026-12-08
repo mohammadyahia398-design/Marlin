@@ -10,11 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -54,13 +51,13 @@ fun CommandSearch(onClose: () -> Unit) {
         .filter { it.entry.enabled && folded("${it.group} ${it.entry.label}").contains(wanted) }
         .distinctBy { it.group to plainName(it.entry.label) }
         .sortedBy { plainName(it.entry.label) }
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onClose,
-        confirmButton = { TextButton(onClick = onClose) { Text("إغلاق") } },
+        confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
         title = { Text("بحث الأوامر") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                SoftField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,

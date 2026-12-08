@@ -179,6 +179,7 @@ fun MarlinScreen() {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
                 SelectionShortcuts(editor)
+                MultiSelectBar(editor, Modifier.align(Alignment.BottomCenter))
                 CornerPanel(editor)
                 ViewAngleChip(editor)
                 Text(

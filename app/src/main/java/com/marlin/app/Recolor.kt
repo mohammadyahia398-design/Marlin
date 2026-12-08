@@ -15,10 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -140,7 +137,7 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
 
     LaunchedEffect(texts.joinToString(), hue, sat, light) { editor.previewRecolor(currentMap()) }
 
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onClose,
         title = { Text("إعادة تلوين (${editor.recolorScope})", fontSize = 18.sp) },
         text = {
@@ -159,7 +156,7 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                         Spacer(Modifier.width(8.dp))
                         Text(hexOf(from), fontSize = 13.sp)
                         Spacer(Modifier.width(8.dp))
-                        OutlinedTextField(
+                        SoftField(
                             value = texts[i],
                             onValueChange = { texts[i] = it },
                             singleLine = true,
@@ -169,16 +166,16 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    TextButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(invertedColor(c)) } }) { Text("عكس") }
-                    TextButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(grayColor(c)) } }) { Text("رمادي") }
-                    TextButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(c) } }) { Text("إعادة") }
+                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(invertedColor(c)) } }) { Text("عكس") }
+                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(grayColor(c)) } }) { Text("رمادي") }
+                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(c) } }) { Text("إعادة") }
                 }
                 for ((label, value, set) in listOf(
                     Triple("إزاحة الصبغة (درجة)", hue, { v: String -> hue = v }),
                     Triple("التشبّع (%)", sat, { v: String -> sat = v }),
                     Triple("السطوع (%)", light, { v: String -> light = v }),
                 )) {
-                    OutlinedTextField(
+                    SoftField(
                         value = value,
                         onValueChange = set,
                         label = { Text(label) },
@@ -190,7 +187,7 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(
+            SoftButton(
                 onClick = {
                     val m = currentMap()
                     onClose()
@@ -199,6 +196,6 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                 enabled = rows.isNotEmpty(),
             ) { Text("تطبيق") }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
     )
 }

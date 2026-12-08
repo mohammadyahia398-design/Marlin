@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +65,7 @@ fun symbolsFromProject(text: String): List<SymbolDef> {
 /** The symbol list: insert a copy at the middle of the view, or delete a symbol. */
 @Composable
 fun SymbolsDialog(editor: Editor, onClose: () -> Unit) {
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onClose,
         title = { Text("الرموز", fontSize = 18.sp) },
         text = {
@@ -78,17 +76,17 @@ fun SymbolsDialog(editor: Editor, onClose: () -> Unit) {
                 for (d in editor.symbols) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(d.name, Modifier.weight(1f))
-                        TextButton(
+                        SoftButton(
                             onClick = {
                                 editor.insertSymbol(d.id)
                                 onClose()
                             },
                         ) { Text("إدراج") }
-                        TextButton(onClick = { editor.deleteSymbol(d.id) }) { Text("حذف") }
+                        SoftButton(onClick = { editor.deleteSymbol(d.id) }) { Text("حذف") }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("إغلاق") } },
+        confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
     )
 }

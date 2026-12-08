@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,7 +56,7 @@ fun CornerPanel(editor: Editor) {
     val focus = LocalFocusManager.current
     val group = editor.cornerGroup()
     Box(Modifier.fillMaxSize().padding(top = 26.dp), contentAlignment = Alignment.TopCenter) {
-        Surface(shape = RoundedCornerShape(12.dp), color = Color.White, shadowElevation = 4.dp) {
+        SoftSurface(shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {
                     for (k in CornerKind.entries) {

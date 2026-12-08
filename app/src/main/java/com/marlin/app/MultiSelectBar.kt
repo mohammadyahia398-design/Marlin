@@ -1,0 +1,34 @@
+package com.marlin.app
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** A floating bar for multi-select: shows while something is selected, or while the mode is on. */
+@Composable
+fun MultiSelectBar(editor: Editor, modifier: Modifier = Modifier) {
+    if (editor.tool != Tool.Select || editor.pick.mode != PickMode.Off || editor.eyedropperOn) return
+    val n = editor.selectedIds.size
+    if (!editor.multiSelect && n == 0) return
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        modifier.padding(bottom = 12.dp).floating(shape, 12.dp).padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTap(iconOf("تحديد متعدد"), "تحديد متعدد", onClick = { editor.toggleMultiSelect() }, active = editor.multiSelect)
+        Text(
+            if (n == 0) "المس الأشكال" else "$n محدد",
+            color = Soft.ink,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+        IconTap(iconOf("تحديد الكل"), "تحديد الكل", onClick = { editor.selectAll() }, enabled = editor.shapes.isNotEmpty())
+        IconTap(iconOf("إلغاء التحديد"), "إلغاء التحديد", onClick = { editor.clearSelection() }, enabled = n > 0)
+    }
+}

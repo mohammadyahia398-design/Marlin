@@ -206,7 +206,8 @@ private fun ShapeActions(editor: Editor) {
 @Composable
 private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
     ActionRow {
-        ActionButton(if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد", true) { editor.toggleMultiSelect() }
+        // The button lives in the floating multi-select bar; here it stays searchable.
+        Searchable("", listOf(MenuEntry("تحديد متعدد", true) { editor.toggleMultiSelect() }))
         ActionButton(if (editor.pick.mode == PickMode.Wand) "✓ عصا سحرية" else "عصا سحرية", true) { editor.togglePick(PickMode.Wand) }
         ActionButton(if (editor.pick.mode == PickMode.Lasso) "✓ لاسو" else "لاسو", true) { editor.togglePick(PickMode.Lasso) }
         if (editor.scope.isNotEmpty()) ActionButton("خروج من المجموعة", true) { editor.exitGroup() }

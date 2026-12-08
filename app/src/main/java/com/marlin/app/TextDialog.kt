@@ -14,13 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,19 +64,19 @@ fun TextDialog(
             }
         }
     }
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onCancel,
         title = { Text("نص", fontSize = 18.sp) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
+                SoftField(
                     value = text,
                     onValueChange = { text = it.take(MAX_TEXT) },
                     label = { Text("اكتب النص") },
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 )
-                OutlinedTextField(
+                SoftField(
                     value = size,
                     onValueChange = { size = it.take(4) },
                     label = { Text("الحجم (20 – 800)") },
@@ -94,27 +89,27 @@ fun TextDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     for (f in SystemFonts + added) {
-                        FilterChip(selected = f == font, onClick = { font = f }, label = { Text(f.label) })
+                        SoftChip(selected = f == font, onClick = { font = f }, label = { Text(f.label) })
                     }
                 }
-                TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("+ خط من ملف") }
+                SoftButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("+ خط من ملف") }
                 note?.let { Text(it, fontSize = 12.sp) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = bold, onCheckedChange = { bold = it })
+                    SoftCheckbox(checked = bold, onCheckedChange = { bold = it })
                     Text("خط عريض")
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = letters, onCheckedChange = { letters = it })
+                    SoftCheckbox(checked = letters, onCheckedChange = { letters = it })
                     Text("كل حرف شكل مستقل")
                 }
                 if (canPath) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = onPath, onCheckedChange = { onPath = it })
+                        SoftCheckbox(checked = onPath, onCheckedChange = { onPath = it })
                         Text("على مسار الشكل المحدد")
                     }
                     if (onPath) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = reverse, onCheckedChange = { reverse = it })
+                            SoftCheckbox(checked = reverse, onCheckedChange = { reverse = it })
                             Text("عكس الاتجاه")
                         }
                     }
@@ -122,7 +117,7 @@ fun TextDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            SoftButton(
                 enabled = text.isNotBlank(),
                 onClick = {
                     // toIntOrNull also reads Arabic-Indic digits.
@@ -131,6 +126,6 @@ fun TextDialog(
                 },
             ) { Text("موافق") }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
     )
 }

@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -116,7 +114,7 @@ fun LockupDialog(editor: Editor, onClose: () -> Unit) {
     val plan = lockupPlan(editor.selectedShapes, layout, gap, center)
     DisposableEffect(Unit) { onDispose { editor.clearPreview() } }
     LaunchedEffect(layout, gap, center) { editor.previewLockup(plan?.shifts) }
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onClose,
         title = { Text("منسّق الشعار", fontSize = 18.sp) },
         text = {
@@ -126,19 +124,19 @@ fun LockupDialog(editor: Editor, onClose: () -> Unit) {
                 Text("الأكبر شعار، والباقي نص", fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (l in LockupLayout.entries) {
-                        TextButton(onClick = { layout = l }) {
+                        SoftButton(onClick = { layout = l }) {
                             Text(if (layout == l) "✓ ${l.label}" else l.label, fontSize = 12.sp)
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     for (g in LockupGap.entries) {
-                        TextButton(onClick = { gap = g }) {
+                        SoftButton(onClick = { gap = g }) {
                             Text(if (gap == g) "✓ ${g.label}" else g.label, fontSize = 12.sp)
                         }
                     }
                 }
-                TextButton(onClick = { center = !center }) {
+                SoftButton(onClick = { center = !center }) {
                     Text(if (center) "✓ توسيط على اللوحة" else "توسيط على اللوحة", fontSize = 12.sp)
                 }
                 if (plan == null) {
@@ -153,7 +151,7 @@ fun LockupDialog(editor: Editor, onClose: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(
+            SoftButton(
                 onClick = {
                     onClose()
                     if (plan != null) editor.applyLockup(plan.shifts)
@@ -161,6 +159,6 @@ fun LockupDialog(editor: Editor, onClose: () -> Unit) {
                 enabled = plan != null,
             ) { Text("موافق") }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
     )
 }

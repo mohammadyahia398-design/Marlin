@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +69,7 @@ fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedTextField(
+            SoftField(
                 value = row.pos,
                 onValueChange = { row.pos = it.take(5) },
                 label = { Text("الموضع %") },
@@ -79,7 +77,7 @@ fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
                 isError = stopNumber(row.pos)?.let { it !in 0f..100f } ?: true,
                 modifier = Modifier.weight(1f).padding(vertical = 3.dp),
             )
-            OutlinedTextField(
+            SoftField(
                 value = row.hex,
                 onValueChange = { row.hex = it.take(7) },
                 label = { Text("HEX") },
@@ -87,10 +85,10 @@ fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
                 isError = parseHex(row.hex) == null,
                 modifier = Modifier.weight(1.3f).padding(vertical = 3.dp),
             )
-            TextButton(onClick = { rows.remove(row) }) { Text("حذف") }
+            SoftButton(onClick = { rows.remove(row) }) { Text("حذف") }
         }
     }
-    TextButton(
+    SoftButton(
         enabled = rows.size < GRAD_MIDS_MAX,
         onClick = { rows.add(MidRow("50", "#FFFFFF")) },
     ) { Text("+ نقطة") }

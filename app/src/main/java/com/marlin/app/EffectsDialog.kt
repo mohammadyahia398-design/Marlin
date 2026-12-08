@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +56,7 @@ private val fieldKeys = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
 @Composable
 private fun FxField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit, hex: Boolean = false) {
-    OutlinedTextField(
+    SoftField(
         value = value,
         onValueChange = onChange,
         label = { Text(label, fontSize = 11.sp) },
@@ -85,7 +82,7 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
         val parsed = snapshot.map { it.toFx() }
         editor.previewShadows(if (parsed.any { it == null }) null else parsed.filterNotNull())
     }
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onClose,
         title = { Text("ظل وتوهج", fontSize = 18.sp) },
         text = {
@@ -95,7 +92,7 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
                 rows.forEachIndexed { i, r ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         for (k in FxKind.entries) {
-                            TextButton(onClick = { rows[i] = r.copy(kind = k) }) {
+                            SoftButton(onClick = { rows[i] = r.copy(kind = k) }) {
                                 Text(if (r.kind == k) "✓ ${k.label}" else k.label, fontSize = 12.sp)
                             }
                         }
@@ -111,16 +108,16 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
                         FxField("شفافية %", r.opacity, Modifier.weight(1f), { bad = false; rows[i] = r.copy(opacity = it) })
                     }
                     FxField("اللون #RRGGBB", r.hex, Modifier.fillMaxWidth(), { bad = false; rows[i] = r.copy(hex = it) }, hex = true)
-                    TextButton(onClick = { rows.removeAt(i) }) { Text("حذف هذا التأثير", fontSize = 12.sp) }
+                    SoftButton(onClick = { rows.removeAt(i) }) { Text("حذف هذا التأثير", fontSize = 12.sp) }
                 }
                 if (rows.size < SHADOWS_MAX) {
-                    TextButton(onClick = { rows.add(newRow()) }) { Text("+ إضافة تأثير") }
+                    SoftButton(onClick = { rows.add(newRow()) }) { Text("+ إضافة تأثير") }
                 }
-                if (bad) Text("أدخل أرقامًا وألوانًا صحيحة", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                if (bad) Text("أدخل أرقامًا وألوانًا صحيحة", color = Soft.danger, fontSize = 12.sp)
             }
         },
         confirmButton = {
-            TextButton(
+            SoftButton(
                 onClick = {
                     val parsed = rows.map { it.toFx() }
                     if (parsed.any { it == null }) {
@@ -132,7 +129,7 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
                 },
             ) { Text("موافق") }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
     )
 }
 

@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -36,7 +33,7 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
     val templates = remember { mutableStateListOf<Template>() }
     val nothing = !svg && !pdf && !eps && !ai && sizes.isEmpty() && templates.isEmpty()
 
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onCancel,
         title = { Text("تصدير", fontSize = 18.sp) },
         text = {
@@ -71,7 +68,7 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
             }
         },
         confirmButton = {
-            TextButton(
+            SoftButton(
                 enabled = !nothing,
                 onClick = {
                     onOk(
@@ -83,7 +80,7 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
                 },
             ) { Text("تصدير") }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
     )
 }
 
@@ -96,7 +93,7 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked, onCheckedChange = null)
+        SoftCheckbox(checked = checked, onCheckedChange = null)
         Text(label, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }

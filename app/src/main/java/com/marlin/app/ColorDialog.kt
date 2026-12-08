@@ -16,11 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,7 +61,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
     val ctx = LocalContext.current.applicationContext
     var saved by remember { mutableStateOf(Swatches.load(ctx)) }
 
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onCancel,
         title = { Text("اللون", fontSize = 18.sp) },
         text = {
@@ -78,7 +74,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = mode == i, onClick = null, modifier = Modifier.padding(6.dp))
+                        SoftRadio(selected = mode == i, onClick = null, modifier = Modifier.padding(6.dp))
                         Text(label)
                     }
                 }
@@ -146,7 +142,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     }
                 }
                 Row {
-                    TextButton(
+                    SoftButton(
                         enabled = current != null && !saved.contains(current),
                         onClick = {
                             current?.let {
@@ -155,7 +151,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                             }
                         },
                     ) { Text("+ حفظ اللون") }
-                    TextButton(
+                    SoftButton(
                         enabled = current != null && saved.contains(current),
                         onClick = {
                             current?.let {
@@ -166,7 +162,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     ) { Text("حذف من المحفوظة") }
                 }
                 if (mode == 1) {
-                    OutlinedTextField(
+                    SoftField(
                         value = angle,
                         onValueChange = { angle = it.take(5) },
                         label = { Text("زاوية التدرج (0 = أفقي، 90 = عمودي)") },
@@ -178,10 +174,10 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
             }
         },
         confirmButton = {
-            TextButton(
+            SoftButton(
                 enabled = valid,
                 onClick = {
-                    val color = c1 ?: return@TextButton
+                    val color = c1 ?: return@SoftButton
                     val gradient = if (mode == 0) {
                         null
                     } else {
@@ -192,15 +188,15 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                 },
             ) { Text("موافق") }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
     )
 }
 
 @Composable
 private fun HexField(label: String, value: String, active: Boolean, onPick: () -> Unit, onChange: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        RadioButton(selected = active, onClick = onPick)
-        OutlinedTextField(
+        SoftRadio(selected = active, onClick = onPick)
+        SoftField(
             value = value,
             onValueChange = { onChange(it.take(7)) },
             label = { Text(label) },

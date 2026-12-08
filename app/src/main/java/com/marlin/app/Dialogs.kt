@@ -6,11 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +62,7 @@ fun NumberDialog(
         onChange?.invoke(if (parsed.any { it == null }) null else parsed.filterNotNull())
     }
     if (onChange != null) LaunchedEffect(Unit) { report() }
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onCancel,
         title = { Text(title, fontSize = 18.sp) },
         text = {
@@ -76,7 +73,7 @@ fun NumberDialog(
                     SideEffect { window?.setDimAmount(0.05f) }
                 }
                 labels.forEachIndexed { i, label ->
-                    OutlinedTextField(
+                    SoftField(
                         value = texts[i],
                         onValueChange = {
                             texts[i] = it
@@ -90,12 +87,12 @@ fun NumberDialog(
                     )
                 }
                 if (bad) {
-                    Text("أدخل أرقامًا صحيحة", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    Text("أدخل أرقامًا صحيحة", color = Soft.danger, fontSize = 12.sp)
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            SoftButton(
                 onClick = {
                     val parsed = texts.map { parseNumber(it) }
                     val ok = parsed.filterNotNull()
@@ -103,7 +100,7 @@ fun NumberDialog(
                 },
             ) { Text(okLabel) }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
     )
 }
 
@@ -159,18 +156,18 @@ fun RenameDialog(
     title: String = "اسم المجموعة",
 ) {
     var text by remember { mutableStateOf(initial) }
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onCancel,
         title = { Text(title, fontSize = 18.sp) },
         text = {
-            OutlinedTextField(
+            SoftField(
                 value = text,
                 onValueChange = { text = it },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
-        confirmButton = { TextButton(onClick = { onOk(text) }) { Text("موافق") } },
-        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+        confirmButton = { SoftButton(onClick = { onOk(text) }) { Text("موافق") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
     )
 }

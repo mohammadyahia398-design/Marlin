@@ -12,12 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -121,7 +117,7 @@ fun AppearanceDialog(
     val valid = (fills.isNotEmpty() || borders.isNotEmpty()) &&
         fillValues.none { it == null } && borderValues.none { it == null }
 
-    AlertDialog(
+    SoftDialog(
         onDismissRequest = onCancel,
         title = { Text("المظهر", fontSize = 18.sp) },
         text = {
@@ -130,7 +126,7 @@ fun AppearanceDialog(
                 fills.forEachIndexed { i, row ->
                     FillEditor(i, row) { fills.remove(row) }
                 }
-                TextButton(
+                SoftButton(
                     enabled = fills.size < APPEARANCE_MAX,
                     onClick = { fills.add(FillRow(FillLayer(SHAPE_COLOR))) },
                 ) { Text("+ تعبئة") }
@@ -138,20 +134,20 @@ fun AppearanceDialog(
                 borders.forEachIndexed { i, row ->
                     BorderEditor(i, row) { borders.remove(row) }
                 }
-                TextButton(
+                SoftButton(
                     enabled = borders.size < APPEARANCE_MAX,
                     onClick = { borders.add(BorderRow(BorderLayer(SHAPE_COLOR, STROKE_WIDTH, PaintStyle.Center))) },
                 ) { Text("+ حد") }
-                TextButton(onClick = onReset) { Text("عودة إلى لون واحد") }
+                SoftButton(onClick = onReset) { Text("عودة إلى لون واحد") }
             }
         },
         confirmButton = {
-            TextButton(
+            SoftButton(
                 enabled = valid,
                 onClick = { onOk(Appearance(fillValues.filterNotNull(), borderValues.filterNotNull())) },
             ) { Text("موافق") }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
     )
 }
 
@@ -166,7 +162,7 @@ private fun Card(title: String, onDelete: () -> Unit, content: @Composable () ->
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, modifier = Modifier.weight(1f))
-            TextButton(onClick = onDelete) { Text("حذف") }
+            SoftButton(onClick = onDelete) { Text("حذف") }
         }
         content()
     }
@@ -174,7 +170,7 @@ private fun Card(title: String, onDelete: () -> Unit, content: @Composable () ->
 
 @Composable
 private fun Field(label: String, value: String, error: Boolean, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    SoftField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
@@ -191,7 +187,7 @@ private fun Choices(labels: List<String>, chosen: Int, onPick: (Int) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         labels.forEachIndexed { i, label ->
-            FilterChip(selected = chosen == i, onClick = { onPick(i) }, label = { Text(label) })
+            SoftChip(selected = chosen == i, onClick = { onPick(i) }, label = { Text(label) })
         }
     }
 }
