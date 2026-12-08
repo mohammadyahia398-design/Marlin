@@ -181,9 +181,18 @@ fun MarlinScreen() {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
                 SelectionShortcuts(editor)
-                MultiSelectBar(editor, Modifier.align(Alignment.BottomCenter))
-                PointBar(editor, Modifier.align(Alignment.BottomCenter))
-                AddButton(editor, { dialog = it }, Modifier.align(Alignment.BottomStart))
+                BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter)) {
+                    MainBar(
+                        editor,
+                        hasImage = reference.image != null,
+                        open = { dialog = it },
+                        onSave = { saveLauncher.launch("Marlin-project.json") },
+                        onOpen = { openLauncher.launch(arrayOf("*/*")) },
+                        onImage = { imageLauncher.launch(arrayOf("image/*")) },
+                        onSvg = { svgLauncher.launch(arrayOf("*/*")) },
+                        onRemoveImage = { reference.remove(context) },
+                    )
+                }
                 TopBar(editor, { dialog = it }, Modifier.align(Alignment.TopCenter))
                 CornerPanel(editor)
                 SidePanel(editor, panel, { panel = false }) { dialog = it }
@@ -240,17 +249,6 @@ fun MarlinScreen() {
                 )
             }
         }
-        ContextBar(editor) { dialog = it }
-        MainBar(
-            editor,
-            hasImage = reference.image != null,
-            open = { dialog = it },
-            onSave = { saveLauncher.launch("Marlin-project.json") },
-            onOpen = { openLauncher.launch(arrayOf("*/*")) },
-            onImage = { imageLauncher.launch(arrayOf("image/*")) },
-            onSvg = { svgLauncher.launch(arrayOf("*/*")) },
-            onRemoveImage = { reference.remove(context) },
-        )
     }
 
     val b = editor.selectionBounds()
@@ -265,7 +263,7 @@ fun MarlinScreen() {
                     Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.ink, fontSize = 14.sp)
                     Text("• إصبعان للتكبير والتحريك، وزر % للتكبير الدقيق", color = Soft.ink, fontSize = 14.sp)
                     Text("• قص ونسخ ولصق من الشريط العلوي، و«تكرار» في شريط التحديد", color = Soft.ink, fontSize = 14.sp)
-                    Text("• «بحث» في الأسفل يجد أي أمر", color = Soft.ink, fontSize = 14.sp)
+                    Text("• «القائمة» ثم «بحث» يجد أي أمر", color = Soft.ink, fontSize = 14.sp)
                 }
             },
         )

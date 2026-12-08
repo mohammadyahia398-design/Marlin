@@ -1,6 +1,5 @@
 package com.marlin.app
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -23,15 +22,11 @@ fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
     MenuEntry("نص") { open("text") },
 )
 
-/** The round floating «+» in the bottom left of the canvas; it steps up while a bottom bar is shown. */
+/** The round floating «+» at the bottom left of the canvas. */
 @Composable
-fun AddButton(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier) {
+fun AddButton(open: (String) -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    val pointBar = editor.tool == Tool.Point && editor.single != null
-    val selectBar = editor.tool == Tool.Select && editor.pick.mode == PickMode.Off && !editor.eyedropperOn &&
-        (editor.multiSelect || editor.selectedIds.isNotEmpty())
-    val lift by animateDpAsState(if (pointBar || selectBar) 76.dp else 12.dp, label = "addLift")
-    Box(modifier.padding(start = 12.dp, bottom = lift)) {
+    Box {
         Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
             IconTap(LucideR.drawable.lucide_ic_plus, "إضافة", onClick = { menu = true })
         }

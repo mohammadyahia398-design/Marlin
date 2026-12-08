@@ -1,0 +1,90 @@
+package com.marlin.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
+
+private enum class Drawer { None, Commands, Menu }
+
+/**
+ * Keeps the content composed (so the command search still finds its buttons) but, when not [shown],
+ * takes no room and is neither drawn nor touchable.
+ */
+private fun Modifier.dockKept(shown: Boolean): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    if (shown) {
+        layout(p.width, p.height) { p.place(0, 0) }
+    } else {
+        layout(0, 0) {}
+    }
+}
+
+/**
+ * Everything at the bottom of the canvas, stacked so nothing overlaps: the glass bars, the opened
+ * drawer, then the round buttons. The two fixed rows of old live in the drawer.
+ */
+@Composable
+fun BottomDock(
+    editor: Editor,
+    open: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    mainBar: @Composable () -> Unit,
+) {
+    var drawer by remember { mutableStateOf(Drawer.None) }
+    // Select and points keep their options behind a button; the other tools need theirs in sight.
+    val optional = editor.tool == Tool.Select || editor.tool == Tool.Point
+    // A mode that is switched off from those options keeps them in sight too.
+    val busy = if (editor.tool == Tool.Select) {
+        editor.pick.mode != PickMode.Off || editor.eyedropperOn || editor.scope.isNotEmpty()
+    } else {
+        editor.tool == Tool.Point && editor.pointMulti
+    }
+    val context = drawer != Drawer.Menu && (!optional || busy || drawer == Drawer.Commands)
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        MultiSelectBar(editor)
+        PointBar(editor)
+        Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
+        Column(Modifier.dockKept(drawer == Drawer.Menu)) { mainBar() }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AddButton(open)
+            Box(Modifier.weight(1f))
+            DockRound(LucideR.drawable.lucide_ic_layers, "طبقات", false) {
+                editor.selectTool(Tool.Select)
+                open("layers")
+            }
+            if (optional) {
+                DockRound(LucideR.drawable.lucide_ic_list_checks, "أوامر", drawer == Drawer.Commands) {
+                    drawer = if (drawer == Drawer.Commands) Drawer.None else Drawer.Commands
+                }
+            }
+            DockRound(LucideR.drawable.lucide_ic_grip, "القائمة", drawer == Drawer.Menu) {
+                drawer = if (drawer == Drawer.Menu) Drawer.None else Drawer.Menu
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockRound(icon: Int, name: String, active: Boolean, onClick: () -> Unit) {
+    Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+        IconTap(icon, name, onClick = onClick, active = active)
+    }
+}
