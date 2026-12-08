@@ -13,8 +13,19 @@ import androidx.compose.ui.graphics.asImageBitmap
 import java.io.File
 import java.io.IOException
 
-private const val IMAGE_FILE = "reference.img"
-private const val PREFS = "reference"
+/** Each project keeps its own picture and placement; the first (migrated) project keeps the old names. */
+private fun suffix(slot: String) = if (slot.isEmpty() || slot == ProjectStore.LEGACY) "" else "-$slot"
+
+private fun imageFile(ctx: Context, slot: String) = File(ctx.filesDir, "reference${suffix(slot)}.img")
+
+private fun prefsName(slot: String) = "reference${suffix(slot)}"
+
+/** Removes a deleted project's picture and placement. */
+fun deleteReference(ctx: Context, slot: String) {
+    imageFile(ctx, slot).delete()
+    File(ctx.filesDir, "reference${suffix(slot)}.img.tmp").delete()
+    ctx.getSharedPreferences(prefsName(slot), Context.MODE_PRIVATE).edit().clear().apply()
+}
 private const val MAX_BYTES = 30_000_000L
 private const val MAX_SIDE = 2048
 
@@ -22,7 +33,7 @@ private const val MAX_SIDE = 2048
  * A picture shown under the drawing to trace over. It is never exported. A private copy and its
  * placement are kept, so it comes back after the app is closed.
  */
-class Reference {
+class Reference(private val slot: String = "") {
     var image by mutableStateOf<ImageBitmap?>(null)
         private set
 
@@ -45,7 +56,7 @@ class Reference {
         x = newX.coerceIn(-ARTBOARD, ARTBOARD * 2f)
         y = newY.coerceIn(-ARTBOARD, ARTBOARD * 2f)
         opacity = newOpacity.coerceIn(0f, 100f)
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        ctx.getSharedPreferences(prefsName(slot), Context.MODE_PRIVATE).edit()
             .putFloat("size", size).putFloat("x", x).putFloat("y", y).putFloat("opacity", opacity)
             .apply()
     }
@@ -55,7 +66,7 @@ class Reference {
     }
 
     fun restorePlacement(ctx: Context) {
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val p = ctx.getSharedPreferences(prefsName(slot), Context.MODE_PRIVATE)
         size = p.getFloat("size", 100f)
         x = p.getFloat("x", ARTBOARD / 2f)
         y = p.getFloat("y", ARTBOARD / 2f)
@@ -64,7 +75,7 @@ class Reference {
 
     fun remove(ctx: Context) {
         image = null
-        File(ctx.filesDir, IMAGE_FILE).delete()
+        imageFile(ctx, slot).delete()
     }
 }
 
@@ -82,8 +93,8 @@ private fun decode(file: File): Bitmap =
     }
 
 /** Copies the picked picture into the app; null when it cannot be read. Call off the main thread. */
-fun importReference(ctx: Context, uri: Uri): Bitmap? {
-    val temp = File(ctx.filesDir, "$IMAGE_FILE.tmp")
+fun importReference(ctx: Context, uri: Uri, slot: String): Bitmap? {
+    val temp = File(ctx.filesDir, "reference${suffix(slot)}.img.tmp")
     return try {
         val input = ctx.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
         input.use { from ->
@@ -100,7 +111,7 @@ fun importReference(ctx: Context, uri: Uri): Bitmap? {
             }
         }
         val bitmap = decode(temp)
-        if (!temp.renameTo(File(ctx.filesDir, IMAGE_FILE))) throw IOException("not saved")
+        if (!temp.renameTo(imageFile(ctx, slot))) throw IOException("not saved")
         bitmap
     } catch (e: Throwable) {
         temp.delete()
@@ -109,8 +120,8 @@ fun importReference(ctx: Context, uri: Uri): Bitmap? {
 }
 
 /** The picture kept from last time, if any. Call off the main thread. */
-fun storedReference(ctx: Context): Bitmap? {
-    val file = File(ctx.filesDir, IMAGE_FILE)
+fun storedReference(ctx: Context, slot: String): Bitmap? {
+    val file = imageFile(ctx, slot)
     return try {
         if (file.exists()) decode(file) else null
     } catch (e: Throwable) {

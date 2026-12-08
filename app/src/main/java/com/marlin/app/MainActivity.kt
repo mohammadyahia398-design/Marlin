@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,7 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,10 +61,23 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** The app's screens: the projects list first, then the editor of the chosen project. */
 @Composable
 fun MarlinScreen() {
+    var projectId by rememberSaveable { mutableStateOf<String?>(null) }
+    val id = projectId
+    if (id == null) {
+        ProjectsScreen(onOpen = { projectId = it })
+    } else {
+        // A new editor per project, so nothing of one drawing leaks into another.
+        key(id) { EditorScreen(id) { projectId = null } }
+    }
+}
+
+@Composable
+fun EditorScreen(projectId: String, onExit: () -> Unit) {
     val editor = remember { Editor() }
-    val reference = remember { Reference() }
+    val reference = remember { Reference(projectId) }
     var dialog by remember { mutableStateOf<String?>(null) }
     // A wide window (tablet, landscape) pins the layers panel beside the canvas; a short one shrinks the bars.
     val config = LocalConfiguration.current
@@ -163,7 +179,7 @@ fun MarlinScreen() {
             val app = context.applicationContext
             note = "جارٍ فتح الصورة…"
             thread {
-                val bitmap = importReference(app, uri)
+                val bitmap = importReference(app, uri, projectId)
                 main.post {
                     if (bitmap == null) {
                         flash("تعذّر فتح الصورة (الحد 30 ميجابايت)")
@@ -176,7 +192,9 @@ fun MarlinScreen() {
             }
         }
     }
-    Autosave(editor, reference)
+    Autosave(editor, reference, projectId)
+    // Back closes the floating layers panel first, then returns to the projects list.
+    BackHandler { if (panel && !wide) panel = false else onExit() }
 
     CompositionLocalProvider(LocalCompact provides compact) {
     Column(
@@ -200,6 +218,7 @@ fun MarlinScreen() {
                         onOpen = { openLauncher.launch(arrayOf("*/*")) },
                         onImage = { imageLauncher.launch(arrayOf("image/*")) },
                         onSvg = { svgLauncher.launch(arrayOf("*/*")) },
+                        onProjects = onExit,
                         onRemoveImage = { reference.remove(context) },
                     )
                 }

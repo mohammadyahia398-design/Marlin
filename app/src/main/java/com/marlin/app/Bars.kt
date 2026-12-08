@@ -361,6 +361,7 @@ fun MainBar(
     onImage: () -> Unit,
     onSvg: () -> Unit,
     onRemoveImage: () -> Unit,
+    onProjects: () -> Unit,
 ) {
     ActionRow {
         IconTap(iconOf("بحث"), "بحث", onClick = { open("search") }, outlined = true)
@@ -415,6 +416,7 @@ fun MainBar(
         val visible = editor.visibleShapes.isNotEmpty()
         val context = LocalContext.current
         val file = mutableListOf(
+            MenuEntry("المشاريع", onClick = onProjects),
             MenuEntry("حفظ", editor.shapes.isNotEmpty(), onSave),
             MenuEntry("فتح", onClick = onOpen),
             MenuEntry("تصدير", visible) { open("export") },
