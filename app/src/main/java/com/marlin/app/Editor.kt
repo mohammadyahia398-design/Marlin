@@ -3617,6 +3617,35 @@ class Editor {
         applyToSelection(m, keepSquare = false)
     }
 
+    /**
+     * Moves and resizes the whole selection so its bounds become x, y, w, h (a null value stays as it is).
+     * An equal stretch keeps every kind; an unequal one turns the shapes into free-form ones, as a circle cannot be squashed.
+     */
+    fun setSelectionBox(x: Float?, y: Float?, w: Float?, h: Float?) {
+        val b = selectionBounds() ?: return
+        val nx = x ?: b.left
+        val ny = y ?: b.top
+        val nw = w ?: b.width()
+        val nh = h ?: b.height()
+        if (nw <= 0f || nh <= 0f || nw > 1e6f || nh > 1e6f) {
+            message = "قيم غير صالحة"
+            return
+        }
+        val sx = if (b.width() > 0f) nw / b.width() else 1f
+        val sy = if (b.height() > 0f) nh / b.height() else 1f
+        if (sx == 1f && sy == 1f && nx == b.left && ny == b.top) return
+        val m = Matrix()
+        m.setScale(sx, sy, b.left, b.top)
+        m.postTranslate(nx - b.left, ny - b.top)
+        val equal = kotlin.math.abs(sx - sy) <= 1e-4f * kotlin.math.max(sx, sy)
+        val ids = selectedIds
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.map {
+            if (it.id !in ids) it else if (equal) transformInPlace(it, m, true) else transformedCopy(it.id, it, m)
+        }
+    }
+
     /** Reflects the selection across the vertical axis (horizontal = true) or the horizontal one. */
     fun flipSelected(horizontal: Boolean) {
         val b = selectionBounds() ?: return

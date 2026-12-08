@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -797,6 +799,19 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
 }
 
 @Composable
+private fun LpNumber(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier) {
+    SoftField(
+        value = value,
+        onValueChange = onChange,
+        modifier = modifier,
+        label = { Text(label) },
+        singleLine = true,
+        isError = value.isNotEmpty() && parseNumber(value) == null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    )
+}
+
+@Composable
 private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier) {
     val has = editor.selectedIds.isNotEmpty()
     val b = editor.selectionBounds()
@@ -804,15 +819,62 @@ private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier)
         if (b == null) {
             Text("حدد شكلًا لإظهار قياساته", color = Soft.ink.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.padding(4.dp))
         } else {
-            val info = "${editor.selectedIds.size} محدد"
-            Text(info, color = Soft.ink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
-            val xy = "س ${b.left.roundToInt()}   ص ${b.top.roundToInt()}"
-            val wh = "عرض ${b.width().roundToInt()}   ارتفاع ${b.height().roundToInt()}"
-            Text(xy, color = Soft.ink.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
-            Text(wh, color = Soft.ink.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Text("${editor.selectedIds.size} محدد", color = Soft.ink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            // The fields follow the selection whenever it moves or changes size.
+            val key = listOf(b.left, b.top, b.width(), b.height())
+            var x by remember(key) { mutableStateOf(fmt(b.left)) }
+            var y by remember(key) { mutableStateOf(fmt(b.top)) }
+            var w by remember(key) { mutableStateOf(fmt(b.width())) }
+            var h by remember(key) { mutableStateOf(fmt(b.height())) }
+            var lock by remember { mutableStateOf(true) }
+            val ratio = if (b.width() > 0f && b.height() > 0f) b.height() / b.width() else 1f
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LpNumber("س", x, { x = it }, Modifier.weight(1f))
+                LpNumber("ص", y, { y = it }, Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LpNumber("عرض", w, { t ->
+                    w = t
+                    if (lock) parseNumber(t)?.let { v -> h = fmt(v * ratio) }
+                }, Modifier.weight(1f))
+                LpNumber("ارتفاع", h, { t ->
+                    h = t
+                    if (lock) parseNumber(t)?.let { v -> if (ratio > 0f) w = fmt(v / ratio) }
+                }, Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                SoftChip(selected = lock, onClick = { lock = !lock }, label = { Text("قفل النسبة") })
+                Box(Modifier.weight(1f))
+                SoftChip(
+                    selected = false,
+                    onClick = {
+                        // A field left as shown keeps the exact value, not its rounded text.
+                        val texts = listOf(x, y, w, h)
+                        val shown = listOf(fmt(b.left), fmt(b.top), fmt(b.width()), fmt(b.height()))
+                        val nums = texts.mapIndexed { i, t -> if (t == shown[i]) null else parseNumber(t) }
+                        if (texts.indices.any { texts[it] != shown[it] && nums[it] == null }) {
+                            editor.message = "قيم غير صالحة"
+                        } else {
+                            editor.setSelectionBox(nums[0], nums[1], nums[2], nums[3])
+                        }
+                    },
+                    label = { Text("تطبيق") },
+                )
+            }
+            var angle by remember { mutableStateOf("90") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                LpNumber("زاوية التدوير (موجب = مع عقارب الساعة)", angle, { angle = it }, Modifier.weight(1f))
+                SoftChip(
+                    selected = false,
+                    onClick = {
+                        val a = parseNumber(angle)
+                        if (a == null) editor.message = "قيم غير صالحة" else editor.rotateSelected(a)
+                    },
+                    label = { Text("تدوير") },
+                )
+            }
         }
         LpAction(LucideR.drawable.lucide_ic_scaling, "قيم", editor.single != null) { open("box") }
-        LpAction(LucideR.drawable.lucide_ic_rotate_cw, "تدوير", has) { open("rotate") }
         LpAction(LucideR.drawable.lucide_ic_flip_horizontal, "قلب أفقي", has) { editor.flipSelected(true) }
         LpAction(LucideR.drawable.lucide_ic_flip_vertical, "قلب عمودي", has) { editor.flipSelected(false) }
         LpAction(LucideR.drawable.lucide_ic_scaling, "تحويل لكل شكل", has) { open("each") }
