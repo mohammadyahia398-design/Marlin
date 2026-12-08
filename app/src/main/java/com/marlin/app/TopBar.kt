@@ -75,6 +75,7 @@ fun TopBar(
                 GlassDivider(false)
                 IconTap(LucideR.drawable.lucide_ic_scissors, "قص", onClick = { editor.cutSelected() }, enabled = hasSel)
                 IconTap(LucideR.drawable.lucide_ic_copy, "نسخ", onClick = { editor.copySelected() }, enabled = hasSel)
+                IconTap(LucideR.drawable.lucide_ic_copy_check, "تكرار", onClick = { editor.duplicateSelected() }, enabled = hasSel)
                 IconTap(null, "لصق", onClick = { editor.pasteClip() }, enabled = editor.canPaste, outlined = true)
             }
             GlassDivider(false)

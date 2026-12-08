@@ -152,6 +152,7 @@ private fun ActionColumn(editor: Editor, hasSel: Boolean) {
         RailAction(LucideR.drawable.lucide_ic_file_input, "لصق", editor.canPaste) { editor.pasteClip() }
         RailAction(LucideR.drawable.lucide_ic_copy, "نسخ", hasSel) { editor.copySelected() }
         RailAction(LucideR.drawable.lucide_ic_copy_check, "تكرار", hasSel) { editor.duplicateSelected() }
+        RailButton(LucideR.drawable.lucide_ic_scissors, "مقص", editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Scissors) { editor.useBrush(BrushMode.Scissors) }
         Box {
             IconTap(
                 LucideR.drawable.lucide_ic_refresh_cw, "تدوير", onClick = { turnOpen = true },

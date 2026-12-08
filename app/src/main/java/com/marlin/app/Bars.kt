@@ -135,6 +135,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton(if (a?.smooth == true) "نقطة حادة" else "نقطة ناعمة", a != null) { editor.toggleSmooth() }
             ActionButton("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() }
             ActionButton("حذف نقطة", a != null) { editor.deleteSelectedPoint() }
+            ActionButton("إغلاق المسار", a != null) { editor.closeActivePath() }
             ActionButton("مقص", a != null) { editor.cutAtPoint() }
             ShapeActions(editor)
         }

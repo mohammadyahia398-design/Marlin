@@ -4181,6 +4181,38 @@ class Editor {
         message = "صارت الخطوات مجموعة «تمازج». «فك التجميع» يحوّلها إلى أشكال عادية"
     }
 
+    /** Closes the open path that holds the active point; the last point merges into the first if they coincide. */
+    fun closeActivePath() {
+        val s = single ?: return
+        val ref = activeAnchor ?: return
+        val cs = s.nodes.toMutableList()
+        val c = cs[ref.c]
+        if (c.closed) {
+            message = "المسار مغلق أصلًا"
+            return
+        }
+        if (c.anchors.size < 3) {
+            message = "الإغلاق يحتاج 3 نقاط على الأقل"
+            return
+        }
+        val first = c.anchors.first()
+        val last = c.anchors.last()
+        val anchors = if ((first.p - last.p).getDistance() < 0.01f) {
+            listOf(first.copy(hIn = last.hIn)) + c.anchors.subList(1, c.anchors.size - 1)
+        } else {
+            c.anchors
+        }
+        if (anchors.size < 3) {
+            message = "الإغلاق يحتاج 3 نقاط على الأقل"
+            return
+        }
+        remember()
+        cs[ref.c] = Contour(anchors, true)
+        applyContours(s, cs)
+        pointSel = null
+        message = "أُغلق المسار"
+    }
+
     /** Cuts the selected point open: the shape becomes a line as thick as a pen line. */
     fun cutAtPoint() {
         val s = single ?: return

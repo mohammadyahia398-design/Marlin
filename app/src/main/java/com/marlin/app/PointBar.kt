@@ -38,6 +38,7 @@ fun PointBar(editor: Editor, modifier: Modifier = Modifier) {
             IconTap(iconOf(convert), convert, onClick = { editor.toggleSmooth() }, enabled = a != null, dark = true)
             IconTap(iconOf("مقابض مستقلة"), "مقابض مستقلة", onClick = { editor.breakHandles() }, enabled = smooth, dark = true)
             GlassDivider(true)
+            IconTap(iconOf("إغلاق المسار"), "إغلاق المسار", onClick = { editor.closeActivePath() }, enabled = a != null, dark = true)
             IconTap(iconOf("مقص"), "مقص", onClick = { editor.cutAtPoint() }, enabled = a != null, dark = true)
             IconTap(iconOf("حذف نقطة"), "حذف نقطة", onClick = { editor.deleteSelectedPoint() }, enabled = a != null, dark = true)
             IconTap(LucideR.drawable.lucide_ic_eraser, "ممحاة المسار", onClick = { editor.useBrush(BrushMode.PathEraser) }, dark = true)
