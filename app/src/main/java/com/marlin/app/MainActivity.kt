@@ -172,15 +172,15 @@ fun MarlinScreen() {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Soft.mist)
+            .background(Soft.cream)
             .systemBarsPadding(),
     ) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            // First in the row: the manifest keeps the layout left to right.
-            ToolRail(editor) { dialog = it }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
                 SelectionShortcuts(editor)
+                // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
+                ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = 56.dp, bottom = 60.dp)) { dialog = it }
                 BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter)) {
                     MainBar(
                         editor,

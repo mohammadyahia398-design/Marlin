@@ -1,13 +1,10 @@
 package com.marlin.app
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.R as LucideR
@@ -48,32 +44,31 @@ private enum class RailIcon(val res: Int) {
 
 private class RailTool(val tool: Tool, val label: String, val active: () -> Boolean = { true }, val pick: () -> Unit)
 
-/** Tools down the left side; a group opens a menu and then shows the tool in use. */
+/** Two floating columns on the left of the canvas: tools and quick actions; a group opens a menu and then shows the tool in use. */
 @Composable
-fun ToolRail(editor: Editor, open: (String) -> Unit) {
+fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Unit) {
     fun plain(t: Tool, label: String) = RailTool(t, label) { editor.selectTool(t) }
-    Box(
-        Modifier
-            .width(68.dp)
-            .fillMaxHeight()
-            .background(Soft.mist)
-            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+    val hasSel = editor.selectedIds.isNotEmpty()
+    Row(
+        modifier.padding(start = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.Top,
     ) {
     Column(
-        Modifier
-            .fillMaxSize()
-            .floating(RoundedCornerShape(26.dp))
-            .clip(RoundedCornerShape(26.dp))
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+        Modifier.width(48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Image(
-            painterResource(R.drawable.logo),
-            contentDescription = null,
-            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp).size(30.dp).clip(SquircleShape(4.0)),
-        )
+    AddButton(open)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(24.dp))
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 2.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
         RailGroup(
             editor, RailIcon.Shapes, "أشكال",
@@ -118,6 +113,33 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
         RailButton(RailIcon.Text.res, "نص", false) { open("text") }
     }
     }
+    // The second column starts level with the tools, below the «+».
+    Column(
+        Modifier
+            .padding(top = 54.dp)
+            .width(48.dp)
+            .glass(RoundedCornerShape(24.dp))
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 2.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        RailButton(
+            LucideR.drawable.lucide_ic_scissors, "مقص",
+            editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Scissors,
+        ) { editor.useBrush(BrushMode.Scissors) }
+        RailAction(LucideR.drawable.lucide_ic_file_input, "لصق", editor.canPaste) { editor.pasteClip() }
+        RailAction(LucideR.drawable.lucide_ic_copy, "نسخ", hasSel) { editor.copySelected() }
+        RailAction(LucideR.drawable.lucide_ic_copy_check, "تكرار", hasSel) { editor.duplicateSelected() }
+        RailAction(LucideR.drawable.lucide_ic_rotate_cw, "تدوير 90", hasSel) { editor.rotateSelected(90f) }
+        RailAction(LucideR.drawable.lucide_ic_flip_horizontal_2, "قلب أفقي", hasSel) { editor.flipSelected(true) }
+    }
+    }
+}
+
+@Composable
+private fun RailAction(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
+    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), enabled = enabled)
 }
 
 @Composable

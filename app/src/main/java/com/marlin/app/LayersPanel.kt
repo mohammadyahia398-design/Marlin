@@ -56,10 +56,10 @@ import androidx.compose.ui.unit.sp
 import android.graphics.Path as APath
 import com.composables.icons.lucide.R as LucideR
 
-private enum class PanelTab(val label: String) {
-    Layers("طبقات"),
-    Style("نمط"),
-    Library("مكتبة"),
+private enum class PanelTab(val label: String, val icon: Int) {
+    Layers("طبقات", LucideR.drawable.lucide_ic_layers),
+    Style("نمط", LucideR.drawable.lucide_ic_paintbrush),
+    Library("مكتبة", LucideR.drawable.lucide_ic_library),
 }
 
 private val LpRowH: Dp = 52.dp
@@ -122,14 +122,11 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, open: (Stri
                 shape = RoundedCornerShape(26.dp),
             ) {
                 Column(Modifier.fillMaxSize().background(Soft.surface).padding(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (t in PanelTab.values()) {
-                            SoftChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) })
-                        }
-                        Box(Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tab.label, color = Soft.ink, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
                         LpIcon(LucideR.drawable.lucide_ic_x, 20.dp, Soft.ink, onClick = onClose)
                     }
-                    Box(Modifier.height(8.dp))
+                    Box(Modifier.height(4.dp))
                     when (tab) {
                         PanelTab.Layers -> {
                             LpHeader(editor, open)
@@ -137,6 +134,14 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, open: (Stri
                         }
                         PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
                         PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (t in PanelTab.values()) {
+                            IconTap(
+                                t.icon, t.label, onClick = { tab = t }, modifier = Modifier.weight(1f),
+                                value = t.label, outlined = tab == t,
+                            )
+                        }
                     }
                 }
             }

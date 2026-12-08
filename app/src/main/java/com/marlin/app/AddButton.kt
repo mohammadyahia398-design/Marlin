@@ -22,7 +22,7 @@ fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
     MenuEntry("نص") { open("text") },
 )
 
-/** The round floating «+» at the bottom left of the canvas. */
+/** The round floating «+» above the tool columns. */
 @Composable
 fun AddButton(open: (String) -> Unit) {
     var menu by remember { mutableStateOf(false) }

@@ -279,13 +279,18 @@ class Editor {
         fitRect(x0, y0, x1 - x0, y1 - y0)
     }
 
+    /** Width in pixels of the floating tool columns, which «fit» leaves free. */
+    var leftInset = 0f
+
     private fun fitRect(x: Float, y: Float, w: Float, h: Float) {
         if (viewSize.width <= 0f || viewSize.height <= 0f) return
-        val s = min(viewSize.width / w, viewSize.height / h) * 0.9f
+        val left = if (leftInset < viewSize.width / 2f) leftInset else 0f
+        val room = viewSize.width - left
+        val s = min(room / w, viewSize.height / h) * 0.9f
         scale = s
         viewAngle = 0f
         offset = Offset(
-            (viewSize.width - w * s) / 2f - x * s,
+            left + (room - w * s) / 2f - x * s,
             (viewSize.height - h * s) / 2f - y * s,
         )
     }

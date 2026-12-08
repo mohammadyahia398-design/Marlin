@@ -41,6 +41,7 @@ object Soft {
     val ink = Color(0xFF1B1730)
     val mist = Color(0xFFEEECF6)
     val surface = Color(0xF7FFFFFF)
+    val cream = Color(0xFFF5F4E8)
     val tint = Color(0x121B1730)
     val glow = Color(0x401B1730)
     val danger = Color(0xFFD64557)

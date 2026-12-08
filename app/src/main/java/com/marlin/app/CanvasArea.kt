@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -45,11 +46,13 @@ private val GuideColor = Color(0xFFDB2777)
 
 @Composable
 fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifier) {
+    // Room the floating tool columns take on the left; «fit» keeps the board beside them.
+    val inset = with(LocalDensity.current) { 108.dp.toPx() }
     Canvas(
         modifier = modifier
             .clipToBounds()
-            .background(Color(0xFFE5E7EB))
-            .onSizeChanged { editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
+            .background(Soft.cream)
+            .onSizeChanged { editor.leftInset = inset; editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -387,8 +390,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             }
                         }
                         val r = 7.dp.toPx() / s
-                        drawCircle(if (chosen || AnchorRef(ci, ai) in many) SelectColor else Color.White, radius = r, center = a.p)
-                        drawCircle(SelectColor, radius = r, center = a.p, style = Stroke(width = 2.dp.toPx() / s))
+                        drawAnchorBox(if (chosen || AnchorRef(ci, ai) in many) SelectColor else Color.White, r, a.p, s)
                     }
                 }
             } else if (editor.tool == Tool.Pen) {
@@ -753,8 +755,7 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
     pts.forEachIndexed { i, p ->
         val first = i == 0
         val r = (if (first) 8 else 5).dp.toPx() / s
-        drawCircle(if (first && pts.size >= 3) SnapColor else Color.White, radius = r, center = p)
-        drawCircle(SelectColor, radius = r, center = p, style = Stroke(width = 2.dp.toPx() / s))
+        drawAnchorBox(if (first && pts.size >= 3) SnapColor else Color.White, r, p, s)
     }
 }
 
@@ -827,6 +828,15 @@ private fun DrawScope.drawShapeBody(s: Shape, brush: Brush, alpha: Float) {
     }
 }
 
+/** A square anchor point; [r] is the radius the old round point had. */
+private fun DrawScope.drawAnchorBox(fill: Color, r: Float, center: Offset, s: Float) {
+    val half = r * 0.82f
+    val corner = Offset(center.x - half, center.y - half)
+    val box = Size(half * 2f, half * 2f)
+    drawRect(fill, topLeft = corner, size = box)
+    drawRect(SelectColor, topLeft = corner, size = box, style = Stroke(width = 1.8.dp.toPx() / s))
+}
+
 private fun DrawScope.drawPenDraft(list: List<Anchor>, s: Float, handles: Boolean = true) {
     if (list.isEmpty()) return
     val path = contoursToPath(listOf(Contour(list, false)), android.graphics.Path.FillType.WINDING)
@@ -840,7 +850,6 @@ private fun DrawScope.drawPenDraft(list: List<Anchor>, s: Float, handles: Boolea
     list.forEachIndexed { i, a ->
         val first = i == 0
         val r = (if (first) 8 else 6).dp.toPx() / s
-        drawCircle(if (first && list.size >= 3) SnapColor else Color.White, radius = r, center = a.p)
-        drawCircle(SelectColor, radius = r, center = a.p, style = Stroke(width = 2.dp.toPx() / s))
+        drawAnchorBox(if (first && list.size >= 3) SnapColor else Color.White, r, a.p, s)
     }
 }

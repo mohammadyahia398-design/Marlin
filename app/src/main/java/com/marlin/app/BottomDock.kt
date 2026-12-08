@@ -64,12 +64,7 @@ fun BottomDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AddButton(open)
             Box(Modifier.weight(1f))
-            DockRound(LucideR.drawable.lucide_ic_layers, "طبقات", false) {
-                editor.selectTool(Tool.Select)
-                open("layers")
-            }
             if (optional) {
                 DockRound(LucideR.drawable.lucide_ic_list_checks, "أوامر", drawer == Drawer.Commands) {
                     drawer = if (drawer == Drawer.Commands) Drawer.None else Drawer.Commands

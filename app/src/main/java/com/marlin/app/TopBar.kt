@@ -71,6 +71,11 @@ fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier
                     ),
                 ) { moreOpen = false }
             }
+            GlassDivider(false)
+            IconTap(LucideR.drawable.lucide_ic_layers, "طبقات", onClick = {
+                editor.selectTool(Tool.Select)
+                open("layers")
+            })
         }
     }
 }
