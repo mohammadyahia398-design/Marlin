@@ -145,7 +145,7 @@ private data class LpFilter(
         active && !ticks && name.ifEmpty { "مجموعة" }.contains(text.trim(), ignoreCase = true)
 }
 
-private class LpLayer(val layer: Layer) : LpRow
+private class LpLayer(val layer: Layer, val depth: Int = 0) : LpRow
 
 private class LpGroup(val id: Long, val name: String, val depth: Int, val layerId: Long) : LpRow
 
@@ -282,6 +282,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
                 menu,
                 listOf(
                     MenuEntry("طبقة جديدة") { editor.addLayer() }.withIcon(LucideR.drawable.lucide_ic_layers),
+                    MenuEntry("طبقة فرعية") { editor.addSublayer(editor.currentLayer) }.withIcon(LucideR.drawable.lucide_ic_layers),
                     MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() },
                     MenuEntry("تسطيح", editor.shapes.any { it.hidden || it.groups.any { g -> g.symbol == 0L } }) { editor.flattenArtwork() }
                         .withIcon(LucideR.drawable.lucide_ic_layers),
@@ -323,12 +324,31 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
 private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, filter: LpFilter, modifier: Modifier) {
     val rows = ArrayList<LpRow>()
     // Top layer first; a layer's fold key is minus its id (group ids are positive).
+    // A sublayer sits right below its parent in this order; it is indented, and hidden while an ancestor is folded.
+    val byId = editor.layers.associateBy { it.id }
     for (ly in editor.layers.asReversed()) {
+        var depth = 0
+        var shut = false
+        var p = ly.parent
+        while (p != 0L && depth < 16) {
+            if (-p in folded) shut = true
+            depth++
+            p = byId[p]?.parent ?: 0L
+        }
+        if (shut && !filter.active) continue
         val inner = ArrayList<LpRow>()
         if (-ly.id !in folded || filter.active) lpTree(editor.layerShapes(ly.id).asReversed(), 0, folded, inner, filter)
         if (!filter.active || inner.isNotEmpty() || filter.passesGroup(ly.name)) {
-            rows.add(LpLayer(ly))
-            rows.addAll(inner)
+            rows.add(LpLayer(ly, depth))
+            rows.addAll(
+                if (depth == 0) inner else inner.map { r ->
+                    when (r) {
+                        is LpShape -> LpShape(r.shape, r.depth + depth)
+                        is LpGroup -> LpGroup(r.id, r.name, r.depth + depth, r.layerId)
+                        else -> r
+                    }
+                },
+            )
         }
     }
     var dragId by remember { mutableStateOf<Long?>(null) }
@@ -344,7 +364,7 @@ private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, 
         itemsIndexed(rows, key = { _, r -> when (r) { is LpLayer -> "L${r.layer.id}"; is LpGroup -> "G${r.layerId}_${r.id}"; else -> (r as LpShape).shape.id } }) { i, row ->
             val mark = lpMarkAt(rows, from, raw, i)
             if (row is LpLayer) {
-                LpLayerRow(editor, row.layer, -row.layer.id in folded, mark) { onFold(-row.layer.id) }
+                LpLayerRow(editor, row.layer, row.depth, -row.layer.id in folded, mark) { onFold(-row.layer.id) }
             } else if (row is LpGroup) {
                 LpGroupRow(editor, row, row.id in folded, mark) { onFold(row.id) }
             } else if (row is LpShape) {
@@ -465,7 +485,7 @@ private fun LpThumb(s: Shape) {
 /** A group's thumbnail: its visible shapes (all of them if every one is hidden) drawn together in one box. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LpLayerRow(editor: Editor, layer: Layer, closed: Boolean, mark: Int, onFold: () -> Unit) {
+private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean, mark: Int, onFold: () -> Unit) {
     val members = editor.layerShapes(layer.id)
     val hidden = editor.layerHidden(layer)
     val locked = editor.layerLocked(layer)
@@ -479,6 +499,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, closed: Boolean, mark: Int,
         Modifier
             .fillMaxWidth()
             .height(44.dp)
+            .padding(start = lpIndent(depth))
             .background(bg, RoundedCornerShape(16.dp))
             .lpMark(mark)
             .combinedClickable(
@@ -525,10 +546,12 @@ private fun LpLayerRow(editor: Editor, layer: Layer, closed: Boolean, mark: Int,
                 menu,
                 listOf(
                     MenuEntry("تسمية") { renaming = true },
-                    MenuEntry("تحديد الأشكال", members.isNotEmpty()) { editor.selectLayerShapes(layer.id) },
+                    MenuEntry("طبقة فرعية جديدة") { editor.addSublayer(layer.id) }.withIcon(LucideR.drawable.lucide_ic_layers),
+                    MenuEntry("تحديد الأشكال", editor.layerTreeShapes(layer.id).isNotEmpty()) { editor.selectLayerShapes(layer.id) },
                     MenuEntry("نقل التحديد إلى هنا", editor.selectedIds.isNotEmpty()) { editor.moveSelectedToLayer(layer.id) },
-                    MenuEntry("رفع الطبقة", layer.id != editor.layers.last().id) { editor.moveLayerOrder(layer.id, true) },
-                    MenuEntry("خفض الطبقة", layer.id != editor.layers.first().id) { editor.moveLayerOrder(layer.id, false) },
+                    MenuEntry("رفع الطبقة", editor.canMoveLayer(layer.id, true)) { editor.moveLayerOrder(layer.id, true) },
+                    MenuEntry("خفض الطبقة", editor.canMoveLayer(layer.id, false)) { editor.moveLayerOrder(layer.id, false) },
+                    MenuEntry("إخراج من الطبقة الأب", layer.parent != 0L) { editor.unnestLayer(layer.id) },
                     MenuEntry("حذف الطبقة", editor.layers.size > 1) { editor.deleteLayer(layer.id) },
                 ),
             ) { menu = false }

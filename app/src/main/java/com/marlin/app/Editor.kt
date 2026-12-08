@@ -2577,7 +2577,7 @@ class Editor {
     /** Opening a project brings its layers with it. */
     fun loadLayers(list: List<Layer>) {
         for ((i, l) in layers.withIndex()) if (list.none { it.id == l.id }) layerGraveyard[l.id] = l to i
-        layers = list.ifEmpty { listOf(Layer(LAYER_FIRST, "طبقة 1")) }
+        layers = sanitizeLayers(list.ifEmpty { listOf(Layer(LAYER_FIRST, "طبقة 1")) })
         currentLayer = layers.last().id
         nextId = maxOf(nextId, layers.maxOf { it.id } + 1L)
     }
@@ -2589,14 +2589,65 @@ class Editor {
 
     fun layerShapes(id: Long): List<Shape> = shapes.filter { it.layer == id }
 
+    /** The layer and every layer nested in it, however deep. */
+    fun layerTreeIds(id: Long): Set<Long> {
+        val ids = hashSetOf(id)
+        var grew = true
+        while (grew) {
+            grew = false
+            for (l in layers) if (l.parent in ids && ids.add(l.id)) grew = true
+        }
+        return ids
+    }
+
+    /** The shapes of the layer and of its sublayers. */
+    fun layerTreeShapes(id: Long): List<Shape> {
+        val ids = layerTreeIds(id)
+        return shapes.filter { it.layer in ids }
+    }
+
     fun layerHidden(l: Layer): Boolean {
-        val m = layerShapes(l.id)
+        val m = layerTreeShapes(l.id)
         return if (m.isEmpty()) l.hidden else m.all { it.hidden }
     }
 
     fun layerLocked(l: Layer): Boolean {
-        val m = layerShapes(l.id)
+        val m = layerTreeShapes(l.id)
         return if (m.isEmpty()) l.locked else m.all { it.locked }
+    }
+
+    /** Layers whose sublayers do not sit right below them, or whose parent is missing, become plain layers. */
+    private fun sanitizeLayers(list: List<Layer>): List<Layer> {
+        val ids = list.map { it.id }.toHashSet()
+        val fixed = list.map { if (it.parent != 0L && (it.parent == it.id || it.parent !in ids)) it.copy(parent = 0L) else it }
+        val byId = fixed.associateBy { it.id }
+        fun inside(l: Layer, top: Long): Boolean {
+            var p = l.parent
+            var n = 0
+            while (p != 0L && n++ < 64) {
+                if (p == top) return true
+                p = byId[p]?.parent ?: 0L
+            }
+            return false
+        }
+        for ((i, l) in fixed.withIndex()) {
+            if (l.parent == 0L) continue
+            val pi = fixed.indexOfFirst { it.id == l.parent }
+            if (pi <= i) return fixed.map { it.copy(parent = 0L) }
+            for (k in i + 1 until pi) if (!inside(fixed[k], l.parent)) return fixed.map { it.copy(parent = 0L) }
+        }
+        return fixed
+    }
+
+    /** Index where the layer's block (its sublayers, then itself) begins. */
+    private fun blockStart(i: Int): Int {
+        val ids = hashSetOf(layers[i].id)
+        var k = i - 1
+        while (k >= 0 && layers[k].parent in ids) {
+            ids.add(layers[k].id)
+            k--
+        }
+        return k + 1
     }
 
     fun chooseLayer(id: Long) {
@@ -2608,9 +2659,35 @@ class Editor {
         val i = layers.indexOfFirst { it.id == currentLayer }.let { if (it < 0) layers.lastIndex else it }
         val id = nextId++
         val grown = layers.toMutableList()
-        grown.add(i + 1, Layer(id, "طبقة ${layers.size + 1}"))
+        grown.add(i + 1, Layer(id, "طبقة ${layers.size + 1}", parent = layers[i].parent))
         layers = grown
         currentLayer = id
+    }
+
+    /** A new layer inside [parentId], on top of its other sublayers; it becomes the current layer. */
+    fun addSublayer(parentId: Long = currentLayer) {
+        val i = layers.indexOfFirst { it.id == parentId }
+        if (i < 0) return
+        val id = nextId++
+        val grown = layers.toMutableList()
+        grown.add(i, Layer(id, "طبقة ${layers.size + 1}", parent = parentId))
+        layers = grown
+        currentLayer = id
+    }
+
+    /** Takes the layer (with its sublayers) out of its parent, to sit right above it. Not an undo step. */
+    fun unnestLayer(id: Long) {
+        val i = layers.indexOfFirst { it.id == id }
+        if (i < 0 || layers[i].parent == 0L) return
+        val pi = layers.indexOfFirst { it.id == layers[i].parent }
+        if (pi <= i) return
+        val bs = blockStart(i)
+        val block = layers.subList(bs, i + 1).toMutableList()
+        block[block.lastIndex] = block.last().copy(parent = layers[pi].parent)
+        val rest = layers.subList(0, bs) + layers.subList(i + 1, layers.size)
+        val at = pi - block.size + 1
+        layers = rest.subList(0, at) + block + rest.subList(at, rest.size)
+        shapes = shapes.toList()
     }
 
     fun renameLayer(id: Long, name: String) {
@@ -2633,33 +2710,37 @@ class Editor {
             shapes = shapes.filter { it.layer != id }
             selectedIds = selectedIds.filter { sid -> shapes.any { it.id == sid } }
         }
-        layers = layers.filter { it.id != id }
+        val up = layers[i].parent
+        // Its sublayers move up to its parent and keep their shapes.
+        layers = layers.filter { it.id != id }.map { if (it.parent == id) it.copy(parent = up) else it }
         if (currentLayer == id) currentLayer = layers[(i - 1).coerceAtLeast(0)].id
     }
 
     fun toggleLayerHidden(id: Long) {
         val l = layers.firstOrNull { it.id == id } ?: return
         val hide = !layerHidden(l)
-        layers = layers.map { if (it.id == id) it.copy(hidden = hide) else it }
-        if (layerShapes(id).isEmpty()) return
+        val ids = layerTreeIds(id)
+        layers = layers.map { if (it.id in ids) it.copy(hidden = hide) else it }
+        if (shapes.none { it.layer in ids }) return
         remember()
-        shapes = shapes.map { if (it.layer == id) it.copy(hidden = hide) else it }
+        shapes = shapes.map { if (it.layer in ids) it.copy(hidden = hide) else it }
         selectedIds = selectedIds.filter { sid -> shapes.firstOrNull { it.id == sid }?.touchable == true }
     }
 
     fun toggleLayerLocked(id: Long) {
         val l = layers.firstOrNull { it.id == id } ?: return
         val lock = !layerLocked(l)
-        layers = layers.map { if (it.id == id) it.copy(locked = lock) else it }
-        if (layerShapes(id).isEmpty()) return
+        val ids = layerTreeIds(id)
+        layers = layers.map { if (it.id in ids) it.copy(locked = lock) else it }
+        if (shapes.none { it.layer in ids }) return
         remember()
-        shapes = shapes.map { if (it.layer == id) it.copy(locked = lock) else it }
+        shapes = shapes.map { if (it.layer in ids) it.copy(locked = lock) else it }
         selectedIds = selectedIds.filter { sid -> shapes.firstOrNull { it.id == sid }?.touchable == true }
     }
 
     /** From the layers list: picks the layer's shapes (and makes it the current layer). */
     fun selectLayerShapes(id: Long) {
-        val members = layerShapes(id).filter { it.touchable }
+        val members = layerTreeShapes(id).filter { it.touchable }
         chooseLayer(id)
         if (members.isEmpty()) return
         entered = emptyList()
@@ -2678,14 +2759,29 @@ class Editor {
 
     /** One step up (front) or down (back) among the layers. Not an undo step. */
     fun moveLayerOrder(id: Long, up: Boolean) {
-        val i = layers.indexOfFirst { it.id == id }
-        val j = if (up) i + 1 else i - 1
-        if (i < 0 || j !in layers.indices) return
-        val list = layers.toMutableList()
-        list[i] = layers[j]
-        list[j] = layers[i]
-        layers = list
+        val moved = movedLayers(id, up) ?: return
+        layers = moved
         shapes = shapes.toList()
+    }
+
+    /** Whether the layer has a layer of the same parent to pass in that direction. */
+    fun canMoveLayer(id: Long, up: Boolean): Boolean = movedLayers(id, up) != null
+
+    /** The list with the layer's block swapped with its neighbour's (same parent); null when there is none. */
+    private fun movedLayers(id: Long, up: Boolean): List<Layer>? {
+        val i = layers.indexOfFirst { it.id == id }
+        if (i < 0) return null
+        val bs = blockStart(i)
+        val parent = layers[i].parent
+        val mine = layers.subList(bs, i + 1)
+        return if (up) {
+            val r = (i + 1..layers.lastIndex).firstOrNull { layers[it].parent == parent } ?: return null
+            layers.subList(0, bs) + layers.subList(i + 1, r + 1) + mine + layers.subList(r + 1, layers.size)
+        } else {
+            if (bs - 1 < 0 || layers[bs - 1].parent != parent) return null
+            val ps = blockStart(bs - 1)
+            layers.subList(0, ps) + mine + layers.subList(ps, bs) + layers.subList(i + 1, layers.size)
+        }
     }
 
     /** Drop from the layers list onto a layer row: the shape leaves its groups and lands on top of (or under all of) that layer. */

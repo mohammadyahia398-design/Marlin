@@ -29,7 +29,14 @@ const val LAYER_FIRST = 1L
  * A real layer (vectorcraft's layer rows): the shapes list stays in layer order, bottom layer first.
  * [hidden] and [locked] apply to its shapes when toggled; an empty layer keeps them here.
  */
-data class Layer(val id: Long, val name: String, val hidden: Boolean = false, val locked: Boolean = false)
+data class Layer(
+    val id: Long,
+    val name: String,
+    val hidden: Boolean = false,
+    val locked: Boolean = false,
+    /** The layer this one sits inside (0 = none). A layer's sublayers sit right below it in the list, so its art draws over theirs. */
+    val parent: Long = 0L,
+)
 
 /** How a shape is painted. The three outline modes control where the border sits. */
 enum class PaintStyle(val label: String) {
