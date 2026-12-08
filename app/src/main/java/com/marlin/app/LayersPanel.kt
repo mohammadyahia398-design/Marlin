@@ -63,6 +63,9 @@ private enum class PanelTab(val label: String) {
 }
 
 private val LpRowH: Dp = 52.dp
+private val LpOrange = Color(0xFFF09A38)
+private val LpPeach = Color(0xFFFBE8C8)
+private val LpPercents = listOf(100, 75, 50, 25, 10, 0)
 
 private fun lpKindName(k: ShapeKind): String = when (k) {
     ShapeKind.Circle -> "دائرة"
@@ -73,9 +76,30 @@ private fun lpKindName(k: ShapeKind): String = when (k) {
 
 private sealed interface LpRow
 
-private class LpGroup(val id: Long, val name: String) : LpRow
+private class LpGroup(val id: Long, val name: String, val depth: Int) : LpRow
 
-private class LpShape(val shape: Shape) : LpRow
+private class LpShape(val shape: Shape, val depth: Int) : LpRow
+
+/** [list] is front first. A group is listed where its front member is, with its members under it unless folded. */
+private fun lpTree(list: List<Shape>, depth: Int, folded: Set<Long>, out: MutableList<LpRow>) {
+    val seen = HashSet<Long>()
+    for (s in list) {
+        val g = s.groups.getOrNull(depth)
+        if (g == null) {
+            out.add(LpShape(s, depth))
+        } else if (seen.add(g.id)) {
+            out.add(LpGroup(g.id, g.name, depth))
+            if (g.id !in folded) lpTree(list.filter { it.groups.getOrNull(depth)?.id == g.id }, depth + 1, folded, out)
+        }
+    }
+}
+
+private fun lpOpacity(s: Shape): Int {
+    val c = s.appearance?.fills?.firstOrNull()?.color ?: s.appearance?.borders?.firstOrNull()?.color ?: s.color
+    return Math.round(((c shr 24) and 0xFFL) / 2.55f)
+}
+
+private fun lpIndent(depth: Int): Dp = (minOf(depth, 4) * 10).dp
 
 /**
  * The floating side panel: layers (thumbnails, eye, lock, drag to reorder), style shortcuts and the
@@ -84,6 +108,8 @@ private class LpShape(val shape: Shape) : LpRow
 @Composable
 fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, open: (String) -> Unit) {
     var tab by remember { mutableStateOf(PanelTab.Layers) }
+    // Folded groups are remembered while the editor screen lives, even with the panel closed.
+    var folded by remember { mutableStateOf(emptySet<Long>()) }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
         val w = if (maxWidth * 0.8f < 290.dp) maxWidth * 0.8f else 290.dp
         AnimatedVisibility(
@@ -105,7 +131,10 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, open: (Stri
                     }
                     Box(Modifier.height(8.dp))
                     when (tab) {
-                        PanelTab.Layers -> LpLayers(editor, Modifier.weight(1f))
+                        PanelTab.Layers -> {
+                            LpHeader(editor, open)
+                            LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, Modifier.weight(1f))
+                        }
                         PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
                         PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
                     }
@@ -139,14 +168,25 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun LpLayers(editor: Editor, modifier: Modifier) {
-    val rows = ArrayList<LpRow>()
-    val seen = HashSet<Long>()
-    for (s in editor.shapes.asReversed()) {
-        val g = s.groups.firstOrNull()
-        if (g != null && seen.add(g.id)) rows.add(LpGroup(g.id, g.name))
-        rows.add(LpShape(s))
+private fun LpHeader(editor: Editor, open: (String) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text("تحديد") })
+        Box(Modifier.weight(1f))
+        Box {
+            LpIcon(LucideR.drawable.lucide_ic_plus, 22.dp, Soft.ink) { menu = true }
+            MenuItems(
+                menu,
+                listOf(MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() }) + addShapeEntries(open),
+            ) { menu = false }
+        }
     }
+}
+
+@Composable
+private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, modifier: Modifier) {
+    val rows = ArrayList<LpRow>()
+    lpTree(editor.shapes.asReversed(), 0, folded, rows)
     if (rows.isEmpty()) {
         Text("لا توجد أشكال بعد", color = Soft.ink.copy(alpha = 0.6f), fontSize = 13.sp, modifier = modifier.padding(8.dp))
         return
@@ -154,17 +194,38 @@ private fun LpLayers(editor: Editor, modifier: Modifier) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items(rows, key = { r -> if (r is LpGroup) -r.id else (r as LpShape).shape.id }) { row ->
             if (row is LpGroup) {
-                LpGroupRow(editor, row)
+                LpGroupRow(editor, row, row.id in folded) { onFold(row.id) }
             } else if (row is LpShape) {
-                LpShapeRow(editor, row.shape)
+                LpShapeRow(editor, row.shape, row.depth)
             }
         }
     }
 }
 
+/** The row's opacity in percent; touching it lists the values to give these shapes. */
+@Composable
+private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color) {
+    var menu by remember { mutableStateOf(false) }
+    val values = targets.map { lpOpacity(it) }.distinct()
+    val free = targets.filter { !it.locked }.map { it.id }
+    Box {
+        Box(
+            Modifier
+                .size(width = 36.dp, height = 34.dp)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    if (free.isNotEmpty()) menu = true
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (values.size == 1) "${values[0]}%" else "—", color = tint, fontSize = 11.sp, maxLines = 1)
+        }
+        MenuItems(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setOpacityOf(free, p.toFloat()) } }) { menu = false }
+    }
+}
+
 @Composable
 private fun LpThumb(s: Shape) {
-    Canvas(Modifier.size(40.dp).background(Soft.tint, RoundedCornerShape(12.dp))) {
+    Canvas(Modifier.size(32.dp).background(Soft.tint, RoundedCornerShape(12.dp))) {
         val box = s.box
         val w = maxOf(box.width(), 1f)
         val h = maxOf(box.height(), 1f)
@@ -188,82 +249,103 @@ private fun LpThumb(s: Shape) {
 }
 
 @Composable
-private fun LpGroupRow(editor: Editor, row: LpGroup) {
+private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: () -> Unit) {
     val members = editor.groupMembers(row.id)
     val allHidden = members.isNotEmpty() && members.all { it.hidden }
     val allLocked = members.isNotEmpty() && members.all { it.locked }
     val chosen = members.isNotEmpty() && members.all { it.id in editor.selectedIds }
-    val bg by animateColorAsState(if (chosen) Soft.accentA.copy(alpha = 0.14f) else Soft.tint, label = "lpGroupBg")
+    val holds = members.any { it.id in editor.selectedIds }
+    val bg by animateColorAsState(if (chosen) LpOrange else if (holds) LpPeach else Soft.tint, label = "lpGroupBg")
+    val ink = if (chosen) Color.White else Soft.ink
     Row(
         Modifier
             .fillMaxWidth()
             .height(44.dp)
+            .padding(start = lpIndent(row.depth))
             .background(bg, RoundedCornerShape(16.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editor.selectGroup(row.id) }
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = Soft.accentA, modifier = Modifier.size(20.dp))
+        LpIcon(
+            if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
+            18.dp,
+            ink,
+            Modifier.size(width = 24.dp, height = 34.dp),
+            onFold,
+        )
+        Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (chosen) Color.White else Soft.accentA, modifier = Modifier.size(18.dp))
         Text(
             "${row.name.ifEmpty { "مجموعة" }} (${members.size})",
             Modifier.weight(1f),
+            color = ink,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
             maxLines = 1,
         )
+        LpPercent(editor, members, ink)
         LpIcon(
             if (allHidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             18.dp,
-            Soft.ink,
+            ink,
+            Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleGroupHidden(row.id) }
         LpIcon(
             if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             18.dp,
-            if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            if (chosen) Color.White else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleGroupLocked(row.id) }
+        // Keeps the group's eye and lock in line with those of the shape rows.
+        Box(Modifier.width(22.dp))
     }
 }
 
 @Composable
-private fun LpShapeRow(editor: Editor, s: Shape) {
+private fun LpShapeRow(editor: Editor, s: Shape, depth: Int) {
     val chosen = s.id in editor.selectedIds
-    val bg by animateColorAsState(if (chosen) Soft.accentA.copy(alpha = 0.14f) else Color.Transparent, label = "lpRowBg")
+    val bg by animateColorAsState(if (chosen) LpOrange else Color.Transparent, label = "lpRowBg")
+    val ink = if (chosen) Color.White else Soft.ink
     val stepPx = with(LocalDensity.current) { LpRowH.toPx() }
     var drag by remember { mutableStateOf(0f) }
     Row(
         Modifier
             .fillMaxWidth()
             .height(LpRowH)
-            .padding(start = if (s.groups.isNotEmpty()) 14.dp else 0.dp)
+            .padding(start = lpIndent(depth))
             .background(bg, RoundedCornerShape(16.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editor.selectLayer(s.id) }
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(Modifier.alpha(if (s.hidden) 0.4f else 1f)) { LpThumb(s) }
         Text(
             "${lpKindName(s.kind)} ${s.id}",
             Modifier.weight(1f).alpha(if (s.hidden) 0.5f else 1f),
+            color = ink,
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
             fontSize = 13.sp,
             maxLines = 1,
         )
+        LpPercent(editor, listOf(s), ink)
         LpIcon(
             if (s.hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             18.dp,
-            Soft.ink,
+            ink,
+            Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleHidden(s.id) }
         LpIcon(
             if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             18.dp,
-            if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            if (chosen) Color.White else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleLocked(s.id) }
         // The grip: drag it up or down, and the shape moves one place per row height.
         Box(
             Modifier
-                .size(width = 30.dp, height = LpRowH)
+                .size(width = 22.dp, height = LpRowH)
                 .pointerInput(s.id) {
                     detectDragGestures(
                         onDragStart = { drag = 0f },
@@ -284,7 +366,7 @@ private fun LpShapeRow(editor: Editor, s: Shape) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = Soft.ink.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+            Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
         }
     }
 }

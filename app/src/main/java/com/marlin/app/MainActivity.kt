@@ -183,6 +183,7 @@ fun MarlinScreen() {
                 SelectionShortcuts(editor)
                 MultiSelectBar(editor, Modifier.align(Alignment.BottomCenter))
                 PointBar(editor, Modifier.align(Alignment.BottomCenter))
+                AddButton(editor, { dialog = it }, Modifier.align(Alignment.BottomStart))
                 TopBar(editor, { dialog = it }, Modifier.align(Alignment.TopCenter))
                 CornerPanel(editor)
                 SidePanel(editor, panel, { panel = false }) { dialog = it }

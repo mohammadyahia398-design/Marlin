@@ -2264,8 +2264,10 @@ class Editor {
     // ---- color and distribution ----
 
     /** Opacity in percent for every selected shape, its gradient's second color included. */
-    fun setOpacity(percent: Float) {
-        val ids = selectedIds
+    fun setOpacity(percent: Float) = setOpacityOf(selectedIds, percent)
+
+    /** The same for the shapes of [ids], selected or not (the layer rows). */
+    fun setOpacityOf(ids: List<Long>, percent: Float) {
         if (ids.isEmpty()) return
         val a = Math.round(percent.coerceIn(0f, 100f) * 2.55f).toLong()
         fun withAlpha(c: Long): Long = (c and 0x00FFFFFFL) or (a shl 24)
