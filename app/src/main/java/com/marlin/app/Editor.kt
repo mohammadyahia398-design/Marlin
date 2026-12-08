@@ -43,6 +43,8 @@ class Editor {
         private set
     var draft by mutableStateOf<Shape?>(null)
         private set
+    /** Shows the size label under the selection and while drawing. */
+    var showDims by mutableStateOf(true)
     var tool by mutableStateOf(Tool.Line)
     val pick = PickState()
     var multiSelect by mutableStateOf(false)

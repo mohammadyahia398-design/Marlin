@@ -97,6 +97,7 @@ fun TopBar(
                         MenuEntry("إلغاء التحديد", hasSel) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_square_x),
                         MenuEntry("للأمام", hasSel) { editor.bringToFront() }.withIcon(LucideR.drawable.lucide_ic_bring_to_front),
                         MenuEntry("للخلف", hasSel) { editor.sendToBack() }.withIcon(LucideR.drawable.lucide_ic_send_to_back),
+                        MenuEntry(if (editor.showDims) "إخفاء المقاسات" else "إظهار المقاسات") { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
                         MenuEntry("ملاءمة") { editor.fit() },
                         MenuEntry("مساعدة") { open("help") },
                     ),

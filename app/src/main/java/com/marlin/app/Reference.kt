@@ -20,6 +20,28 @@ private fun imageFile(ctx: Context, slot: String) = File(ctx.filesDir, "referenc
 
 private fun prefsName(slot: String) = "reference${suffix(slot)}"
 
+/** Gives a copied project its own copy of the picture and its placement. */
+fun copyReference(ctx: Context, from: String, to: String) {
+    try {
+        val src = imageFile(ctx, from)
+        if (src.exists()) src.copyTo(imageFile(ctx, to), overwrite = true)
+    } catch (e: Exception) {
+        // The copy simply has no picture.
+    }
+    val old = ctx.getSharedPreferences(prefsName(from), Context.MODE_PRIVATE).all
+    val edit = ctx.getSharedPreferences(prefsName(to), Context.MODE_PRIVATE).edit().clear()
+    for ((k, v) in old) {
+        when (v) {
+            is Float -> edit.putFloat(k, v)
+            is Int -> edit.putInt(k, v)
+            is Long -> edit.putLong(k, v)
+            is Boolean -> edit.putBoolean(k, v)
+            is String -> edit.putString(k, v)
+        }
+    }
+    edit.apply()
+}
+
 /** Removes a deleted project's picture and placement. */
 fun deleteReference(ctx: Context, slot: String) {
     imageFile(ctx, slot).delete()
