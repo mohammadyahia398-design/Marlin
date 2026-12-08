@@ -1,0 +1,44 @@
+package com.marlin.app
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+/** The floating bar under the canvas for the point tool: add, convert, cut and delete. */
+@Composable
+fun PointBar(editor: Editor, modifier: Modifier = Modifier) {
+    val visible = editor.tool == Tool.Point && editor.single != null
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
+        exit = slideOutVertically(spring(stiffness = Spring.StiffnessMedium)) { it } + fadeOut(),
+    ) {
+        val a = editor.activeAnchorData
+        val shape = RoundedCornerShape(26.dp)
+        Row(
+            Modifier.padding(bottom = 12.dp).floating(shape, 12.dp).padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTap(iconOf("إضافة نقطة"), "إضافة نقطة", onClick = { editor.addPointAfterActive() }, enabled = a != null)
+            val smooth = a?.smooth == true
+            val convert = if (smooth) "نقطة حادة" else "نقطة ناعمة"
+            IconTap(iconOf(convert), convert, onClick = { editor.toggleSmooth() }, enabled = a != null)
+            IconTap(iconOf("مقابض مستقلة"), "مقابض مستقلة", onClick = { editor.breakHandles() }, enabled = smooth)
+            IconTap(iconOf("مقص"), "مقص", onClick = { editor.cutAtPoint() }, enabled = a != null)
+            IconTap(iconOf("حذف نقطة"), "حذف نقطة", onClick = { editor.deleteSelectedPoint() }, enabled = a != null)
+            IconTap(iconOf("حذف الشكل"), "حذف الشكل", onClick = { editor.deleteSelected() }, enabled = editor.selectedIds.isNotEmpty())
+        }
+    }
+}

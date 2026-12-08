@@ -1141,6 +1141,21 @@ class Editor {
         pointSel = AnchorRef(hit.c, idx)
     }
 
+    /** Adds a point in the middle of the segment after the active point. */
+    fun addPointAfterActive() {
+        val s = single ?: return
+        val ref = activeAnchor ?: run {
+            message = "اختر نقطة أولًا"
+            return
+        }
+        val c = s.nodes.getOrNull(ref.c) ?: return
+        if (ref.i >= c.segmentCount) {
+            message = "لا مقطع بعد هذه النقطة"
+            return
+        }
+        addPointAt(SegHit(ref.c, ref.i, 0.5f))
+    }
+
     fun deleteSelectedPoint() {
         val s = single ?: return
         val ref = activeAnchor ?: return

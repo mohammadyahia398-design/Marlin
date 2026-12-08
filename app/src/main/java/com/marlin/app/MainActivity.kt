@@ -182,6 +182,7 @@ fun MarlinScreen() {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
                 SelectionShortcuts(editor)
                 MultiSelectBar(editor, Modifier.align(Alignment.BottomCenter))
+                PointBar(editor, Modifier.align(Alignment.BottomCenter))
                 CornerPanel(editor)
                 SidePanel(editor, panel, { panel = false }) { dialog = it }
                 ViewAngleChip(editor)
