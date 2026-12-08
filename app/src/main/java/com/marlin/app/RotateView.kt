@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 fun ViewAngleChip(editor: Editor) {
     val angle = editor.viewAngle
     if (angle == 0f) return
-    Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.TopStart) {
+    Box(Modifier.fillMaxSize().padding(start = 8.dp, top = 64.dp, end = 8.dp, bottom = 8.dp), contentAlignment = Alignment.TopStart) {
         SoftSurface(
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.clickable { editor.rotateViewTo(0f) },

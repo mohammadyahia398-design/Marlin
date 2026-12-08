@@ -3230,6 +3230,46 @@ class Editor {
         selectedIds = copies.map { it.id }
     }
 
+    // ---- clipboard and zoom buttons ----
+
+    /** How many shapes the clipboard holds (state, so the paste button follows it). */
+    var clipCount by mutableStateOf(0)
+        private set
+    private var clip: List<Shape> = emptyList()
+    private var pasteAt = 40f
+    val canPaste: Boolean get() = clipCount > 0
+
+    fun copySelected() {
+        val source = selectedShapes
+        if (source.isEmpty()) return
+        clip = source
+        clipCount = source.size
+        pasteAt = 40f
+    }
+
+    fun cutSelected() {
+        if (selectedIds.isEmpty()) return
+        copySelected()
+        deleteSelected()
+        pasteAt = 0f
+    }
+
+    fun pasteClip() {
+        if (clip.isEmpty()) return
+        remember()
+        val d = pasteAt
+        val copies = regroup(clip.map { it.moved(Offset(d, d)).copy(id = nextId++) })
+        shapes = shapes + copies
+        selectedIds = copies.map { it.id }
+        pasteAt += 40f
+    }
+
+    /** Sets the zoom (1 = 100%) around the middle of the view. */
+    fun zoomTo(target: Float) {
+        if (viewSize.width <= 0f || scale <= 0f) return
+        zoomPan(target / scale, Offset.Zero, Offset(viewSize.width / 2f, viewSize.height / 2f))
+    }
+
     fun cycleStyle() {
         val targets = selectedShapes.filter { it.kind != ShapeKind.Line }
         val first = targets.firstOrNull() ?: return

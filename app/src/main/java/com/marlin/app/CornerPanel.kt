@@ -55,7 +55,7 @@ fun CornerPanel(editor: Editor) {
     var text by remember(sel.id, index, radius) { mutableStateOf(fmt(radius)) }
     val focus = LocalFocusManager.current
     val group = editor.cornerGroup()
-    Box(Modifier.fillMaxSize().padding(top = 26.dp), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().padding(top = 70.dp), contentAlignment = Alignment.TopCenter) {
         SoftSurface(shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {

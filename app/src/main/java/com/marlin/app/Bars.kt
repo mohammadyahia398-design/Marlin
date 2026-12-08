@@ -360,7 +360,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("للخلف") { editor.sendToBack() },
             ),
         )
-        ActionButton("نسخ", true) { editor.duplicateSelected() }
+        ActionButton("تكرار", true) { editor.duplicateSelected() }
         ActionButton("حذف", true) { editor.deleteSelected() }
     }
 }
@@ -379,8 +379,6 @@ fun MainBar(
 ) {
     ActionRow {
         IconTap(iconOf("بحث"), "بحث", onClick = { open("search") }, outlined = true)
-        ActionButton("تراجع", editor.canUndo) { editor.undo() }
-        ActionButton("إعادة", editor.canRedo) { editor.redo() }
         ActionButton("طبقات", true) {
             editor.selectTool(Tool.Select)
             open("layers")

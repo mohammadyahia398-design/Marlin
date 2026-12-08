@@ -54,6 +54,7 @@ fun IconTap(
     active: Boolean = false,
     value: String? = null,
     outlined: Boolean = false,
+    dark: Boolean = false,
 ) {
     var tip by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
@@ -66,10 +67,10 @@ fun IconTap(
     val shape: Shape = if (icon != null) SquircleShape(4.0) else RoundedCornerShape(18.dp)
     val fill: Brush = when {
         active -> Soft.accent
-        outlined -> SolidColor(Soft.tint)
+        outlined -> SolidColor(if (dark) Color(0x1FFFFFFF) else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
-    val base = if (active) Color.White else Soft.ink
+    val base = if (active || dark) Color.White else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.32f)
     Box(
         modifier

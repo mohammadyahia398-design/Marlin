@@ -1,0 +1,70 @@
+package com.marlin.app
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+
+/** The floating glass bar over the canvas: history, zoom, clipboard, delete and help. */
+@Composable
+fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier) {
+    val hasSel = editor.selectedIds.isNotEmpty()
+    var zoomOpen by remember { mutableStateOf(false) }
+    Searchable(
+        "",
+        listOf(
+            MenuEntry("تراجع", editor.canUndo) { editor.undo() },
+            MenuEntry("إعادة", editor.canRedo) { editor.redo() },
+            MenuEntry("قص", hasSel) { editor.cutSelected() },
+            MenuEntry("نسخ", hasSel) { editor.copySelected() },
+            MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
+        ),
+    )
+    val shape = RoundedCornerShape(26.dp)
+    Box(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+        Row(
+            Modifier.glass(shape).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
+            IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
+            GlassDivider(false)
+            Box {
+                IconTap(null, "${(editor.scale * 100f).roundToInt()}%", onClick = { zoomOpen = true }, outlined = true)
+                MenuItems(
+                    zoomOpen,
+                    listOf(
+                        MenuEntry("ملاءمة") { editor.fit() },
+                        MenuEntry("كل اللوحات", editor.boards.size > 1) { editor.fitAll() },
+                        MenuEntry("تكبير 25%") { editor.zoomTo(0.25f) },
+                        MenuEntry("تكبير 50%") { editor.zoomTo(0.5f) },
+                        MenuEntry("تكبير 100%") { editor.zoomTo(1f) },
+                        MenuEntry("تكبير 200%") { editor.zoomTo(2f) },
+                        MenuEntry("تكبير 400%") { editor.zoomTo(4f) },
+                    ),
+                ) { zoomOpen = false }
+            }
+            IconTap(iconOf("ملاءمة"), "ملاءمة", onClick = { editor.fit() })
+            GlassDivider(false)
+            IconTap(iconOf("مقص"), "قص", onClick = { editor.cutSelected() }, enabled = hasSel)
+            IconTap(iconOf("نسخ"), "نسخ", onClick = { editor.copySelected() }, enabled = hasSel)
+            IconTap(null, "لصق", onClick = { editor.pasteClip() }, enabled = editor.canPaste)
+            GlassDivider(false)
+            IconTap(iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() }, enabled = hasSel)
+            GlassDivider(false)
+            IconTap(null, "؟", onClick = { open("help") })
+        }
+    }
+}

@@ -183,6 +183,7 @@ fun MarlinScreen() {
                 SelectionShortcuts(editor)
                 MultiSelectBar(editor, Modifier.align(Alignment.BottomCenter))
                 PointBar(editor, Modifier.align(Alignment.BottomCenter))
+                TopBar(editor, { dialog = it }, Modifier.align(Alignment.TopCenter))
                 CornerPanel(editor)
                 SidePanel(editor, panel, { panel = false }) { dialog = it }
                 ViewAngleChip(editor)
@@ -231,7 +232,7 @@ fun MarlinScreen() {
                     color = Soft.ink,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(8.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = 64.dp, bottom = 8.dp)
                         .floating(RoundedCornerShape(18.dp), 6.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     fontSize = 12.sp,
@@ -254,6 +255,19 @@ fun MarlinScreen() {
     val b = editor.selectionBounds()
     when (dialog) {
         "search" -> CommandSearch { dialog = null }
+        "help" -> SoftDialog(
+            onDismissRequest = { dialog = null },
+            confirmButton = { SoftButton(onClick = { dialog = null }) { Text("تم") } },
+            title = { Text("مساعدة", color = Soft.ink) },
+            text = {
+                Column {
+                    Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.ink, fontSize = 14.sp)
+                    Text("• إصبعان للتكبير والتحريك، وزر % للتكبير الدقيق", color = Soft.ink, fontSize = 14.sp)
+                    Text("• قص ونسخ ولصق من الشريط العلوي، و«تكرار» في شريط التحديد", color = Soft.ink, fontSize = 14.sp)
+                    Text("• «بحث» في الأسفل يجد أي أمر", color = Soft.ink, fontSize = 14.sp)
+                }
+            },
+        )
         "export" -> ExportDialog(
             boardCount = editor.boards.size,
             onOk = { o ->

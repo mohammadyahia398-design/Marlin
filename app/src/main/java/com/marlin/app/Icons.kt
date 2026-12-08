@@ -163,6 +163,7 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "للخلف" to LucideR.drawable.lucide_ic_send_to_back,
     "للمقدمة" to LucideR.drawable.lucide_ic_bring_to_front,
     "نسخ" to LucideR.drawable.lucide_ic_copy,
+    "تكرار" to LucideR.drawable.lucide_ic_copy,
     "تراجع" to LucideR.drawable.lucide_ic_undo_2,
     "إعادة" to LucideR.drawable.lucide_ic_redo_2,
     "طبقات" to LucideR.drawable.lucide_ic_layers,

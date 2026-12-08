@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -18,17 +19,18 @@ fun MultiSelectBar(editor: Editor, modifier: Modifier = Modifier) {
     if (!editor.multiSelect && n == 0) return
     val shape = RoundedCornerShape(26.dp)
     Row(
-        modifier.padding(bottom = 12.dp).floating(shape, 12.dp).padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier.padding(bottom = 12.dp).glass(shape, dark = true, elevation = 12.dp).padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTap(iconOf("تحديد متعدد"), "تحديد متعدد", onClick = { editor.toggleMultiSelect() }, active = editor.multiSelect)
+        IconTap(iconOf("تحديد متعدد"), "تحديد متعدد", onClick = { editor.toggleMultiSelect() }, active = editor.multiSelect, dark = true)
         Text(
             if (n == 0) "المس الأشكال" else "$n محدد",
-            color = Soft.ink,
+            color = Color.White,
             fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 8.dp),
         )
-        IconTap(iconOf("تحديد الكل"), "تحديد الكل", onClick = { editor.selectAll() }, enabled = editor.shapes.isNotEmpty())
-        IconTap(iconOf("إلغاء التحديد"), "إلغاء التحديد", onClick = { editor.clearSelection() }, enabled = n > 0)
+        GlassDivider(true)
+        IconTap(iconOf("تحديد الكل"), "تحديد الكل", onClick = { editor.selectAll() }, enabled = editor.shapes.isNotEmpty(), dark = true)
+        IconTap(iconOf("إلغاء التحديد"), "إلغاء التحديد", onClick = { editor.clearSelection() }, enabled = n > 0, dark = true)
     }
 }
