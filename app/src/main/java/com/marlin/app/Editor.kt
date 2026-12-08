@@ -3080,6 +3080,77 @@ class Editor {
         }
     }
 
+    /**
+     * Merge Selected (vectorcraft layer.merge): the selected shapes move into the group of the front one,
+     * keeping their stacking order. Shapes of a symbol copy stay where they are.
+     */
+    fun mergeSelected() {
+        val ids = selectedIds.toSet()
+        val sel = shapes.filter { it.id in ids }
+        if (sel.size < 2) {
+            message = "حدد شكلين أو أكثر للدمج"
+            return
+        }
+        val into = sel.last().groups
+        if (into.isEmpty()) {
+            message = "الدمج يذهب إلى مجموعة الشكل الأمامي، وهو ليس داخل مجموعة"
+            return
+        }
+        if (into.any { it.symbol != 0L } || sel.any { s -> s.groups.any { it.symbol != 0L } }) {
+            message = "لا يُدمج من نسخة رمز ولا إليها"
+            return
+        }
+        if (sel.all { it.groups == into }) {
+            message = "كلها في المجموعة نفسها"
+            return
+        }
+        remember()
+        shapes = shapes.map { if (it.id in ids) it.copy(groups = into) else it }
+        message = "تم الدمج في مجموعة الشكل الأمامي"
+    }
+
+    /**
+     * Reverse Order (vectorcraft layer.reverse): the stacking order of two or more selected shapes that
+     * share a group (or none) is reversed; each keeps the places the others held.
+     */
+    fun reverseSelected() {
+        val ids = selectedIds.toSet()
+        val buckets = shapes.withIndex()
+            .filter { it.value.id in ids }
+            .groupBy { v -> v.value.groups.map { it.id } }
+            .values
+            .filter { it.size >= 2 }
+        if (buckets.isEmpty()) {
+            message = "حدد شكلين أو أكثر في المجموعة نفسها"
+            return
+        }
+        remember()
+        val out = shapes.toMutableList()
+        for (b in buckets) {
+            val nodes = b.map { it.value }.reversed()
+            for ((k, item) in b.withIndex()) out[item.index] = nodes[k]
+        }
+        shapes = out
+        message = "تم عكس الترتيب"
+    }
+
+    /** Flatten Artwork (vectorcraft layer.flatten): every group opens up, hidden shapes are discarded. */
+    fun flattenArtwork() {
+        val hidden = shapes.count { it.hidden }
+        val grouped = shapes.any { s -> s.groups.any { it.symbol == 0L } }
+        if (hidden == 0 && !grouped) {
+            message = "لا شيء لتسطيحه"
+            return
+        }
+        remember()
+        shapes = shapes.filter { !it.hidden }.map { s ->
+            if (s.groups.any { it.symbol == 0L }) s.copy(groups = s.groups.filter { it.symbol != 0L }) else s
+        }
+        selectedIds = selectedIds.filter { id -> shapes.firstOrNull { it.id == id }?.touchable == true }
+        entered = emptyList()
+        message = if (hidden > 0) "تم التسطيح وحُذف $hidden مخفيًا. «تراجع» يعيده" else "تم التسطيح. «تراجع» يعيده"
+    }
+
     /** Layers list: hides every shape outside [keep]. */
     fun hideOthers(keep: Set<Long>) {
         if (shapes.none { it.id !in keep && !it.hidden }) return

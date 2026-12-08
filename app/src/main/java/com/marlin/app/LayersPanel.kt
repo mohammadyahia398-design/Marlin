@@ -76,6 +76,8 @@ private fun lpOthersMenu(editor: Editor, keep: Set<Long>): List<MenuEntry> {
     // The clip window is the front shape of the selection, so it needs two or more.
     if (editor.selectedIds.size >= 2) {
         out.add(MenuEntry("قناع القص") { editor.clipSelected() }.withIcon(LucideR.drawable.lucide_ic_crop))
+        out.add(MenuEntry("دمج") { editor.mergeSelected() }.withIcon(LucideR.drawable.lucide_ic_merge))
+        out.add(MenuEntry("عكس الترتيب") { editor.reverseSelected() }.withIcon(LucideR.drawable.lucide_ic_arrow_up_down))
     }
     if (editor.shapes.any { it.id !in keep && !it.hidden }) {
         out.add(MenuEntry("إخفاء الآخرين") { editor.hideOthers(keep) }.withIcon(LucideR.drawable.lucide_ic_eye_off))
@@ -101,20 +103,53 @@ private fun lpKindName(k: ShapeKind): String = when (k) {
 
 private sealed interface LpRow
 
+/**
+ * Search and filter of the layers list (vectorcraft's Search All + Filter): a row stays when its name holds
+ * the text, its kind is one ticked and it is in one of the states ticked (a section with nothing ticked
+ * takes every row), or when a row inside it stays. It changes neither the document nor the selection.
+ */
+private data class LpFilter(
+    val text: String = "",
+    val hidden: Boolean = false,
+    val locked: Boolean = false,
+    val kinds: Set<ShapeKind> = emptySet(),
+) {
+    val ticks: Boolean get() = hidden || locked || kinds.isNotEmpty()
+    val active: Boolean get() = text.isNotBlank() || ticks
+
+    fun passes(s: Shape): Boolean {
+        if (!active) return true
+        val name = s.name.ifEmpty { "${lpKindName(s.kind)} ${s.id}" }
+        if (text.isNotBlank() && !name.contains(text.trim(), ignoreCase = true)) return false
+        if (kinds.isNotEmpty() && s.kind !in kinds) return false
+        if ((hidden || locked) && !((hidden && s.hidden) || (locked && s.locked))) return false
+        return true
+    }
+
+    /** A group's own name counts only for the text, with no kind or state ticked. */
+    fun passesGroup(name: String): Boolean =
+        active && !ticks && name.ifEmpty { "مجموعة" }.contains(text.trim(), ignoreCase = true)
+}
+
 private class LpGroup(val id: Long, val name: String, val depth: Int) : LpRow
 
 private class LpShape(val shape: Shape, val depth: Int) : LpRow
 
 /** [list] is front first. A group is listed where its front member is, with its members under it unless folded. */
-private fun lpTree(list: List<Shape>, depth: Int, folded: Set<Long>, out: MutableList<LpRow>) {
+private fun lpTree(list: List<Shape>, depth: Int, folded: Set<Long>, out: MutableList<LpRow>, f: LpFilter = LpFilter()) {
     val seen = HashSet<Long>()
     for (s in list) {
         val g = s.groups.getOrNull(depth)
         if (g == null) {
-            out.add(LpShape(s, depth))
+            if (f.passes(s)) out.add(LpShape(s, depth))
         } else if (seen.add(g.id)) {
-            out.add(LpGroup(g.id, g.name, depth))
-            if (g.id !in folded) lpTree(list.filter { it.groups.getOrNull(depth)?.id == g.id }, depth + 1, folded, out)
+            // Rows that hold others show open while a filter is on.
+            val inner = ArrayList<LpRow>()
+            if (g.id !in folded || f.active) lpTree(list.filter { it.groups.getOrNull(depth)?.id == g.id }, depth + 1, folded, inner, f)
+            if (!f.active || inner.isNotEmpty() || f.passesGroup(g.name)) {
+                out.add(LpGroup(g.id, g.name, depth))
+                out.addAll(inner)
+            }
         }
     }
 }
@@ -135,6 +170,8 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, open: (Stri
     var tab by remember { mutableStateOf(PanelTab.Layers) }
     // Folded groups are remembered while the editor screen lives, even with the panel closed.
     var folded by remember { mutableStateOf(emptySet<Long>()) }
+    var searching by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf(LpFilter()) }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
         val w = if (maxWidth * 0.8f < 290.dp) maxWidth * 0.8f else 290.dp
         AnimatedVisibility(
@@ -154,8 +191,11 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, open: (Stri
                     Box(Modifier.height(4.dp))
                     when (tab) {
                         PanelTab.Layers -> {
-                            LpHeader(editor, open)
-                            LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, Modifier.weight(1f))
+                            LpHeader(editor, open, searching, filter) { on, f ->
+                                searching = on
+                                filter = f
+                            }
+                            LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
                         }
                         PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
                         PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
@@ -198,27 +238,64 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun LpHeader(editor: Editor, open: (String) -> Unit) {
+private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean, filter: LpFilter, onSearch: (Boolean, LpFilter) -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    var fmenu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text("تحديد") })
         Box(Modifier.weight(1f))
+        // Closing the search clears it.
+        LpIcon(LucideR.drawable.lucide_ic_search, 22.dp, if (searching) Soft.accentA else Soft.ink) {
+            onSearch(!searching, LpFilter())
+        }
         Box {
             LpIcon(LucideR.drawable.lucide_ic_plus, 22.dp, Soft.ink) { menu = true }
             MenuItems(
                 menu,
-                listOf(MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() }) + addShapeEntries(open),
+                listOf(
+                    MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() },
+                    MenuEntry("تسطيح", editor.shapes.any { it.hidden || it.groups.any { g -> g.symbol == 0L } }) { editor.flattenArtwork() }
+                        .withIcon(LucideR.drawable.lucide_ic_layers),
+                ) + addShapeEntries(open),
             ) { menu = false }
+        }
+    }
+    if (searching) {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SoftField(
+                value = filter.text,
+                onValueChange = { onSearch(true, filter.copy(text = it)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Box {
+                LpIcon(LucideR.drawable.lucide_ic_list_checks, 22.dp, if (filter.ticks) Soft.accentA else Soft.ink) { fmenu = true }
+                MenuItems(
+                    fmenu,
+                    listOf(
+                        MenuEntry((if (filter.hidden) "✓ " else "") + "مخفي") { onSearch(true, filter.copy(hidden = !filter.hidden)) },
+                        MenuEntry((if (filter.locked) "✓ " else "") + "مقفل") { onSearch(true, filter.copy(locked = !filter.locked)) },
+                    ) + ShapeKind.entries.map { k ->
+                        MenuEntry((if (k in filter.kinds) "✓ " else "") + lpKindName(k)) {
+                            onSearch(true, filter.copy(kinds = if (k in filter.kinds) filter.kinds - k else filter.kinds + k))
+                        }
+                    } + MenuEntry("مسح التصفية", filter.active) { onSearch(true, LpFilter()) },
+                ) { fmenu = false }
+            }
         }
     }
 }
 
 @Composable
-private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, modifier: Modifier) {
+private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, filter: LpFilter, modifier: Modifier) {
     val rows = ArrayList<LpRow>()
-    lpTree(editor.shapes.asReversed(), 0, folded, rows)
+    lpTree(editor.shapes.asReversed(), 0, folded, rows, filter)
     if (rows.isEmpty()) {
-        Text("لا توجد أشكال بعد", color = Soft.ink.copy(alpha = 0.6f), fontSize = 13.sp, modifier = modifier.padding(8.dp))
+        Text(if (filter.active) "لا نتائج" else "لا توجد أشكال بعد", color = Soft.ink.copy(alpha = 0.6f), fontSize = 13.sp, modifier = modifier.padding(8.dp))
         return
     }
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
