@@ -86,8 +86,16 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 MenuEntry("مضلع") { open("polygon") },
                 MenuEntry("نجمة") { open("star") },
             ),
+            sections = listOf(
+                "أساسية" to listOf("دائرة", "مربع", "خط", "مستطيل", "قطع ناقص"),
+                "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "حلزون"),
+            ),
         )
-        RailGroup(editor, RailIcon.Draw, "رسم", listOf(RailTool(Tool.Pen, "قلم", { !editor.curvature }) { editor.usePen(false) }, RailTool(Tool.Pen, "انحناء", { editor.curvature }) { editor.usePen(true) }, RailTool(Tool.Pencil, "قلم حر", { editor.brush.mode == BrushMode.Pencil }) { editor.useBrush(BrushMode.Pencil) }, plain(Tool.Board, "بورد")))
+        RailGroup(editor, RailIcon.Draw, "رسم", listOf(RailTool(Tool.Pen, "قلم", { !editor.curvature }) { editor.usePen(false) }, RailTool(Tool.Pen, "انحناء", { editor.curvature }) { editor.usePen(true) }, RailTool(Tool.Pencil, "قلم حر", { editor.brush.mode == BrushMode.Pencil }) { editor.useBrush(BrushMode.Pencil) }, plain(Tool.Board, "بورد")), sections = listOf(
+            "مسارات" to listOf("قلم", "انحناء"),
+            "رسم حر" to listOf("قلم حر"),
+            "شبكة النقاط" to listOf("بورد"),
+        ))
         RailGroup(
             editor, RailIcon.Edit, "تعديل",
             listOf(
@@ -118,6 +126,11 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 RailTool(Tool.Pencil, "دوّامة", { editor.brush.mode == BrushMode.Twirl }) { editor.useBrush(BrushMode.Twirl) },
                 RailTool(Tool.Pencil, "تقعير", { editor.brush.mode == BrushMode.Pucker }) { editor.useBrush(BrushMode.Pucker) },
                 RailTool(Tool.Pencil, "انتفاخ", { editor.brush.mode == BrushMode.Bloat }) { editor.useBrush(BrushMode.Bloat) },
+            ),
+            sections = listOf(
+                "تشكيل الحدّ" to listOf("تقشير", "تبلور", "تجعيد"),
+                "تحريك" to listOf("دفع", "دوّامة"),
+                "نفخ وتقعير" to listOf("تقعير", "انتفاخ"),
             ),
         )
         Searchable("", listOf(MenuEntry("نص") { open("text") }))
