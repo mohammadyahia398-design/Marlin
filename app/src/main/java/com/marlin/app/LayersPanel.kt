@@ -36,9 +36,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -338,6 +342,56 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
     }
 }
 
+private fun lpKey(r: LpRow): Any = when (r) {
+    is LpLayer -> "L${r.layer.id}"
+    is LpGroup -> "G${r.layerId}_${r.id}"
+    is LpShape -> r.shape.id
+}
+
+/** What a row needs to be dragged: its state and the four gesture callbacks. */
+private class LpDragHandlers(
+    val dragging: Boolean,
+    val offset: Float,
+    val onStart: () -> Unit,
+    val onDrag: (Float) -> Unit,
+    val onEnd: () -> Unit,
+    val onCancel: () -> Unit,
+)
+
+private fun Modifier.lpLift(d: LpDragHandlers): Modifier = this
+    .zIndex(if (d.dragging) 1f else 0f)
+    .graphicsLayer {
+        translationY = if (d.dragging) d.offset else 0f
+        alpha = if (d.dragging) 0.85f else 1f
+    }
+
+/** The grip at the end of a layer or group row: drag it over the rows. [content] is the row's menu. */
+@Composable
+private fun LpGrip(d: LpDragHandlers, ink: Color, content: @Composable () -> Unit) {
+    val startNow by rememberUpdatedState(d.onStart)
+    val dragNow by rememberUpdatedState(d.onDrag)
+    val endNow by rememberUpdatedState(d.onEnd)
+    val cancelNow by rememberUpdatedState(d.onCancel)
+    Box(
+        Modifier
+            .size(width = 22.dp, height = 44.dp)
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { startNow() },
+                    onDragEnd = { endNow() },
+                    onDragCancel = { cancelNow() },
+                ) { change, amount ->
+                    change.consume()
+                    dragNow(amount.y)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+        content()
+    }
+}
+
 @Composable
 private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, filter: LpFilter, modifier: Modifier) {
     val rows = ArrayList<LpRow>()
@@ -369,35 +423,64 @@ private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, 
             )
         }
     }
-    var dragId by remember { mutableStateOf<Long?>(null) }
+    var dragKey by remember { mutableStateOf<Any?>(null) }
     var dragDy by remember { mutableStateOf(0f) }
+    val listState = rememberLazyListState()
     val stepPx = with(LocalDensity.current) { (LpRowH + 4.dp).toPx() }
+    // While a row is held near the top or bottom edge, the list scrolls and the row keeps its place under the finger.
+    LaunchedEffect(dragKey) {
+        if (dragKey == null) return@LaunchedEffect
+        while (true) {
+            delay(16)
+            val info = listState.layoutInfo
+            val item = info.visibleItemsInfo.firstOrNull { it.key == dragKey } ?: continue
+            val y = item.offset + dragDy
+            val edge = stepPx * 0.6f
+            val want = when {
+                y < info.viewportStartOffset + edge -> -14f
+                y + item.size > info.viewportEndOffset - edge -> 14f
+                else -> 0f
+            }
+            if (want != 0f) dragDy += listState.scrollBy(want)
+        }
+    }
     if (rows.isEmpty()) {
         Text(if (filter.active) "لا نتائج" else "لا توجد أشكال بعد", color = Soft.ink.copy(alpha = 0.6f), fontSize = 13.sp, modifier = modifier.padding(8.dp))
         return
     }
-    val from = if (dragId == null) -1 else rows.indexOfFirst { it is LpShape && it.shape.id == dragId }
+    val from = if (dragKey == null) -1 else rows.indexOfFirst { lpKey(it) == dragKey }
     val raw = if (from < 0) 0 else from + Math.round(dragDy / stepPx)
-    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        itemsIndexed(rows, key = { _, r -> when (r) { is LpLayer -> "L${r.layer.id}"; is LpGroup -> "G${r.layerId}_${r.id}"; else -> (r as LpShape).shape.id } }) { i, row ->
+    val handlers: (Any) -> LpDragHandlers = { key ->
+        LpDragHandlers(
+            dragging = dragKey == key,
+            offset = dragDy,
+            onStart = { dragKey = key; dragDy = 0f },
+            onDrag = { dragDy += it },
+            onEnd = {
+                if (from >= 0) lpDropRow(editor, rows, from, raw)
+                dragKey = null
+                dragDy = 0f
+            },
+            onCancel = { dragKey = null; dragDy = 0f },
+        )
+    }
+    LazyColumn(modifier, state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        itemsIndexed(rows, key = { _, r -> lpKey(r) }) { i, row ->
             val mark = lpMarkAt(rows, from, raw, i)
             if (row is LpLayer) {
-                LpLayerRow(editor, row.layer, row.depth, -row.layer.id in folded, mark) { onFold(-row.layer.id) }
+                LpLayerRow(editor, row.layer, row.depth, -row.layer.id in folded, mark, handlers(lpKey(row))) { onFold(-row.layer.id) }
             } else if (row is LpGroup) {
-                LpGroupRow(editor, row, row.id in folded, mark) { onFold(row.id) }
+                LpGroupRow(editor, row, row.id in folded, mark, handlers(lpKey(row))) { onFold(row.id) }
             } else if (row is LpShape) {
+                val d = handlers(lpKey(row))
                 LpShapeRow(
                     editor, row.shape, row.depth, mark,
-                    dragging = dragId == row.shape.id,
-                    offset = dragDy,
-                    onDragStart = { dragId = row.shape.id; dragDy = 0f },
-                    onDrag = { dragDy += it },
-                    onDragEnd = {
-                        if (from >= 0) lpDropRow(editor, rows, from, raw)
-                        dragId = null
-                        dragDy = 0f
-                    },
-                    onDragCancel = { dragId = null; dragDy = 0f },
+                    dragging = d.dragging,
+                    offset = d.offset,
+                    onDragStart = d.onStart,
+                    onDrag = d.onDrag,
+                    onDragEnd = d.onEnd,
+                    onDragCancel = d.onCancel,
                 )
             }
         }
@@ -416,7 +499,62 @@ private fun lpMarkAt(rows: List<LpRow>, from: Int, raw: Int, i: Int): Int {
 }
 
 private fun lpDropRow(editor: Editor, rows: List<LpRow>, from: Int, raw: Int) {
-    val id = (rows[from] as? LpShape)?.shape?.id ?: return
+    when (val src = rows[from]) {
+        is LpShape -> lpDropShape(editor, rows, from, raw, src.shape.id)
+        is LpGroup -> lpDropGroup(editor, rows, from, raw, src.id)
+        is LpLayer -> lpDropLayer(editor, rows, from, raw, src.layer.id)
+    }
+}
+
+/** A layer dropped on a layer row (going down) nests inside it; anywhere else it lands beside the layer that row belongs to. */
+private fun lpDropLayer(editor: Editor, rows: List<LpRow>, from: Int, raw: Int, id: Long) {
+    if (raw < 0) {
+        editor.moveLayerToEdge(id, true)
+        return
+    }
+    if (raw > rows.lastIndex) {
+        editor.moveLayerToEdge(id, false)
+        return
+    }
+    if (raw == from) return
+    val down = raw > from
+    val t = rows[raw]
+    val target = when (t) {
+        is LpLayer -> t.layer.id
+        is LpGroup -> t.layerId
+        is LpShape -> t.shape.layer
+    }
+    if (t is LpLayer && down) editor.nestLayer(id, target) else editor.placeLayerBeside(id, target, !down)
+}
+
+private fun lpDropGroup(editor: Editor, rows: List<LpRow>, from: Int, raw: Int, gid: Long) {
+    if (raw < 0) {
+        editor.dropGroupRoot(gid, true)
+        return
+    }
+    if (raw > rows.lastIndex) {
+        editor.dropGroupRoot(gid, false)
+        return
+    }
+    if (raw == from) return
+    val down = raw > from
+    when (val t = rows[raw]) {
+        is LpLayer -> {
+            val at = editor.layers.indexOfFirst { it.id == t.layer.id }
+            if (down) {
+                editor.dropGroupOnLayer(gid, t.layer.id, true)
+            } else if (at >= 0 && at < editor.layers.lastIndex) {
+                editor.dropGroupOnLayer(gid, editor.layers[at + 1].id, false)
+            } else {
+                editor.dropGroupRoot(gid, true)
+            }
+        }
+        is LpGroup -> editor.dropGroup(gid, t.id, true, down)
+        is LpShape -> editor.dropGroup(gid, t.shape.id, false, down)
+    }
+}
+
+private fun lpDropShape(editor: Editor, rows: List<LpRow>, from: Int, raw: Int, id: Long) {
     if (raw < 0) {
         editor.dropLayerRoot(id, true)
         return
@@ -580,7 +718,7 @@ private fun LpThumb(s: Shape) {
 /** A group's thumbnail: its visible shapes (all of them if every one is hidden) drawn together in one box. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean, mark: Int, onFold: () -> Unit) {
+private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean, mark: Int, drag: LpDragHandlers, onFold: () -> Unit) {
     val members = editor.layerShapes(layer.id)
     val hidden = editor.layerHidden(layer)
     val locked = editor.layerLocked(layer)
@@ -588,10 +726,12 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
     val chosen = members.isNotEmpty() && members.all { it.id in editor.selectedIds }
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var colorMenu by remember { mutableStateOf(false) }
     val bg by animateColorAsState(if (chosen) LpOrange else if (current) LpPeach else Soft.tint, label = "lpLayerBg")
     val ink = if (chosen) Color.White else Soft.ink
     Row(
         Modifier
+            .lpLift(drag)
             .fillMaxWidth()
             .height(44.dp)
             .padding(start = lpIndent(depth))
@@ -614,6 +754,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             onFold,
         )
         LpGroupThumb(editor.layerTreeShapes(layer.id), 28.dp)
+        if (layer.color != 0) Box(Modifier.size(8.dp).background(Color(layer.color), RoundedCornerShape(4.dp)))
         val masked = editor.activeMasks()[layer.id] != null
         if (masked) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع قص", tint = ink, modifier = Modifier.size(14.dp))
         Text(
@@ -637,12 +778,20 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             ink,
             Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleLayerHidden(layer.id) }
-        // Keeps the layer's eye and lock in line with those of the other rows. Long press opens the menu.
-        Box(Modifier.width(22.dp)) {
+        // The grip drags the layer (onto another layer row to nest it). Long press opens the menu.
+        LpGrip(drag, ink) {
+            MenuItems(
+                colorMenu,
+                LAYER_COLORS.map { (name, c) ->
+                    MenuEntry((if (layer.color == c) "✓ " else "") + name) { editor.setLayerColor(layer.id, c) }
+                },
+            ) { colorMenu = false }
             MenuItems(
                 menu,
                 listOf(
                     MenuEntry("تسمية") { renaming = true },
+                    MenuEntry("تكرار الطبقة") { editor.duplicateLayer(layer.id) },
+                    MenuEntry("لون الطبقة") { colorMenu = true },
                     MenuEntry("طبقة فرعية جديدة") { editor.addSublayer(layer.id) }.withIcon(LucideR.drawable.lucide_ic_layers),
                     MenuEntry("تحديد الأشكال", editor.layerTreeShapes(layer.id).isNotEmpty()) { editor.selectLayerShapes(layer.id) },
                     MenuEntry("نقل التحديد إلى هنا", editor.selectedIds.isNotEmpty()) { editor.moveSelectedToLayer(layer.id) },
@@ -700,7 +849,7 @@ private fun LpGroupThumb(members: List<Shape>, side: Dp = 32.dp) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int, onFold: () -> Unit) {
+private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int, drag: LpDragHandlers, onFold: () -> Unit) {
     val members = editor.groupMembers(row.id)
     val allHidden = members.isNotEmpty() && members.all { it.hidden }
     val allLocked = members.isNotEmpty() && members.all { it.locked }
@@ -712,6 +861,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
     val ink = if (chosen) Color.White else Soft.ink
     Row(
         Modifier
+            .lpLift(drag)
             .fillMaxWidth()
             .height(44.dp)
             .padding(start = lpIndent(row.depth))
@@ -759,8 +909,8 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             ink,
             Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleGroupHidden(row.id) }
-        // Keeps the group's eye and lock in line with those of the shape rows. Long press opens the menu.
-        Box(Modifier.width(22.dp)) {
+        // The grip drags the whole group. Long press opens the menu.
+        LpGrip(drag, ink) {
             MenuItems(
                 menu,
                 listOf(

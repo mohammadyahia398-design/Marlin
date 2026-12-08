@@ -40,6 +40,20 @@ data class Layer(
     val opacity: Float = 1f,
     /** Id of the shape that clips the rest of the layer and its sublayers (0 = no mask). */
     val mask: Long = 0L,
+    /** ARGB tag shown as a dot on the layer's row (0 = none). Copied with the layer. */
+    val color: Int = 0,
+)
+
+/** The tags a layer can take, by name. */
+val LAYER_COLORS: List<Pair<String, Int>> = listOf(
+    "بدون لون" to 0,
+    "أحمر" to 0xFFE5484D.toInt(),
+    "برتقالي" to 0xFFF09A38.toInt(),
+    "أصفر" to 0xFFE9C46A.toInt(),
+    "أخضر" to 0xFF3FA66B.toInt(),
+    "أزرق" to 0xFF3B82F6.toInt(),
+    "بنفسجي" to 0xFF8B5CF6.toInt(),
+    "وردي" to 0xFFEC6BA1.toInt(),
 )
 
 /** How a shape is painted. The three outline modes control where the border sits. */

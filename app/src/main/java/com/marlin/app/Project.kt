@@ -194,6 +194,7 @@ private fun layersToJson(list: List<Layer>): JSONArray {
         if (l.parent != 0L) o.put("parent", l.parent)
         if (l.opacity < 1f) o.put("opacity", l.opacity.toDouble())
         if (l.mask != 0L) o.put("mask", l.mask)
+        if (l.color != 0) o.put("color", l.color)
         a.put(o)
     }
     return a
@@ -209,7 +210,7 @@ fun layersFromProject(text: String): List<Layer> {
             val o = arr.getJSONObject(i)
             val id = o.getLong("id")
             if (id <= 0L || !seen.add(id)) continue
-            out.add(Layer(id, o.optString("name", "").ifEmpty { "طبقة ${out.size + 1}" }, o.optBoolean("hidden", false), o.optBoolean("locked", false), o.optLong("parent", 0L), o.optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f), o.optLong("mask", 0L)))
+            out.add(Layer(id, o.optString("name", "").ifEmpty { "طبقة ${out.size + 1}" }, o.optBoolean("hidden", false), o.optBoolean("locked", false), o.optLong("parent", 0L), o.optDouble("opacity", 1.0).toFloat().coerceIn(0f, 1f), o.optLong("mask", 0L), o.optInt("color", 0)))
         }
         out
     } catch (e: Exception) {

@@ -1901,6 +1901,59 @@ class Editor {
         shapes = list
     }
 
+    /** Drop of a whole group from the layers list; same targets as [dropLayer]. */
+    fun dropGroup(gid: Long, targetId: Long, onGroup: Boolean, down: Boolean) {
+        val members = groupMembers(gid)
+        if (members.isEmpty()) return
+        val gone = members.map { it.id }.toHashSet()
+        val rest = shapes.filter { it.id !in gone }
+        val path: List<GroupRef>
+        val at: Int
+        val layer: Long
+        if (!onGroup) {
+            val t = rest.firstOrNull { it.id == targetId } ?: return
+            val i = rest.indexOf(t)
+            path = t.groups
+            layer = t.layer
+            at = if (down) i else i + 1
+        } else {
+            val inside = rest.filter { m -> m.groups.any { it.id == targetId } }
+            if (inside.isEmpty()) return
+            val k = inside.first().groups.indexOfFirst { it.id == targetId }
+            path = inside.first().groups.take(if (down) k + 1 else k)
+            layer = inside.first().layer
+            at = rest.indexOf(inside.last()) + 1
+        }
+        placeGroup(members, rest, gid, path, at, layer)
+    }
+
+    /** A whole group dropped on a layer row: out of its groups, on top of (or under all of) that layer. */
+    fun dropGroupOnLayer(gid: Long, layerId: Long, top: Boolean) {
+        val members = groupMembers(gid)
+        if (members.isEmpty() || layers.none { it.id == layerId }) return
+        val gone = members.map { it.id }.toHashSet()
+        val rest = shapes.filter { it.id !in gone }
+        placeGroup(members, rest, gid, emptyList(), if (top) rest.size else 0, layerId)
+    }
+
+    /** A whole group dropped above the top row or below the bottom row. */
+    fun dropGroupRoot(gid: Long, top: Boolean) =
+        dropGroupOnLayer(gid, if (top) layers.last().id else layers.first().id, top)
+
+    private fun placeGroup(members: List<Shape>, rest: List<Shape>, gid: Long, path: List<GroupRef>, at: Int, layer: Long) {
+        val k = members.first().groups.indexOfFirst { it.id == gid }
+        if (k < 0) return
+        val ref = members.first().groups[k]
+        val moved = members.map { it.copy(groups = path + ref + it.groups.drop(k + 1), layer = layer) }
+        val list = rest.toMutableList()
+        list.addAll(at.coerceIn(0, list.size), moved)
+        val same = list.map { it.id } == shapes.map { it.id } &&
+            moved.indices.all { moved[it].groups == members[it].groups && moved[it].layer == members[it].layer }
+        if (same) return
+        remember()
+        shapes = list
+    }
+
     fun toggleHidden(id: Long) = changeLayer(id) { it.copy(hidden = !it.hidden) }
 
     fun toggleLocked(id: Long) = changeLayer(id) { it.copy(locked = !it.locked) }
@@ -2778,14 +2831,98 @@ class Editor {
     }
 
     /** Index where the layer's block (its sublayers, then itself) begins. */
-    private fun blockStart(i: Int): Int {
-        val ids = hashSetOf(layers[i].id)
+    private fun blockStart(i: Int): Int = blockStartIn(layers, i)
+
+    private fun blockStartIn(list: List<Layer>, i: Int): Int {
+        val ids = hashSetOf(list[i].id)
         var k = i - 1
-        while (k >= 0 && layers[k].parent in ids) {
-            ids.add(layers[k].id)
+        while (k >= 0 && list[k].parent in ids) {
+            ids.add(list[k].id)
             k--
         }
         return k + 1
+    }
+
+    /** The layer (with its sublayers) becomes the top sublayer of [parentId]. Not an undo step. */
+    fun nestLayer(id: Long, parentId: Long) {
+        val i = layers.indexOfFirst { it.id == id }
+        if (i < 0 || layers.none { it.id == parentId } || parentId in layerTreeIds(id)) return
+        val bs = blockStart(i)
+        val block = layers.subList(bs, i + 1).toMutableList()
+        block[block.lastIndex] = block.last().copy(parent = parentId)
+        val rest = layers.subList(0, bs) + layers.subList(i + 1, layers.size)
+        val at = rest.indexOfFirst { it.id == parentId }
+        if (at < 0) return
+        layers = rest.subList(0, at) + block + rest.subList(at, rest.size)
+        shapes = shapes.toList()
+    }
+
+    /** The layer (with its sublayers) lands next to [targetId], above it when [above], with the same parent. Not an undo step. */
+    fun placeLayerBeside(id: Long, targetId: Long, above: Boolean) {
+        val i = layers.indexOfFirst { it.id == id }
+        if (i < 0 || targetId in layerTreeIds(id)) return
+        val target = layers.firstOrNull { it.id == targetId } ?: return
+        val bs = blockStart(i)
+        val block = layers.subList(bs, i + 1).toMutableList()
+        block[block.lastIndex] = block.last().copy(parent = target.parent)
+        val rest = layers.subList(0, bs) + layers.subList(i + 1, layers.size)
+        val ti = rest.indexOfFirst { it.id == targetId }
+        if (ti < 0) return
+        val at = if (above) ti + 1 else blockStartIn(rest, ti)
+        layers = rest.subList(0, at) + block + rest.subList(at, rest.size)
+        shapes = shapes.toList()
+    }
+
+    /** The layer (with its sublayers) goes to the very top or bottom of the list, out of its parent. Not an undo step. */
+    fun moveLayerToEdge(id: Long, top: Boolean) {
+        val i = layers.indexOfFirst { it.id == id }
+        if (i < 0) return
+        val bs = blockStart(i)
+        val block = layers.subList(bs, i + 1).toMutableList()
+        block[block.lastIndex] = block.last().copy(parent = 0L)
+        val rest = layers.subList(0, bs) + layers.subList(i + 1, layers.size)
+        layers = if (top) rest + block else block + rest
+        shapes = shapes.toList()
+    }
+
+    /** Copies the layer with its sublayers and shapes right above it; the copy becomes the current layer. Keeps opacity, mask and colour tag. */
+    fun duplicateLayer(id: Long) {
+        val i = layers.indexOfFirst { it.id == id }
+        if (i < 0) return
+        val block = layers.subList(blockStart(i), i + 1).toList()
+        val fresh = HashMap<Long, Long>()
+        for (l in block) fresh[l.id] = nextId++
+        val copies = ArrayList<Shape>()
+        val maskOf = HashMap<Long, Long>()
+        for (l in block) {
+            for (s in layerShapes(l.id)) {
+                val nid = nextId++
+                maskOf[s.id] = nid
+                copies.add(s.copy(id = nid, layer = fresh.getValue(l.id)))
+            }
+        }
+        val made = block.map { l ->
+            l.copy(
+                id = fresh.getValue(l.id),
+                name = if (l.id == id) "${l.name} نسخة".take(40) else l.name,
+                parent = if (l.id == id) l.parent else (fresh[l.parent] ?: l.parent),
+                mask = maskOf[l.mask] ?: 0L,
+            )
+        }
+        val grown = layers.toMutableList()
+        grown.addAll(i + 1, made)
+        layers = grown
+        if (copies.isNotEmpty()) {
+            remember()
+            shapes = shapes + regroup(copies)
+        }
+        currentLayer = fresh.getValue(id)
+        message = "نُسخت الطبقة مع ${copies.size} شكلًا"
+    }
+
+    /** Colour tag of the layer's row; 0 takes it off. Not an undo step. */
+    fun setLayerColor(id: Long, color: Int) {
+        layers = layers.map { if (it.id == id) it.copy(color = color) else it }
     }
 
     fun chooseLayer(id: Long) {
