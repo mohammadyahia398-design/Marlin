@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ fun MarlinScreen() {
     val editor = remember { Editor() }
     val reference = remember { Reference() }
     var dialog by remember { mutableStateOf<String?>(null) }
+    var panel by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val main = remember { Handler(Looper.getMainLooper()) }
@@ -181,6 +183,7 @@ fun MarlinScreen() {
                 SelectionShortcuts(editor)
                 MultiSelectBar(editor, Modifier.align(Alignment.BottomCenter))
                 CornerPanel(editor)
+                SidePanel(editor, panel, { panel = false }) { dialog = it }
                 ViewAngleChip(editor)
                 Text(
                     note ?: editor.message ?: when {
@@ -406,7 +409,10 @@ fun MarlinScreen() {
             title = "اسم اللوحة",
         )
         "preview" -> PreviewDialog(editor.visibleShapes) { dialog = null }
-        "layers" -> LayersDialog(editor) { dialog = null }
+        "layers" -> LaunchedEffect(Unit) {
+            panel = !panel
+            dialog = null
+        }
         "recolor" -> RecolorDialog(editor) { dialog = null }
         "brush" -> BrushDialog(editor) { dialog = null }
         "varwidth" -> WidthDialog(editor) { dialog = null }
