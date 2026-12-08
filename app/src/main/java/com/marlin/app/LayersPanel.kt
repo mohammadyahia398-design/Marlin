@@ -69,6 +69,29 @@ private val LpOrange = Color(0xFFF09A38)
 private val LpPeach = Color(0xFFFBE8C8)
 private val LpPercents = listOf(100, 75, 50, 25, 10, 0)
 
+/** The entries every row's menu ends with: hide or lock the others, bring everything back (only when needed). */
+private fun lpOthersMenu(editor: Editor, keep: Set<Long>): List<MenuEntry> {
+    val out = ArrayList<MenuEntry>()
+    out.add(MenuEntry("تحديد الموقع") { editor.locateShapes(keep) }.withIcon(LucideR.drawable.lucide_ic_scan_search))
+    // The clip window is the front shape of the selection, so it needs two or more.
+    if (editor.selectedIds.size >= 2) {
+        out.add(MenuEntry("قناع القص") { editor.clipSelected() }.withIcon(LucideR.drawable.lucide_ic_crop))
+    }
+    if (editor.shapes.any { it.id !in keep && !it.hidden }) {
+        out.add(MenuEntry("إخفاء الآخرين") { editor.hideOthers(keep) }.withIcon(LucideR.drawable.lucide_ic_eye_off))
+    }
+    if (editor.shapes.any { it.id !in keep && !it.locked }) {
+        out.add(MenuEntry("قفل الآخرين") { editor.lockOthers(keep) }.withIcon(LucideR.drawable.lucide_ic_lock))
+    }
+    if (editor.shapes.any { it.hidden }) {
+        out.add(MenuEntry("إظهار الكل") { editor.showAll() }.withIcon(LucideR.drawable.lucide_ic_eye))
+    }
+    if (editor.shapes.any { it.locked }) {
+        out.add(MenuEntry("فتح الكل") { editor.unlockAll() }.withIcon(LucideR.drawable.lucide_ic_lock_open))
+    }
+    return out
+}
+
 private fun lpKindName(k: ShapeKind): String = when (k) {
     ShapeKind.Circle -> "دائرة"
     ShapeKind.Square -> "مربع"
@@ -321,8 +344,9 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: ()
                     MenuEntry("تسمية") { renaming = true },
                     MenuEntry("تكرار") { editor.duplicateGroupById(row.id) },
                     MenuEntry("فك التجميع") { editor.ungroupById(row.id) },
+                    MenuEntry("عزل") { editor.enterGroupById(row.id) }.withIcon(LucideR.drawable.lucide_ic_log_in),
                     MenuEntry("حذف") { editor.deleteGroupById(row.id) },
-                ),
+                ) + lpOthersMenu(editor, members.map { it.id }.toSet()),
             ) { menu = false }
         }
     }
@@ -416,7 +440,8 @@ private fun LpShapeRow(editor: Editor, s: Shape, depth: Int) {
                     MenuEntry("تسمية") { renaming = true },
                     MenuEntry("تكرار") { editor.duplicateShapeById(s.id) },
                     MenuEntry("حذف") { editor.deleteShapeById(s.id) },
-                ),
+                ) + (if (s.groups.isEmpty()) emptyList() else listOf(MenuEntry("عزل") { editor.enterGroupById(s.groups.last().id) }.withIcon(LucideR.drawable.lucide_ic_log_in))) +
+                    lpOthersMenu(editor, setOf(s.id)),
             ) { menu = false }
         }
     }

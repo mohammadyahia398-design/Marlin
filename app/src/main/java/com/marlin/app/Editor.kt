@@ -3053,6 +3053,63 @@ class Editor {
         duplicateSelected()
     }
 
+    /** Layers list: isolation inside group [gid], whatever depth it sits at. */
+    fun enterGroupById(gid: Long) {
+        val members = groupMembers(gid)
+        val first = members.firstOrNull() ?: return
+        val i = first.groups.indexOfFirst { it.id == gid }
+        if (i < 0) return
+        entered = first.groups.take(i + 1).map { it.id }
+        selectedIds = members.filter { it.touchable }.map { it.id }
+        multiSelect = false
+        message = "داخل المجموعة «${first.groups[i].name}»: الأشكال الأخرى باهتة"
+    }
+
+    /** Layers list: selects [ids] (the ones that can be touched) and brings them into view. */
+    fun locateShapes(ids: Set<Long>) {
+        val list = shapes.filter { it.id in ids }
+        if (list.isEmpty()) return
+        val box = RectF(boundsOf(list[0].path))
+        for (s in list.drop(1)) box.union(boundsOf(s.path))
+        val pad = maxOf(box.width(), box.height(), 40f) * 0.25f
+        fitRect(box.left - pad, box.top - pad, box.width() + 2 * pad, box.height() + 2 * pad)
+        val free = list.filter { it.touchable }.map { it.id }
+        if (free.isNotEmpty()) {
+            selectedIds = free
+            multiSelect = false
+        }
+    }
+
+    /** Layers list: hides every shape outside [keep]. */
+    fun hideOthers(keep: Set<Long>) {
+        if (shapes.none { it.id !in keep && !it.hidden }) return
+        remember()
+        shapes = shapes.map { if (it.id !in keep) it.copy(hidden = true) else it }
+        selectedIds = selectedIds.filter { id -> shapes.firstOrNull { it.id == id }?.touchable == true }
+    }
+
+    /** Layers list: locks every shape outside [keep]. */
+    fun lockOthers(keep: Set<Long>) {
+        if (shapes.none { it.id !in keep && !it.locked }) return
+        remember()
+        shapes = shapes.map { if (it.id !in keep) it.copy(locked = true) else it }
+        selectedIds = selectedIds.filter { id -> shapes.firstOrNull { it.id == id }?.touchable == true }
+    }
+
+    /** Layers list: shows every hidden shape. */
+    fun showAll() {
+        if (shapes.none { it.hidden }) return
+        remember()
+        shapes = shapes.map { if (it.hidden) it.copy(hidden = false) else it }
+    }
+
+    /** Layers list: unlocks every locked shape. */
+    fun unlockAll() {
+        if (shapes.none { it.locked }) return
+        remember()
+        shapes = shapes.map { if (it.locked) it.copy(locked = false) else it }
+    }
+
     /** Layers list: renames group [gid] wherever it sits. */
     fun renameGroupById(gid: Long, name: String) {
         val clean = name.trim().take(40)
