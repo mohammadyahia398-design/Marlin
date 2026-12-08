@@ -86,6 +86,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     var panel by remember(wide) { mutableStateOf(wide) }
     var note by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    var projectName by remember { mutableStateOf(ProjectStore.name(context.applicationContext, projectId)) }
     val main = remember { Handler(Looper.getMainLooper()) }
     fun flash(msg: String) {
         note = msg
@@ -222,7 +223,15 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         onRemoveImage = { reference.remove(context) },
                     )
                 }
-                TopBar(editor, { dialog = it }, Modifier.align(Alignment.TopCenter))
+                TopBar(
+                    editor,
+                    projectName = projectName,
+                    panelOpen = panel,
+                    onBack = onExit,
+                    onRename = { dialog = "renameProject" },
+                    open = { dialog = it },
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
                 CornerPanel(editor)
                 if (!wide) SidePanel(editor, panel, { panel = false }) { dialog = it }
                 ViewAngleChip(editor)
@@ -443,6 +452,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 editor.addBoard(v[0], v[1])
             },
             onCancel = { dialog = null },
+        )
+        "renameProject" -> RenameDialog(
+            initial = projectName,
+            onOk = { text ->
+                dialog = null
+                ProjectStore.rename(context.applicationContext, projectId, text)
+                projectName = ProjectStore.name(context.applicationContext, projectId)
+            },
+            onCancel = { dialog = null },
+            title = "اسم المشروع",
         )
         "renameBoard" -> RenameDialog(
             initial = editor.boards.getOrNull(editor.activeBoard)?.name.orEmpty(),

@@ -1,12 +1,19 @@
 package com.marlin.app
 
 import com.composables.icons.lucide.R as LucideR
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,12 +21,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
-/** The floating glass bar over the canvas: history, zoom, clipboard, delete and help. */
+/**
+ * The floating glass bar over the canvas: back and project name, history, zoom, clipboard, delete,
+ * help, the «…» menu and the panel button. On a narrow screen the name shrinks first, and clipboard,
+ * delete and help move into «…».
+ */
 @Composable
-fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier) {
+fun TopBar(
+    editor: Editor,
+    projectName: String,
+    panelOpen: Boolean,
+    onBack: () -> Unit,
+    onRename: () -> Unit,
+    open: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val hasSel = editor.selectedIds.isNotEmpty()
     var zoomOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -35,12 +58,15 @@ fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier
     )
     val shape = RoundedCornerShape(26.dp)
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (LocalCompact.current) 3.dp else 8.dp), contentAlignment = Alignment.TopCenter) {
-        // Cut, copy and paste show beside history only where the bar has room (tablet, landscape).
+        // Cut, copy, paste, delete and help show in the bar only where it has room (tablet, landscape).
         val wide = maxWidth >= 520.dp
         Row(
-            Modifier.glass(shape).padding(horizontal = 4.dp, vertical = 2.dp),
+            Modifier.widthIn(max = maxWidth).glass(shape).padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconTap(LucideR.drawable.lucide_ic_chevron_left, "رجوع", onClick = onBack)
+            ProjectChip(projectName, onRename, Modifier.weight(1f, fill = false))
+            GlassDivider(false)
             IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
             IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
             if (wide) {
@@ -65,26 +91,56 @@ fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier
                     ),
                 ) { zoomOpen = false }
             }
-            GlassDivider(false)
-            IconTap(iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() }, enabled = hasSel)
-            Box {
-                IconTap(LucideR.drawable.lucide_ic_chevron_down, "المزيد", onClick = { moreOpen = true })
-                MenuItems(
-                    moreOpen,
-                    listOf(
-                        MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
-                        MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
-                        MenuEntry("ملاءمة") { editor.fit() },
-                        MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
-                        MenuEntry("مساعدة") { open("help") },
-                    ),
-                ) { moreOpen = false }
+            if (wide) {
+                GlassDivider(false)
+                IconTap(iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() }, enabled = hasSel)
+                IconTap(null, "؟", onClick = { open("help") }, outlined = true)
             }
             GlassDivider(false)
-            IconTap(LucideR.drawable.lucide_ic_layers, "طبقات", onClick = {
+            Box {
+                IconTap(null, "…", onClick = { moreOpen = true }, outlined = true)
+                val entries = mutableListOf(
+                    MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
+                    MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
+                    MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
+                )
+                if (!wide) entries.add(MenuEntry("حذف", hasSel) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2))
+                entries.add(MenuEntry("ملاءمة") { editor.fit() })
+                entries.add(MenuEntry("مساعدة") { open("help") })
+                MenuItems(moreOpen, entries) { moreOpen = false }
+            }
+            IconTap(LucideR.drawable.lucide_ic_layers, "اللوحة", active = panelOpen, onClick = {
                 editor.selectTool(Tool.Select)
                 open("layers")
             })
         }
+    }
+}
+
+/** The project's name with a small arrow: touching it asks for a new name. */
+@Composable
+private fun ProjectChip(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .defaultMinSize(minHeight = 38.dp)
+            .padding(start = 8.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            name,
+            color = Soft.ink,
+            fontSize = 14.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Icon(
+            painterResource(LucideR.drawable.lucide_ic_chevron_down),
+            contentDescription = "اسم المشروع",
+            tint = Soft.ink.copy(alpha = 0.5f),
+            modifier = Modifier.size(16.dp),
+        )
     }
 }

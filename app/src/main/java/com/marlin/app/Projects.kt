@@ -77,6 +77,12 @@ object ProjectStore {
         }.sortedByDescending { it.modified }
     }
 
+    fun name(ctx: Context, id: String): String = try {
+        nameFile(ctx, id).readText().trim().ifEmpty { "بلا اسم" }
+    } catch (e: Exception) {
+        "مشروع"
+    }
+
     /** A name not used yet: «مشروع 1»، «مشروع 2»… */
     fun freshName(ctx: Context): String {
         val used = list(ctx).map { it.name }.toSet()
