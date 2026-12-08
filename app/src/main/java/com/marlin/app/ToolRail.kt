@@ -101,6 +101,12 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
                 plain(Tool.Measure, "قياس المسافة"),
             ),
+            sections = listOf(
+                "قص" to listOf("سكين", "مقص"),
+                "مسح" to listOf("ممحاة", "ممحاة المسار"),
+                "بناء" to listOf("بنّاء", "مربعات", "فرشاة الكتلة"),
+                "أخرى" to listOf("زوايا", "قياس المسافة"),
+            ),
         )
         RailGroup(
             editor, RailIcon.Warp, "تشويه",
@@ -230,6 +236,8 @@ private fun RailGroup(
     name: String,
     tools: List<RailTool>,
     extra: List<MenuEntry> = emptyList(),
+    /** Titles with the labels under them; when given, the menu is a side panel of folding sections. */
+    sections: List<Pair<String, List<String>>> = emptyList(),
 ) {
     var expanded by remember { mutableStateOf(false) }
     val current = tools.firstOrNull { it.tool == editor.tool && it.active() }
@@ -241,7 +249,11 @@ private fun RailGroup(
         // The group wears the icon of the tool in use.
         val shown = current?.let { iconOf(it.label) } ?: icon.res
         RailButton(shown, current?.label ?: name, current != null, more = true) { expanded = true }
-        MenuItems(expanded, entries + extra, beside = true) { expanded = false }
+        if (sections.isEmpty()) {
+            MenuItems(expanded, entries + extra, beside = true) { expanded = false }
+        } else {
+            SectionMenu(expanded, name, sections, entries + extra) { expanded = false }
+        }
     }
 }
 
