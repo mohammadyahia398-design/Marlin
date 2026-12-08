@@ -71,6 +71,76 @@ fun cutAlongLine(src: APath, a: Offset, b: Offset): List<APath>? {
     return if (pieces.size == 2) pieces else null
 }
 
+private const val KNIFE_REACH = 3f
+private const val KNIFE_KERF = 0.6f
+private const val KNIFE_GRID = 4f
+
+/**
+ * Cuts [src] only where [stroke] passes right through it (in from outside and out again), leaving a
+ * hair-thin gap. Returns the separate pieces (one opened ring is one piece), or null when nothing is cut.
+ */
+fun cutAlongStroke(src: APath, stroke: List<Offset>): List<APath>? {
+    if (stroke.size < 2) return null
+    // Both ends reach a little further, so an end snapped onto an edge still gets through it.
+    fun beyond(end: Offset, others: List<Offset>): Offset {
+        val from = others.firstOrNull { (end - it).getDistance() >= KNIFE_REACH } ?: others.last()
+        val d = end - from
+        val len = d.getDistance()
+        return if (len < 1e-3f) end else end + d / len * KNIFE_REACH
+    }
+    val line = listOf(beyond(stroke.first(), stroke.drop(1))) + stroke +
+        beyond(stroke.last(), stroke.dropLast(1).asReversed())
+
+    val dense = ArrayList<Offset>()
+    dense.add(line[0])
+    for (i in 1 until line.size) {
+        val d = line[i] - line[i - 1]
+        val steps = d.getDistance().toInt() + 1
+        for (k in 1..steps) dense.add(line[i - 1] + d * (k.toFloat() / steps))
+    }
+
+    val scaled = APath(src)
+    val m = android.graphics.Matrix()
+    m.setScale(KNIFE_GRID, KNIFE_GRID)
+    scaled.transform(m)
+    val bounds = boundsOf(scaled)
+    val clip = android.graphics.Region(
+        bounds.left.toInt() - 1, bounds.top.toInt() - 1, bounds.right.toInt() + 1, bounds.bottom.toInt() + 1,
+    )
+    val area = android.graphics.Region()
+    area.setPath(scaled, clip)
+    val inside = BooleanArray(dense.size) {
+        area.contains((dense[it].x * KNIFE_GRID).toInt(), (dense[it].y * KNIFE_GRID).toInt())
+    }
+
+    var out = APath(src)
+    var cut = false
+    var i = 0
+    while (i < dense.size) {
+        if (!inside[i]) {
+            i++
+            continue
+        }
+        var j = i
+        while (j + 1 < dense.size && inside[j + 1]) j++
+        // A run that starts or ends inside the shape is left alone.
+        if (i > 0 && j < dense.size - 1) {
+            var first = i - 1
+            while (first > 0 && i - first < 3 && !inside[first - 1]) first--
+            var last = j + 1
+            while (last < dense.size - 1 && last - j < 3 && !inside[last + 1]) last++
+            val blade = APath()
+            blade.moveTo(dense[first].x, dense[first].y)
+            for (k in first + 1..last) blade.lineTo(dense[k].x, dense[k].y)
+            out = combine2(out, strokeOutline(blade, KNIFE_KERF), APath.Op.DIFFERENCE) ?: return null
+            cut = true
+        }
+        i = j + 1
+    }
+    if (!cut) return null
+    return separate(out).ifEmpty { null }
+}
+
 /** Regular polygon or star, first point at the top, turning clockwise. */
 fun regularPolygon(n: Int, r: Float, cx: Float, cy: Float, innerRatio: Float?): APath {
     val p = APath()

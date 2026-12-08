@@ -108,8 +108,8 @@ class Editor {
         keep.toList()
     }
 
-    /** The line being drawn with the knife, in world units. */
-    var knifeLine by mutableStateOf<Pair<Offset, Offset>?>(null)
+    /** The path being drawn with the knife, in world units: two ends, or every point when free. */
+    var knifeStroke by mutableStateOf(listOf<Offset>())
         private set
 
     var guidesOn by mutableStateOf(true)
@@ -4528,12 +4528,30 @@ class Editor {
 
     // ---- knife ----
 
-    fun knifeMove(a: Offset, b: Offset) {
-        knifeLine = a to b
+    /** False cuts along a straight line, true along the finger's own path. */
+    var knifeFree by mutableStateOf(false)
+        private set
+
+    fun toggleKnifeFree(free: Boolean) {
+        knifeFree = free
+        knifeStroke = emptyList()
+    }
+
+    /** The start snaps to shapes; a straight cut's end also snaps to 15-degree angles and guides. */
+    fun knifeMove(from: Offset, to: Offset, snapPx: Float) {
+        val start = knifeStroke.firstOrNull() ?: snapped(from, snapPx)
+        knifeStroke = if (knifeFree) {
+            snapMark = null
+            guides = emptyList()
+            (if (knifeStroke.isEmpty()) listOf(start) else knifeStroke) + to
+        } else {
+            listOf(start, snapped(to, snapPx, visibleShapes, start))
+        }
     }
 
     fun knifeCancel() {
-        knifeLine = null
+        knifeStroke = emptyList()
+        endGesture()
     }
 
     /** A tap with the knife picks the shape to cut. */
@@ -4543,9 +4561,12 @@ class Editor {
         message = null
     }
 
-    /** The drag cuts every selected shape it crosses, along the whole straight line; pieces keep the look. */
-    fun knifeEnd(a: Offset, b: Offset) {
-        knifeLine = null
+    /** Cuts the selected shapes only where the knife passed right through them; pieces keep the look. */
+    fun knifeEnd(snapPx: Float) {
+        var stroke = knifeStroke
+        if (knifeFree && stroke.size >= 2) stroke = stroke.dropLast(1) + snapped(stroke.last(), snapPx)
+        knifeStroke = emptyList()
+        endGesture()
         val targets = selectedShapes
         if (targets.isEmpty()) {
             message = "المس شكلًا لتحديده ثم اسحب لقصّه"
@@ -4554,12 +4575,13 @@ class Editor {
         val made = HashMap<Long, List<Shape>>()
         var next = nextId
         for (t in targets) {
-            val halves = cutAlongLine(t.path, a, b) ?: continue
-            val parts = halves.flatMap { h -> separate(h).ifEmpty { listOf(h) } }
-            made[t.id] = parts.map { customShape(next++, it, t.style, t.color, t.gradient, t.appearance) }
+            val parts = cutAlongStroke(t.path, stroke) ?: continue
+            made[t.id] = parts.map {
+                customShape(next++, it, t.style, t.color, t.gradient, t.appearance).copy(layer = t.layer, groups = t.groups)
+            }
         }
         if (made.isEmpty()) {
-            message = "السحبة لا تقطع الشكل المحدد"
+            message = "مرّر السكين من خارج الخط إلى خارجه من الجهة الأخرى"
             return
         }
         remember()

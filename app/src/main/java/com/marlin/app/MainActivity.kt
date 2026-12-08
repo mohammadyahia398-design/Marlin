@@ -271,7 +271,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                             else -> "اسحب النقطة أو مقبضها. المس مقطعًا لإضافة نقطة"
                         }
                         editor.tool == Tool.Knife ->
-                            if (editor.selectedIds.isEmpty()) "المس شكلًا لتحديده" else "اسحب سحبة مستقيمة: يُقصّ الشكل على امتدادها. إصبعان للتكبير"
+                            if (editor.selectedIds.isEmpty()) "المس شكلًا لتحديده" else "اسحب عبر الجزء المراد قطعه: يُقصّ مكان السحبة فقط. إصبعان للتكبير"
                         editor.tool == Tool.Pencil -> when (editor.brush.mode) {
                             BrushMode.Eraser -> "امسح بإصبعك على الأشكال. بلا تحديد يمسح من الكل. إصبعان للتكبير"
                             BrushMode.PathEraser -> "اسحب على حدّ الشكل لحذف ذلك المقطع. إصبعان للتكبير"

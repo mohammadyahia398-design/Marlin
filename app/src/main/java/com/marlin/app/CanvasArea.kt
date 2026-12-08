@@ -103,7 +103,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         return@awaitEachGesture
                     }
                     if (editor.tool == Tool.Knife) {
-                        knifeGesture(editor, down, dragSlop, hitTolerance)
+                        knifeGesture(editor, down, dragSlop, hitTolerance, snapRadius)
                         return@awaitEachGesture
                     }
                     if (editor.tool == Tool.Measure) {
@@ -367,13 +367,12 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
             editor.draft?.let { drawShape(it, brushOf(it), 0.6f, hair) }
-            editor.knifeLine?.let { (a, b) ->
-                val d = b - a
-                val l = d.getDistance()
-                if (l > 0f) {
-                    val u = d / l
-                    drawLine(GuideColor, a - u * 5000f, b + u * 5000f, strokeWidth = 2.dp.toPx() / s)
-                }
+            val blade = editor.knifeStroke
+            if (blade.size >= 2) {
+                val line = Path()
+                line.moveTo(blade[0].x, blade[0].y)
+                for (i in 1 until blade.size) line.lineTo(blade[i].x, blade[i].y)
+                drawPath(line, GuideColor, style = Stroke(width = 2.dp.toPx() / s, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
 
             if (editor.tool == Tool.Measure) {
@@ -633,9 +632,9 @@ private suspend fun AwaitPointerEventScope.knifeGesture(
     down: PointerInputChange,
     slop: Float,
     tolerance: Float,
+    snapRadius: Float,
 ) {
     val start = editor.toWorld(down.position)
-    var end = start
     var multi = false
     var dragged = false
     while (true) {
@@ -647,15 +646,14 @@ private suspend fun AwaitPointerEventScope.knifeGesture(
             editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
         } else if (!multi && pressed == 1) {
             val ch = event.changes.first()
-            end = editor.toWorld(ch.position)
             if (!dragged && (ch.position - down.position).getDistance() > slop) dragged = true
-            if (dragged) editor.knifeMove(start, end)
+            if (dragged) editor.knifeMove(start, editor.toWorld(ch.position), snapRadius)
         }
         event.changes.forEach { it.consume() }
         if (pressed == 0) break
     }
     if (multi) return
-    if (dragged) editor.knifeEnd(start, end) else editor.knifeTap(start, tolerance)
+    if (dragged) editor.knifeEnd(snapRadius) else editor.knifeTap(start, tolerance)
 }
 
 private suspend fun AwaitPointerEventScope.pencilGesture(editor: Editor, down: PointerInputChange, tolerance: Float) {

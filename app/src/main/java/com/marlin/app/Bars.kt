@@ -181,6 +181,8 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             }
         }
         Tool.Knife -> ActionRow {
+            ActionButton(if (editor.knifeFree) "مستقيم" else "✓ مستقيم", true) { editor.toggleKnifeFree(false) }
+            ActionButton(if (editor.knifeFree) "✓ حر" else "حر", true) { editor.toggleKnifeFree(true) }
             ActionButton("تم", true) { editor.selectTool(Tool.Select) }
             ActionButton("حذف الشكل", editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
         }
