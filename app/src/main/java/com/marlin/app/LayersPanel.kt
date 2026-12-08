@@ -64,9 +64,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.graphics.Path as APath
+import kotlin.math.roundToInt
 import com.composables.icons.lucide.R as LucideR
 
 private enum class PanelTab(val label: String, val icon: Int) {
+    Select("تحديد", LucideR.drawable.lucide_ic_mouse_pointer_2),
     Layers("طبقات", LucideR.drawable.lucide_ic_layers),
     Style("نمط", LucideR.drawable.lucide_ic_paintbrush),
     Library("مكتبة", LucideR.drawable.lucide_ic_library),
@@ -205,6 +207,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, open: (Stri
                             }
                             LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
                         }
+                        PanelTab.Select -> LpSelect(editor, open, Modifier.weight(1f))
                         PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
                         PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
                     }
@@ -637,6 +640,31 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
     ) {
         Icon(painterResource(res), null, tint = if (enabled) Soft.accentA else ink, modifier = Modifier.size(20.dp))
         Text(label, color = ink, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier) {
+    val has = editor.selectedIds.isNotEmpty()
+    val b = editor.selectionBounds()
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (b == null) {
+            Text("حدد شكلًا لإظهار قياساته", color = Soft.ink.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.padding(4.dp))
+        } else {
+            val info = "${editor.selectedIds.size} محدد"
+            Text(info, color = Soft.ink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            val xy = "س ${b.left.roundToInt()}   ص ${b.top.roundToInt()}"
+            val wh = "عرض ${b.width().roundToInt()}   ارتفاع ${b.height().roundToInt()}"
+            Text(xy, color = Soft.ink.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(wh, color = Soft.ink.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        }
+        LpAction(LucideR.drawable.lucide_ic_scaling, "قيم", editor.single != null) { open("box") }
+        LpAction(LucideR.drawable.lucide_ic_rotate_cw, "تدوير", has) { open("rotate") }
+        LpAction(LucideR.drawable.lucide_ic_flip_horizontal, "قلب أفقي", has) { editor.flipSelected(true) }
+        LpAction(LucideR.drawable.lucide_ic_flip_vertical, "قلب عمودي", has) { editor.flipSelected(false) }
+        LpAction(LucideR.drawable.lucide_ic_scaling, "تحويل لكل شكل", has) { open("each") }
+        LpAction(LucideR.drawable.lucide_ic_copy, "تكرار", has) { editor.duplicateSelected() }
+        LpAction(LucideR.drawable.lucide_ic_trash_2, "حذف", has) { editor.deleteSelected() }
     }
 }
 
