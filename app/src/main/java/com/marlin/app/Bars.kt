@@ -86,12 +86,12 @@ private fun ActionRow(content: @Composable RowScope.() -> Unit) {
     FlowRow(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = if (compact) 2.dp else 4.dp)
+            .padding(horizontal = 4.dp, vertical = if (compact) 2.dp else 3.dp)
             .floating(shape)
             .clip(shape)
-            .padding(horizontal = 6.dp, vertical = if (compact) 3.dp else 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = 4.dp, vertical = if (compact) 2.dp else 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) { content() }
 }
 

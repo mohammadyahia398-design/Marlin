@@ -82,7 +82,7 @@ fun IconTap(
     }
     val base = if (active || dark) Color.White else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.32f)
-    val minSide = if (LocalCompact.current) 38.dp else 44.dp
+    val minSide = if (LocalCompact.current) 36.dp else 40.dp
     Box(
         modifier
             .defaultMinSize(minWidth = minSide, minHeight = minSide)
@@ -119,12 +119,12 @@ fun IconTap(
             .combinedClickable(interactionSource = source, indication = null, onLongClick = { tip = true }) {
                 if (enabled) onClick()
             }
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (icon != null) {
-                Icon(painterResource(icon), contentDescription = name, tint = ink, modifier = Modifier.size(22.dp))
+                Icon(painterResource(icon), contentDescription = name, tint = ink, modifier = Modifier.size(20.dp))
             } else {
                 Text(name, color = ink, fontSize = 13.sp, maxLines = 1)
             }

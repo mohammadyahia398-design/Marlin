@@ -29,7 +29,7 @@ fun GlassDivider(dark: Boolean) {
         Modifier
             .padding(horizontal = 3.dp)
             .width(1.dp)
-            .height(24.dp)
+            .height(20.dp)
             .background(if (dark) Color(0x33FFFFFF) else Color(0x241B1730)),
     )
 }

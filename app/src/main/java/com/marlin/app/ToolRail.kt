@@ -39,7 +39,7 @@ private enum class RailIcon(val res: Int) {
     Shapes(LucideR.drawable.lucide_ic_shapes),
     Draw(LucideR.drawable.lucide_ic_pen_tool),
     Edit(LucideR.drawable.lucide_ic_spline),
-    Build(LucideR.drawable.lucide_ic_combine),
+    Warp(LucideR.drawable.lucide_ic_waves),
     Text(LucideR.drawable.lucide_ic_type),
 }
 
@@ -51,14 +51,14 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     fun plain(t: Tool, label: String) = RailTool(t, label) { editor.selectTool(t) }
     val hasSel = editor.selectedIds.isNotEmpty()
     Row(
-        modifier.padding(start = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier.padding(start = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Top,
     ) {
     Column(
-        Modifier.width(48.dp),
+        Modifier.width(railWidth()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
     AddButton(open)
     Column(
@@ -97,6 +97,13 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 RailTool(Tool.Pencil, "ممحاة", { editor.brush.mode == BrushMode.Eraser }) { editor.useBrush(BrushMode.Eraser) },
                 RailTool(Tool.Pencil, "ممحاة المسار", { editor.brush.mode == BrushMode.PathEraser }) { editor.useBrush(BrushMode.PathEraser) },
                 RailTool(Tool.Pencil, "فرشاة الكتلة", { editor.brush.mode == BrushMode.Blob }) { editor.useBrush(BrushMode.Blob) },
+                RailTool(Tool.Builder, "بنّاء") { editor.useBuilder() },
+                RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
+            ),
+        )
+        RailGroup(
+            editor, RailIcon.Warp, "تشويه",
+            listOf(
                 RailTool(Tool.Pencil, "تقشير", { editor.brush.mode == BrushMode.Scallop }) { editor.useBrush(BrushMode.Scallop) },
                 RailTool(Tool.Pencil, "تبلور", { editor.brush.mode == BrushMode.Crystallize }) { editor.useBrush(BrushMode.Crystallize) },
                 RailTool(Tool.Pencil, "تجعيد", { editor.brush.mode == BrushMode.Wrinkle }) { editor.useBrush(BrushMode.Wrinkle) },
@@ -104,13 +111,6 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 RailTool(Tool.Pencil, "دوّامة", { editor.brush.mode == BrushMode.Twirl }) { editor.useBrush(BrushMode.Twirl) },
                 RailTool(Tool.Pencil, "تقعير", { editor.brush.mode == BrushMode.Pucker }) { editor.useBrush(BrushMode.Pucker) },
                 RailTool(Tool.Pencil, "انتفاخ", { editor.brush.mode == BrushMode.Bloat }) { editor.useBrush(BrushMode.Bloat) },
-            ),
-        )
-        RailGroup(
-            editor, RailIcon.Build, "بناء",
-            listOf(
-                RailTool(Tool.Builder, "بنّاء") { editor.useBuilder() },
-                RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
             ),
         )
         Searchable("", listOf(MenuEntry("نص") { open("text") }))
@@ -125,24 +125,29 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     }
 }
 
+/** The width of a tool column: a button plus the glass padding. */
+@Composable
+private fun railWidth() = if (LocalCompact.current) 40.dp else 44.dp
+
 @Composable
 private fun ActionColumn(editor: Editor, hasSel: Boolean) {
-    var turnOpen by remember { mutableStateOf(false) }
-    var flipOpen by remember { mutableStateOf(false) }
+    var moveOpen by remember { mutableStateOf(false) }
     val turning = editor.spin == SpinMode.Rotate
-    val turns = listOf(
+    val scaling = editor.spin == SpinMode.Scale
+    // Turn, scale, flip and scissors share one button, so the column stays short.
+    val moves = listOf(
         MenuEntry(if (turning) "✓ تدوير حر" else "تدوير حر", hasSel) { editor.toggleSpin(SpinMode.Rotate) },
         MenuEntry("تدوير 90", hasSel) { editor.rotateSelected(90f) },
-    )
-    val flips = listOf(
+        MenuEntry(if (scaling) "✓ قياس" else "قياس", hasSel) { editor.toggleSpin(SpinMode.Scale) },
         MenuEntry("قلب أفقي", hasSel) { editor.flipSelected(true) },
         MenuEntry("قلب عمودي", hasSel) { editor.flipSelected(false) },
+        MenuEntry("مقص") { editor.useBrush(BrushMode.Scissors) },
     )
-    Searchable("", turns + flips)
+    Searchable("", moves)
     Column(
         Modifier
-            .padding(top = if (LocalCompact.current) 48.dp else 54.dp)
-            .width(48.dp)
+            .padding(top = if (LocalCompact.current) 46.dp else 50.dp)
+            .width(railWidth())
             .glass(RoundedCornerShape(24.dp))
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 2.dp, vertical = 4.dp),
@@ -152,21 +157,12 @@ private fun ActionColumn(editor: Editor, hasSel: Boolean) {
         RailAction(LucideR.drawable.lucide_ic_file_input, "لصق", editor.canPaste) { editor.pasteClip() }
         RailAction(LucideR.drawable.lucide_ic_copy, "نسخ", hasSel) { editor.copySelected() }
         RailAction(LucideR.drawable.lucide_ic_copy_check, "تكرار", hasSel) { editor.duplicateSelected() }
-        RailButton(LucideR.drawable.lucide_ic_scissors, "مقص", editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Scissors) { editor.useBrush(BrushMode.Scissors) }
         Box {
             IconTap(
-                LucideR.drawable.lucide_ic_refresh_cw, "تدوير", onClick = { turnOpen = true },
-                modifier = Modifier.fillMaxWidth(), enabled = hasSel, active = turning, more = true,
+                LucideR.drawable.lucide_ic_refresh_cw, "تحويل", onClick = { moveOpen = true },
+                modifier = Modifier.fillMaxWidth(), active = turning || scaling, more = true,
             )
-            MenuItems(turnOpen, turns, beside = true) { turnOpen = false }
-        }
-        RailButton(LucideR.drawable.lucide_ic_scaling, "قياس", editor.spin == SpinMode.Scale) { editor.toggleSpin(SpinMode.Scale) }
-        Box {
-            IconTap(
-                LucideR.drawable.lucide_ic_flip_horizontal_2, "قلب", onClick = { flipOpen = true },
-                modifier = Modifier.fillMaxWidth(), enabled = hasSel, more = true,
-            )
-            MenuItems(flipOpen, flips, beside = true) { flipOpen = false }
+            MenuItems(moveOpen, moves, beside = true) { moveOpen = false }
         }
     }
 }
@@ -200,17 +196,17 @@ private fun PaintDots(editor: Editor, open: (String) -> Unit) {
 @Composable
 private fun PaintDot(color: Long?, ring: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(if (LocalCompact.current) 32.dp else 40.dp).clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(if (LocalCompact.current) 30.dp else 36.dp).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(26.dp)) {
+        Canvas(Modifier.size(22.dp)) {
             val r = size.minDimension / 2f
             val edge = Color(0x55000000)
             if (color == null) {
                 drawCircle(edge, r, style = Stroke(1.5.dp.toPx()))
                 drawLine(Color(0xFFD9534F), Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), 2.dp.toPx())
             } else if (ring) {
-                val w = 6.dp.toPx()
+                val w = 5.dp.toPx()
                 drawCircle(Color(color), r - w / 2f, style = Stroke(w))
                 drawCircle(edge, r, style = Stroke(1.dp.toPx()))
             } else {

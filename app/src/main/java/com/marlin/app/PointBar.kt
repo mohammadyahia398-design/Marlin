@@ -29,7 +29,7 @@ fun PointBar(editor: Editor, modifier: Modifier = Modifier) {
         val a = editor.activeAnchorData
         val shape = RoundedCornerShape(26.dp)
         Row(
-            Modifier.padding(bottom = 12.dp).glass(shape, dark = true, elevation = 12.dp).padding(horizontal = 6.dp, vertical = 4.dp),
+            Modifier.padding(bottom = 6.dp).glass(shape, dark = true, elevation = 12.dp).padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTap(iconOf("إضافة نقطة"), "إضافة نقطة", onClick = { editor.addPointAfterActive() }, enabled = a != null, dark = true)

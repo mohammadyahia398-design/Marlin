@@ -29,9 +29,8 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /**
- * The floating glass bar over the canvas: back and project name, history, zoom, clipboard, delete,
- * help, the «…» menu and the panel button. On a narrow screen the name shrinks first, and clipboard,
- * delete and help move into «…».
+ * The floating glass bar over the canvas: back and project name, history, zoom, the «…» menu
+ * (clipboard, delete, order, help) and the panel button. On a narrow screen the name shrinks first.
  */
 @Composable
 fun TopBar(
@@ -56,14 +55,10 @@ fun TopBar(
             MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
         ),
     )
-    val shape = RoundedCornerShape(26.dp)
-    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (LocalCompact.current) 3.dp else 8.dp), contentAlignment = Alignment.TopCenter) {
-        // Cut, copy, paste, delete and help show in the bar only where it has room (tablet, landscape).
-        val wide = maxWidth >= 520.dp
-        // Deselect and order need still more room.
-        val roomy = maxWidth >= 780.dp
+    val shape = RoundedCornerShape(24.dp)
+    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = if (LocalCompact.current) 2.dp else 4.dp), contentAlignment = Alignment.TopCenter) {
         Row(
-            Modifier.widthIn(max = maxWidth).glass(shape).padding(horizontal = 4.dp, vertical = 2.dp),
+            Modifier.widthIn(max = maxWidth).glass(shape).padding(horizontal = 2.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTap(LucideR.drawable.lucide_ic_chevron_left, "رجوع", onClick = onBack)
@@ -71,13 +66,6 @@ fun TopBar(
             GlassDivider(false)
             IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
             IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
-            if (wide) {
-                GlassDivider(false)
-                IconTap(LucideR.drawable.lucide_ic_scissors, "قص", onClick = { editor.cutSelected() }, enabled = hasSel)
-                IconTap(LucideR.drawable.lucide_ic_copy, "نسخ", onClick = { editor.copySelected() }, enabled = hasSel)
-                IconTap(LucideR.drawable.lucide_ic_copy_check, "تكرار", onClick = { editor.duplicateSelected() }, enabled = hasSel)
-                IconTap(null, "لصق", onClick = { editor.pasteClip() }, enabled = editor.canPaste, outlined = true)
-            }
             GlassDivider(false)
             Box {
                 IconTap(null, "${(editor.scale * 100f).roundToInt()}%", onClick = { zoomOpen = true }, outlined = true, more = true)
@@ -94,33 +82,25 @@ fun TopBar(
                     ),
                 ) { zoomOpen = false }
             }
-            if (roomy) {
-                IconTap(LucideR.drawable.lucide_ic_square_x, "إلغاء التحديد", onClick = { editor.clearSelection() }, enabled = hasSel)
-                IconTap(LucideR.drawable.lucide_ic_bring_to_front, "للأمام", onClick = { editor.bringToFront() }, enabled = hasSel)
-                IconTap(LucideR.drawable.lucide_ic_send_to_back, "للخلف", onClick = { editor.sendToBack() }, enabled = hasSel)
-            }
-            if (wide) {
-                GlassDivider(false)
-                IconTap(iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() }, enabled = hasSel)
-                IconTap(R.drawable.ic_marlin_help, "مساعدة", onClick = { open("help") })
-            }
             GlassDivider(false)
+            // Clipboard, delete, order and help all live behind «…», on every screen width.
             Box {
                 IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { moreOpen = true })
-                val entries = mutableListOf(
-                    MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
-                    MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
-                    MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
-                )
-                if (!wide) entries.add(MenuEntry("حذف", hasSel) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2))
-                if (!roomy) {
-                    entries.add(MenuEntry("إلغاء التحديد", hasSel) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_square_x))
-                    entries.add(MenuEntry("للأمام", hasSel) { editor.bringToFront() }.withIcon(LucideR.drawable.lucide_ic_bring_to_front))
-                    entries.add(MenuEntry("للخلف", hasSel) { editor.sendToBack() }.withIcon(LucideR.drawable.lucide_ic_send_to_back))
-                }
-                entries.add(MenuEntry("ملاءمة") { editor.fit() })
-                entries.add(MenuEntry("مساعدة") { open("help") })
-                MenuItems(moreOpen, entries) { moreOpen = false }
+                MenuItems(
+                    moreOpen,
+                    listOf(
+                        MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
+                        MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
+                        MenuEntry("تكرار", hasSel) { editor.duplicateSelected() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
+                        MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
+                        MenuEntry("حذف", hasSel) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
+                        MenuEntry("إلغاء التحديد", hasSel) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_square_x),
+                        MenuEntry("للأمام", hasSel) { editor.bringToFront() }.withIcon(LucideR.drawable.lucide_ic_bring_to_front),
+                        MenuEntry("للخلف", hasSel) { editor.sendToBack() }.withIcon(LucideR.drawable.lucide_ic_send_to_back),
+                        MenuEntry("ملاءمة") { editor.fit() },
+                        MenuEntry("مساعدة") { open("help") },
+                    ),
+                ) { moreOpen = false }
             }
             IconTap(LucideR.drawable.lucide_ic_layers, "اللوحة", active = panelOpen, onClick = {
                 editor.selectTool(Tool.Select)
@@ -137,7 +117,7 @@ private fun ProjectChip(name: String, onClick: () -> Unit, modifier: Modifier = 
         modifier
             .clip(RoundedCornerShape(18.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .defaultMinSize(minHeight = 38.dp)
+            .defaultMinSize(minHeight = 34.dp)
             .padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -153,7 +133,7 @@ private fun ProjectChip(name: String, onClick: () -> Unit, modifier: Modifier = 
             painterResource(LucideR.drawable.lucide_ic_chevron_down),
             contentDescription = "اسم المشروع",
             tint = Soft.ink.copy(alpha = 0.5f),
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(14.dp),
         )
     }
 }

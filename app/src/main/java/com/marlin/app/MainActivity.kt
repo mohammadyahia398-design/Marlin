@@ -217,7 +217,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
                 SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { 12.dp.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
-                ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 56.dp, bottom = if (compact) 52.dp else 60.dp).onSizeChanged { railW = it.width }) { dialog = it }
+                ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp).onSizeChanged { railW = it.width }) { dialog = it }
                 BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockH = it.height }) {
                     MainBar(
                         editor,
@@ -292,7 +292,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         // While the corner panel is open the message sits under it, not over it.
-                        .padding(start = 8.dp, end = 8.dp, top = if (cornerOpen) 74.dp + with(LocalDensity.current) { cornerH.toDp() } else if (compact) 46.dp else 64.dp, bottom = 8.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = if (cornerOpen) 74.dp + with(LocalDensity.current) { cornerH.toDp() } else if (compact) 46.dp else 54.dp, bottom = 8.dp)
                         .floating(RoundedCornerShape(18.dp), 6.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     fontSize = 12.sp,
