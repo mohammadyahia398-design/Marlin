@@ -85,6 +85,7 @@ private fun shapeToJson(s: Shape): JSONObject {
     if (s.name.isNotEmpty()) o.put("name", s.name)
     if (s.hidden) o.put("hidden", true)
     if (s.locked) o.put("locked", true)
+    if (s.layer != LAYER_FIRST && s.layer != LAYER_UNSET) o.put("layer", s.layer)
     if (s.groups.isNotEmpty()) {
         val ga = JSONArray()
         for (g in s.groups) {
@@ -169,6 +170,7 @@ private fun shapeFromJson(o: JSONObject): Shape {
             OpacityMask(shapeFromJson(it.getJSONObject("art")), it.optBoolean("clip", true), it.optBoolean("invert", false))
         },
         groups = groups,
+        layer = o.optLong("layer", LAYER_FIRST),
     )
 }
 
@@ -183,17 +185,48 @@ fun shapesFromJsonArray(arr: JSONArray): List<Shape>? {
     }
 }
 
+private fun layersToJson(list: List<Layer>): JSONArray {
+    val a = JSONArray()
+    for (l in list) {
+        val o = JSONObject().put("id", l.id).put("name", l.name)
+        if (l.hidden) o.put("hidden", true)
+        if (l.locked) o.put("locked", true)
+        a.put(o)
+    }
+    return a
+}
+
+/** The layers of a project text, bottom first; empty when it has none (older files). */
+fun layersFromProject(text: String): List<Layer> {
+    return try {
+        val arr = JSONObject(text).optJSONArray("layers") ?: return emptyList()
+        val out = ArrayList<Layer>()
+        val seen = HashSet<Long>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val id = o.getLong("id")
+            if (id <= 0L || !seen.add(id)) continue
+            out.add(Layer(id, o.optString("name", "").ifEmpty { "طبقة ${out.size + 1}" }, o.optBoolean("hidden", false), o.optBoolean("locked", false)))
+        }
+        out
+    } catch (e: Exception) {
+        emptyList()
+    }
+}
+
 /** The whole drawing as JSON text (the project file). */
 fun projectToJson(
     shapes: List<Shape>,
     boards: List<Artboard> = DEFAULT_BOARDS,
     symbols: List<SymbolDef> = emptyList(),
     guides: List<RulerGuide> = emptyList(),
+    layers: List<Layer> = emptyList(),
 ): String {
     val root = JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", shapesToJsonArray(shapes))
     if (boards != DEFAULT_BOARDS) root.put("boards", boardsToJson(boards))
     if (symbols.isNotEmpty()) root.put("symbols", symbolsToJson(symbols))
     if (guides.isNotEmpty()) root.put("guides", guidesToJson(guides))
+    if (layers.isNotEmpty() && layers != listOf(Layer(LAYER_FIRST, "طبقة 1"))) root.put("layers", layersToJson(layers))
     return root.toString()
 }
 

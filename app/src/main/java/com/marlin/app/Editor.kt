@@ -19,7 +19,14 @@ private val PieceColors = longArrayOf(0xFF1F2937, 0xFFF59E0B, 0xFF0D9488, 0xFF7C
 
 /** Editor state. Screen position = offset + turn(viewAngle, world * scale). */
 class Editor {
-    var shapes by mutableStateOf(listOf<Shape>())
+    private var shapesState by mutableStateOf(listOf<Shape>())
+
+    /** Every change passes through [settle]: new art lands in the current layer and the list stays in layer order. */
+    var shapes: List<Shape>
+        get() = shapesState
+        set(v) {
+            shapesState = settle(v)
+        }
 
     /** The artboards, left to right. The first is the one every drawing starts with. */
     var boards by mutableStateOf(DEFAULT_BOARDS)
@@ -1800,32 +1807,35 @@ class Editor {
         val rest = shapes.filter { it.id != id }
         val path: List<GroupRef>
         val at: Int
+        val layer: Long
         if (!onGroup) {
             val t = rest.firstOrNull { it.id == targetId } ?: return
             val i = rest.indexOf(t)
             path = t.groups
+            layer = t.layer
             at = if (down) i else i + 1
         } else {
             val inside = rest.filter { m -> m.groups.any { it.id == targetId } }
             if (inside.isEmpty()) return
             val k = inside.first().groups.indexOfFirst { it.id == targetId }
             path = inside.first().groups.take(if (down) k + 1 else k)
+            layer = inside.first().layer
             at = rest.indexOf(inside.last()) + 1
         }
-        placeLayer(s, rest, path, at)
+        placeLayer(s, rest, path, at, layer)
     }
 
     /** Drop above the top row or below the bottom row: out of every group. */
     fun dropLayerRoot(id: Long, top: Boolean) {
         val s = shapes.firstOrNull { it.id == id } ?: return
         val rest = shapes.filter { it.id != id }
-        placeLayer(s, rest, emptyList(), if (top) rest.size else 0)
+        placeLayer(s, rest, emptyList(), if (top) rest.size else 0, if (top) layers.last().id else layers.first().id)
     }
 
-    private fun placeLayer(s: Shape, rest: List<Shape>, path: List<GroupRef>, at: Int) {
+    private fun placeLayer(s: Shape, rest: List<Shape>, path: List<GroupRef>, at: Int, layer: Long) {
         val list = rest.toMutableList()
-        list.add(at.coerceIn(0, list.size), s.copy(groups = path))
-        if (path == s.groups && list.map { it.id } == shapes.map { it.id }) return
+        list.add(at.coerceIn(0, list.size), s.copy(groups = path, layer = layer))
+        if (path == s.groups && layer == s.layer && list.map { it.id } == shapes.map { it.id }) return
         remember()
         shapes = list
     }
@@ -2515,6 +2525,179 @@ class Editor {
     }
 
 
+    // ---- layers ----
+
+    /** The layers, bottom first. Not in the history (like symbols); undo of a delete brings the layer back with its shapes. */
+    var layers by mutableStateOf(listOf(Layer(LAYER_FIRST, "طبقة 1")))
+        private set
+
+    /** Where new art goes. */
+    var currentLayer by mutableStateOf(LAYER_FIRST)
+        private set
+
+    /** Deleted layers with their place, so an undo can restore the name and position. */
+    private val layerGraveyard = HashMap<Long, Pair<Layer, Int>>()
+
+    /** Puts new shapes in the current layer, recreates layers that shapes still point to, keeps layer order (stable). */
+    private fun settle(list: List<Shape>): List<Shape> {
+        var cur = layers
+        var out = list
+        if (out.any { it.layer == LAYER_UNSET }) {
+            val into = if (cur.any { it.id == currentLayer }) currentLayer else cur.last().id
+            out = out.map { if (it.layer == LAYER_UNSET) it.copy(layer = into) else it }
+        }
+        val known = cur.map { it.id }.toHashSet()
+        val missing = out.map { it.layer }.distinct().filter { it !in known }
+        if (missing.isNotEmpty()) {
+            val grown = cur.toMutableList()
+            for (id in missing) {
+                val dead = layerGraveyard[id]
+                if (dead != null) {
+                    grown.add(dead.second.coerceIn(0, grown.size), dead.first)
+                } else {
+                    grown.add(Layer(id, "طبقة ${grown.size + 1}"))
+                }
+            }
+            cur = grown
+        }
+        val order = HashMap<Long, Int>()
+        cur.forEachIndexed { i, l -> order[l.id] = i }
+        var sorted = true
+        for (i in 1 until out.size) {
+            if ((order[out[i - 1].layer] ?: 0) > (order[out[i].layer] ?: 0)) {
+                sorted = false
+                break
+            }
+        }
+        if (!sorted) out = out.sortedBy { order[it.layer] ?: 0 }
+        if (cur !== layers) layers = cur
+        return out
+    }
+
+    /** Opening a project brings its layers with it. */
+    fun loadLayers(list: List<Layer>) {
+        for ((i, l) in layers.withIndex()) if (list.none { it.id == l.id }) layerGraveyard[l.id] = l to i
+        layers = list.ifEmpty { listOf(Layer(LAYER_FIRST, "طبقة 1")) }
+        currentLayer = layers.last().id
+        nextId = maxOf(nextId, layers.maxOf { it.id } + 1L)
+    }
+
+    fun restoreLayers(list: List<Layer>) {
+        if (shapes.isNotEmpty() || history.isNotEmpty() || list.isEmpty()) return
+        loadLayers(list)
+    }
+
+    fun layerShapes(id: Long): List<Shape> = shapes.filter { it.layer == id }
+
+    fun layerHidden(l: Layer): Boolean {
+        val m = layerShapes(l.id)
+        return if (m.isEmpty()) l.hidden else m.all { it.hidden }
+    }
+
+    fun layerLocked(l: Layer): Boolean {
+        val m = layerShapes(l.id)
+        return if (m.isEmpty()) l.locked else m.all { it.locked }
+    }
+
+    fun chooseLayer(id: Long) {
+        if (layers.any { it.id == id }) currentLayer = id
+    }
+
+    /** A new layer directly above the current one; it becomes the current layer. */
+    fun addLayer() {
+        val i = layers.indexOfFirst { it.id == currentLayer }.let { if (it < 0) layers.lastIndex else it }
+        val id = nextId++
+        val grown = layers.toMutableList()
+        grown.add(i + 1, Layer(id, "طبقة ${layers.size + 1}"))
+        layers = grown
+        currentLayer = id
+    }
+
+    fun renameLayer(id: Long, name: String) {
+        val clean = name.trim().take(40)
+        if (clean.isEmpty()) return
+        layers = layers.map { if (it.id == id) it.copy(name = clean) else it }
+    }
+
+    /** Deletes the layer with its shapes ("تراجع" brings them back). The last layer stays. */
+    fun deleteLayer(id: Long) {
+        val i = layers.indexOfFirst { it.id == id }
+        if (i < 0) return
+        if (layers.size <= 1) {
+            message = "تبقى طبقة واحدة على الأقل"
+            return
+        }
+        layerGraveyard[id] = layers[i] to i
+        if (layerShapes(id).isNotEmpty()) {
+            remember()
+            shapes = shapes.filter { it.layer != id }
+            selectedIds = selectedIds.filter { sid -> shapes.any { it.id == sid } }
+        }
+        layers = layers.filter { it.id != id }
+        if (currentLayer == id) currentLayer = layers[(i - 1).coerceAtLeast(0)].id
+    }
+
+    fun toggleLayerHidden(id: Long) {
+        val l = layers.firstOrNull { it.id == id } ?: return
+        val hide = !layerHidden(l)
+        layers = layers.map { if (it.id == id) it.copy(hidden = hide) else it }
+        if (layerShapes(id).isEmpty()) return
+        remember()
+        shapes = shapes.map { if (it.layer == id) it.copy(hidden = hide) else it }
+        selectedIds = selectedIds.filter { sid -> shapes.firstOrNull { it.id == sid }?.touchable == true }
+    }
+
+    fun toggleLayerLocked(id: Long) {
+        val l = layers.firstOrNull { it.id == id } ?: return
+        val lock = !layerLocked(l)
+        layers = layers.map { if (it.id == id) it.copy(locked = lock) else it }
+        if (layerShapes(id).isEmpty()) return
+        remember()
+        shapes = shapes.map { if (it.layer == id) it.copy(locked = lock) else it }
+        selectedIds = selectedIds.filter { sid -> shapes.firstOrNull { it.id == sid }?.touchable == true }
+    }
+
+    /** From the layers list: picks the layer's shapes (and makes it the current layer). */
+    fun selectLayerShapes(id: Long) {
+        val members = layerShapes(id).filter { it.touchable }
+        chooseLayer(id)
+        if (members.isEmpty()) return
+        entered = emptyList()
+        selectedIds = members.map { it.id }
+        multiSelect = false
+    }
+
+    /** The selected shapes move to the top of layer [id]. */
+    fun moveSelectedToLayer(id: Long) {
+        val sel = selectedShapes
+        if (sel.isEmpty() || layers.none { it.id == id }) return
+        val ids = sel.map { it.id }.toSet()
+        remember()
+        shapes = shapes.filter { it.id !in ids } + sel.map { it.copy(layer = id) }
+    }
+
+    /** One step up (front) or down (back) among the layers. Not an undo step. */
+    fun moveLayerOrder(id: Long, up: Boolean) {
+        val i = layers.indexOfFirst { it.id == id }
+        val j = if (up) i + 1 else i - 1
+        if (i < 0 || j !in layers.indices) return
+        val list = layers.toMutableList()
+        list[i] = layers[j]
+        list[j] = layers[i]
+        layers = list
+        shapes = shapes.toList()
+    }
+
+    /** Drop from the layers list onto a layer row: the shape leaves its groups and lands on top of (or under all of) that layer. */
+    fun dropOnLayer(id: Long, layerId: Long, top: Boolean) {
+        val s = shapes.firstOrNull { it.id == id } ?: return
+        if (layers.none { it.id == layerId }) return
+        val rest = shapes.filter { it.id != id }
+        val moved = s.copy(layer = layerId, groups = emptyList())
+        remember()
+        shapes = if (top) rest + moved else listOf(moved) + rest
+    }
+
     // ---- symbols ----
 
     /** The symbols of this drawing. Not in the history. */
@@ -2556,7 +2739,7 @@ class Editor {
     private fun instanceShapes(def: SymbolDef, dx: Float, dy: Float, prefix: List<GroupRef>, ref: GroupRef): List<Shape> {
         val m = Matrix()
         m.setTranslate(dx, dy)
-        return def.shapes.map { transformedCopy(nextId++, it, m).copy(groups = prefix + ref) }
+        return def.shapes.map { transformedCopy(nextId++, it, m).copy(groups = prefix + ref, layer = LAYER_UNSET) }
     }
 
     /** The selection becomes a symbol, and stays in the drawing as its first copy. */
@@ -3497,7 +3680,7 @@ class Editor {
         if (clip.isEmpty()) return
         remember()
         val d = pasteAt
-        val copies = regroup(clip.map { it.moved(Offset(d, d)).copy(id = nextId++) })
+        val copies = regroup(clip.map { it.moved(Offset(d, d)).copy(id = nextId++, layer = LAYER_UNSET) })
         shapes = shapes + copies
         selectedIds = copies.map { it.id }
         pasteAt += 40f
@@ -3791,7 +3974,7 @@ class Editor {
             val outline = strokeOutline(contoursToPath(listOf(c), fill))
             val id = if (i == 0) s.id else nextId++
             customShape(id, outline, PaintStyle.Fill, s.color, s.gradient)
-                .copy(groups = s.groups, shadows = s.shadows, mix = s.mix)
+                .copy(groups = s.groups, shadows = s.shadows, mix = s.mix, layer = s.layer)
         }
         shapes = shapes.flatMap { if (it.id == s.id) made else listOf(it) }
         selectedIds = made.map { it.id }
@@ -4080,7 +4263,7 @@ class Editor {
                 nextId++, path, style, color,
                 if (type == BoolOp.Split) null else base.gradient,
                 if (type == BoolOp.Split) null else base.appearance,
-            )
+            ).copy(layer = base.layer)
         }
         val at = shapes.indexOfFirst { it.id in selectedIds }
         val rest = shapes.filter { it.id !in selectedIds }

@@ -19,6 +19,18 @@ enum class ShapeKind { Circle, Square, Line, Custom }
  */
 data class GroupRef(val id: Long, val name: String = "", val symbol: Long = 0L)
 
+/** A shape not yet placed: it lands in the current layer. */
+const val LAYER_UNSET = 0L
+
+/** The layer every drawing starts with, and where shapes of older files sit. */
+const val LAYER_FIRST = 1L
+
+/**
+ * A real layer (vectorcraft's layer rows): the shapes list stays in layer order, bottom layer first.
+ * [hidden] and [locked] apply to its shapes when toggled; an empty layer keeps them here.
+ */
+data class Layer(val id: Long, val name: String, val hidden: Boolean = false, val locked: Boolean = false)
+
 /** How a shape is painted. The three outline modes control where the border sits. */
 enum class PaintStyle(val label: String) {
     Fill("تعبئة"),
@@ -72,6 +84,8 @@ data class Shape(
     val cornersOff: Set<Int> = emptySet(),
     /** The name given in the layers list; empty shows the kind and number. */
     val name: String = "",
+    /** The [Layer] the shape sits in. */
+    val layer: Long = LAYER_UNSET,
 ) {
     val touchable: Boolean get() = !hidden && !locked
 

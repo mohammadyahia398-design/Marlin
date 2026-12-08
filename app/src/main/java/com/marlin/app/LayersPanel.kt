@@ -141,7 +141,9 @@ private data class LpFilter(
         active && !ticks && name.ifEmpty { "مجموعة" }.contains(text.trim(), ignoreCase = true)
 }
 
-private class LpGroup(val id: Long, val name: String, val depth: Int) : LpRow
+private class LpLayer(val layer: Layer) : LpRow
+
+private class LpGroup(val id: Long, val name: String, val depth: Int, val layerId: Long) : LpRow
 
 private class LpShape(val shape: Shape, val depth: Int) : LpRow
 
@@ -157,7 +159,7 @@ private fun lpTree(list: List<Shape>, depth: Int, folded: Set<Long>, out: Mutabl
             val inner = ArrayList<LpRow>()
             if (g.id !in folded || f.active) lpTree(list.filter { it.groups.getOrNull(depth)?.id == g.id }, depth + 1, folded, inner, f)
             if (!f.active || inner.isNotEmpty() || f.passesGroup(g.name)) {
-                out.add(LpGroup(g.id, g.name, depth))
+                out.add(LpGroup(g.id, g.name, depth, s.layer))
                 out.addAll(inner)
             }
         }
@@ -264,6 +266,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
             MenuItems(
                 menu,
                 listOf(
+                    MenuEntry("طبقة جديدة") { editor.addLayer() }.withIcon(LucideR.drawable.lucide_ic_layers),
                     MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() },
                     MenuEntry("تسطيح", editor.shapes.any { it.hidden || it.groups.any { g -> g.symbol == 0L } }) { editor.flattenArtwork() }
                         .withIcon(LucideR.drawable.lucide_ic_layers),
@@ -304,7 +307,15 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
 @Composable
 private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, filter: LpFilter, modifier: Modifier) {
     val rows = ArrayList<LpRow>()
-    lpTree(editor.shapes.asReversed(), 0, folded, rows, filter)
+    // Top layer first; a layer's fold key is minus its id (group ids are positive).
+    for (ly in editor.layers.asReversed()) {
+        val inner = ArrayList<LpRow>()
+        if (-ly.id !in folded || filter.active) lpTree(editor.layerShapes(ly.id).asReversed(), 0, folded, inner, filter)
+        if (!filter.active || inner.isNotEmpty() || filter.passesGroup(ly.name)) {
+            rows.add(LpLayer(ly))
+            rows.addAll(inner)
+        }
+    }
     var dragId by remember { mutableStateOf<Long?>(null) }
     var dragDy by remember { mutableStateOf(0f) }
     val stepPx = with(LocalDensity.current) { (LpRowH + 4.dp).toPx() }
@@ -315,9 +326,11 @@ private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, 
     val from = if (dragId == null) -1 else rows.indexOfFirst { it is LpShape && it.shape.id == dragId }
     val raw = if (from < 0) 0 else from + Math.round(dragDy / stepPx)
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        itemsIndexed(rows, key = { _, r -> if (r is LpGroup) -r.id else (r as LpShape).shape.id }) { i, row ->
+        itemsIndexed(rows, key = { _, r -> when (r) { is LpLayer -> "L${r.layer.id}"; is LpGroup -> "G${r.layerId}_${r.id}"; else -> (r as LpShape).shape.id } }) { i, row ->
             val mark = lpMarkAt(rows, from, raw, i)
-            if (row is LpGroup) {
+            if (row is LpLayer) {
+                LpLayerRow(editor, row.layer, -row.layer.id in folded, mark) { onFold(-row.layer.id) }
+            } else if (row is LpGroup) {
                 LpGroupRow(editor, row, row.id in folded, mark) { onFold(row.id) }
             } else if (row is LpShape) {
                 LpShapeRow(
@@ -346,7 +359,7 @@ private fun lpMarkAt(rows: List<LpRow>, from: Int, raw: Int, i: Int): Int {
     val to = raw.coerceIn(0, rows.lastIndex)
     if (i != to || to == from) return 0
     val down = to > from
-    return if (rows[i] is LpGroup && down) 3 else if (down) 2 else 1
+    return if ((rows[i] is LpGroup || rows[i] is LpLayer) && down) 3 else if (down) 2 else 1
 }
 
 private fun lpDropRow(editor: Editor, rows: List<LpRow>, from: Int, raw: Int) {
@@ -362,6 +375,16 @@ private fun lpDropRow(editor: Editor, rows: List<LpRow>, from: Int, raw: Int) {
     if (raw == from) return
     val down = raw > from
     when (val t = rows[raw]) {
+        is LpLayer -> {
+            val at = editor.layers.indexOfFirst { it.id == t.layer.id }
+            if (down) {
+                editor.dropOnLayer(id, t.layer.id, true)
+            } else if (at >= 0 && at < editor.layers.lastIndex) {
+                editor.dropOnLayer(id, editor.layers[at + 1].id, false)
+            } else {
+                editor.dropLayerRoot(id, true)
+            }
+        }
         is LpGroup -> editor.dropLayer(id, t.id, true, down)
         is LpShape -> editor.dropLayer(id, t.shape.id, false, down)
     }
@@ -425,6 +448,89 @@ private fun LpThumb(s: Shape) {
 }
 
 /** A group's thumbnail: its visible shapes (all of them if every one is hidden) drawn together in one box. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LpLayerRow(editor: Editor, layer: Layer, closed: Boolean, mark: Int, onFold: () -> Unit) {
+    val members = editor.layerShapes(layer.id)
+    val hidden = editor.layerHidden(layer)
+    val locked = editor.layerLocked(layer)
+    val current = editor.currentLayer == layer.id
+    val chosen = members.isNotEmpty() && members.all { it.id in editor.selectedIds }
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    val bg by animateColorAsState(if (chosen) LpOrange else if (current) LpPeach else Soft.tint, label = "lpLayerBg")
+    val ink = if (chosen) Color.White else Soft.ink
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .background(bg, RoundedCornerShape(16.dp))
+            .lpMark(mark)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onLongClick = { menu = true },
+            ) { editor.chooseLayer(layer.id) }
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        LpIcon(
+            if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
+            18.dp,
+            ink,
+            Modifier.size(width = 24.dp, height = 34.dp),
+            onFold,
+        )
+        Icon(painterResource(LucideR.drawable.lucide_ic_layers), null, tint = if (chosen) Color.White else Soft.accentA, modifier = Modifier.size(18.dp))
+        Text(
+            "${layer.name} (${members.size})",
+            Modifier.weight(1f),
+            color = ink,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            maxLines = 1,
+        )
+        if (members.isNotEmpty()) LpPercent(editor, members, ink, chosen) else Box(Modifier.width(36.dp))
+        LpIcon(
+            if (hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
+            18.dp,
+            ink,
+            Modifier.size(width = 28.dp, height = 34.dp),
+        ) { editor.toggleLayerHidden(layer.id) }
+        LpIcon(
+            if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
+            18.dp,
+            if (chosen) Color.White else if (locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            Modifier.size(width = 28.dp, height = 34.dp),
+        ) { editor.toggleLayerLocked(layer.id) }
+        // Keeps the layer's eye and lock in line with those of the other rows. Long press opens the menu.
+        Box(Modifier.width(22.dp)) {
+            MenuItems(
+                menu,
+                listOf(
+                    MenuEntry("تسمية") { renaming = true },
+                    MenuEntry("تحديد الأشكال", members.isNotEmpty()) { editor.selectLayerShapes(layer.id) },
+                    MenuEntry("نقل التحديد إلى هنا", editor.selectedIds.isNotEmpty()) { editor.moveSelectedToLayer(layer.id) },
+                    MenuEntry("رفع الطبقة", layer.id != editor.layers.last().id) { editor.moveLayerOrder(layer.id, true) },
+                    MenuEntry("خفض الطبقة", layer.id != editor.layers.first().id) { editor.moveLayerOrder(layer.id, false) },
+                    MenuEntry("حذف الطبقة", editor.layers.size > 1) { editor.deleteLayer(layer.id) },
+                ),
+            ) { menu = false }
+        }
+    }
+    if (renaming) {
+        RenameDialog(
+            initial = layer.name,
+            onOk = { text ->
+                renaming = false
+                editor.renameLayer(layer.id, text)
+            },
+            onCancel = { renaming = false },
+        )
+    }
+}
+
 @Composable
 private fun LpGroupThumb(members: List<Shape>) {
     val shown = members.filter { !it.hidden }.ifEmpty { members }

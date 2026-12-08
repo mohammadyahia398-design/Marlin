@@ -41,10 +41,11 @@ private fun writeAutosave(
     boards: List<Artboard>,
     symbols: List<SymbolDef>,
     guides: List<RulerGuide>,
+    layers: List<Layer>,
 ) {
     try {
         val temp = File(ctx.filesDir, "$AUTO_FILE.tmp")
-        temp.writeText(projectToJson(shapes, boards, symbols, guides))
+        temp.writeText(projectToJson(shapes, boards, symbols, guides, layers))
         temp.renameTo(File(ctx.filesDir, AUTO_FILE))
     } catch (e: Exception) {
         // The next change tries again.
@@ -60,6 +61,14 @@ fun Autosave(editor: Editor, reference: Reference) {
         if (saved != null) {
             editor.restoreBoards(saved.second)
             editor.restoreSymbols(saved.third)
+            val savedLayers = withContext(Dispatchers.IO) {
+                try {
+                    layersFromProject(File(ctx.filesDir, AUTO_FILE).readText())
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            }
+            editor.restoreLayers(savedLayers)
             editor.restore(saved.first)
             val savedGuides = withContext(Dispatchers.IO) {
                 try {
@@ -70,11 +79,12 @@ fun Autosave(editor: Editor, reference: Reference) {
             }
             editor.loadGuides(savedGuides)
         }
-        snapshotFlow { Triple(editor.shapes, editor.boards, editor.symbols) to editor.rulerGuides }.collectLatest { (all, guides) ->
+        snapshotFlow { Triple(editor.shapes, editor.boards, editor.symbols) to (editor.rulerGuides to editor.layers) }.collectLatest { (all, extra) ->
             val (shapes, boards, symbols) = all
+            val (guides, layers) = extra
             // Waits for a drag to pause instead of writing on every movement.
             delay(500)
-            withContext(Dispatchers.IO) { writeAutosave(ctx, shapes, boards, symbols, guides) }
+            withContext(Dispatchers.IO) { writeAutosave(ctx, shapes, boards, symbols, guides, layers) }
         }
     }
     LaunchedEffect(reference) {

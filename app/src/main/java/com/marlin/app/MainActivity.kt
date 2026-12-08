@@ -73,7 +73,7 @@ fun MarlinScreen() {
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null) {
-            val bytes = projectToJson(editor.shapes, editor.boards, editor.symbols, editor.rulerGuides).toByteArray(Charsets.UTF_8)
+            val bytes = projectToJson(editor.shapes, editor.boards, editor.symbols, editor.rulerGuides, editor.layers).toByteArray(Charsets.UTF_8)
             val resolver = context.contentResolver
             thread {
                 val msg = try {
@@ -95,11 +95,13 @@ fun MarlinScreen() {
             note = "جارٍ الفتح…"
             thread {
                 var openedGuides = emptyList<RulerGuide>()
+                var openedLayers = emptyList<Layer>()
                 val loaded = try {
                     val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                     if (bytes != null && bytes.size <= 20_000_000) {
                         val text = String(bytes, Charsets.UTF_8)
                         openedGuides = guidesFromProject(text)
+                        openedLayers = layersFromProject(text)
                         projectFromJson(text)?.let { Triple(it, boardsFromProject(text), symbolsFromProject(text)) }
                     } else {
                         null
@@ -113,6 +115,7 @@ fun MarlinScreen() {
                     } else {
                         editor.loadBoards(loaded.second)
                         editor.loadSymbols(loaded.third)
+                        editor.loadLayers(openedLayers)
                         editor.loadGuides(openedGuides)
                         editor.loadProject(loaded.first)
                         flash("تم فتح المشروع (يمكنك التراجع)")
