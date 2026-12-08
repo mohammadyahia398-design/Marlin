@@ -70,6 +70,8 @@ data class Shape(
     val mask: OpacityMask? = null,
     /** Corners switched off: their radius is kept but they draw sharp. */
     val cornersOff: Set<Int> = emptySet(),
+    /** The name given in the layers list; empty shows the kind and number. */
+    val name: String = "",
 ) {
     val touchable: Boolean get() = !hidden && !locked
 

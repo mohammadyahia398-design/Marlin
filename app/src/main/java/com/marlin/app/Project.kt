@@ -82,6 +82,7 @@ private fun shapeToJson(s: Shape): JSONObject {
         o.put("cornerKinds", ck)
     }
     if (s.cornersOff.isNotEmpty()) o.put("cornersOff", JSONArray(s.cornersOff.toList()))
+    if (s.name.isNotEmpty()) o.put("name", s.name)
     if (s.hidden) o.put("hidden", true)
     if (s.locked) o.put("locked", true)
     if (s.groups.isNotEmpty()) {
@@ -155,6 +156,7 @@ private fun shapeFromJson(o: JSONObject): Shape {
         color = o.getLong("color"),
         corners = corners,
         gradient = gradient,
+        name = o.optString("name", ""),
         hidden = o.optBoolean("hidden", false),
         locked = o.optBoolean("locked", false),
         appearance = appearance,

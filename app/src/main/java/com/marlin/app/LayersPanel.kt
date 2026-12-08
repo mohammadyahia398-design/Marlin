@@ -11,7 +11,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -209,10 +211,12 @@ private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, 
 
 /** The row's opacity in percent; touching it lists the values to give these shapes. */
 @Composable
-private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color) {
+private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color, showFull: Boolean) {
     var menu by remember { mutableStateOf(false) }
     val values = targets.map { lpOpacity(it) }.distinct()
     val free = targets.filter { !it.locked }.map { it.id }
+    // Less clutter: a row at full opacity shows no figure until it is chosen.
+    if (!showFull && values == listOf(100)) return
     Box {
         Box(
             Modifier
@@ -253,6 +257,7 @@ private fun LpThumb(s: Shape) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: () -> Unit) {
     val members = editor.groupMembers(row.id)
@@ -260,6 +265,8 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: ()
     val allLocked = members.isNotEmpty() && members.all { it.locked }
     val chosen = members.isNotEmpty() && members.all { it.id in editor.selectedIds }
     val holds = members.any { it.id in editor.selectedIds }
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
     val bg by animateColorAsState(if (chosen) LpOrange else if (holds) LpPeach else Soft.tint, label = "lpGroupBg")
     val ink = if (chosen) Color.White else Soft.ink
     Row(
@@ -268,7 +275,11 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: ()
             .height(44.dp)
             .padding(start = lpIndent(row.depth))
             .background(bg, RoundedCornerShape(16.dp))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editor.selectGroup(row.id) }
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onLongClick = { menu = true },
+            ) { editor.selectGroup(row.id) }
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -289,7 +300,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: ()
             fontSize = 13.sp,
             maxLines = 1,
         )
-        LpPercent(editor, members, ink)
+        LpPercent(editor, members, ink, chosen)
         LpIcon(
             if (allHidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             18.dp,
@@ -302,11 +313,32 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, onFold: ()
             if (chosen) Color.White else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(width = 28.dp, height = 34.dp),
         ) { editor.toggleGroupLocked(row.id) }
-        // Keeps the group's eye and lock in line with those of the shape rows.
-        Box(Modifier.width(22.dp))
+        // Keeps the group's eye and lock in line with those of the shape rows. Long press opens the menu.
+        Box(Modifier.width(22.dp)) {
+            MenuItems(
+                menu,
+                listOf(
+                    MenuEntry("تسمية") { renaming = true },
+                    MenuEntry("تكرار") { editor.duplicateGroupById(row.id) },
+                    MenuEntry("فك التجميع") { editor.ungroupById(row.id) },
+                    MenuEntry("حذف") { editor.deleteGroupById(row.id) },
+                ),
+            ) { menu = false }
+        }
+    }
+    if (renaming) {
+        RenameDialog(
+            initial = row.name,
+            onOk = { text ->
+                renaming = false
+                editor.renameGroupById(row.id, text)
+            },
+            onCancel = { renaming = false },
+        )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LpShapeRow(editor: Editor, s: Shape, depth: Int) {
     val chosen = s.id in editor.selectedIds
@@ -314,27 +346,33 @@ private fun LpShapeRow(editor: Editor, s: Shape, depth: Int) {
     val ink = if (chosen) Color.White else Soft.ink
     val stepPx = with(LocalDensity.current) { LpRowH.toPx() }
     var drag by remember { mutableStateOf(0f) }
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
     Row(
         Modifier
             .fillMaxWidth()
             .height(LpRowH)
             .padding(start = lpIndent(depth))
             .background(bg, RoundedCornerShape(16.dp))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editor.selectLayer(s.id) }
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onLongClick = { menu = true },
+            ) { editor.selectLayer(s.id) }
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(Modifier.alpha(if (s.hidden) 0.4f else 1f)) { LpThumb(s) }
         Text(
-            "${lpKindName(s.kind)} ${s.id}",
+            s.name.ifEmpty { "${lpKindName(s.kind)} ${s.id}" },
             Modifier.weight(1f).alpha(if (s.hidden) 0.5f else 1f),
             color = ink,
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
             fontSize = 13.sp,
             maxLines = 1,
         )
-        LpPercent(editor, listOf(s), ink)
+        LpPercent(editor, listOf(s), ink, chosen)
         LpIcon(
             if (s.hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             18.dp,
@@ -372,7 +410,26 @@ private fun LpShapeRow(editor: Editor, s: Shape, depth: Int) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+            MenuItems(
+                menu,
+                listOf(
+                    MenuEntry("تسمية") { renaming = true },
+                    MenuEntry("تكرار") { editor.duplicateShapeById(s.id) },
+                    MenuEntry("حذف") { editor.deleteShapeById(s.id) },
+                ),
+            ) { menu = false }
         }
+    }
+    if (renaming) {
+        RenameDialog(
+            initial = s.name,
+            title = "اسم الطبقة",
+            onOk = { text ->
+                renaming = false
+                editor.renameShape(s.id, text)
+            },
+            onCancel = { renaming = false },
+        )
     }
 }
 

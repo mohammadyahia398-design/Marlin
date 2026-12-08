@@ -3030,6 +3030,70 @@ class Editor {
         }
     }
 
+    /** Layers list: gives one shape a name (empty brings back the default). */
+    fun renameShape(id: Long, name: String) {
+        val clean = name.trim().take(40)
+        val s = shapes.firstOrNull { it.id == id } ?: return
+        if (clean == s.name) return
+        remember()
+        shapes = shapes.map { if (it.id == id) it.copy(name = clean) else it }
+    }
+
+    /** Layers list: deletes one shape. */
+    fun deleteShapeById(id: Long) {
+        if (shapes.none { it.id == id }) return
+        remember()
+        shapes = shapes.filter { it.id != id }
+        selectedIds = selectedIds.filter { it != id }
+    }
+
+    /** Layers list: copies one shape, offset, and selects the copy. */
+    fun duplicateShapeById(id: Long) {
+        selectedIds = listOf(id)
+        duplicateSelected()
+    }
+
+    /** Layers list: renames group [gid] wherever it sits. */
+    fun renameGroupById(gid: Long, name: String) {
+        val clean = name.trim().take(40)
+        if (clean.isEmpty() || groupMembers(gid).isEmpty()) return
+        remember()
+        shapes = shapes.map { s ->
+            if (s.groups.any { it.id == gid }) s.copy(groups = s.groups.map { r -> if (r.id == gid) r.copy(name = clean) else r }) else s
+        }
+    }
+
+    /** Layers list: deletes group [gid] with everything in it. */
+    fun deleteGroupById(gid: Long) {
+        val ids = groupMembers(gid).map { it.id }.toSet()
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.filter { it.id !in ids }
+        selectedIds = selectedIds.filter { it !in ids }
+    }
+
+    /** Layers list: copies group [gid] (nested groups get new ids) and selects the copy. */
+    fun duplicateGroupById(gid: Long) {
+        val members = groupMembers(gid)
+        if (members.isEmpty()) return
+        remember()
+        val copies = regroup(members.map { it.moved(Offset(40f, 40f)).copy(id = nextId++) })
+        shapes = shapes + copies
+        selectedIds = copies.filter { it.touchable }.map { it.id }
+        entered = emptyList()
+        multiSelect = false
+    }
+
+    /** Layers list: dissolves group [gid]; its shapes stay where they are. */
+    fun ungroupById(gid: Long) {
+        if (groupMembers(gid).isEmpty()) return
+        remember()
+        shapes = shapes.map { s ->
+            if (s.groups.any { it.id == gid }) s.copy(groups = s.groups.filter { it.id != gid }) else s
+        }
+        entered = emptyList()
+    }
+
     /** Every shape that sits in group [gid] (at any depth). */
     fun groupMembers(gid: Long): List<Shape> = shapes.filter { s -> s.groups.any { it.id == gid } }
 
