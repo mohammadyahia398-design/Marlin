@@ -1,6 +1,8 @@
 package com.marlin.app
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.DropdownMenu
@@ -71,25 +72,26 @@ private fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry>
     var open by remember { mutableStateOf(false) }
     Searchable(label, if (enabled) entries else emptyList())
     Box {
-        IconTap(iconOf(label), label, onClick = { open = true }, enabled = enabled, value = "▴", outlined = true)
+        IconTap(iconOf(label), label, onClick = { open = true }, enabled = enabled, outlined = true, more = true)
         MenuItems(open && enabled, entries) { open = false }
     }
 }
 
+/** Every button stays in sight: what does not fit on the line goes to the next one. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActionRow(content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(26.dp)
-    Row(
+    FlowRow(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 4.dp)
             .floating(shape)
             .clip(shape)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        content = content,
-    )
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) { content() }
 }
 
 @Composable
@@ -208,8 +210,6 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
     ActionRow {
         // The button lives in the floating multi-select bar; here it stays searchable.
         Searchable("", listOf(MenuEntry("تحديد متعدد", true) { editor.toggleMultiSelect() }))
-        ActionButton(if (editor.pick.mode == PickMode.Wand) "✓ عصا سحرية" else "عصا سحرية", true) { editor.togglePick(PickMode.Wand) }
-        ActionButton(if (editor.pick.mode == PickMode.Lasso) "✓ لاسو" else "لاسو", true) { editor.togglePick(PickMode.Lasso) }
         if (editor.scope.isNotEmpty()) ActionButton("خروج من المجموعة", true) { editor.exitGroup() }
         val sel = editor.selectedShapes
         MenuButton(
@@ -222,6 +222,8 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("تحديد المتشابه", sel.isNotEmpty()) { editor.selectSame() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
                 MenuEntry("التالي فوق", sel.isNotEmpty()) { editor.selectNext(true) }.withIcon(LucideR.drawable.lucide_ic_chevron_up),
                 MenuEntry("التالي تحت", sel.isNotEmpty()) { editor.selectNext(false) }.withIcon(LucideR.drawable.lucide_ic_chevron_down),
+                MenuEntry(if (editor.pick.mode == PickMode.Wand) "✓ عصا سحرية" else "عصا سحرية") { editor.togglePick(PickMode.Wand) },
+                MenuEntry(if (editor.pick.mode == PickMode.Lasso) "✓ لاسو" else "لاسو") { editor.togglePick(PickMode.Lasso) },
             ),
         )
         if (sel.isEmpty()) return@ActionRow
@@ -229,18 +231,14 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
         val three = sel.size >= 3
         val lines = sel.count { it.kind == ShapeKind.Line }
         val styled = sel.firstOrNull { it.kind != ShapeKind.Line }
-        ActionButton("لون", true) { open("color") }
-        ActionButton("شفافية", true) { open("opacity") }
-        ActionButton("مظهر", true) { open("appearance") }
-        ActionButton(if (editor.eyedropperOn) "✓ قطارة" else "قطارة", true) { editor.toggleEyedropper() }
-        if (editor.single?.kind == ShapeKind.Line) {
-            ActionButton(if (editor.freeTransformOn) "✓ تحويل حر" else "تحويل حر", true) { editor.toggleFreeTransform() }
-        }
-        if (editor.transformBox() != null) {
-            ActionButton(if (editor.transformShear) "✓ ميل" else "ميل", true) { editor.toggleTransformShear() }
-            ActionButton(if (editor.transformRatio) "✓ نسبة" else "نسبة", true) { editor.toggleTransformRatio() }
-        }
-        ActionButton(styled?.style?.label ?: "تعبئة", styled != null) { editor.cycleStyle() }
+        val style = mutableListOf(
+            MenuEntry("لون") { open("color") },
+            MenuEntry("شفافية") { open("opacity") },
+            MenuEntry("مظهر") { open("appearance") },
+            MenuEntry(if (editor.eyedropperOn) "✓ قطارة" else "قطارة") { editor.toggleEyedropper() },
+            MenuEntry(styled?.style?.label ?: "تعبئة", styled != null) { editor.cycleStyle() },
+        )
+        MenuButton("نمط", true, style)
         MenuButton(
             "محاذاة",
             true,
@@ -250,6 +248,21 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("توزيع عمودي", three) { editor.distributeSelected(false) },
             ),
         )
+        val turn = mutableListOf(
+            MenuEntry("تدوير") { open("rotate") }.withIcon(LucideR.drawable.lucide_ic_rotate_cw),
+            MenuEntry("قلب أفقي") { editor.flipSelected(true) }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal),
+            MenuEntry("قلب عمودي") { editor.flipSelected(false) }.withIcon(LucideR.drawable.lucide_ic_flip_vertical),
+            MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling),
+            MenuEntry("قيم", editor.single != null) { open("box") }.withIcon(LucideR.drawable.lucide_ic_scaling),
+        )
+        if (editor.single?.kind == ShapeKind.Line) {
+            turn.add(MenuEntry(if (editor.freeTransformOn) "✓ تحويل حر" else "تحويل حر") { editor.toggleFreeTransform() })
+        }
+        if (editor.transformBox() != null) {
+            turn.add(MenuEntry(if (editor.transformShear) "✓ ميل" else "ميل") { editor.toggleTransformShear() })
+            turn.add(MenuEntry(if (editor.transformRatio) "✓ نسبة" else "نسبة") { editor.toggleTransformRatio() })
+        }
+        MenuButton("تحويل", true, turn)
         MenuButton(
             "دمج",
             many,
@@ -271,26 +284,6 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
             ),
         )
         MenuButton(
-            "تحويل",
-            true,
-            listOf(
-                MenuEntry("تدوير") { open("rotate") }.withIcon(LucideR.drawable.lucide_ic_rotate_cw),
-                MenuEntry("قلب أفقي") { editor.flipSelected(true) }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal),
-                MenuEntry("قلب عمودي") { editor.flipSelected(false) }.withIcon(LucideR.drawable.lucide_ic_flip_vertical),
-                MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling),
-                MenuEntry("قيم", editor.single != null) { open("box") }.withIcon(LucideR.drawable.lucide_ic_scaling),
-            ),
-        )
-        MenuButton(
-            "تكرار",
-            true,
-            listOf(
-                MenuEntry("تكرار دائري") { open("radial") }.withIcon(LucideR.drawable.lucide_ic_orbit),
-                MenuEntry("تكرار شبكي") { open("grid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3),
-                MenuEntry("تناظر") { open("mirror") }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal_2),
-            ),
-        )
-        MenuButton(
             "مسار",
             true,
             listOf(
@@ -305,6 +298,11 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                     "تحويل الحد",
                     sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },
                 ) { editor.outlineSelected() }.withIcon(LucideR.drawable.lucide_ic_circle_dashed),
+                MenuEntry("إنشاء مسار مركب", many) { editor.makeCompound() },
+                MenuEntry("فك المسار المركب", sel.any { it.kind == ShapeKind.Custom }) { editor.releaseCompound() },
+                MenuEntry("قاعدة التعبئة: Even-Odd", sel.any { it.kind == ShapeKind.Custom }) { editor.setFillRule(true) },
+                MenuEntry("قاعدة التعبئة: Non-Zero", sel.any { it.kind == ShapeKind.Custom }) { editor.setFillRule(false) },
+                MenuEntry("ثقب بالشكل الأمامي", many) { editor.punchHole() },
             ),
         )
         MenuButton(
@@ -318,38 +316,10 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
                 MenuEntry("مغلف (Envelope)") { open("envelope") }.withIcon(LucideR.drawable.lucide_ic_vector_square),
                 MenuEntry("ظل وتوهج") { open("shadow") }.withIcon(LucideR.drawable.lucide_ic_sun),
                 MenuEntry("أسلوب المزج") { open("mix") }.withIcon(LucideR.drawable.lucide_ic_layers_2),
-            ),
-        )
-        MenuButton(
-            "تمازج وتلوين",
-            true,
-            listOf(
                 MenuEntry("تمازج (Blend)", editor.canBlend) { open("blend") }.withIcon(LucideR.drawable.lucide_ic_blend),
                 MenuEntry("Live Paint (تقسيم إلى مناطق)", many) { editor.livePaint() }.withIcon(LucideR.drawable.lucide_ic_paint_bucket),
                 MenuEntry("تدرج الشبكة", editor.single != null) { open("mesh") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3),
                 MenuEntry("منسّق الشعار", many) { open("lockup") }.withIcon(LucideR.drawable.lucide_ic_layout_template),
-            ),
-        )
-        MenuButton(
-            "مجموعة",
-            true,
-            listOf(
-                MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() },
-                MenuEntry("فك التجميع", editor.canUngroup) { editor.ungroupSelected() },
-                MenuEntry("دخول المجموعة", editor.canEnter) { editor.enterGroup() },
-                MenuEntry("خروج من المجموعة", editor.scope.isNotEmpty()) { editor.exitGroup() },
-                MenuEntry("تسمية", editor.canEnter) { open("rename") },
-            ),
-        )
-        MenuButton(
-            "مسار مركب",
-            true,
-            listOf(
-                MenuEntry("إنشاء مسار مركب", many) { editor.makeCompound() },
-                MenuEntry("فك المسار المركب", sel.any { it.kind == ShapeKind.Custom }) { editor.releaseCompound() },
-                MenuEntry("قاعدة التعبئة: Even-Odd", sel.any { it.kind == ShapeKind.Custom }) { editor.setFillRule(true) },
-                MenuEntry("قاعدة التعبئة: Non-Zero", sel.any { it.kind == ShapeKind.Custom }) { editor.setFillRule(false) },
-                MenuEntry("ثقب بالشكل الأمامي", many) { editor.punchHole() },
             ),
         )
         MenuButton(
@@ -358,9 +328,23 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
             listOf(
                 MenuEntry("للأمام") { editor.bringToFront() },
                 MenuEntry("للخلف") { editor.sendToBack() },
+                MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() },
+                MenuEntry("فك التجميع", editor.canUngroup) { editor.ungroupSelected() },
+                MenuEntry("دخول المجموعة", editor.canEnter) { editor.enterGroup() },
+                MenuEntry("خروج من المجموعة", editor.scope.isNotEmpty()) { editor.exitGroup() },
+                MenuEntry("تسمية", editor.canEnter) { open("rename") },
             ),
         )
-        ActionButton("تكرار", true) { editor.duplicateSelected() }
+        MenuButton(
+            "تكرار",
+            true,
+            listOf(
+                MenuEntry("تكرار دائري") { open("radial") }.withIcon(LucideR.drawable.lucide_ic_orbit),
+                MenuEntry("تكرار شبكي") { open("grid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3),
+                MenuEntry("تناظر") { open("mirror") }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal_2),
+                MenuEntry("تكرار المحدد") { editor.duplicateSelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
+            ),
+        )
         ActionButton("حذف", true) { editor.deleteSelected() }
     }
 }

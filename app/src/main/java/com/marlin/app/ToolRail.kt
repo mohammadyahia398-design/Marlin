@@ -54,7 +54,7 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
     fun plain(t: Tool, label: String) = RailTool(t, label) { editor.selectTool(t) }
     Box(
         Modifier
-            .width(60.dp)
+            .width(68.dp)
             .fillMaxHeight()
             .background(Soft.mist)
             .padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
@@ -65,7 +65,7 @@ fun ToolRail(editor: Editor, open: (String) -> Unit) {
             .floating(RoundedCornerShape(26.dp))
             .clip(RoundedCornerShape(26.dp))
             .verticalScroll(rememberScrollState())
-            .padding(2.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -137,12 +137,12 @@ private fun RailGroup(
     Box {
         // The group wears the icon of the tool in use.
         val shown = current?.let { iconOf(it.label) } ?: icon.res
-        RailButton(shown, current?.label ?: name, current != null) { expanded = true }
+        RailButton(shown, current?.label ?: name, current != null, more = true) { expanded = true }
         MenuItems(expanded, entries + extra, beside = true) { expanded = false }
     }
 }
 
 @Composable
-private fun RailButton(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
-    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected)
+private fun RailButton(icon: Int, label: String, selected: Boolean, more: Boolean = false, onClick: () -> Unit) {
+    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more)
 }

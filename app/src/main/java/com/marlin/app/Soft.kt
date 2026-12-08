@@ -106,7 +106,7 @@ fun SoftMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, conten
             Column(
                 Modifier
                     .widthIn(max = 280.dp)
-                    .heightIn(max = 360.dp)
+                    .heightIn(max = 520.dp)
                     .floating(shape, 14.dp)
                     .clip(shape)
                     .verticalScroll(rememberScrollState())

@@ -1,11 +1,10 @@
 package com.marlin.app
 
-import androidx.compose.foundation.horizontalScroll
+import com.composables.icons.lucide.R as LucideR
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +21,7 @@ import kotlin.math.roundToInt
 fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier) {
     val hasSel = editor.selectedIds.isNotEmpty()
     var zoomOpen by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
     Searchable(
         "",
         listOf(
@@ -35,14 +35,14 @@ fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier
     val shape = RoundedCornerShape(26.dp)
     Box(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
         Row(
-            Modifier.glass(shape).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp),
+            Modifier.glass(shape).padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
             IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
             GlassDivider(false)
             Box {
-                IconTap(null, "${(editor.scale * 100f).roundToInt()}%", onClick = { zoomOpen = true }, outlined = true)
+                IconTap(null, "${(editor.scale * 100f).roundToInt()}%", onClick = { zoomOpen = true }, outlined = true, more = true)
                 MenuItems(
                     zoomOpen,
                     listOf(
@@ -56,15 +56,21 @@ fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier
                     ),
                 ) { zoomOpen = false }
             }
-            IconTap(iconOf("ملاءمة"), "ملاءمة", onClick = { editor.fit() })
-            GlassDivider(false)
-            IconTap(iconOf("مقص"), "قص", onClick = { editor.cutSelected() }, enabled = hasSel)
-            IconTap(iconOf("نسخ"), "نسخ", onClick = { editor.copySelected() }, enabled = hasSel)
-            IconTap(null, "لصق", onClick = { editor.pasteClip() }, enabled = editor.canPaste)
             GlassDivider(false)
             IconTap(iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() }, enabled = hasSel)
-            GlassDivider(false)
-            IconTap(null, "؟", onClick = { open("help") })
+            Box {
+                IconTap(LucideR.drawable.lucide_ic_chevron_down, "المزيد", onClick = { moreOpen = true })
+                MenuItems(
+                    moreOpen,
+                    listOf(
+                        MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
+                        MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
+                        MenuEntry("ملاءمة") { editor.fit() },
+                        MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
+                        MenuEntry("مساعدة") { open("help") },
+                    ),
+                ) { moreOpen = false }
+            }
         }
     }
 }

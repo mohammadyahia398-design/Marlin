@@ -51,6 +51,7 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "نقطة حادة" to LucideR.drawable.lucide_ic_diamond,
     "نقطة ناعمة" to LucideR.drawable.lucide_ic_circle_dot,
     "مقابض مستقلة" to LucideR.drawable.lucide_ic_unlink,
+    "نمط" to LucideR.drawable.lucide_ic_swatch_book,
     "إضافة نقطة" to LucideR.drawable.lucide_ic_plus,
     "حذف نقطة" to LucideR.drawable.lucide_ic_circle_minus,
     "دمج" to LucideR.drawable.lucide_ic_squares_unite,

@@ -262,7 +262,7 @@ fun MarlinScreen() {
                 Column {
                     Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.ink, fontSize = 14.sp)
                     Text("• إصبعان للتكبير والتحريك، وزر % للتكبير الدقيق", color = Soft.ink, fontSize = 14.sp)
-                    Text("• قص ونسخ ولصق من الشريط العلوي، و«تكرار» في شريط التحديد", color = Soft.ink, fontSize = 14.sp)
+                    Text("• قص ونسخ ولصق من «المزيد» أعلى اللوحة", color = Soft.ink, fontSize = 14.sp)
                     Text("• «القائمة» ثم «بحث» يجد أي أمر", color = Soft.ink, fontSize = 14.sp)
                 }
             },

@@ -1,5 +1,9 @@
 package com.marlin.app
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -55,6 +59,8 @@ fun IconTap(
     value: String? = null,
     outlined: Boolean = false,
     dark: Boolean = false,
+    /** The button opens further options: a small rounded corner is drawn inside it, taking no room. */
+    more: Boolean = false,
 ) {
     var tip by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
@@ -87,6 +93,23 @@ fun IconTap(
                 },
             )
             .background(fill, shape)
+            .drawWithContent {
+                drawContent()
+                if (more) {
+                    val edge = 7.dp.toPx()
+                    val arm = 6.dp.toPx()
+                    val bend = 2.5f.dp.toPx()
+                    val x = size.width - edge
+                    val y = size.height - edge
+                    val corner = Path().apply {
+                        moveTo(x - arm, y)
+                        lineTo(x - bend, y)
+                        quadraticTo(x, y, x, y - bend)
+                        lineTo(x, y - arm)
+                    }
+                    drawPath(corner, ink.copy(alpha = ink.alpha * 0.6f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                }
+            }
             // Always clickable, so a disabled button can still tell its name.
             .combinedClickable(interactionSource = source, indication = null, onLongClick = { tip = true }) {
                 if (enabled) onClick()
