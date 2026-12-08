@@ -6,7 +6,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
@@ -178,50 +180,61 @@ private fun lpIndent(depth: Int): Dp = (minOf(depth, 4) * 10).dp
  * symbol library. It slides in from the right edge and leaves the canvas usable beside it.
  */
 @Composable
-fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, open: (String) -> Unit) {
+fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boolean = false, open: (String) -> Unit) {
     var tab by remember { mutableStateOf(PanelTab.Layers) }
     // Folded groups are remembered while the editor screen lives, even with the panel closed.
     var folded by remember { mutableStateOf(emptySet<Long>()) }
     var searching by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(LpFilter()) }
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-        val w = if (maxWidth * 0.8f < 290.dp) maxWidth * 0.8f else 290.dp
-        AnimatedVisibility(
-            visible = visible,
-            enter = slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
-            exit = slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { it } + fadeOut(),
-        ) {
-            SoftSurface(
-                Modifier.padding(8.dp).width(w).fillMaxHeight(0.92f),
-                shape = RoundedCornerShape(26.dp),
-            ) {
-                Column(Modifier.fillMaxSize().background(Soft.surface).padding(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(tab.label, color = Soft.ink, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
-                        LpIcon(LucideR.drawable.lucide_ic_x, 20.dp, Soft.ink, onClick = onClose)
-                    }
-                    Box(Modifier.height(4.dp))
-                    when (tab) {
-                        PanelTab.Layers -> {
-                            LpHeader(editor, open, searching, filter) { on, f ->
-                                searching = on
-                                filter = f
-                            }
-                            LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
+    val body: @Composable (Modifier) -> Unit = { frame ->
+        SoftSurface(frame, shape = RoundedCornerShape(26.dp)) {
+            Column(Modifier.fillMaxSize().background(Soft.surface).padding(10.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tab.label, color = Soft.ink, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
+                    LpIcon(LucideR.drawable.lucide_ic_x, 20.dp, Soft.ink, onClick = onClose)
+                }
+                Box(Modifier.height(4.dp))
+                when (tab) {
+                    PanelTab.Layers -> {
+                        LpHeader(editor, open, searching, filter) { on, f ->
+                            searching = on
+                            filter = f
                         }
-                        PanelTab.Select -> LpSelect(editor, open, Modifier.weight(1f))
-                        PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
-                        PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
+                        LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (t in PanelTab.values()) {
-                            IconTap(
-                                t.icon, t.label, onClick = { tab = t }, modifier = Modifier.weight(1f),
-                                value = t.label, outlined = tab == t,
-                            )
-                        }
+                    PanelTab.Select -> LpSelect(editor, open, Modifier.weight(1f))
+                    PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
+                    PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (t in PanelTab.values()) {
+                        IconTap(
+                            t.icon, t.label, onClick = { tab = t }, modifier = Modifier.weight(1f),
+                            value = t.label, outlined = tab == t,
+                        )
                     }
                 }
+            }
+        }
+    }
+    if (pinned) {
+        // Beside the canvas, not over it: the canvas gives up its width while the panel is open.
+        AnimatedVisibility(
+            visible = visible,
+            enter = expandHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = shrinkHorizontally(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
+        ) {
+            body(Modifier.padding(8.dp).width(300.dp).fillMaxHeight())
+        }
+    } else {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+            val w = if (maxWidth * 0.8f < 290.dp) maxWidth * 0.8f else 290.dp
+            AnimatedVisibility(
+                visible = visible,
+                enter = slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
+                exit = slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { it } + fadeOut(),
+            ) {
+                body(Modifier.padding(8.dp).width(w).fillMaxHeight(0.92f))
             }
         }
     }

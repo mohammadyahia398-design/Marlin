@@ -122,19 +122,19 @@ fun ftShape(s: Shape, r: FtResult): Shape {
 }
 
 /** The selection box, its eight handles and the rotation handle. */
-fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float) {
+fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch: Float = 1f) {
     val b = editor.transformBox() ?: return
     val rotWorld = rotatePx / s
     val line = 1.5.dp.toPx() / s
     drawRect(FtColor, Offset(b.left, b.top), Size(b.width(), b.height()), style = Stroke(width = line))
     val top = ftPoint(b, FtHandle.T, 0f)
     drawLine(FtColor, top, ftPoint(b, FtHandle.Rot, rotWorld), strokeWidth = line)
-    val half = 6.dp.toPx() / s
+    val half = 6.dp.toPx() * touch / s
     for (h in FtHandle.entries) {
         val c = ftPoint(b, h, rotWorld)
         if (h == FtHandle.Rot) {
-            drawCircle(Color.White, radius = 10.dp.toPx() / s, center = c)
-            drawCircle(FtColor, radius = 10.dp.toPx() / s, center = c, style = Stroke(width = 2.dp.toPx() / s))
+            drawCircle(Color.White, radius = 10.dp.toPx() * touch / s, center = c)
+            drawCircle(FtColor, radius = 10.dp.toPx() * touch / s, center = c, style = Stroke(width = 2.dp.toPx() / s))
         } else {
             val tl = Offset(c.x - half, c.y - half)
             drawRect(Color.White, tl, Size(half * 2f, half * 2f))

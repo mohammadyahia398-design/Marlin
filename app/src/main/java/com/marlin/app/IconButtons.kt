@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import kotlinx.coroutines.delay
+
+/** True on a short screen (landscape phone): bars shrink so the canvas keeps its room. */
+val LocalCompact = compositionLocalOf { false }
 
 /**
  * A button that shows only its icon; a long press shows [name]. [value] stays readable under the
@@ -78,9 +82,10 @@ fun IconTap(
     }
     val base = if (active || dark) Color.White else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.32f)
+    val minSide = if (LocalCompact.current) 38.dp else 44.dp
     Box(
         modifier
-            .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+            .defaultMinSize(minWidth = minSide, minHeight = minSide)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

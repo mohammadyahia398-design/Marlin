@@ -34,7 +34,7 @@ fun TopBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifier
         ),
     )
     val shape = RoundedCornerShape(26.dp)
-    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (LocalCompact.current) 3.dp else 8.dp), contentAlignment = Alignment.TopCenter) {
         // Cut, copy and paste show beside history only where the bar has room (tablet, landscape).
         val wide = maxWidth >= 520.dp
         Row(

@@ -116,7 +116,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     // The second column starts level with the tools, below the «+».
     Column(
         Modifier
-            .padding(top = 54.dp)
+            .padding(top = if (LocalCompact.current) 48.dp else 54.dp)
             .width(48.dp)
             .glass(RoundedCornerShape(24.dp))
             .verticalScroll(rememberScrollState())

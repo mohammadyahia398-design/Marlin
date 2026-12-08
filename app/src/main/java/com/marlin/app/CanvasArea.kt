@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -48,16 +49,18 @@ private val GuideColor = Color(0xFFDB2777)
 fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifier) {
     // Room the floating tool columns take on the left; «fit» keeps the board beside them.
     val inset = with(LocalDensity.current) { 108.dp.toPx() }
+    // Bigger handles on a wide screen (tablet): drawn larger and easier to grab.
+    val touch = if (LocalConfiguration.current.screenWidthDp >= 600) 1.4f else 1f
     Canvas(
         modifier = modifier
             .clipToBounds()
             .background(Soft.cream)
             .onSizeChanged { editor.leftInset = inset; editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
-            .pointerInput(Unit) {
+            .pointerInput(touch) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val startWorld = editor.toWorld(down.position)
-                    val handleRadius = 28.dp.toPx()
+                    val handleRadius = 28.dp.toPx() * touch
                     val hitTolerance = 16.dp.toPx()
                     val snapRadius = 12.dp.toPx()
                     val dragSlop = 6.dp.toPx()
@@ -109,7 +112,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var hitId: Long? = null
                     var wasSelected = false
                     var corner = 0
-                    val pointRadius = 22.dp.toPx()
+                    val pointRadius = 22.dp.toPx() * touch
                     var anchorRef: AnchorRef? = null
                     var handleOut = true
                     var segHit: SegHit? = null
@@ -117,7 +120,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var pointHad = false
                     var ftHit: FtHandle? = null
                     val rotatePx = 36.dp.toPx()
-                    val cornerHitPx = 20.dp.toPx()
+                    val cornerHitPx = 20.dp.toPx() * touch
                     val cornerInsetPx = CORNER_INSET_DP.dp.toPx()
 
                     if (editor.tool == Tool.Select) {
@@ -385,11 +388,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             for ((has, h) in listOf(a.hasIn to a.hIn, a.hasOut to a.hOut)) {
                                 if (!has) continue
                                 drawLine(SelectColor, a.p, h, strokeWidth = 1.5.dp.toPx() / s)
-                                drawCircle(Color.White, radius = 6.dp.toPx() / s, center = h)
-                                drawCircle(SnapColor, radius = 6.dp.toPx() / s, center = h, style = Stroke(width = 2.dp.toPx() / s))
+                                drawCircle(Color.White, radius = 6.dp.toPx() * touch / s, center = h)
+                                drawCircle(SnapColor, radius = 6.dp.toPx() * touch / s, center = h, style = Stroke(width = 2.dp.toPx() / s))
                             }
                         }
-                        val r = 7.dp.toPx() / s
+                        val r = 7.dp.toPx() * touch / s
                         drawAnchorBox(if (chosen || AnchorRef(ci, ai) in many) SelectColor else Color.White, r, a.p, s)
                     }
                 }
@@ -400,16 +403,16 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             } else if (editor.tool == Tool.Corner) {
                 val picked = editor.activeCorner
                 editor.single?.cornerList?.forEachIndexed { i, it ->
-                    drawCircle(if (i == picked) SnapColor else Color.White, radius = 8.dp.toPx() / s, center = it.at)
-                    drawCircle(SnapColor, radius = 8.dp.toPx() / s, center = it.at, style = Stroke(width = 3.dp.toPx() / s))
+                    drawCircle(if (i == picked) SnapColor else Color.White, radius = 8.dp.toPx() * touch / s, center = it.at)
+                    drawCircle(SnapColor, radius = 8.dp.toPx() * touch / s, center = it.at, style = Stroke(width = 3.dp.toPx() / s))
                 }
             } else if (editor.tool == Tool.Pencil) {
                 // The stroke itself is drawn below.
             } else if (editor.transformBox() != null) {
-                drawFreeTransform(editor, s, 36.dp.toPx())
+                drawFreeTransform(editor, s, 36.dp.toPx(), touch)
             } else {
                 editor.single?.let { sel ->
-                    val r = 10.dp.toPx() / s
+                    val r = 10.dp.toPx() * touch / s
                     drawCircle(Color.White, radius = r, center = sel.b)
                     drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = 3.dp.toPx() / s))
                 }
@@ -420,7 +423,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 val group = editor.cornerGroup()
                 for (h in editor.cornerHandlesFor(CORNER_INSET_DP.dp.toPx())) {
                     val on = h.index == active || h.index in group
-                    val r = (if (on) 10.dp else 8.dp).toPx() / s
+                    val r = (if (on) 10.dp else 8.dp).toPx() * touch / s
                     drawCircle(Color.White, radius = r + 2.dp.toPx() / s, center = h.at)
                     if (h.index in off) {
                         drawCircle(SelectColor, radius = r, center = h.at, style = Stroke(width = 2.dp.toPx() / s))

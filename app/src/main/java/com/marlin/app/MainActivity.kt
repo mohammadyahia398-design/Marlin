@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +63,11 @@ fun MarlinScreen() {
     val editor = remember { Editor() }
     val reference = remember { Reference() }
     var dialog by remember { mutableStateOf<String?>(null) }
-    var panel by remember { mutableStateOf(false) }
+    // A wide window (tablet, landscape) pins the layers panel beside the canvas; a short one shrinks the bars.
+    val config = LocalConfiguration.current
+    val wide = config.screenWidthDp >= 600
+    val compact = config.screenHeightDp < 480
+    var panel by remember(wide) { mutableStateOf(wide) }
     var note by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val main = remember { Handler(Looper.getMainLooper()) }
@@ -172,6 +178,7 @@ fun MarlinScreen() {
     }
     Autosave(editor, reference)
 
+    CompositionLocalProvider(LocalCompact provides compact) {
     Column(
         Modifier
             .fillMaxSize()
@@ -183,7 +190,7 @@ fun MarlinScreen() {
                 CanvasArea(editor, reference, Modifier.fillMaxSize())
                 SelectionShortcuts(editor)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
-                ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = 56.dp, bottom = 60.dp)) { dialog = it }
+                ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 56.dp, bottom = if (compact) 52.dp else 60.dp)) { dialog = it }
                 BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter)) {
                     MainBar(
                         editor,
@@ -198,9 +205,9 @@ fun MarlinScreen() {
                 }
                 TopBar(editor, { dialog = it }, Modifier.align(Alignment.TopCenter))
                 CornerPanel(editor)
-                SidePanel(editor, panel, { panel = false }) { dialog = it }
+                if (!wide) SidePanel(editor, panel, { panel = false }) { dialog = it }
                 ViewAngleChip(editor)
-                Text(
+                if (!compact || editor.tool != Tool.Select || note != null || editor.message != null) Text(
                     note ?: editor.message ?: when {
                         editor.tool == Tool.Corner -> when {
                             editor.single == null -> "المس شكلًا لإظهار زواياه"
@@ -245,13 +252,15 @@ fun MarlinScreen() {
                     color = Soft.ink,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(start = 8.dp, end = 8.dp, top = 64.dp, bottom = 8.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = if (compact) 46.dp else 64.dp, bottom = 8.dp)
                         .floating(RoundedCornerShape(18.dp), 6.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     fontSize = 12.sp,
                 )
             }
+            if (wide) SidePanel(editor, panel, { panel = false }, pinned = true) { dialog = it }
         }
+    }
     }
 
     val b = editor.selectionBounds()

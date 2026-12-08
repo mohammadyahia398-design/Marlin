@@ -82,13 +82,14 @@ private fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry>
 @Composable
 private fun ActionRow(content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(26.dp)
+    val compact = LocalCompact.current
     FlowRow(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 10.dp, vertical = if (compact) 2.dp else 4.dp)
             .floating(shape)
             .clip(shape)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = if (compact) 3.dp else 6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) { content() }
