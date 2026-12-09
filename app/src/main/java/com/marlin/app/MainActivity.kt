@@ -233,6 +233,26 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             }
         }
     }
+    val pdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val app = context.applicationContext
+            note = "جارٍ فتح PDF…"
+            thread {
+                val bitmap = importPdfReference(app, uri, projectId)
+                main.post {
+                    if (bitmap == null) {
+                        flash("تعذّر فتح PDF (الحد 30 ميجابايت)")
+                    } else {
+                        reference.show(bitmap)
+                        reference.place(app, 100f, ARTBOARD / 2f, ARTBOARD / 2f, 40f)
+                        flash("الصفحة الأولى خلف الرسم كصورة، ولا تظهر في التصدير")
+                    }
+                }
+            }
+        }
+    }
     Autosave(editor, reference, projectId)
     // Back closes the floating layers panel first, then returns to the projects list.
     BackHandler { if (panel && !wide) panel = false else onExit() }
@@ -274,6 +294,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onSave = { saveLauncher.launch("Marlin-project.json") },
                     onOpen = { openLauncher.launch(arrayOf("*/*")) },
                     onImage = { imageLauncher.launch(arrayOf("image/*")) },
+                    onPdf = { pdfLauncher.launch(arrayOf("application/pdf")) },
                     onSvg = { svgLauncher.launch(arrayOf("*/*")) },
                     onBrushSvg = { brushSvgLauncher.launch(arrayOf("*/*")) },
                     onTemplates = {
@@ -403,10 +424,12 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         )
         "export" -> ExportDialog(
             boardCount = editor.boards.size,
+            hasSelection = editor.selectedIds.isNotEmpty(),
             onOk = { o ->
                 dialog = null
                 note = "جارٍ التصدير…"
-                val shapes = editor.artShapes
+                val picked = editor.selectedIds.toHashSet()
+                val shapes = if (o.selectedOnly && picked.isNotEmpty()) editor.artShapes.filter { it.id in picked } else editor.artShapes
                 val boards = editor.boards
                 val active = editor.activeBoard
                 val app = context.applicationContext

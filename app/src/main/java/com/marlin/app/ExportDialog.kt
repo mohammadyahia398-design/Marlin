@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,11 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
+fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
     var svg by remember { mutableStateOf(true) }
     var pdf by remember { mutableStateOf(false) }
     var eps by remember { mutableStateOf(false) }
@@ -31,7 +33,17 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
     var transparent by remember { mutableStateOf(true) }
     var crop by remember { mutableStateOf(false) }
     val templates = remember { mutableStateListOf<Template>() }
-    val nothing = !svg && !pdf && !eps && !ai && sizes.isEmpty() && templates.isEmpty()
+    var png by remember { mutableStateOf(true) }
+    var jpg by remember { mutableStateOf(false) }
+    var webp by remember { mutableStateOf(false) }
+    var customText by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("Marlin-logo") }
+    var selectedOnly by remember { mutableStateOf(false) }
+    val custom = customText.toIntOrNull()
+    val customBad = customText.isNotBlank() && (custom == null || custom !in 16..4096)
+    val widths = (sizes.toList() + listOfNotNull(custom.takeIf { !customBad })).distinct().sorted()
+    val raster = png || jpg || webp
+    val nothing = !svg && !pdf && !eps && !ai && (widths.isEmpty() || !raster) && templates.isEmpty()
 
     SoftDialog(
         onDismissRequest = onCancel,
@@ -42,12 +54,24 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
                 CheckRow("PDF (متجه، صفحة لكل لوحة)", pdf) { pdf = it }
                 CheckRow("EPS (متجه، ألوان مسطحة بلا تدرج)", eps) { eps = it }
                 CheckRow("AI (بصيغة PDF، يفتحه Illustrator)", ai) { ai = it }
-                Text("PNG (العرض بالبكسل)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                Text("صور (العرض بالبكسل)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                CheckRow("PNG", png) { png = it }
+                CheckRow("JPG (خلفية بيضاء)", jpg) { jpg = it }
+                CheckRow("WebP", webp) { webp = it }
                 for (px in EXPORT_SIZES) {
                     CheckRow("$px", px in sizes) { on ->
                         if (on) sizes.add(px) else sizes.remove(px)
                     }
                 }
+                SoftField(
+                    value = customText,
+                    onValueChange = { customText = it.filter { c -> c.isDigit() }.take(4) },
+                    singleLine = true,
+                    isError = customBad,
+                    label = { Text("حجم حر (16–4096)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
                 Text("قوالب جاهزة (مربعة)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 for (t in Template.entries) {
                     CheckRow(t.label, t in templates) { on ->
@@ -55,7 +79,17 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
                     }
                 }
                 Text("الخيارات", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
-                CheckRow("خلفية شفافة (PNG)", transparent) { transparent = it }
+                SoftField(
+                    value = name,
+                    onValueChange = { name = it.take(80) },
+                    singleLine = true,
+                    label = { Text("اسم الملف") },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                )
+                CheckRow("خلفية شفافة (PNG وWebP)", transparent) { transparent = it }
+                if (hasSelection) {
+                    CheckRow("المحدد فقط", selectedOnly) { selectedOnly = it }
+                }
                 CheckRow("قص حول الرسم", crop) { crop = it }
                 if (boardCount > 1) {
                     CheckRow("كل اللوحات (وإلا الحالية فقط)", allBoards) { allBoards = it }
@@ -69,12 +103,14 @@ fun ExportDialog(boardCount: Int = 1, onOk: (ExportOptions) -> Unit, onCancel: (
         },
         confirmButton = {
             SoftButton(
-                enabled = !nothing,
+                enabled = !nothing && !customBad,
                 onClick = {
                     onOk(
                         ExportOptions(
-                            svg, sizes.sorted(), transparent, crop, templates.toList(),
+                            svg, widths, transparent, crop, templates.toList(),
                             pdf = pdf, allBoards = allBoards && boardCount > 1, eps = eps, ai = ai,
+                            png = png, jpg = jpg, webp = webp, name = name,
+                            selectedOnly = selectedOnly && hasSelection,
                         ),
                     )
                 },

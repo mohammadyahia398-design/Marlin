@@ -3,7 +3,9 @@ package com.marlin.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -152,6 +154,47 @@ fun importReference(ctx: Context, uri: Uri, slot: String): Bitmap? {
             }
         }
         val bitmap = decode(temp)
+        if (!temp.renameTo(imageFile(ctx, slot))) throw IOException("not saved")
+        bitmap
+    } catch (e: Throwable) {
+        temp.delete()
+        null
+    }
+}
+
+private fun renderFirstPage(fd: ParcelFileDescriptor): Bitmap {
+    val renderer = PdfRenderer(fd)
+    try {
+        if (renderer.pageCount < 1) throw IOException("empty")
+        val page = renderer.openPage(0)
+        try {
+            val k = MAX_SIDE.toFloat() / maxOf(page.width, page.height).coerceAtLeast(1)
+            val w = (page.width * k).toInt().coerceAtLeast(1)
+            val h = (page.height * k).toInt().coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            bmp.eraseColor(android.graphics.Color.WHITE)
+            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            return bmp
+        } finally {
+            page.close()
+        }
+    } finally {
+        renderer.close()
+    }
+}
+
+/** The first page of a PDF as the picture (a raster copy, not vector); null when it cannot be read. Call off the main thread. */
+fun importPdfReference(ctx: Context, uri: Uri, slot: String): Bitmap? {
+    val temp = File(ctx.filesDir, "reference${suffix(slot)}.img.tmp")
+    return try {
+        val fd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: throw IOException("no stream")
+        val bitmap = try {
+            if (fd.statSize > MAX_BYTES) throw IOException("too large")
+            renderFirstPage(fd)
+        } finally {
+            fd.close()
+        }
+        temp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         if (!temp.renameTo(imageFile(ctx, slot))) throw IOException("not saved")
         bitmap
     } catch (e: Throwable) {

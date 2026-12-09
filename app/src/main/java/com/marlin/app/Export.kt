@@ -33,6 +33,14 @@ data class ExportOptions(
     val eps: Boolean = false,
     /** AI: the drawing as PDF pages under an .ai name. */
     val ai: Boolean = false,
+    /** Raster formats written for every width in [sizes]; JPG is always on white. */
+    val png: Boolean = true,
+    val jpg: Boolean = false,
+    val webp: Boolean = false,
+    /** File name without extension; blank keeps the default. */
+    val name: String = "",
+    /** Draw only the selected shapes. */
+    val selectedOnly: Boolean = false,
 )
 
 val EXPORT_SIZES = listOf(256, 512, 1024, 2048)
@@ -453,6 +461,15 @@ private fun saveFile(ctx: Context, name: String, mime: String, write: (OutputStr
     }
 }
 
+private class Raster(val ext: String, val mime: String, val format: Bitmap.CompressFormat, val opaque: Boolean)
+
+/** A safe file name stem: no path or reserved characters, at most 80 characters; blank gives the default. */
+private fun baseName(raw: String): String {
+    val bad = "\\/:*?\"<>|"
+    val clean = raw.trim().filter { it >= ' ' && it !in bad }.trim().trimEnd('.').take(80)
+    return clean.ifEmpty { BASE_NAME }
+}
+
 /** Writes everything asked for and returns a short result message. Call off the main thread. */
 fun exportAll(
     ctx: Context,
@@ -471,11 +488,12 @@ fun exportAll(
     }
     val many = targets.size > 1
     fun tag(i: Int): String = if (many) "-b${i + 1}" else ""
+    val base = baseName(o.name)
     if (o.svg) {
         for ((i, area) in targets) {
             val svg = buildSvg(shapes, o.crop, area)
             val ok = svg != null &&
-                saveFile(ctx, "$BASE_NAME${tag(i)}.svg", "image/svg+xml") { it.write(svg.toByteArray(Charsets.UTF_8)) }
+                saveFile(ctx, "$base${tag(i)}.svg", "image/svg+xml") { it.write(svg.toByteArray(Charsets.UTF_8)) }
             if (ok) saved++ else failed++
         }
     }
@@ -483,7 +501,7 @@ fun exportAll(
         val areas = targets.mapNotNull { (_, area) -> exportRect(shapes, o.crop, area) }
         val ok = areas.isNotEmpty() &&
             try {
-                saveFile(ctx, "$BASE_NAME.pdf", "application/pdf") { writePdf(shapes, areas, it) }
+                saveFile(ctx, "$base.pdf", "application/pdf") { writePdf(shapes, areas, it) }
             } catch (e: Throwable) {
                 false
             }
@@ -494,7 +512,7 @@ fun exportAll(
             val r = exportRect(shapes, o.crop, area)
             val ok = r != null &&
                 try {
-                    saveFile(ctx, "$BASE_NAME${tag(i)}.eps", "application/postscript") { writeEps(shapes, r, it) }
+                    saveFile(ctx, "$base${tag(i)}.eps", "application/postscript") { writeEps(shapes, r, it) }
                 } catch (e: Throwable) {
                     false
                 }
@@ -505,28 +523,35 @@ fun exportAll(
         val areas = targets.mapNotNull { (_, area) -> exportRect(shapes, o.crop, area) }
         val ok = areas.isNotEmpty() &&
             try {
-                saveFile(ctx, "$BASE_NAME.ai", "application/postscript") { writePdf(shapes, areas, it) }
+                saveFile(ctx, "$base.ai", "application/postscript") { writePdf(shapes, areas, it) }
             } catch (e: Throwable) {
                 false
             }
         if (ok) saved++ else failed++
     }
+    val rasters = buildList {
+        if (o.png) add(Raster("png", "image/png", Bitmap.CompressFormat.PNG, false))
+        if (o.jpg) add(Raster("jpg", "image/jpeg", Bitmap.CompressFormat.JPEG, true))
+        if (o.webp) add(Raster("webp", "image/webp", Bitmap.CompressFormat.WEBP_LOSSLESS, false))
+    }
     for (px in o.sizes) {
         for ((i, area) in targets) {
-            val bmp = try {
-                renderPng(shapes, px, o.crop, o.transparent, area)
-            } catch (e: Throwable) {
-                null
+            for (rs in rasters) {
+                val bmp = try {
+                    renderPng(shapes, px, o.crop, o.transparent && !rs.opaque, area)
+                } catch (e: Throwable) {
+                    null
+                }
+                if (bmp == null) {
+                    failed++
+                    continue
+                }
+                val ok = saveFile(ctx, "$base${tag(i)}-$px.${rs.ext}", rs.mime) {
+                    bmp.compress(rs.format, if (rs.opaque) 95 else 100, it)
+                }
+                bmp.recycle()
+                if (ok) saved++ else failed++
             }
-            if (bmp == null) {
-                failed++
-                continue
-            }
-            val ok = saveFile(ctx, "$BASE_NAME${tag(i)}-$px.png", "image/png") {
-                bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
-            bmp.recycle()
-            if (ok) saved++ else failed++
         }
     }
     for (t in o.templates) {
@@ -539,7 +564,7 @@ fun exportAll(
             failed++
             continue
         }
-        val ok = saveFile(ctx, "$BASE_NAME-${t.file}.png", "image/png") {
+        val ok = saveFile(ctx, "$base-${t.file}.png", "image/png") {
             bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         bmp.recycle()
