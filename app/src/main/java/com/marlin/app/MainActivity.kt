@@ -232,18 +232,17 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { 12.dp.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp).onSizeChanged { railW = it.width }) { dialog = it }
+                val files = FileActions(
+                    hasImage = reference.image != null,
+                    onSave = { saveLauncher.launch("Marlin-project.json") },
+                    onOpen = { openLauncher.launch(arrayOf("*/*")) },
+                    onImage = { imageLauncher.launch(arrayOf("image/*")) },
+                    onSvg = { svgLauncher.launch(arrayOf("*/*")) },
+                    onProjects = onExit,
+                    onRemoveImage = { reference.remove(context) },
+                )
                 BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockH = it.height }) {
-                    MainBar(
-                        editor,
-                        hasImage = reference.image != null,
-                        open = { dialog = it },
-                        onSave = { saveLauncher.launch("Marlin-project.json") },
-                        onOpen = { openLauncher.launch(arrayOf("*/*")) },
-                        onImage = { imageLauncher.launch(arrayOf("image/*")) },
-                        onSvg = { svgLauncher.launch(arrayOf("*/*")) },
-                        onProjects = onExit,
-                        onRemoveImage = { reference.remove(context) },
-                    )
+                    MainBar(editor, { dialog = it }, files)
                 }
                 TopBar(
                     editor,
@@ -252,6 +251,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onBack = onExit,
                     onRename = { dialog = "renameProject" },
                     open = { dialog = it },
+                    files = files,
                     modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { topH = it.height },
                 )
                 CornerPanel(editor) { cornerH = it }
@@ -339,7 +339,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             text = {
                 Column {
                     Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.ink, fontSize = 14.sp)
-                    Text("• إصبعان للتكبير والتحريك، و«أدوات» (المفتاح) للتكبير الدقيق", color = Soft.ink, fontSize = 14.sp)
+                    Text("• إصبعان للتكبير والتحريك، و«أدوات» (المفتاح) ثم «عرض» للتكبير الدقيق", color = Soft.ink, fontSize = 14.sp)
                     Text("• قص ونسخ ولصق من «المزيد» أعلى اللوحة", color = Soft.ink, fontSize = 14.sp)
                     Text("• «القائمة» ثم «بحث» يجد أي أمر", color = Soft.ink, fontSize = 14.sp)
                 }

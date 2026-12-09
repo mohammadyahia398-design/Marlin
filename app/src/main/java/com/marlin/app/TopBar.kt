@@ -24,11 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 
 /**
  * Three dark capsules over the canvas: back; the main tools, the layers panel and the color;
- * then the wrench (view and search) and «…» (project name, clipboard, delete, order, help).
+ * then the wrench (every command, in sections) and «…» (project name, clipboard, delete, order, help).
  */
 @Composable
 fun TopBar(
@@ -38,6 +37,7 @@ fun TopBar(
     onBack: () -> Unit,
     onRename: () -> Unit,
     open: (String) -> Unit,
+    files: FileActions,
     modifier: Modifier = Modifier,
 ) {
     val hasSel = editor.selectedIds.isNotEmpty()
@@ -87,20 +87,7 @@ fun TopBar(
                 Capsule {
                     Box {
                         IconTap(R.drawable.ic_marlin_wrench, "أدوات", onClick = { toolsOpen = true })
-                        MenuItems(
-                            toolsOpen,
-                            listOf(
-                                MenuEntry("بحث") { open("search") },
-                                MenuEntry("ملاءمة") { editor.fit() },
-                                MenuEntry("كل اللوحات", editor.boards.size > 1) { editor.fitAll() },
-                                MenuEntry("التكبير الآن: ${(editor.scale * 100f).roundToInt()}%", false) {},
-                                MenuEntry("تكبير 25%") { editor.zoomTo(0.25f) },
-                                MenuEntry("تكبير 50%") { editor.zoomTo(0.5f) },
-                                MenuEntry("تكبير 100%") { editor.zoomTo(1f) },
-                                MenuEntry("تكبير 200%") { editor.zoomTo(2f) },
-                                MenuEntry("تكبير 400%") { editor.zoomTo(4f) },
-                            ),
-                        ) { toolsOpen = false }
+                        ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
                     }
                     Box {
                         IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { moreOpen = true })
