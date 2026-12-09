@@ -386,6 +386,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onCancel = { dialog = null },
             )
         }
+        "flare" -> NumberDialog(
+            title = "توهج العدسة (Flare)",
+            labels = listOf("حجم القلب", "حجم الهالة", "عدد الأشعة (2 – 60)", "طول الأشعة", "عدد الحلقات (0 – 12)", "امتداد الحلقات", "زاوية الحلقات (درجة)"),
+            initial = listOf("30", "160", "12", "220", "4", "320", "30"),
+            onOk = { v ->
+                dialog = null
+                editor.flare(v)
+            },
+            onCancel = { dialog = null },
+        )
         "onPath" -> NumberDialog(
             title = "أشياء على مسار",
             labels = listOf("عدد النسخ (2 – 200)", "تدوير مع المسار (1 نعم، 0 لا)", "إزاحة البداية (% من الطول)"),

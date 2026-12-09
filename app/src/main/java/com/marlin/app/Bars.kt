@@ -202,6 +202,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("التواء") { open("twist") }.withIcon(LucideR.drawable.lucide_ic_tornado),
                 MenuEntry("مغلف (Envelope)") { open("envelope") }.withIcon(LucideR.drawable.lucide_ic_vector_square),
                 MenuEntry("ظل وتوهج") { open("shadow") }.withIcon(LucideR.drawable.lucide_ic_sun),
+                MenuEntry("توهج العدسة") { open("flare") }.withIcon(LucideR.drawable.lucide_ic_sparkles),
                 MenuEntry("أسلوب المزج") { open("mix") }.withIcon(LucideR.drawable.lucide_ic_layers_2),
                 MenuEntry("تمازج (Blend)", editor.canBlend) { open("blend") }.withIcon(LucideR.drawable.lucide_ic_blend),
                 MenuEntry("Live Paint (تقسيم إلى مناطق)", many) { editor.livePaint() }.withIcon(LucideR.drawable.lucide_ic_paint_bucket),

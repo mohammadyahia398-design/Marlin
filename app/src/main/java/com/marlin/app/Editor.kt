@@ -2739,6 +2739,26 @@ class Editor {
     }
 
 
+    /** Lens flare at the selection's center (or the artboard's), as one new group of ordinary shapes. */
+    fun flare(v: List<Float>) {
+        if (v.size < 7) return
+        val rays = v[2].toInt()
+        val rings = v[4].toInt()
+        if (v[0] < 2f || v[1] < v[0] || rays !in 2..60 || v[3] < v[0] || rings !in 0..12) {
+            message = "القلب أصغر من الهالة، والأشعة من 2 إلى 60، والحلقات من 0 إلى 12"
+            return
+        }
+        val b = selectionBounds()
+        val cx = b?.centerX() ?: (ARTBOARD / 2f)
+        val cy = b?.centerY() ?: (ARTBOARD / 2f)
+        val made = withNewGroup(flareShapes(cx, cy, v[0], v[1], rays, v[3], rings, v[5], v[6]) { nextId++ }, "توهج العدسة")
+        remember()
+        shapes = shapes + made
+        selectedIds = made.map { it.id }
+        multiSelect = false
+        message = "صار التوهج مجموعة «توهج العدسة». «فك التجميع» يفصل أجزاءه"
+    }
+
     /** The frontmost selected shape (the path or area) and the shapes behind it (the source), or null with a message. */
     private fun sourceAndGuide(): Pair<List<Shape>, Shape>? {
         val ordered = shapes.filter { it.id in selectedIds }
