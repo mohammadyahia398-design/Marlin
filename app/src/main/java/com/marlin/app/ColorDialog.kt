@@ -99,6 +99,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     )
                 }
                 ColorPicker(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
+                ColorValues(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
                 HexField(if (mode == 0) "رمز اللون HEX" else "اللون الأول HEX", one, editing == 0, { editing = 0 }) {
                     one = it
                     editing = 0
@@ -118,10 +119,10 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         for (c in row) {
                             Box(
                                 Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(17.dp))
+                                    .size(38.dp)
+                                    .clip(SquircleShape())
                                     .background(Color(c))
-                                    .border(1.dp, Color.Gray, RoundedCornerShape(17.dp))
+                                    .border(1.dp, Color.Gray, SquircleShape())
                                     .clickable { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
                             )
                         }
@@ -137,10 +138,10 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     for (c in saved) {
                         Box(
                             Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(17.dp))
+                                .size(38.dp)
+                                .clip(SquircleShape())
                                 .background(Color(c))
-                                .border(1.dp, Color.Gray, RoundedCornerShape(17.dp))
+                                .border(1.dp, Color.Gray, SquircleShape())
                                 .clickable { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
                         )
                     }
