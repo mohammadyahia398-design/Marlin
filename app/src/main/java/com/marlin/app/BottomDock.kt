@@ -64,6 +64,12 @@ fun BottomDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            OnDark {
+                Row(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+                    IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
+                    IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
+                }
+            }
             Box(Modifier.weight(1f))
             if (optional) {
                 DockRound(LucideR.drawable.lucide_ic_list_checks, "أوامر", drawer == Drawer.Commands) {
@@ -79,7 +85,9 @@ fun BottomDock(
 
 @Composable
 private fun DockRound(icon: Int, name: String, active: Boolean, onClick: () -> Unit) {
-    Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
-        IconTap(icon, name, onClick = onClick, active = active)
+    OnDark {
+        Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+            IconTap(icon, name, onClick = onClick, active = active)
+        }
     }
 }

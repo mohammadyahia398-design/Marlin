@@ -50,104 +50,106 @@ private class RailTool(val tool: Tool, val label: String, val active: () -> Bool
 fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Unit) {
     fun plain(t: Tool, label: String) = RailTool(t, label) { editor.selectTool(t) }
     val hasSel = editor.selectedIds.isNotEmpty()
-    Row(
-        modifier.padding(start = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-    Column(
-        Modifier.width(railWidth()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-    AddButton(open)
-    Column(
-        Modifier
-            // Gives up height first, so the color circles under it stay on screen.
-            .weight(1f, fill = false)
-            .fillMaxWidth()
-            .glass(RoundedCornerShape(24.dp))
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 2.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
-        Searchable("", listOf(MenuEntry("نقاط") { editor.selectTool(Tool.Point) }))
-        RailButton(LucideR.drawable.lucide_ic_waypoints, "نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
-        RailGroup(
-            editor, RailIcon.Shapes, "أشكال",
-            listOf(plain(Tool.Circle, "دائرة"), plain(Tool.Square, "مربع"), plain(Tool.Line, "خط")),
-            listOf(
-                MenuEntry("مستطيل") { open("rect") },
-                MenuEntry("قطع ناقص") { open("ellipse") },
-                MenuEntry("قوس / قطاع") { open("arc") },
-                MenuEntry("حلزون") { open("spiral") },
-                MenuEntry("مضلع") { open("polygon") },
-                MenuEntry("نجمة") { open("star") },
-            ),
-            sections = listOf(
-                "أساسية" to listOf("دائرة", "مربع", "خط", "مستطيل", "قطع ناقص"),
-                "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "حلزون"),
-            ),
-        )
-        RailGroup(editor, RailIcon.Draw, "رسم", listOf(RailTool(Tool.Pen, "قلم", { !editor.curvature }) { editor.usePen(false) }, RailTool(Tool.Pen, "انحناء", { editor.curvature }) { editor.usePen(true) }, RailTool(Tool.Pencil, "قلم حر", { editor.brush.mode == BrushMode.Pencil }) { editor.useBrush(BrushMode.Pencil) }, plain(Tool.Board, "بورد")), sections = listOf(
-            "مسارات" to listOf("قلم", "انحناء"),
-            "رسم حر" to listOf("قلم حر"),
-            "شبكة النقاط" to listOf("بورد"),
-        ))
-        RailGroup(
-            editor, RailIcon.Edit, "تعديل",
-            listOf(
-                RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() },
-                plain(Tool.Knife, "سكين"),
-                RailTool(Tool.Pencil, "مقص", { editor.brush.mode == BrushMode.Scissors }) { editor.useBrush(BrushMode.Scissors) },
-                RailTool(Tool.Pencil, "ممحاة", { editor.brush.mode == BrushMode.Eraser }) { editor.useBrush(BrushMode.Eraser) },
-                RailTool(Tool.Pencil, "ممحاة المسار", { editor.brush.mode == BrushMode.PathEraser }) { editor.useBrush(BrushMode.PathEraser) },
-                RailTool(Tool.Pencil, "فرشاة الكتلة", { editor.brush.mode == BrushMode.Blob }) { editor.useBrush(BrushMode.Blob) },
-                RailTool(Tool.Builder, "بنّاء") { editor.useBuilder() },
-                RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
-                plain(Tool.Measure, "قياس المسافة"),
-            ),
-            sections = listOf(
-                "قص" to listOf("سكين", "مقص"),
-                "مسح" to listOf("ممحاة", "ممحاة المسار"),
-                "بناء" to listOf("بنّاء", "مربعات", "فرشاة الكتلة"),
-                "أخرى" to listOf("زوايا", "قياس المسافة"),
-            ),
-        )
-        RailGroup(
-            editor, RailIcon.Warp, "تشويه",
-            listOf(
-                RailTool(Tool.Pencil, "تقشير", { editor.brush.mode == BrushMode.Scallop }) { editor.useBrush(BrushMode.Scallop) },
-                RailTool(Tool.Pencil, "تبلور", { editor.brush.mode == BrushMode.Crystallize }) { editor.useBrush(BrushMode.Crystallize) },
-                RailTool(Tool.Pencil, "تجعيد", { editor.brush.mode == BrushMode.Wrinkle }) { editor.useBrush(BrushMode.Wrinkle) },
-                RailTool(Tool.Pencil, "دفع", { editor.brush.mode == BrushMode.Warp }) { editor.useBrush(BrushMode.Warp) },
-                RailTool(Tool.Pencil, "دوّامة", { editor.brush.mode == BrushMode.Twirl }) { editor.useBrush(BrushMode.Twirl) },
-                RailTool(Tool.Pencil, "تقعير", { editor.brush.mode == BrushMode.Pucker }) { editor.useBrush(BrushMode.Pucker) },
-                RailTool(Tool.Pencil, "انتفاخ", { editor.brush.mode == BrushMode.Bloat }) { editor.useBrush(BrushMode.Bloat) },
-            ),
-            sections = listOf(
-                "تشكيل الحدّ" to listOf("تقشير", "تبلور", "تجعيد"),
-                "تحريك" to listOf("دفع", "دوّامة"),
-                "نفخ وتقعير" to listOf("تقعير", "انتفاخ"),
-            ),
-        )
-        Searchable("", listOf(MenuEntry("نص") { open("text") }))
-        RailButton(RailIcon.Text.res, "نص", false) { open("text") }
-    }
-    PaintDots(editor, open)
-    }
-    // The second column starts level with the tools, below the «+»; it shows only when it has work.
-    if (hasSel || editor.canPaste) {
-        ActionColumn(editor, hasSel)
-    }
+    OnDark {
+        Row(
+            modifier.padding(start = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+        Column(
+            Modifier.width(railWidth()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+        AddButton(open)
+        Column(
+            Modifier
+                // Gives up height first, so the color circles under it stay on screen.
+                .weight(1f, fill = false)
+                .fillMaxWidth()
+                .glass(RoundedCornerShape(24.dp))
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 2.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
+            Searchable("", listOf(MenuEntry("نقاط") { editor.selectTool(Tool.Point) }))
+            RailButton(LucideR.drawable.lucide_ic_waypoints, "نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
+            RailGroup(
+                editor, RailIcon.Shapes, "أشكال",
+                listOf(plain(Tool.Circle, "دائرة"), plain(Tool.Square, "مربع"), plain(Tool.Line, "خط")),
+                listOf(
+                    MenuEntry("مستطيل") { open("rect") },
+                    MenuEntry("قطع ناقص") { open("ellipse") },
+                    MenuEntry("قوس / قطاع") { open("arc") },
+                    MenuEntry("حلزون") { open("spiral") },
+                    MenuEntry("مضلع") { open("polygon") },
+                    MenuEntry("نجمة") { open("star") },
+                ),
+                sections = listOf(
+                    "أساسية" to listOf("دائرة", "مربع", "خط", "مستطيل", "قطع ناقص"),
+                    "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "حلزون"),
+                ),
+            )
+            RailGroup(editor, RailIcon.Draw, "رسم", listOf(RailTool(Tool.Pen, "قلم", { !editor.curvature }) { editor.usePen(false) }, RailTool(Tool.Pen, "انحناء", { editor.curvature }) { editor.usePen(true) }, RailTool(Tool.Pencil, "قلم حر", { editor.brush.mode == BrushMode.Pencil }) { editor.useBrush(BrushMode.Pencil) }, plain(Tool.Board, "بورد")), sections = listOf(
+                "مسارات" to listOf("قلم", "انحناء"),
+                "رسم حر" to listOf("قلم حر"),
+                "شبكة النقاط" to listOf("بورد"),
+            ))
+            RailGroup(
+                editor, RailIcon.Edit, "تعديل",
+                listOf(
+                    RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() },
+                    plain(Tool.Knife, "سكين"),
+                    RailTool(Tool.Pencil, "مقص", { editor.brush.mode == BrushMode.Scissors }) { editor.useBrush(BrushMode.Scissors) },
+                    RailTool(Tool.Pencil, "ممحاة", { editor.brush.mode == BrushMode.Eraser }) { editor.useBrush(BrushMode.Eraser) },
+                    RailTool(Tool.Pencil, "ممحاة المسار", { editor.brush.mode == BrushMode.PathEraser }) { editor.useBrush(BrushMode.PathEraser) },
+                    RailTool(Tool.Pencil, "فرشاة الكتلة", { editor.brush.mode == BrushMode.Blob }) { editor.useBrush(BrushMode.Blob) },
+                    RailTool(Tool.Builder, "بنّاء") { editor.useBuilder() },
+                    RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
+                    plain(Tool.Measure, "قياس المسافة"),
+                ),
+                sections = listOf(
+                    "قص" to listOf("سكين", "مقص"),
+                    "مسح" to listOf("ممحاة", "ممحاة المسار"),
+                    "بناء" to listOf("بنّاء", "مربعات", "فرشاة الكتلة"),
+                    "أخرى" to listOf("زوايا", "قياس المسافة"),
+                ),
+            )
+            RailGroup(
+                editor, RailIcon.Warp, "تشويه",
+                listOf(
+                    RailTool(Tool.Pencil, "تقشير", { editor.brush.mode == BrushMode.Scallop }) { editor.useBrush(BrushMode.Scallop) },
+                    RailTool(Tool.Pencil, "تبلور", { editor.brush.mode == BrushMode.Crystallize }) { editor.useBrush(BrushMode.Crystallize) },
+                    RailTool(Tool.Pencil, "تجعيد", { editor.brush.mode == BrushMode.Wrinkle }) { editor.useBrush(BrushMode.Wrinkle) },
+                    RailTool(Tool.Pencil, "دفع", { editor.brush.mode == BrushMode.Warp }) { editor.useBrush(BrushMode.Warp) },
+                    RailTool(Tool.Pencil, "دوّامة", { editor.brush.mode == BrushMode.Twirl }) { editor.useBrush(BrushMode.Twirl) },
+                    RailTool(Tool.Pencil, "تقعير", { editor.brush.mode == BrushMode.Pucker }) { editor.useBrush(BrushMode.Pucker) },
+                    RailTool(Tool.Pencil, "انتفاخ", { editor.brush.mode == BrushMode.Bloat }) { editor.useBrush(BrushMode.Bloat) },
+                ),
+                sections = listOf(
+                    "تشكيل الحدّ" to listOf("تقشير", "تبلور", "تجعيد"),
+                    "تحريك" to listOf("دفع", "دوّامة"),
+                    "نفخ وتقعير" to listOf("تقعير", "انتفاخ"),
+                ),
+            )
+            Searchable("", listOf(MenuEntry("نص") { open("text") }))
+            RailButton(RailIcon.Text.res, "نص", false) { open("text") }
+        }
+        PaintDots(editor, open)
+        }
+        // The second column starts level with the tools, below the «+»; it shows only when it has work.
+        if (hasSel || editor.canPaste) {
+            ActionColumn(editor, hasSel)
+        }
+        }
     }
 }
 
 /** The width of a tool column: a button plus the glass padding. */
 @Composable
-private fun railWidth() = if (LocalCompact.current) 40.dp else 44.dp
+private fun railWidth() = 44.dp
 
 @Composable
 private fun ActionColumn(editor: Editor, hasSel: Boolean) {
@@ -216,12 +218,12 @@ private fun PaintDots(editor: Editor, open: (String) -> Unit) {
 @Composable
 private fun PaintDot(color: Long?, ring: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(if (LocalCompact.current) 30.dp else 36.dp).clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(40.dp).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(22.dp)) {
             val r = size.minDimension / 2f
-            val edge = Color(0x55000000)
+            val edge = Color(0x99FFFFFF)
             if (color == null) {
                 drawCircle(edge, r, style = Stroke(1.5.dp.toPx()))
                 drawLine(Color(0xFFD9534F), Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), 2.dp.toPx())

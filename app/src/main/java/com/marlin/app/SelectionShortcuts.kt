@@ -51,6 +51,7 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
             }
         }.glass(RoundedCornerShape(20.dp)),
     ) {
+        OnDark {
         Column {
             Row {
                 Shortcut("تكرار", LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
@@ -70,6 +71,7 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
                     Shortcut("فك التجميع") { editor.ungroupSelected() }
                 }
             }
+        }
         }
     }
 }

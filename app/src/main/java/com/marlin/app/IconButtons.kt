@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
@@ -46,6 +47,14 @@ import kotlinx.coroutines.delay
 /** True on a short screen (landscape phone): bars shrink so the canvas keeps its room. */
 val LocalCompact = compositionLocalOf { false }
 
+/** True inside a dark glass bar: its icons and text are white. Popup menus turn it off again. */
+val LocalOnDark = compositionLocalOf { false }
+
+@Composable
+fun OnDark(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalOnDark provides true, content = content)
+}
+
 /**
  * A button that shows only its icon; a long press shows [name]. [value] stays readable under the
  * icon (a size or a distance). Without an icon the name is written instead. It springs when
@@ -66,6 +75,7 @@ fun IconTap(
     /** The button opens further options: a small rounded corner is drawn inside it, taking no room. */
     more: Boolean = false,
 ) {
+    val onDark = dark || LocalOnDark.current
     var tip by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -77,12 +87,12 @@ fun IconTap(
     val shape: Shape = if (icon != null) SquircleShape(4.0) else RoundedCornerShape(18.dp)
     val fill: Brush = when {
         active -> Soft.accent
-        outlined -> SolidColor(if (dark) Color(0x1FFFFFFF) else Soft.tint)
+        outlined -> SolidColor(if (onDark) Color(0x1FFFFFFF) else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
-    val base = if (active || dark) Color.White else Soft.ink
+    val base = if (active || onDark) Color.White else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.32f)
-    val minSide = if (LocalCompact.current) 36.dp else 40.dp
+    val minSide = 40.dp
     Box(
         modifier
             .defaultMinSize(minWidth = minSide, minHeight = minSide)

@@ -27,8 +27,10 @@ fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
 fun AddButton(open: (String) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
-            IconTap(LucideR.drawable.lucide_ic_plus, "إضافة", onClick = { menu = true })
+        OnDark {
+            Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+                IconTap(LucideR.drawable.lucide_ic_plus, "إضافة", onClick = { menu = true })
+            }
         }
         MenuItems(menu, addShapeEntries(open)) { menu = false }
     }

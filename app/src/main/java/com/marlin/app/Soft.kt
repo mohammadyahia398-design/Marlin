@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -102,18 +103,21 @@ fun SoftMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, conten
         onDismissRequest = onClose,
         properties = PopupProperties(focusable = true),
     ) {
-        Box(Modifier.padding(12.dp)) {
-            val shape = RoundedCornerShape(24.dp)
-            Column(
-                Modifier
-                    .widthIn(max = 280.dp)
-                    .heightIn(max = 520.dp)
-                    .floating(shape, 14.dp)
-                    .clip(shape)
-                    .verticalScroll(rememberScrollState())
-                    .padding(8.dp),
-                content = content,
-            )
+        // The menu is a light surface even when its button sits on a dark bar.
+        CompositionLocalProvider(LocalOnDark provides false) {
+            Box(Modifier.padding(12.dp)) {
+                val shape = RoundedCornerShape(24.dp)
+                Column(
+                    Modifier
+                        .widthIn(max = 280.dp)
+                        .heightIn(max = 520.dp)
+                        .floating(shape, 14.dp)
+                        .clip(shape)
+                        .verticalScroll(rememberScrollState())
+                        .padding(8.dp),
+                    content = content,
+                )
+            }
         }
     }
 }
