@@ -54,7 +54,7 @@ fun TopBar(
         ),
     )
     OnDark {
-        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (LocalCompact.current) 2.dp else 4.dp)) {
+        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = if (LocalCompact.current) Dimens.pad2 else Dimens.pad4)) {
             // A very narrow screen drops «قلم»; it stays in «رسم» on the left.
             val roomy = maxWidth >= 336.dp
             Row(
@@ -119,7 +119,7 @@ fun TopBar(
 @Composable
 private fun Capsule(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.glass(RoundedCornerShape(24.dp)).padding(2.dp),
+        Modifier.glass(RoundedCornerShape(24.dp)).padding(Dimens.pad2),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

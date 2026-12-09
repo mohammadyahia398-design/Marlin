@@ -62,11 +62,11 @@ fun midsFrom(rows: List<MidRow>, alpha: Long): List<GradStop>? {
 /** Middle stops of a gradient: add, remove and edit them. */
 @Composable
 fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
-    Text("نقاط وسطية (الموضع من 0 إلى 100 %)", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    Text("نقاط وسطية (الموضع من 0 إلى 100 %)", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
     rows.forEach { row ->
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SoftField(
@@ -75,7 +75,7 @@ fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
                 label = { Text("الموضع %") },
                 singleLine = true,
                 isError = stopNumber(row.pos)?.let { it !in 0f..100f } ?: true,
-                modifier = Modifier.weight(1f).padding(vertical = 3.dp),
+                modifier = Modifier.weight(1f).padding(vertical = Dimens.pad4),
             )
             SoftField(
                 value = row.hex,
@@ -83,7 +83,7 @@ fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
                 label = { Text("HEX") },
                 singleLine = true,
                 isError = parseHex(row.hex) == null,
-                modifier = Modifier.weight(1.3f).padding(vertical = 3.dp),
+                modifier = Modifier.weight(1.3f).padding(vertical = Dimens.pad4),
             )
             SoftButton(onClick = { rows.remove(row) }) { Text("حذف") }
         }

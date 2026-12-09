@@ -66,7 +66,7 @@ fun CornerPanel(editor: Editor, onHeight: (Int) -> Unit = {}) {
     val group = editor.cornerGroup()
     Box(Modifier.fillMaxSize().padding(top = 70.dp), contentAlignment = Alignment.TopCenter) {
         SoftSurface(shape = RoundedCornerShape(20.dp), modifier = Modifier.onSizeChanged { onHeight(it.height) }) {
-            Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.padding(Dimens.pad8), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {
                     for (k in CornerKind.entries) {
                         IconTap(null, k.label, { editor.setCornerKind(index, k) }, active = on && kind == k, outlined = true)
@@ -87,7 +87,7 @@ fun CornerPanel(editor: Editor, onHeight: (Int) -> Unit = {}) {
                         modifier = Modifier
                             .width(64.dp)
                             .border(1.dp, Color(0xFFD1D5DB), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 6.dp, vertical = 10.dp),
+                            .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
                     )
                     IconTap(iconOf("زيادة"), "زيادة", { editor.nudgeCornerRadius(index, CORNER_STEP) })
                     val toggle = if (on) "تعطيل الزاوية" else "تفعيل الزاوية"
@@ -95,7 +95,7 @@ fun CornerPanel(editor: Editor, onHeight: (Int) -> Unit = {}) {
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTap(null, if (editor.cornerMulti) "✓ متعدد" else "متعدد", { editor.toggleCornerMulti() }, active = editor.cornerMulti, outlined = true)
-                    if (group.size > 1) Text("زوايا محددة: " + group.size, fontSize = 14.sp, color = Color(0xFF1F2937))
+                    if (group.size > 1) Text("زوايا محددة: " + group.size, fontSize = Dimens.textBody, color = Color(0xFF1F2937))
                 }
                 Row {
                     IconTap(iconOf("حادة"), "حادة", { editor.sharpenCornerAt(index) })

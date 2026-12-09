@@ -54,14 +54,14 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     var all by remember { mutableStateOf(false) }
     OnDark {
         Row(
-            modifier.padding(start = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier.padding(start = Dimens.pad2),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.pad2),
             verticalAlignment = Alignment.Top,
         ) {
         Column(
             Modifier.width(railWidth()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(Dimens.pad4),
         ) {
         AddButton(open)
         Column(
@@ -71,9 +71,9 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 .fillMaxWidth()
                 .glass(RoundedCornerShape(24.dp))
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 4.dp),
+                .padding(vertical = Dimens.pad4),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(Dimens.pad2),
         ) {
             RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
             Searchable("", listOf(MenuEntry("نقاط") { editor.selectTool(Tool.Point) }))
@@ -89,7 +89,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
             Column(
                 Modifier.railKept(all),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(Dimens.pad2),
             ) {
             RailGroup(
                 editor, RailIcon.Shapes, "أشكال",
@@ -188,9 +188,9 @@ private fun ActionColumn(editor: Editor, hasSel: Boolean) {
             .width(40.dp)
             .glass(RoundedCornerShape(20.dp))
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 3.dp),
+            .padding(vertical = Dimens.pad4),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(Dimens.pad2),
     ) {
         RailAction(LucideR.drawable.lucide_ic_file_input, "لصق", editor.canPaste) { editor.pasteClip() }
         RailAction(LucideR.drawable.lucide_ic_copy, "نسخ", hasSel) { editor.copySelected() }

@@ -287,8 +287,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 DimensionLabel(editor, left = railW, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
                 SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { 12.dp.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
-                if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp).onSizeChanged { railW = it.width }) { dialog = it }
-                if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = 4.dp, top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp))
+                // Under the top bar by its measured height, not by a guessed number.
+                val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) 44.dp else 50.dp
+                if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = topGap, bottom = if (compact) 46.dp else 50.dp).onSizeChanged { railW = it.width }) { dialog = it }
+                if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = Dimens.pad4, top = topGap, bottom = if (compact) 46.dp else 50.dp))
                 val files = FileActions(
                     hasImage = reference.image != null,
                     onSave = { saveLauncher.launch("Marlin-project.json") },
@@ -327,7 +329,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 CornerPanel(editor) { cornerH = it }
                 if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
                 val cornerOpen = cornerPanelShown(editor)
-                val underTop = if (cornerOpen) 74.dp + with(LocalDensity.current) { cornerH.toDp() } else if (compact) 46.dp else 54.dp
+                val underTop = if (cornerOpen) 74.dp + with(LocalDensity.current) { cornerH.toDp() } else topGap
                 ViewBar(editor, viewBar, { viewBar = it }, Modifier.align(Alignment.TopCenter).padding(top = underTop))
                 val hintShown = if (cornerOpen) note != null || editor.message != null
                 else !compact || editor.tool != Tool.Select || note != null || editor.message != null
@@ -397,10 +399,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         // While the corner panel is open the message sits under it, not over it.
-                        .padding(start = 8.dp, end = 8.dp, top = underTop, bottom = 8.dp)
+                        .padding(start = Dimens.pad8, end = Dimens.pad8, top = underTop, bottom = Dimens.pad8)
                         .glass(RoundedCornerShape(18.dp), elevation = 6.dp)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    fontSize = 12.sp,
+                        .padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
+                    fontSize = Dimens.textRead,
                 )
             }
             if (wide) SidePanel(editor, panel, { panel = false }, pinned = true, title = projectName, reference = reference) { dialog = it }
@@ -417,10 +419,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             title = { Text("مساعدة", color = Soft.ink) },
             text = {
                 Column {
-                    Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.ink, fontSize = 14.sp)
-                    Text("• إصبعان للتكبير والتحريك، و«أدوات» (المفتاح) ثم «عرض» للتكبير الدقيق", color = Soft.ink, fontSize = 14.sp)
-                    Text("• قص ونسخ ولصق من «المزيد» أعلى اللوحة", color = Soft.ink, fontSize = 14.sp)
-                    Text("• «القائمة» ثم «بحث» يجد أي أمر", color = Soft.ink, fontSize = 14.sp)
+                    Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.ink, fontSize = Dimens.textBody)
+                    Text("• إصبعان للتكبير والتحريك، و«أدوات» (المفتاح) ثم «عرض» للتكبير الدقيق", color = Soft.ink, fontSize = Dimens.textBody)
+                    Text("• قص ونسخ ولصق من «المزيد» أعلى اللوحة", color = Soft.ink, fontSize = Dimens.textBody)
+                    Text("• «القائمة» ثم «بحث» يجد أي أمر", color = Soft.ink, fontSize = Dimens.textBody)
                 }
             },
         )
@@ -657,8 +659,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             confirmButton = { SoftButton(onClick = { dialog = null }) { Text("تم") } },
             title = { Text("تخصيص الشريط", color = Soft.ink) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("المس زرًا لإظهاره أو إخفائه", color = Soft.ink, fontSize = 13.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    Text("المس زرًا لإظهاره أو إخفائه", color = Soft.ink, fontSize = Dimens.textBody)
                     for (name in QUICK_TOOLS) {
                         SoftChip(selected = name !in UiPrefs.hiddenQuick, onClick = { UiPrefs.toggleQuick(context, name) }, label = { Text(name) })
                     }
@@ -679,7 +681,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             confirmButton = { SoftButton(onClick = { dialog = null }) { Text("إلغاء") } },
             title = { Text("مشاركة", color = Soft.ink) },
             text = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     for ((label, fmt) in listOf("PNG" to "png", "SVG" to "svg", "PDF" to "pdf")) {
                         SoftButton(
                             onClick = {

@@ -142,7 +142,7 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
 
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("إعادة تلوين (${editor.recolorScope})", fontSize = 18.sp) },
+        title = { Text("إعادة تلوين (${editor.recolorScope})", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -152,12 +152,12 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                 }
                 rows.forEachIndexed { i, from ->
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(28.dp).background(Color(0xFF000000L or from), RoundedCornerShape(6.dp)))
                         Spacer(Modifier.width(8.dp))
-                        Text(hexOf(from), fontSize = 13.sp)
+                        Text(hexOf(from), fontSize = Dimens.textBody)
                         Spacer(Modifier.width(8.dp))
                         SoftField(
                             value = texts[i],
@@ -184,7 +184,7 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                         label = { Text(label) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                     )
                 }
             }

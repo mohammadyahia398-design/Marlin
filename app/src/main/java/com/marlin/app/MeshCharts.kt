@@ -239,7 +239,7 @@ fun TextFieldsDialog(
     val texts = remember { mutableStateListOf<String>().apply { addAll(initial) } }
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text(title, fontSize = 18.sp) },
+        title = { Text(title, fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 labels.forEachIndexed { i, label ->
@@ -248,10 +248,10 @@ fun TextFieldsDialog(
                         onValueChange = { texts[i] = it },
                         label = { Text(label) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                     )
                 }
-                if (error != null) Text(error, color = Soft.danger, fontSize = 12.sp)
+                if (error != null) Text(error, color = Soft.danger, fontSize = Dimens.textRead)
             }
         },
         confirmButton = { SoftButton(onClick = { onOk(texts.toList()) }) { Text(okLabel) } },

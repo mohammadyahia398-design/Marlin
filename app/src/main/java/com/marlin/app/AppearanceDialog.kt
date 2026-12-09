@@ -141,10 +141,10 @@ fun AppearanceDialog(
 
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("المظهر", fontSize = 18.sp) },
+        title = { Text("المظهر", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("التعبئات (الأولى في الخلف)", fontSize = 13.sp)
+                Text("التعبئات (الأولى في الخلف)", fontSize = Dimens.textBody)
                 fills.forEachIndexed { i, row ->
                     FillEditor(i, row) { fills.remove(row) }
                 }
@@ -152,7 +152,7 @@ fun AppearanceDialog(
                     enabled = fills.size < APPEARANCE_MAX,
                     onClick = { fills.add(FillRow(FillLayer(SHAPE_COLOR))) },
                 ) { Text("+ تعبئة") }
-                Text("الحدود", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("الحدود", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
                 borders.forEachIndexed { i, row ->
                     BorderEditor(i, row) { borders.remove(row) }
                 }
@@ -178,9 +178,9 @@ private fun Card(title: String, onDelete: () -> Unit, content: @Composable () ->
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp)
+            .padding(vertical = Dimens.pad4)
             .border(1.dp, Color(0xFFD1D5DB), RoundedCornerShape(10.dp))
-            .padding(8.dp),
+            .padding(Dimens.pad8),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, modifier = Modifier.weight(1f))
@@ -198,7 +198,7 @@ private fun Field(label: String, value: String, error: Boolean, onChange: (Strin
         label = { Text(label) },
         singleLine = true,
         isError = error,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
     )
 }
 
@@ -206,8 +206,8 @@ private fun Field(label: String, value: String, error: Boolean, onChange: (Strin
 private fun Choices(labels: List<String>, chosen: Int, onPick: (Int) -> Unit) {
     FlowRow(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+        verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
     ) {
         labels.forEachIndexed { i, label ->
             SoftChip(selected = chosen == i, onClick = { onPick(i) }, label = { Text(label) })
@@ -239,7 +239,7 @@ private fun FillEditor(index: Int, row: FillRow, onDelete: () -> Unit) {
 
 @Composable
 private fun PatternFields(row: FillRow) {
-    Text("الشكل", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    Text("الشكل", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
     Choices(PatternKind.entries.map { it.label }, row.kind) { row.kind = it }
     Field(
         "حجم الخلية (4 – 200)",
@@ -254,7 +254,7 @@ private fun PatternFields(row: FillRow) {
         ) { row.pMark = it.take(6) }
     }
     Field("زاوية النقش", row.pAngle, numOf(row.pAngle) == null) { row.pAngle = it.take(6) }
-    Text("الخلفية", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    Text("الخلفية", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
     Choices(listOf("بلا خلفية", "بخلفية"), if (row.bgOn) 1 else 0) { row.bgOn = it == 1 }
     if (row.bgOn) {
         Field("لون الخلفية HEX", row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
@@ -271,7 +271,7 @@ private fun PatternPreview(fill: FillLayer?) {
     Canvas(
         Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp)
+            .padding(top = Dimens.pad8)
             .height(56.dp)
             .clip(shape)
             .border(1.dp, Color(0xFFD1D5DB), shape),
@@ -285,13 +285,13 @@ private fun PatternPreview(fill: FillLayer?) {
 private fun BorderEditor(index: Int, row: BorderRow, onDelete: () -> Unit) {
     Card("حد ${index + 1}", onDelete) {
         Choices(listOf("داخل", "وسط", "خارج"), row.position) { row.position = it }
-        if (row.gradient != null) Text("هذا الحد بتدرج: يبقى تدرجه كما هو", fontSize = 12.sp)
+        if (row.gradient != null) Text("هذا الحد بتدرج: يبقى تدرجه كما هو", fontSize = Dimens.textRead)
         Field("اللون HEX", row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
         Field("السُمك (0.5 – 200)", row.width, numOf(row.width)?.let { it !in 0.5f..200f } ?: true) { row.width = it.take(6) }
         Field("الوضوح % (0 – 100)", row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
-        Text("الزوايا", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Text("الزوايا", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
         Choices(JoinKind.entries.map { it.label }, row.join) { row.join = it }
-        Text("النهايات", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Text("النهايات", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
         Choices(CapKind.entries.map { it.label }, row.cap) { row.cap = it }
         Field(
             "طول الشرطة (0 = خط متصل)",

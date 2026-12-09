@@ -27,7 +27,18 @@ object Dimens {
     val gap: Dp = 4.dp
     val gapWide: Dp = 8.dp
 
-    /** Smallest text: numbers and values, and text that is read. */
+    /** The spacing scale: every padding and gap is one of these six. */
+    val pad2: Dp = 2.dp
+    val pad4: Dp = 4.dp
+    val pad8: Dp = 8.dp
+    val pad12: Dp = 12.dp
+    val pad16: Dp = 16.dp
+    val pad24: Dp = 24.dp
+
+    /** The text scale: values, small text, body, titles and headings. */
     val textValue: TextUnit = 10.sp
     val textRead: TextUnit = 12.sp
+    val textBody: TextUnit = 14.sp
+    val textTitle: TextUnit = 18.sp
+    val textHead: TextUnit = 24.sp
 }

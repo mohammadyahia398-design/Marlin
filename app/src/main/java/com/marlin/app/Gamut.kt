@@ -53,9 +53,9 @@ fun nearestPrintable(c: Long): Long {
 fun GamutRow(color: Long?, onPick: (Long) -> Unit) {
     if (color == null) return
     if (!outOfPrint(color)) {
-        Text("داخل نطاق الطباعة CMYK (تقريبي)", fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp))
+        Text("داخل نطاق الطباعة CMYK (تقريبي)", fontSize = Dimens.textRead, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4))
     } else {
-        Text("خارج نطاق الطباعة CMYK: يطبع أهدأ (تقريبي)", fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp))
+        Text("خارج نطاق الطباعة CMYK: يطبع أهدأ (تقريبي)", fontSize = Dimens.textRead, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4))
         SoftButton(onClick = { onPick(nearestPrintable(color)) }) { Text("أقرب لون قابل للطباعة") }
     }
 }

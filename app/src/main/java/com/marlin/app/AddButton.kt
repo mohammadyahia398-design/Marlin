@@ -28,7 +28,7 @@ fun AddButton(open: (String) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         OnDark {
-            Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+            Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(Dimens.pad2)) {
                 IconTap(LucideR.drawable.lucide_ic_plus, "إضافة", onClick = { menu = true })
             }
         }

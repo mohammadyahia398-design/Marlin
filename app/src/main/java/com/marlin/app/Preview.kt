@@ -46,17 +46,17 @@ fun PreviewDialog(shapes: List<Shape>, onClose: () -> Unit) {
     }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("معاينة مصغرة", fontSize = 18.sp) },
+        title = { Text("معاينة مصغرة", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 for (back in listOf(Color.White, Color(0xFF111827))) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp)
+                            .padding(vertical = Dimens.pad8)
                             .clip(RoundedCornerShape(12.dp))
                             .background(back)
-                            .padding(12.dp),
+                            .padding(Dimens.pad12),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

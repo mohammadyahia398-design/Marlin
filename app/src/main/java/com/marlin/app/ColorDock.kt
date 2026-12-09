@@ -26,7 +26,7 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
         else -> first.color
     }
     OnDark {
-        Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+        Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(Dimens.pad2)) {
             Box(
                 Modifier.size(40.dp).clickable(enabled = first != null) { open("color") },
                 contentAlignment = Alignment.Center,

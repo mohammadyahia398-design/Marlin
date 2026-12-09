@@ -73,7 +73,7 @@ fun TextDialog(
     }
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("نص", fontSize = 18.sp) },
+        title = { Text("نص", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 SoftField(
@@ -81,7 +81,7 @@ fun TextDialog(
                     onValueChange = { text = it.take(MAX_TEXT) },
                     label = { Text("اكتب النص") },
                     maxLines = 4,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
                 SoftField(
                     value = size,
@@ -89,19 +89,19 @@ fun TextDialog(
                     label = { Text("الحجم (20 – 800)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
                 FlowRow(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
                 ) {
                     for (f in SystemFonts + added) {
                         SoftChip(selected = f == font, onClick = { font = f }, label = { Text(f.label) })
                     }
                 }
                 SoftButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("+ خط من ملف") }
-                note?.let { Text(it, fontSize = 12.sp) }
+                note?.let { Text(it, fontSize = Dimens.textRead) }
                 for (a in axes) {
                     SoftField(
                         value = axisValues[a.tag] ?: fmt(a.def),
@@ -109,7 +109,7 @@ fun TextDialog(
                         label = { Text("${a.tag} (${fmt(a.min)} – ${fmt(a.max)})") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -142,7 +142,7 @@ fun TextDialog(
                             label = { Text("الهامش (0 – 100)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         )
                     }
                 }

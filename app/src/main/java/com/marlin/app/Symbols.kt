@@ -67,7 +67,7 @@ fun symbolsFromProject(text: String): List<SymbolDef> {
 fun SymbolsDialog(editor: Editor, onClose: () -> Unit) {
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("الرموز", fontSize = 18.sp) },
+        title = { Text("الرموز", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (editor.symbols.isEmpty()) {

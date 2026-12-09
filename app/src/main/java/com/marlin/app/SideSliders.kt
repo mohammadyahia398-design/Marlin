@@ -53,9 +53,9 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
         Column(
             modifier
                 .glass(RoundedCornerShape(24.dp))
-                .padding(horizontal = 2.dp, vertical = 6.dp),
+                .padding(horizontal = Dimens.pad2, vertical = Dimens.pad8),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
             if (showWidth) {
                 VSlider(
@@ -98,8 +98,8 @@ private fun VSlider(
 ) {
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(shown, color = Color.White, fontSize = 10.sp, maxLines = 1)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
+        Text(shown, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)
         Box(
             Modifier
                 .width(40.dp)
@@ -133,6 +133,6 @@ private fun VSlider(
                 drawCircle(Color.White, 8.dp.toPx(), Offset(cx, y))
             }
         }
-        Text(name, color = Color.White, fontSize = 10.sp, maxLines = 1)
+        Text(name, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)
     }
 }

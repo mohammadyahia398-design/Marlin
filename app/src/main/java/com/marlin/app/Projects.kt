@@ -183,13 +183,13 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
             .fillMaxSize()
             .background(Soft.cream)
             .systemBarsPadding()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = Dimens.pad16),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().weight(1f)) {
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("مشاريعي", color = Soft.ink, fontSize = 28.sp, modifier = Modifier.weight(1f))
+                Text("مشاريعي", color = Soft.ink, fontSize = Dimens.textHead, modifier = Modifier.weight(1f))
                 SoftButton(onClick = { creating = true }, primary = true) {
                     androidx.compose.material3.Icon(
                         androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_plus),
@@ -205,11 +205,11 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                     Text(
                         "لا توجد مشاريع بعد. اضغط «مشروع جديد» لتبدأ.",
                         color = Soft.ink.copy(alpha = 0.6f),
-                        fontSize = 15.sp,
+                        fontSize = Dimens.textBody,
                     )
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(Dimens.pad12), modifier = Modifier.fillMaxSize()) {
                     items(projects, key = { it.id }) { p ->
                         ProjectCard(
                             p,
@@ -254,8 +254,8 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
     deleting?.let { p ->
         SoftDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("حذف المشروع", fontSize = 18.sp) },
-            text = { Text("سيُحذف «${p.name}» نهائيًا ولا يمكن استرجاعه.", color = Soft.ink, fontSize = 15.sp) },
+            title = { Text("حذف المشروع", fontSize = Dimens.textTitle) },
+            text = { Text("سيُحذف «${p.name}» نهائيًا ولا يمكن استرجاعه.", color = Soft.ink, fontSize = Dimens.textBody) },
             confirmButton = {
                 SoftButton(onClick = {
                     deleting = null
@@ -281,7 +281,7 @@ private fun ProjectCard(p: ProjectInfo, onOpen: () -> Unit, onRename: () -> Unit
             .fillMaxWidth()
             .floating(shape, 8.dp)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
-            .padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+            .padding(start = Dimens.pad12, end = Dimens.pad8, top = Dimens.pad12, bottom = Dimens.pad12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -290,7 +290,7 @@ private fun ProjectCard(p: ProjectInfo, onOpen: () -> Unit, onRename: () -> Unit
         ) {
             val img = thumb
             if (img != null) {
-                Image(img, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                Image(img, null, Modifier.fillMaxSize().padding(Dimens.pad4), contentScale = ContentScale.Fit)
             } else {
                 androidx.compose.material3.Icon(
                     androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_image),
@@ -302,12 +302,12 @@ private fun ProjectCard(p: ProjectInfo, onOpen: () -> Unit, onRename: () -> Unit
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name, color = Soft.ink, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name, color = Soft.ink, fontSize = Dimens.textTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             Text(
                 if (p.started) dateText(p.modified) else "فارغ · " + dateText(p.modified),
                 color = Soft.ink.copy(alpha = 0.55f),
-                fontSize = 13.sp,
+                fontSize = Dimens.textBody,
             )
         }
         Box {
@@ -317,7 +317,7 @@ private fun ProjectCard(p: ProjectInfo, onOpen: () -> Unit, onRename: () -> Unit
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menu = true },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("⋯", color = Soft.ink, fontSize = 24.sp)
+                Text("⋯", color = Soft.ink, fontSize = Dimens.textHead)
             }
             MenuItems(
                 menu,

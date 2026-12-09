@@ -65,7 +65,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
 
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("اللون", fontSize = 18.sp) },
+        title = { Text("اللون", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Modes.forEachIndexed { i, label ->
@@ -76,7 +76,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SoftRadio(selected = mode == i, onClick = null, modifier = Modifier.padding(6.dp))
+                        SoftRadio(selected = mode == i, onClick = null, modifier = Modifier.padding(Dimens.pad8))
                         Text(label)
                     }
                 }
@@ -91,7 +91,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp)
+                            .padding(vertical = Dimens.pad8)
                             .height(32.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (mode == 2) Brush.radialGradient(*stops) else Brush.horizontalGradient(*stops))
@@ -125,7 +125,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                 }
                 for (row in Palette) {
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         for (c in row) {
@@ -141,11 +141,11 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     }
                 }
                 val current = if (editing == 1 && mode != 0) c2 else c1
-                Text("ألواني", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("ألواني", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
                 FlowRow(
-                    Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
                 ) {
                     for (c in saved) {
                         Box(
@@ -185,7 +185,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         label = { Text("زاوية التدرج (0 = أفقي، 90 = عمودي)") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                     )
                 }
             }
@@ -219,7 +219,7 @@ private fun HexField(label: String, value: String, active: Boolean, onPick: () -
             label = { Text(label) },
             singleLine = true,
             isError = parseHex(value) == null,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
         )
     }
 }

@@ -62,11 +62,11 @@ fun harmonyOf(base: Long, rule: Int): List<Long> {
 @Composable
 fun HarmonyRow(base: Long?, onPick: (Long) -> Unit, onSaveAll: (List<Long>) -> Unit) {
     var rule by remember { mutableIntStateOf(0) }
-    Text("تناغم الألوان", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+    Text("تناغم الألوان", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
     FlowRow(
-        Modifier.fillMaxWidth().padding(vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+        verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
     ) {
         HarmonyRules.forEachIndexed { i, (label, _) ->
             SoftChip(selected = rule == i, onClick = { rule = i }, label = { Text(label) })
@@ -75,9 +75,9 @@ fun HarmonyRow(base: Long?, onPick: (Long) -> Unit, onSaveAll: (List<Long>) -> U
     if (base != null) {
         val colors = harmonyOf(base, rule)
         FlowRow(
-            Modifier.fillMaxWidth().padding(vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+            verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
             for (c in colors) {
                 Box(

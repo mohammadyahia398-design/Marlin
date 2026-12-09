@@ -139,7 +139,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
     }
 
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
             PickerKinds.forEachIndexed { i, label ->
                 val on = kind == i
                 Box(
@@ -151,11 +151,11 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         .clickable { kind = i },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, fontSize = 13.sp, color = if (on) Color.White else Soft.ink)
+                    Text(label, fontSize = Dimens.textBody, color = if (on) Color.White else Soft.ink)
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(vertical = Dimens.pad8), contentAlignment = Alignment.Center) {
             Canvas(
                 Modifier
                     .size(220.dp)

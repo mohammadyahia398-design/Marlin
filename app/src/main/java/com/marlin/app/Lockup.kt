@@ -116,37 +116,37 @@ fun LockupDialog(editor: Editor, onClose: () -> Unit) {
     LaunchedEffect(layout, gap, center) { editor.previewLockup(plan?.shifts) }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("منسّق الشعار", fontSize = 18.sp) },
+        title = { Text("منسّق الشعار", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0.05f) }
-                Text("الأكبر شعار، والباقي نص", fontSize = 12.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("الأكبر شعار، والباقي نص", fontSize = Dimens.textRead)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
                     for (l in LockupLayout.entries) {
                         SoftButton(onClick = { layout = l }) {
-                            Text(if (layout == l) "✓ ${l.label}" else l.label, fontSize = 12.sp)
+                            Text(if (layout == l) "✓ ${l.label}" else l.label, fontSize = Dimens.textRead)
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
                     for (g in LockupGap.entries) {
                         SoftButton(onClick = { gap = g }) {
-                            Text(if (gap == g) "✓ ${g.label}" else g.label, fontSize = 12.sp)
+                            Text(if (gap == g) "✓ ${g.label}" else g.label, fontSize = Dimens.textRead)
                         }
                     }
                 }
                 SoftButton(onClick = { center = !center }) {
-                    Text(if (center) "✓ توسيط على اللوحة" else "توسيط على اللوحة", fontSize = 12.sp)
+                    Text(if (center) "✓ توسيط على اللوحة" else "توسيط على اللوحة", fontSize = Dimens.textRead)
                 }
                 if (plan == null) {
-                    Text("حدد شعارًا ونصًا (عنصرين على الأقل)", fontSize = 12.sp)
+                    Text("حدد شعارًا ونصًا (عنصرين على الأقل)", fontSize = Dimens.textRead)
                 } else {
-                    Text("القياسات", fontSize = 13.sp)
-                    Text("المسافة: ${n1(plan.gap)}", fontSize = 12.sp)
-                    Text("الشعار: ${n1(plan.mark.width())} × ${n1(plan.mark.height())}", fontSize = 12.sp)
-                    Text("النص: ${n1(plan.text.width())} × ${n1(plan.text.height())}", fontSize = 12.sp)
-                    Text("الكل: ${n1(plan.whole.width())} × ${n1(plan.whole.height())}", fontSize = 12.sp)
+                    Text("القياسات", fontSize = Dimens.textBody)
+                    Text("المسافة: ${n1(plan.gap)}", fontSize = Dimens.textRead)
+                    Text("الشعار: ${n1(plan.mark.width())} × ${n1(plan.mark.height())}", fontSize = Dimens.textRead)
+                    Text("النص: ${n1(plan.text.width())} × ${n1(plan.text.height())}", fontSize = Dimens.textRead)
+                    Text("الكل: ${n1(plan.whole.width())} × ${n1(plan.whole.height())}", fontSize = Dimens.textRead)
                 }
             }
         },

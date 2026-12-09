@@ -131,14 +131,14 @@ fun IconTap(
             .combinedClickable(interactionSource = source, indication = null, onLongClick = { tip = true }) {
                 if (enabled) onClick()
             }
-            .padding(horizontal = 4.dp, vertical = 3.dp),
+            .padding(horizontal = Dimens.pad4, vertical = Dimens.pad4),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (icon != null) {
                 Icon(painterResource(icon), contentDescription = name, tint = ink, modifier = Modifier.size(iconSize))
             } else {
-                Text(name, color = ink, fontSize = 13.sp, maxLines = 1)
+                Text(name, color = ink, fontSize = Dimens.textBody, maxLines = 1)
             }
             if (value != null) Text(value, color = ink, fontSize = Dimens.textValue, maxLines = 1)
         }
@@ -146,7 +146,7 @@ fun IconTap(
             val lift = with(LocalDensity.current) { Dimens.touch.roundToPx() }
             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -lift)) {
                 Box(Modifier.background(Soft.ink, RoundedCornerShape(50))) {
-                    Text(name, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                    Text(name, color = Color.White, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad12, vertical = Dimens.pad8))
                 }
             }
             LaunchedEffect(Unit) {

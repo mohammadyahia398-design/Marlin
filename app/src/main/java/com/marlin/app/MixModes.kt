@@ -43,7 +43,7 @@ fun MixDialog(editor: Editor, onClose: () -> Unit) {
     val current = editor.selectedShapes.firstOrNull()?.mix ?: MixMode.Normal
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("أسلوب المزج", fontSize = 18.sp) },
+        title = { Text("أسلوب المزج", fontSize = Dimens.textTitle) },
         text = {
             Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
                 for (m in MixMode.entries) {
@@ -52,7 +52,7 @@ fun MixDialog(editor: Editor, onClose: () -> Unit) {
                             onClose()
                             editor.applyMix(m)
                         },
-                    ) { Text(if (m == current) "✓ ${m.label}" else m.label, fontSize = 14.sp) }
+                    ) { Text(if (m == current) "✓ ${m.label}" else m.label, fontSize = Dimens.textBody) }
                 }
             }
         },

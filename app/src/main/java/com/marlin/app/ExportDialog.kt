@@ -47,14 +47,14 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
 
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("تصدير", fontSize = 18.sp) },
+        title = { Text("تصدير", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 CheckRow("SVG (متجه)", svg) { svg = it }
                 CheckRow("PDF (متجه، صفحة لكل لوحة)", pdf) { pdf = it }
                 CheckRow("EPS (متجه، ألوان مسطحة بلا تدرج)", eps) { eps = it }
                 CheckRow("AI (بصيغة PDF، يفتحه Illustrator)", ai) { ai = it }
-                Text("صور (العرض بالبكسل)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                Text("صور (العرض بالبكسل)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad2))
                 CheckRow("PNG", png) { png = it }
                 CheckRow("JPG (خلفية بيضاء)", jpg) { jpg = it }
                 CheckRow("WebP", webp) { webp = it }
@@ -70,21 +70,21 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
                     isError = customBad,
                     label = { Text("حجم حر (16–4096)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad4),
                 )
-                Text("قوالب جاهزة (مربعة)", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                Text("قوالب جاهزة (مربعة)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad2))
                 for (t in Template.entries) {
                     CheckRow(t.label, t in templates) { on ->
                         if (on) templates.add(t) else templates.remove(t)
                     }
                 }
-                Text("الخيارات", fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                Text("الخيارات", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad2))
                 SoftField(
                     value = name,
                     onValueChange = { name = it.take(80) },
                     singleLine = true,
                     label = { Text("اسم الملف") },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = Dimens.pad4),
                 )
                 CheckRow("خلفية شفافة (PNG وWebP)", transparent) { transparent = it }
                 if (hasSelection) {
@@ -96,8 +96,8 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
                 }
                 Text(
                     "يُحفظ في Download/Marlin",
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 10.dp),
+                    fontSize = Dimens.textRead,
+                    modifier = Modifier.padding(top = Dimens.pad8),
                 )
             }
         },
@@ -126,10 +126,10 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
         Modifier
             .fillMaxWidth()
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
-            .padding(vertical = 2.dp),
+            .padding(vertical = Dimens.pad2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SoftCheckbox(checked = checked, onCheckedChange = null)
-        Text(label, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+        Text(label, fontSize = Dimens.textBody, modifier = Modifier.padding(start = Dimens.pad8))
     }
 }

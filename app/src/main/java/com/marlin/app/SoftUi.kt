@@ -92,7 +92,7 @@ fun SoftDialog(
             Modifier
                 .fillMaxSize()
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismissRequest() }
-                .padding(20.dp),
+                .padding(Dimens.pad16),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -107,23 +107,23 @@ fun SoftDialog(
                     .floating(shape, 18.dp)
                     .clip(shape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .padding(horizontal = Dimens.pad16, vertical = Dimens.pad16),
             ) {
                 CompositionLocalProvider(
                     LocalContentColor provides Soft.ink,
-                    LocalTextStyle provides TextStyle(fontSize = 15.sp),
+                    LocalTextStyle provides TextStyle(fontSize = Dimens.textBody),
                 ) {
                     if (title != null) {
-                        CompositionLocalProvider(LocalTextStyle provides TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold)) {
-                            Box(Modifier.padding(bottom = 12.dp)) { title() }
+                        CompositionLocalProvider(LocalTextStyle provides TextStyle(fontSize = Dimens.textTitle, fontWeight = FontWeight.SemiBold)) {
+                            Box(Modifier.padding(bottom = Dimens.pad12)) { title() }
                         }
                     }
                     if (text != null) {
                         Box(Modifier.weight(1f, fill = false)) { text() }
                     }
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        Modifier.fillMaxWidth().padding(top = Dimens.pad12),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (dismissButton != null) dismissButton()
@@ -175,13 +175,13 @@ fun SoftButton(
             .background(fill, shape)
             .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick)
             .defaultMinSize(minHeight = 38.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(
             LocalContentColor provides ink,
-            LocalTextStyle provides TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            LocalTextStyle provides TextStyle(fontSize = Dimens.textBody, fontWeight = FontWeight.Medium),
         ) { content() }
     }
 }
@@ -210,7 +210,7 @@ fun SoftField(
             CompositionLocalProvider(
                 LocalContentColor provides Soft.ink.copy(alpha = 0.6f),
                 LocalTextStyle provides TextStyle(fontSize = Dimens.textRead),
-            ) { Box(Modifier.padding(start = 6.dp, bottom = 3.dp)) { label() } }
+            ) { Box(Modifier.padding(start = Dimens.pad8, bottom = Dimens.pad4)) { label() } }
         }
         BasicTextField(
             value = value,
@@ -218,7 +218,7 @@ fun SoftField(
             singleLine = singleLine,
             maxLines = maxLines,
             keyboardOptions = keyboardOptions,
-            textStyle = TextStyle(color = Soft.ink, fontSize = 15.sp),
+            textStyle = TextStyle(color = Soft.ink, fontSize = Dimens.textBody),
             cursorBrush = SolidColor(Soft.accentA),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
@@ -228,7 +228,7 @@ fun SoftField(
                         .defaultMinSize(minHeight = Dimens.touch)
                         .background(Soft.tint, shape)
                         .border(1.5.dp, ring, shape)
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                        .padding(horizontal = Dimens.pad12, vertical = Dimens.pad12),
                 ) { inner() }
             },
         )
@@ -247,7 +247,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
     val shape = SquircleShape(4.0)
     Box(
         modifier
-            .padding(6.dp)
+            .padding(Dimens.pad8)
             .size(22.dp)
             .graphicsLayer {
                 scaleX = 0.9f + 0.1f * fill
@@ -339,11 +339,11 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
             }
             .background(fill, shape)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
     ) {
         CompositionLocalProvider(
             LocalContentColor provides if (selected) Color.White else Soft.ink,
-            LocalTextStyle provides TextStyle(fontSize = 14.sp),
+            LocalTextStyle provides TextStyle(fontSize = Dimens.textBody),
         ) { label() }
     }
 }

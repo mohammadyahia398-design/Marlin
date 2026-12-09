@@ -79,11 +79,11 @@ fun DimensionLabel(editor: Editor, left: Int, top: Int, bottom: Int, modifier: M
             // Isolated left-to-right so the numbers keep their order on the Arabic screen.
             "\u2066$text\u2069",
             color = Color.White,
-            fontSize = 11.sp,
+            fontSize = Dimens.textValue,
             maxLines = 1,
             modifier = Modifier
                 .background(Soft.ink.copy(alpha = 0.82f), RoundedCornerShape(50))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
+                .padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
         )
     }
 }

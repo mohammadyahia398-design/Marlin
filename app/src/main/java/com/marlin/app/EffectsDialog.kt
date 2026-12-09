@@ -62,7 +62,7 @@ private fun FxField(label: String, value: String, modifier: Modifier, onChange: 
         label = { Text(label, fontSize = Dimens.textRead) },
         singleLine = true,
         keyboardOptions = if (hex) KeyboardOptions.Default else fieldKeys,
-        modifier = modifier.padding(vertical = 3.dp),
+        modifier = modifier.padding(vertical = Dimens.pad4),
     )
 }
 
@@ -84,36 +84,36 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
     }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("ظل وتوهج", fontSize = 18.sp) },
+        title = { Text("ظل وتوهج", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0.05f) }
                 rows.forEachIndexed { i, r ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
                         for (k in FxKind.entries) {
                             SoftButton(onClick = { rows[i] = r.copy(kind = k) }) {
-                                Text(if (r.kind == k) "✓ ${k.label}" else k.label, fontSize = 12.sp)
+                                Text(if (r.kind == k) "✓ ${k.label}" else k.label, fontSize = Dimens.textRead)
                             }
                         }
                     }
                     if (r.kind != FxKind.Outer) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                             FxField("إزاحة X", r.dx, Modifier.weight(1f), { bad = false; rows[i] = r.copy(dx = it) })
                             FxField("إزاحة Y", r.dy, Modifier.weight(1f), { bad = false; rows[i] = r.copy(dy = it) })
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                         FxField("تمويه", r.blur, Modifier.weight(1f), { bad = false; rows[i] = r.copy(blur = it) })
                         FxField("شفافية %", r.opacity, Modifier.weight(1f), { bad = false; rows[i] = r.copy(opacity = it) })
                     }
                     FxField("اللون #RRGGBB", r.hex, Modifier.fillMaxWidth(), { bad = false; rows[i] = r.copy(hex = it) }, hex = true)
-                    SoftButton(onClick = { rows.removeAt(i) }) { Text("حذف هذا التأثير", fontSize = 12.sp) }
+                    SoftButton(onClick = { rows.removeAt(i) }) { Text("حذف هذا التأثير", fontSize = Dimens.textRead) }
                 }
                 if (rows.size < SHADOWS_MAX) {
                     SoftButton(onClick = { rows.add(newRow()) }) { Text("+ إضافة تأثير") }
                 }
-                if (bad) Text("أدخل أرقامًا وألوانًا صحيحة", color = Soft.danger, fontSize = 12.sp)
+                if (bad) Text("أدخل أرقامًا وألوانًا صحيحة", color = Soft.danger, fontSize = Dimens.textRead)
             }
         },
         confirmButton = {

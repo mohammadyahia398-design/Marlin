@@ -19,15 +19,15 @@ fun MultiSelectBar(editor: Editor, modifier: Modifier = Modifier) {
     if (!editor.multiSelect && n == 0) return
     val shape = RoundedCornerShape(26.dp)
     Row(
-        modifier.padding(bottom = 6.dp).glass(shape, dark = true, elevation = 12.dp).padding(horizontal = 4.dp, vertical = 2.dp),
+        modifier.padding(bottom = Dimens.pad8).glass(shape, dark = true, elevation = 12.dp).padding(horizontal = Dimens.pad4, vertical = Dimens.pad2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTap(iconOf("تحديد متعدد"), "تحديد متعدد", onClick = { editor.toggleMultiSelect() }, active = editor.multiSelect, dark = true)
         Text(
             if (n == 0) "المس الأشكال" else "$n محدد",
             color = Color.White,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 8.dp),
+            fontSize = Dimens.textBody,
+            modifier = Modifier.padding(horizontal = Dimens.pad8),
         )
         GlassDivider(true)
         IconTap(iconOf("تحديد الكل"), "تحديد الكل", onClick = { editor.selectAll() }, enabled = editor.shapes.isNotEmpty(), dark = true)

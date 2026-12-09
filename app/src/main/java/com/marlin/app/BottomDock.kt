@@ -67,12 +67,12 @@ fun BottomDock(
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         Column(Modifier.dockKept(drawer == Drawer.Menu)) { mainBar() }
         Row(
-            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().padding(start = Dimens.pad4, end = Dimens.pad4, bottom = Dimens.pad4),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
             OnDark {
-                Row(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+                Row(Modifier.glass(CircleShape, elevation = 12.dp).padding(Dimens.pad2)) {
                     IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
                     IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
                 }
@@ -80,10 +80,10 @@ fun BottomDock(
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 OnDark {
                     Box(
-                        Modifier.glass(RoundedCornerShape(50), elevation = 12.dp).padding(horizontal = 14.dp, vertical = 9.dp),
+                        Modifier.glass(RoundedCornerShape(50), elevation = 12.dp).padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(toolTitle(editor), color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(toolTitle(editor), color = Color.White, fontSize = Dimens.textBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -109,7 +109,7 @@ fun BottomDock(
 @Composable
 private fun DockRound(icon: Int, name: String, active: Boolean, onClick: () -> Unit) {
     OnDark {
-        Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+        Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(Dimens.pad2)) {
             IconTap(icon, name, onClick = onClick, active = active)
         }
     }

@@ -56,14 +56,14 @@ fun CommandSearch(onClose: () -> Unit) {
         confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
         title = { Text("بحث الأوامر") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                 SoftField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text("أوامر الشكل تظهر بعد تحديده", fontSize = 12.sp)
+                Text("أوامر الشكل تظهر بعد تحديده", fontSize = Dimens.textRead)
                 LazyColumn(Modifier.height(260.dp)) {
                     items(found) { c ->
                         Row(
@@ -73,16 +73,16 @@ fun CommandSearch(onClose: () -> Unit) {
                                     onClose()
                                     c.entry.onClick()
                                 }
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = Dimens.pad8),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                         ) {
                             val icon = iconOf(c.entry.label) ?: c.entry.icon
                             if (icon != null) {
                                 Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
                             }
                             val name = plainName(c.entry.label)
-                            Text(if (c.group.isEmpty()) name else "${c.group} ← $name", fontSize = 15.sp)
+                            Text(if (c.group.isEmpty()) name else "${c.group} ← $name", fontSize = Dimens.textBody)
                         }
                     }
                 }

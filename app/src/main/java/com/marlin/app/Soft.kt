@@ -105,7 +105,7 @@ fun SoftMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, conten
     ) {
         // The menu is a light surface even when its button sits on a dark bar.
         CompositionLocalProvider(LocalOnDark provides false) {
-            Box(Modifier.padding(12.dp)) {
+            Box(Modifier.padding(Dimens.pad12)) {
                 val shape = RoundedCornerShape(24.dp)
                 Column(
                     Modifier
@@ -114,7 +114,7 @@ fun SoftMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, conten
                         .floating(shape, 14.dp)
                         .clip(shape)
                         .verticalScroll(rememberScrollState())
-                        .padding(8.dp),
+                        .padding(Dimens.pad8),
                     content = content,
                 )
             }

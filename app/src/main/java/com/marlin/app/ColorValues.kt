@@ -102,7 +102,7 @@ fun ColorValues(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
     }
 
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
             Systems.forEachIndexed { i, label ->
                 val on = sys == i
                 Box(
@@ -114,11 +114,11 @@ fun ColorValues(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         .clickable { sys = i },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, fontSize = 13.sp, color = if (on) Color.White else Soft.ink)
+                    Text(label, fontSize = Dimens.textBody, color = if (on) Color.White else Soft.ink)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
             SystemLabels[sys].forEachIndexed { i, label ->
                 SoftField(
                     value = fields[i],

@@ -96,12 +96,12 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
                     .clip(RoundedCornerShape(14.dp))
                     .then(if (unfolded) Modifier.background(Soft.tint) else Modifier)
                     .clickable { openSection = if (unfolded) null else section.title }
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = Dimens.pad8),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
             ) {
                 EntryIcon(iconOf(section.title), Soft.ink)
-                Text(section.title, color = Soft.ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(section.title, color = Soft.ink, fontSize = Dimens.textBody, modifier = Modifier.weight(1f))
                 Icon(
                     painterResource(if (unfolded) LucideR.drawable.lucide_ic_chevron_down else LucideR.drawable.lucide_ic_chevron_left),
                     contentDescription = null,
@@ -111,7 +111,7 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
             }
             if (!unfolded) continue
             if (section.need != null) {
-                Text(section.need, color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                Text(section.need, color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad4))
             }
             for (entry in section.entries) ToolRow(entry, onClose)
         }
@@ -134,12 +134,12 @@ private fun ToolRow(entry: MenuEntry, onClose: () -> Unit) {
                 onClose()
                 entry.onClick()
             }
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
     ) {
         EntryIcon(iconOf(entry.label) ?: entry.icon, tint)
-        Text(entry.label.removePrefix("✓ "), color = tint, fontSize = 13.sp, maxLines = 2)
+        Text(entry.label.removePrefix("✓ "), color = tint, fontSize = Dimens.textBody, maxLines = 2)
     }
 }
 

@@ -84,7 +84,7 @@ fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = 10.dp): M
 fun GlassDivider(dark: Boolean) {
     Box(
         Modifier
-            .padding(horizontal = 3.dp)
+            .padding(horizontal = Dimens.pad4)
             .width(1.dp)
             .height(20.dp)
             .background(if (dark) Color(0x33FFFFFF) else Color(0x241B1730)),

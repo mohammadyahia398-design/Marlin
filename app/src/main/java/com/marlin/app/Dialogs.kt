@@ -64,7 +64,7 @@ fun NumberDialog(
     if (onChange != null) LaunchedEffect(Unit) { report() }
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text(title, fontSize = 18.sp) },
+        title = { Text(title, fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (onChange != null) {
@@ -83,11 +83,11 @@ fun NumberDialog(
                         label = { Text(label) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                     )
                 }
                 if (bad) {
-                    Text("أدخل أرقامًا صحيحة", color = Soft.danger, fontSize = 12.sp)
+                    Text("أدخل أرقامًا صحيحة", color = Soft.danger, fontSize = Dimens.textRead)
                 }
             }
         },
@@ -158,7 +158,7 @@ fun RenameDialog(
     var text by remember { mutableStateOf(initial) }
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text(title, fontSize = 18.sp) },
+        title = { Text(title, fontSize = Dimens.textTitle) },
         text = {
             SoftField(
                 value = text,

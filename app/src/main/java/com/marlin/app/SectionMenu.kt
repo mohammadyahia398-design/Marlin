@@ -46,7 +46,7 @@ fun SectionMenu(
                     .height(Dimens.touch)
                     .clip(RoundedCornerShape(12.dp))
                     .clickable { Folded[key] = !folded }
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = Dimens.pad8),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -74,15 +74,15 @@ fun SectionMenu(
                             onClose()
                             e.onClick()
                         }
-                        .padding(horizontal = 10.dp),
+                        .padding(horizontal = Dimens.pad8),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                 ) {
                     val icon = iconOf(e.label) ?: e.icon
                     if (icon != null) {
                         Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(Dimens.icon))
                     }
-                    Text(label, color = tint, fontSize = 13.sp, maxLines = 1)
+                    Text(label, color = tint, fontSize = Dimens.textBody, maxLines = 1)
                 }
             }
         }

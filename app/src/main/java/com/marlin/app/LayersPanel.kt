@@ -197,11 +197,11 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
     var filter by remember { mutableStateOf(LpFilter()) }
     val body: @Composable (Modifier) -> Unit = { frame ->
         SoftSurface(frame, shape = RoundedCornerShape(26.dp)) {
-            Column(Modifier.fillMaxSize().background(Soft.surface).padding(10.dp)) {
+            Column(Modifier.fillMaxSize().background(Soft.surface).padding(Dimens.pad8)) {
                 // The layers tab carries the title and the close button in its own header line.
                 if (tab != PanelTab.Layers) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(tab.label, color = Soft.ink, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
+                        Text(tab.label, color = Soft.ink, fontSize = Dimens.textBody, modifier = Modifier.padding(start = Dimens.pad8).weight(1f))
                         LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, Soft.ink, onClick = onClose)
                     }
                     Box(Modifier.height(4.dp))
@@ -229,7 +229,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                     PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
                     PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(Dimens.gap)) {
+                Row(Modifier.fillMaxWidth().padding(top = Dimens.pad8), horizontalArrangement = Arrangement.spacedBy(Dimens.gap)) {
                     for (t in PanelTab.values()) {
                         IconTap(
                             t.icon, t.label, onClick = { tab = t }, modifier = Modifier.weight(1f),
@@ -247,7 +247,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
             enter = expandHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
             exit = shrinkHorizontally(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
         ) {
-            body(Modifier.padding(8.dp).width(300.dp).fillMaxHeight())
+            body(Modifier.padding(Dimens.pad8).width(300.dp).fillMaxHeight())
         }
     } else {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
@@ -257,7 +257,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                 enter = slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
                 exit = slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { it } + fadeOut(),
             ) {
-                body(Modifier.padding(8.dp).width(w).fillMaxHeight(0.92f))
+                body(Modifier.padding(Dimens.pad8).width(w).fillMaxHeight(0.92f))
             }
         }
     }
@@ -290,9 +290,9 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
 private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean, filter: LpFilter, onClose: () -> Unit, onSearch: (Boolean, LpFilter) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var fmenu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(bottom = Dimens.pad4), verticalAlignment = Alignment.CenterVertically) {
         SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text("تحديد") })
-        Text(PanelTab.Layers.label, Modifier.weight(1f), color = Soft.ink, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 1)
+        Text(PanelTab.Layers.label, Modifier.weight(1f), color = Soft.ink, fontSize = Dimens.textBody, textAlign = TextAlign.Center, maxLines = 1)
         // Closing the search clears it.
         LpIcon(LucideR.drawable.lucide_ic_search, Dimens.iconLarge, if (searching) Soft.accentA else Soft.ink) {
             onSearch(!searching, LpFilter())
@@ -314,7 +314,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
     }
     if (searching) {
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            Modifier.fillMaxWidth().padding(bottom = Dimens.pad4),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.gap),
         ) {
@@ -445,7 +445,7 @@ private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, 
         }
     }
     if (rows.isEmpty()) {
-        Text(if (filter.active) "لا نتائج" else "لا توجد أشكال بعد", color = Soft.ink.copy(alpha = 0.6f), fontSize = 13.sp, modifier = modifier.padding(8.dp))
+        Text(if (filter.active) "لا نتائج" else "لا توجد أشكال بعد", color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textBody, modifier = modifier.padding(Dimens.pad8))
         return
     }
     val from = if (dragKey == null) -1 else rows.indexOfFirst { lpKey(it) == dragKey }
@@ -607,7 +607,7 @@ private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color, showFul
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (values.size == 1) "${values[0]}%" else "—", color = tint, fontSize = 11.sp, maxLines = 1)
+            Text(if (values.size == 1) "${values[0]}%" else "—", color = tint, fontSize = Dimens.textValue, maxLines = 1)
         }
         MenuItems(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setOpacityOf(free, p.toFloat()) } }) { menu = false }
     }
@@ -624,7 +624,7 @@ private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menu = true },
             contentAlignment = Alignment.Center,
         ) {
-            Text("${Math.round(layer.opacity * 100f)}%", color = tint, fontSize = 11.sp, maxLines = 1)
+            Text("${Math.round(layer.opacity * 100f)}%", color = tint, fontSize = Dimens.textValue, maxLines = 1)
         }
         MenuItems(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setLayerOpacity(layer.id, p.toInt()) } }) { menu = false }
     }
@@ -641,17 +641,17 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp)
+            .padding(top = Dimens.pad4)
             .height(44.dp)
             .background(Soft.tint, RoundedCornerShape(16.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open("image") }
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = Dimens.pad8),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
     ) {
         Image(image, contentDescription = null, modifier = Modifier.size(28.dp))
-        Text("صورة مرجعية", Modifier.weight(1f), color = Soft.ink, fontSize = 13.sp, maxLines = 1)
-        Text("${Math.round(reference.opacity)}%", color = Soft.ink, fontSize = 11.sp, maxLines = 1)
+        Text("صورة مرجعية", Modifier.weight(1f), color = Soft.ink, fontSize = Dimens.textBody, maxLines = 1)
+        Text("${Math.round(reference.opacity)}%", color = Soft.ink, fontSize = Dimens.textValue, maxLines = 1)
         LpIcon(
             if (shown) LucideR.drawable.lucide_ic_eye else LucideR.drawable.lucide_ic_eye_off,
             18.dp,
@@ -670,13 +670,13 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 4.dp)
+            .padding(bottom = Dimens.pad4)
             .height(44.dp)
             .background(LpPeach, RoundedCornerShape(16.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFold)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         LpIcon(
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
@@ -686,7 +686,7 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
             onFold,
         )
         LpGroupThumb(editor.shapes, 28.dp)
-        Text(title, Modifier.weight(1f), color = Soft.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+        Text(title, Modifier.weight(1f), color = Soft.ink, fontWeight = FontWeight.Bold, fontSize = Dimens.textBody, maxLines = 1)
     }
 }
 
@@ -742,9 +742,9 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
                 indication = null,
                 onLongClick = { menu = true },
             ) { editor.chooseLayer(layer.id) }
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         LpIcon(
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
@@ -762,7 +762,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             Modifier.weight(1f),
             color = ink,
             fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
+            fontSize = Dimens.textBody,
             maxLines = 1,
         )
         LpLayerPercent(editor, layer, ink)
@@ -876,9 +876,9 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
                 indication = null,
                 onLongClick = { menu = true },
             ) { editor.selectGroup(row.id) }
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         LpIcon(
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
@@ -897,7 +897,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             Modifier.weight(1f),
             color = ink,
             fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
+            fontSize = Dimens.textBody,
             maxLines = 1,
         )
         LpPercent(editor, members, ink, chosen)
@@ -979,9 +979,9 @@ private fun LpShapeRow(
                 indication = null,
                 onLongClick = { menu = true },
             ) { editor.selectLayer(s.id) }
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         Box(Modifier.alpha(if (s.hidden) 0.4f else 1f)) { LpThumb(s) }
         if (editor.layers.any { it.mask == s.id }) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع", tint = ink, modifier = Modifier.size(14.dp))
@@ -990,7 +990,7 @@ private fun LpShapeRow(
             Modifier.weight(1f).alpha(if (s.hidden) 0.5f else 1f),
             color = ink,
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 13.sp,
+            fontSize = Dimens.textBody,
             maxLines = 1,
         )
         LpPercent(editor, listOf(s), ink, chosen)
@@ -1067,12 +1067,12 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
             }
             .background(Soft.tint, RoundedCornerShape(18.dp))
             .clickable(interactionSource = source, indication = null) { if (enabled) onClick() }
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = Dimens.pad12),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad12),
     ) {
         Icon(painterResource(res), null, tint = if (enabled) Soft.accentA else ink, modifier = Modifier.size(20.dp))
-        Text(label, color = ink, fontSize = 14.sp)
+        Text(label, color = ink, fontSize = Dimens.textBody)
     }
 }
 
@@ -1093,11 +1093,11 @@ private fun LpNumber(label: String, value: String, onChange: (String) -> Unit, m
 private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier) {
     val has = editor.selectedIds.isNotEmpty()
     val b = editor.selectionBounds()
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
         if (b == null) {
-            Text("حدد شكلًا لإظهار قياساته", color = Soft.ink.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.padding(4.dp))
+            Text("حدد شكلًا لإظهار قياساته", color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead, modifier = Modifier.padding(Dimens.pad4))
         } else {
-            Text("${editor.selectedIds.size} محدد", color = Soft.ink, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Text("${editor.selectedIds.size} محدد", color = Soft.ink, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad4))
             // The fields follow the selection whenever it moves or changes size.
             val key = listOf(b.left, b.top, b.width(), b.height())
             var x by remember(key) { mutableStateOf(fmt(b.left)) }
@@ -1106,11 +1106,11 @@ private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier)
             var h by remember(key) { mutableStateOf(fmt(b.height())) }
             var lock by remember { mutableStateOf(true) }
             val ratio = if (b.width() > 0f && b.height() > 0f) b.height() / b.width() else 1f
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                 LpNumber("س", x, { x = it }, Modifier.weight(1f))
                 LpNumber("ص", y, { y = it }, Modifier.weight(1f))
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                 LpNumber("عرض", w, { t ->
                     w = t
                     if (lock) parseNumber(t)?.let { v -> h = fmt(v * ratio) }
@@ -1140,7 +1140,7 @@ private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier)
                 )
             }
             var angle by remember { mutableStateOf("90") }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8), verticalAlignment = Alignment.Bottom) {
                 LpNumber("زاوية التدوير (موجب = مع عقارب الساعة)", angle, { angle = it }, Modifier.weight(1f))
                 SoftChip(
                     selected = false,
@@ -1164,9 +1164,9 @@ private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier)
 @Composable
 private fun LpStyle(editor: Editor, open: (String) -> Unit, modifier: Modifier) {
     val has = editor.selectedIds.isNotEmpty()
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
         if (!has) {
-            Text("حدد شكلًا لتفعيل خيارات النمط", color = Soft.ink.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.padding(4.dp))
+            Text("حدد شكلًا لتفعيل خيارات النمط", color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead, modifier = Modifier.padding(Dimens.pad4))
         }
         LpAction(LucideR.drawable.lucide_ic_swatch_book, "مظهر", has) { open("appearance") }
         LpAction(LucideR.drawable.lucide_ic_palette, "اللون", has) { open("color") }
@@ -1180,13 +1180,13 @@ private fun LpStyle(editor: Editor, open: (String) -> Unit, modifier: Modifier) 
 
 @Composable
 private fun LpLibrary(editor: Editor, open: (String) -> Unit, modifier: Modifier) {
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
         if (editor.symbols.isEmpty()) {
             Text(
                 "لا توجد رموز: حدد شكلًا ثم «إنشاء رمز من التحديد»",
                 color = Soft.ink.copy(alpha = 0.6f),
-                fontSize = 12.sp,
-                modifier = Modifier.padding(4.dp),
+                fontSize = Dimens.textRead,
+                modifier = Modifier.padding(Dimens.pad4),
             )
         }
         for (d in editor.symbols) {
