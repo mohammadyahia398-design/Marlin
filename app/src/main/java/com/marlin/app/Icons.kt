@@ -126,6 +126,8 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "تكرار" to LucideR.drawable.lucide_ic_repeat,
     "تكرار دائري" to LucideR.drawable.lucide_ic_orbit,
     "تكرار شبكي" to LucideR.drawable.lucide_ic_layout_grid,
+    "أشياء على مسار" to LucideR.drawable.lucide_ic_route,
+    "رش الرموز" to LucideR.drawable.lucide_ic_sparkles,
     "تناظر" to LucideR.drawable.lucide_ic_flip_horizontal_2,
     "مسار" to LucideR.drawable.lucide_ic_route,
     "توسيع" to LucideR.drawable.lucide_ic_expand,

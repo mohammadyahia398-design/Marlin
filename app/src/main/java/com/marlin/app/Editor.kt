@@ -2739,6 +2739,60 @@ class Editor {
     }
 
 
+    /** The frontmost selected shape (the path or area) and the shapes behind it (the source), or null with a message. */
+    private fun sourceAndGuide(): Pair<List<Shape>, Shape>? {
+        val ordered = shapes.filter { it.id in selectedIds }
+        if (ordered.size < 2) {
+            message = "حدّد الشكل المراد تكراره، ثم المسار أو المساحة أمامه"
+            return null
+        }
+        return ordered.dropLast(1) to ordered.last()
+    }
+
+    /** Puts [matrices] copies of [source] on the canvas as one new group, selected. */
+    private fun addSpread(source: List<Shape>, matrices: List<Matrix>, name: String) {
+        if (matrices.isEmpty()) {
+            message = "لم تتكوّن نسخ: تحقق من المسار أو المساحة"
+            return
+        }
+        val copies = ArrayList<Shape>()
+        for (m in matrices) copies.addAll(regroup(source.map { transformedCopy(nextId++, it, m) }))
+        val made = withNewGroup(copies, name)
+        remember()
+        shapes = shapes + made
+        selectedIds = made.map { it.id }
+        multiSelect = false
+        message = "صارت النسخ مجموعة «$name». «فك التجميع» يحوّلها إلى نسخ عادية"
+    }
+
+    /** Objects on path: the frontmost selected shape is the path; the shapes behind it are copied along it. */
+    fun objectsOnPath(v: List<Float>) {
+        if (v.size < 3) return
+        val (source, guide) = sourceAndGuide() ?: return
+        val n = v[0].toInt()
+        if (n !in 2..200 || n * source.size > 400) {
+            message = "العدد من 2 إلى 200، وقلّله إن كثرت الأشكال"
+            return
+        }
+        val b = RectF(boundsOf(source[0].path))
+        for (s in source.drop(1)) b.union(boundsOf(s.path))
+        addSpread(source, pathMatrices(b, guide.path, n, v[1] != 0f, v[2]), "أشياء على مسار")
+    }
+
+    /** Symbol sprayer: copies of the shapes behind the frontmost selected shape fall at random inside it. */
+    fun spray(v: List<Float>) {
+        if (v.size < 4) return
+        val (source, guide) = sourceAndGuide() ?: return
+        val n = v[0].toInt()
+        if (n !in 1..200 || n * source.size > 400) {
+            message = "العدد من 1 إلى 200، وقلّله إن كثرت الأشكال"
+            return
+        }
+        val b = RectF(boundsOf(source[0].path))
+        for (s in source.drop(1)) b.union(boundsOf(s.path))
+        addSpread(source, sprayMatrices(b, guide.path, n, v[1], v[2], v[3].toInt()), "رش")
+    }
+
     // ---- layers ----
 
     /** The layers, bottom first. Not in the history (like symbols); undo of a delete brings the layer back with its shapes. */

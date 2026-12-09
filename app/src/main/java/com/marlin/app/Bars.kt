@@ -222,6 +222,8 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("تكرار شبكي") { open("repeatGrid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3),
                 MenuEntry("تناظر") { open("mirror") }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal_2),
                 MenuEntry("تكرار المحدد") { editor.duplicateSelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
+                MenuEntry("أشياء على مسار", editor.selectedIds.size >= 2) { open("onPath") }.withIcon(LucideR.drawable.lucide_ic_route),
+                MenuEntry("رش الرموز", editor.selectedIds.size >= 2) { open("spray") }.withIcon(LucideR.drawable.lucide_ic_sparkles),
             )),
     )
 }

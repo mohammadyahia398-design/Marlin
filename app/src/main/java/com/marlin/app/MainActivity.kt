@@ -386,6 +386,26 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onCancel = { dialog = null },
             )
         }
+        "onPath" -> NumberDialog(
+            title = "أشياء على مسار",
+            labels = listOf("عدد النسخ (2 – 200)", "تدوير مع المسار (1 نعم، 0 لا)", "إزاحة البداية (% من الطول)"),
+            initial = listOf("8", "1", "0"),
+            onOk = { v ->
+                dialog = null
+                editor.objectsOnPath(v)
+            },
+            onCancel = { dialog = null },
+        )
+        "spray" -> NumberDialog(
+            title = "رش الرموز",
+            labels = listOf("عدد النسخ (1 – 200)", "تفاوت الحجم (%)", "تدوير عشوائي (درجة)", "رقم العشوائية"),
+            initial = listOf("20", "30", "180", "1"),
+            onOk = { v ->
+                dialog = null
+                editor.spray(v)
+            },
+            onCancel = { dialog = null },
+        )
         "grow", "shrink" -> if (editor.selectedIds.isNotEmpty()) {
             val grow = dialog == "grow"
             NumberDialog(
