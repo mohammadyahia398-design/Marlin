@@ -3512,6 +3512,47 @@ class Editor {
         message = "صارت الفرشاة ${grouped.size} شكلًا في مجموعة «فرشاة»"
     }
 
+    /**
+     * A brush pattern from an SVG file: all its shapes become one path (the first shape's color), small, placed in front
+     * of the selection so the brush dialog can use it. False (with a message) when nothing can be read or no path is selected.
+     */
+    fun importBrushSvg(text: String): Boolean {
+        val sel = shapes.filter { it.id in selectedIds }
+        if (sel.isEmpty()) {
+            message = "حدّد مسارًا أولًا"
+            return false
+        }
+        val board = boards.getOrNull(activeBoard)?.rect ?: boards[0].rect
+        val made = try {
+            svgShapes(text.removePrefix("\uFEFF"), board) { nextId++ }
+        } catch (e: Exception) {
+            null
+        }
+        if (made.isNullOrEmpty()) {
+            message = "تعذّر قراءة الفرشاة: لا أشكال مدعومة أو الملف غير صالح"
+            return false
+        }
+        val merged = APath()
+        for (m in made) merged.addPath(m.path)
+        val box = boundsOf(merged)
+        val widest = maxOf(box.width(), box.height())
+        if (widest.isNaN() || widest <= 0f) {
+            message = "تعذّر قراءة الفرشاة"
+            return false
+        }
+        val k = 0.08f * minOf(board.width(), board.height()) / widest
+        val fit = Matrix()
+        fit.setScale(k, k, box.centerX(), box.centerY())
+        merged.transform(fit)
+        val art = customShape(nextId++, merged, PaintStyle.Fill, made.first().color, made.first().gradient, null)
+        remember()
+        shapes = shapes + art
+        selectedIds = sel.map { it.id } + art.id
+        multiSelect = false
+        message = "الفرشاة من الملف جاهزة"
+        return true
+    }
+
     // ---- variable width, arrowheads, live paint ----
 
     private fun widthShape(s: Shape, v: List<Float>): Shape? {

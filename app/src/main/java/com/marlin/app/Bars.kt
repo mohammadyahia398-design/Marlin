@@ -361,6 +361,7 @@ class FileActions(
     val onOpen: () -> Unit,
     val onImage: () -> Unit,
     val onSvg: () -> Unit,
+    val onBrushSvg: () -> Unit,
     val onProjects: () -> Unit,
     val onRemoveImage: () -> Unit,
 )
@@ -432,6 +433,7 @@ fun fileEntries(editor: Editor, context: Context, open: (String) -> Unit, action
         MenuEntry("معاينة", visible) { open("preview") },
         MenuEntry("صورة مرجعية", onClick = actions.onImage),
         MenuEntry("استيراد SVG", onClick = actions.onSvg),
+        MenuEntry("فرشاة من ملف SVG", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(LucideR.drawable.lucide_ic_brush),
     )
     if (actions.hasImage) {
         file.add(MenuEntry("ضبط الصورة") { open("image") })

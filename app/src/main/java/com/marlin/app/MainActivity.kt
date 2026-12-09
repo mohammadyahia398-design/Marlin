@@ -186,6 +186,32 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
     }
 
+    val brushSvgLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val resolver = context.contentResolver
+            note = "جارٍ قراءة الفرشاة…"
+            thread {
+                val text = try {
+                    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+                    if (bytes != null && bytes.size <= 5_000_000) String(bytes, Charsets.UTF_8) else null
+                } catch (e: Exception) {
+                    null
+                }
+                main.post {
+                    if (text == null) {
+                        flash("تعذّر قراءة الملف (الحد 5 ميجابايت)")
+                    } else if (editor.importBrushSvg(text)) {
+                        dialog = "brush"
+                    } else {
+                        flash(editor.message ?: "تعذّر قراءة الفرشاة")
+                    }
+                }
+            }
+        }
+    }
+
     val imageLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -248,6 +274,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onOpen = { openLauncher.launch(arrayOf("*/*")) },
                     onImage = { imageLauncher.launch(arrayOf("image/*")) },
                     onSvg = { svgLauncher.launch(arrayOf("*/*")) },
+                    onBrushSvg = { brushSvgLauncher.launch(arrayOf("*/*")) },
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
