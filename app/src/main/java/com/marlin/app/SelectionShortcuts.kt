@@ -19,23 +19,18 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
     if (editor.tool != Tool.Select || editor.pick.mode != PickMode.Off || editor.eyedropperOn) return
     // The corner panel is open: the shortcuts would only sit under it.
     if (cornerPanelShown(editor)) return
-    val b = editor.selectionBounds() ?: return
+    val corners = editor.boxCorners() ?: return
     Box(
         Modifier.layout { measurable, constraints ->
             val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
             val w = constraints.maxWidth
             val h = constraints.maxHeight
             // The box as it shows on screen: its four corners, since the view may be turned.
-            val pts = listOf(
-                editor.toScreen(Offset(b.left, b.top)),
-                editor.toScreen(Offset(b.right, b.top)),
-                editor.toScreen(Offset(b.right, b.bottom)),
-                editor.toScreen(Offset(b.left, b.bottom)),
-            )
+            val pts = corners.map { editor.toScreen(it) }
             val boxTop = pts.minOf { it.y }
             val boxBottom = pts.maxOf { it.y }
             val gap = 28.dp.roundToPx()
-            // The turn handle sits under the box, so the bar starts below it.
+            // The turn handle sits off the bottom right corner, so the bar starts below it.
             val below = (Dimens.touchBig + Dimens.pad8).roundToPx()
             // The free band: below the top bar, above the dock, right of the tool columns.
             val minY = top + 6.dp.roundToPx()

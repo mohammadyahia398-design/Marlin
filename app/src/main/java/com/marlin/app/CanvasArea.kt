@@ -135,7 +135,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var penClosed = false
                     var pointHad = false
                     var ftHit: FtHandle? = null
-                    val rotatePx = 36.dp.toPx()
+                    val rotatePx = Dimens.pad24.toPx()
                     val cornerHitPx = 20.dp.toPx() * touch
                     val cornerInsetPx = CORNER_INSET_DP.dp.toPx()
 
@@ -485,7 +485,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             } else if (editor.tool == Tool.Pencil) {
                 // The stroke itself is drawn below.
             } else if (editor.transformBox() != null) {
-                drawFreeTransform(editor, s, 36.dp.toPx(), touch)
+                drawFreeTransform(editor, s, Dimens.pad24.toPx(), touch)
             } else {
                 editor.single?.let { sel ->
                     val r = 10.dp.toPx() * touch / s

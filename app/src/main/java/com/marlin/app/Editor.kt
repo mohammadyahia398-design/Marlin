@@ -594,6 +594,7 @@ class Editor {
         future = (future + listOf(shapes)).takeLast(50)
         shapes = last
         selectedIds = emptyList()
+        boxAngles = emptyMap()
         message = null
     }
 
@@ -605,6 +606,7 @@ class Editor {
         history = (history + listOf(shapes)).takeLast(50)
         shapes = next
         selectedIds = emptyList()
+        boxAngles = emptyMap()
         message = null
     }
 
@@ -980,6 +982,21 @@ class Editor {
     private var ftStart: List<Shape> = emptyList()
     private var ftBox: RectF? = null
     private var ftHandle: FtHandle = FtHandle.BR
+    private var ftAngle = 0f
+
+    /** How far each shape's selection box is turned, in degrees clockwise. Lasts for the session; undo and redo reset it. */
+    private var boxAngles by mutableStateOf(mapOf<Long, Float>())
+
+    /** The box angle of the selected shape; zero for several shapes. */
+    val boxAngle: Float
+        get() = single?.let { boxAngles[it.id] } ?: 0f
+
+    private fun setBoxAngle(id: Long, deg: Float) {
+        var v = deg % 360f
+        if (v > 180f) v -= 360f
+        if (v <= -180f) v += 360f
+        boxAngles = if (kotlin.math.abs(v) < 0.01f) boxAngles - id else boxAngles + (id to v)
+    }
 
     fun toggleFreeTransform() {
         if (freeTransformOn) {
@@ -993,7 +1010,7 @@ class Editor {
         }
         tool = Tool.Select
         freeTransformOn = true
-        message = "اسحب ركنًا للتحجيم، أو ضلعًا للتمديد، أو الدائرة السفلية للتدوير"
+        message = "اسحب ركنًا للتحجيم، أو ضلعًا للتمديد، أو القوس عند الركن الأيمن السفلي للتدوير"
     }
 
     fun toggleTransformShear() {
@@ -1008,23 +1025,44 @@ class Editor {
     fun transformBox(): RectF? {
         if (tool != Tool.Select) return null
         if (!freeTransformOn && single?.kind == ShapeKind.Line) return null
-        return selectionBounds()
+        val a = boxAngle
+        val s = single
+        if (a == 0f || s == null) return selectionBounds()
+        // The box in the frame turned with the shape: its outline turned back, then measured.
+        val m = Matrix()
+        m.setRotate(-a)
+        val p = android.graphics.Path(s.path)
+        p.transform(m)
+        return boundsOf(p)
+    }
+
+    /** The four corners of the selection box in world points, turned with the shape. */
+    fun boxCorners(): List<Offset>? {
+        val a = boxAngle
+        val tb = if (a != 0f) transformBox() else null
+        val b = tb ?: selectionBounds() ?: return null
+        val k = if (tb != null) a else 0f
+        return listOf(
+            Offset(b.left, b.top), Offset(b.right, b.top), Offset(b.right, b.bottom), Offset(b.left, b.bottom),
+        ).map { turnPoint(it, k) }
     }
 
     fun transformHandlePoint(h: FtHandle, rotatePx: Float): Offset? {
         val b = transformBox() ?: return null
-        return ftPoint(b, h, rotatePx / scale)
+        return turnPoint(ftPoint(b, h, rotatePx / scale), boxAngle)
     }
 
     fun hitTransformHandle(p: Offset, radiusPx: Float, rotatePx: Float): FtHandle? {
         val b = transformBox() ?: return null
         val r = radiusPx / scale
+        val at = boxAngle
+        val q = turnPoint(p, -at)
         var best: FtHandle? = null
         var bestD = Float.MAX_VALUE
         for (h in FtHandle.entries) {
-            val d = (ftPoint(b, h, rotatePx / scale) - p).getDistance()
+            val d = (ftPoint(b, h, rotatePx / scale) - q).getDistance()
             // On small shapes, touches nearer the center move instead of resize.
-            if (h != FtHandle.Rot && (p - Offset(b.centerX(), b.centerY())).getDistance() < d) continue
+            if (h != FtHandle.Rot && (q - Offset(b.centerX(), b.centerY())).getDistance() < d) continue
             if (d <= r && d < bestD) {
                 best = h
                 bestD = d
@@ -1036,14 +1074,23 @@ class Editor {
     fun beginFreeTransform(h: FtHandle) {
         remember()
         ftStart = shapes
-        ftBox = selectionBounds()
+        ftBox = transformBox() ?: selectionBounds()
+        ftAngle = if (transformBox() != null) boxAngle else 0f
         ftHandle = h
     }
 
     fun applyFreeTransform(world: Offset, rotatePx: Float) {
         val b = ftBox ?: return
-        val r = freeTransformMatrix(b, ftHandle, world, transformShear, transformRatio, rotatePx / scale) ?: return
+        val a = ftAngle
+        val r0 = freeTransformMatrix(b, ftHandle, turnPoint(world, -a), transformShear, transformRatio, rotatePx / scale, a) ?: return
+        val r = if (a == 0f) r0 else FtResult(turnedMatrix(r0.m, a), r0.uniform, r0.rotating, r0.deg)
         shapes = ftStart.map { if (it.id in selectedIds) ftShape(it, r) else it }
+        if (r.rotating) {
+            single?.let {
+                setBoxAngle(it.id, a + r.deg)
+                message = "الزاوية " + Math.round(boxAngle) + "°"
+            }
+        }
     }
 
     // ---- rotate / scale by dragging anywhere ----
@@ -1076,6 +1123,7 @@ class Editor {
         remember()
         ftStart = shapes
         ftBox = selectionBounds()
+        ftAngle = boxAngle
         spinFrom = from
     }
 
@@ -1086,8 +1134,9 @@ class Editor {
         val v = to - c
         val m = Matrix()
         val r = if (spin == SpinMode.Rotate) {
-            m.setRotate(Math.toDegrees((kotlin.math.atan2(v.y, v.x) - kotlin.math.atan2(a.y, a.x)).toDouble()).toFloat(), c.x, c.y)
-            FtResult(m, false, true)
+            val deg = Math.toDegrees((kotlin.math.atan2(v.y, v.x) - kotlin.math.atan2(a.y, a.x)).toDouble()).toFloat()
+            m.setRotate(deg, c.x, c.y)
+            FtResult(m, false, true, deg)
         } else {
             // Measured against at least 48px, so a drag that starts on the center does not leap in size.
             val grow = (1f + (v.getDistance() - a.getDistance()) / maxOf(a.getDistance(), 48f / scale)).coerceIn(0.02f, 50f)
@@ -1095,6 +1144,7 @@ class Editor {
             FtResult(m, true, false)
         }
         shapes = ftStart.map { if (it.id in selectedIds) ftShape(it, r) else it }
+        if (r.rotating) single?.let { setBoxAngle(it.id, ftAngle + r.deg) }
     }
 
     // ---- measure ----
@@ -4502,7 +4552,10 @@ class Editor {
         val b = selectionBounds() ?: return
         val m = Matrix()
         m.setRotate(deg, b.centerX(), b.centerY())
+        val id = single?.id
+        val was = boxAngle
         applyToSelection(m, keepSquare = false)
+        if (id != null) setBoxAngle(id, was + deg)
     }
 
     /**
@@ -4543,7 +4596,10 @@ class Editor {
         } else {
             m.setScale(1f, -1f, b.centerX(), b.centerY())
         }
+        val id = single?.id
+        val was = boxAngle
         applyToSelection(m, keepSquare = true)
+        if (id != null && was != 0f) setBoxAngle(id, -was)
     }
 
     private fun applyToSelection(m: Matrix, keepSquare: Boolean) {
