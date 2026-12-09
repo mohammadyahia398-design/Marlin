@@ -296,11 +296,27 @@ private fun gradientFrom(j: JSONObject?): Gradient? {
     return Gradient(j.getBoolean("radial"), j.getLong("color2"), j.getDouble("angle").toFloat(), mids)
 }
 
+private fun patternJson(p: PatternFill): JSONObject =
+    JSONObject().put("kind", p.kind.name).put("bg", p.bg).put("size", r3(p.size))
+        .put("mark", r3(p.mark)).put("angle", r3(p.angle))
+
+private fun patternFrom(j: JSONObject?): PatternFill? {
+    if (j == null) return null
+    return PatternFill(
+        PatternKind.entries.firstOrNull { it.name == j.optString("kind") } ?: PatternKind.Dots,
+        j.optLong("bg", 0L),
+        j.optDouble("size", 24.0).toFloat().coerceIn(PATTERN_SIZE_MIN, PATTERN_SIZE_MAX),
+        j.optDouble("mark", 40.0).toFloat().coerceIn(PATTERN_MARK_MIN, PATTERN_MARK_MAX),
+        j.optDouble("angle", 0.0).toFloat(),
+    )
+}
+
 private fun appearanceToJson(ap: Appearance): JSONObject {
     val fills = JSONArray()
     for (f in ap.fills) {
         val o = JSONObject().put("color", f.color)
         f.gradient?.let { o.put("gradient", gradientJson(it)) }
+        f.pattern?.let { o.put("pattern", patternJson(it)) }
         fills.put(o)
     }
     val borders = JSONArray()
@@ -322,7 +338,13 @@ private fun appearanceFromJson(o: JSONObject): Appearance {
     if (fa != null) {
         for (i in 0 until minOf(fa.length(), APPEARANCE_MAX)) {
             val f = fa.getJSONObject(i)
-            fills.add(FillLayer(f.getLong("color"), gradientFrom(f.optJSONObject("gradient"))))
+            fills.add(
+                FillLayer(
+                    f.getLong("color"),
+                    gradientFrom(f.optJSONObject("gradient")),
+                    patternFrom(f.optJSONObject("pattern")),
+                ),
+            )
         }
     }
     val borders = ArrayList<BorderLayer>()

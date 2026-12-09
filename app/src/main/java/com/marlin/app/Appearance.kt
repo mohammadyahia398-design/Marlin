@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 const val APPEARANCE_MAX = 4
 
 /** One fill; its opacity is the alpha of [color]. */
-data class FillLayer(val color: Long, val gradient: Gradient? = null)
+data class FillLayer(val color: Long, val gradient: Gradient? = null, val pattern: PatternFill? = null)
 
 /** How a border's open ends (and dash ends) are drawn. */
 enum class CapKind(val label: String) { Butt("مسطحة"), Round("مدوّرة"), Square("مربعة") }
@@ -77,7 +77,14 @@ data class Appearance(val fills: List<FillLayer>, val borders: List<BorderLayer>
     /** The same layers with one opacity (alpha 0 to 255). */
     fun withAlpha(a: Long): Appearance = Appearance(
         fills.map { f ->
-            f.copy(color = alphaOf(f.color, a), gradient = f.gradient?.mapColors { c -> alphaOf(c, a) })
+            f.copy(
+                color = alphaOf(f.color, a),
+                gradient = f.gradient?.mapColors { c -> alphaOf(c, a) },
+                // A pattern with no background keeps none.
+                pattern = f.pattern?.let { p ->
+                    if (((p.bg shr 24) and 0xFFL) == 0L) p else p.copy(bg = alphaOf(p.bg, a))
+                },
+            )
         },
         borders.map { b ->
             b.copy(color = alphaOf(b.color, a), gradient = b.gradient?.mapColors { c -> alphaOf(c, a) })
@@ -99,6 +106,12 @@ fun Shape.appearanceOrDefault(): Appearance {
 fun brushFor(r: RectF, color: Long, g: Gradient?): Brush =
     if (g == null) SolidColor(Color(color)) else gradientBrush(r, color, g)
 
+/** The on-screen paint of one fill: its pattern, its gradient or its solid color. */
+fun fillBrushFor(r: RectF, f: FillLayer): Brush {
+    val p = f.pattern ?: return brushFor(r, f.color, f.gradient)
+    return patternBrush(r, f.color, p)
+}
+
 /** The same paint for bitmap export; null for a solid color. */
 fun shaderFor(r: RectF, color: Long, g: Gradient?): Shader? =
     if (g == null) null else gradientShader(r, color, g)
@@ -107,7 +120,7 @@ fun shaderFor(r: RectF, color: Long, g: Gradient?): Shader? =
 fun DrawScope.drawAppearance(s: Shape, ap: Appearance, alpha: Float) {
     val path = s.path.asComposePath()
     val bounds = boundsOf(s.path)
-    for (f in ap.fills) drawPath(path, brushFor(bounds, f.color, f.gradient), alpha)
+    for (f in ap.fills) drawPath(path, fillBrushFor(bounds, f), alpha)
     for (b in ap.borders) {
         val brush = brushFor(bounds, b.color, b.gradient)
         when (b.position) {

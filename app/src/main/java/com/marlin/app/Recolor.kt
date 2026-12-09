@@ -54,7 +54,10 @@ fun shapeColors(s: Shape): List<Long> {
     }
     val ap = s.appearance
     if (ap != null) {
-        for (f in ap.fills) paint(f.color, f.gradient)
+        for (f in ap.fills) {
+            paint(f.color, f.gradient)
+            f.pattern?.let { if (((it.bg shr 24) and 0xFFL) != 0L) add(it.bg) }
+        }
         for (b in ap.borders) paint(b.color, b.gradient)
     } else {
         paint(s.color, s.gradient)
@@ -77,7 +80,7 @@ fun Shape.recolored(map: Map<Long, Long>): Shape {
         gradient = g(gradient),
         appearance = appearance?.let { ap ->
             Appearance(
-                ap.fills.map { it.copy(color = c(it.color), gradient = g(it.gradient)) },
+                ap.fills.map { it.copy(color = c(it.color), gradient = g(it.gradient), pattern = it.pattern?.let { p -> p.copy(bg = c(p.bg)) }) },
                 ap.borders.map { it.copy(color = c(it.color), gradient = g(it.gradient)) },
             )
         },

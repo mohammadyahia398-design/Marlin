@@ -557,6 +557,49 @@ private fun gradientDef2(b: RectF, color: Long, g: Gradient, id: String, ox: Flo
     }
 }
 
+/** An SVG pattern for a fill: the same cell as the on-screen tile, turned by the angle around the box corner. */
+private fun patternDef(b: RectF, fg: Long, p: PatternFill, id: String, ox: Float, oy: Float): String {
+    val cell = p.cell()
+    val c = num(cell)
+    val t = maxOf(p.size * p.mark / 100f, 0.5f)
+    val lo = (cell - t) / 2f
+    val sb = StringBuilder()
+    sb.append("<pattern id=\"@pat-$id\" patternUnits=\"userSpaceOnUse\" width=\"$c\" height=\"$c\" ")
+    sb.append("patternTransform=\"translate(${num(b.left - ox)} ${num(b.top - oy)}) rotate(${num(p.angle)})\">")
+    if (((p.bg shr 24) and 0xFFL) != 0L) {
+        sb.append("<rect width=\"$c\" height=\"$c\" fill=\"${hex(p.bg)}\"${opacity(p.bg, "fill-opacity")}/>")
+    }
+    val ink = hex(fg)
+    sb.append("<g${opacity(fg, "opacity")}>")
+    when (p.kind) {
+        PatternKind.Dots ->
+            sb.append("<circle cx=\"${num(cell / 2f)}\" cy=\"${num(cell / 2f)}\" r=\"${num(t / 2f)}\" fill=\"$ink\"/>")
+        PatternKind.Stripes ->
+            sb.append("<rect x=\"0\" y=\"${num(lo)}\" width=\"$c\" height=\"${num(t)}\" fill=\"$ink\"/>")
+        PatternKind.Grid -> {
+            sb.append("<rect x=\"0\" y=\"${num(lo)}\" width=\"$c\" height=\"${num(t)}\" fill=\"$ink\"/>")
+            sb.append("<rect x=\"${num(lo)}\" y=\"0\" width=\"${num(t)}\" height=\"${num(lo)}\" fill=\"$ink\"/>")
+            sb.append("<rect x=\"${num(lo)}\" y=\"${num(lo + t)}\" width=\"${num(t)}\" height=\"${num(lo)}\" fill=\"$ink\"/>")
+        }
+        PatternKind.Checker -> {
+            val h = num(cell / 2f)
+            sb.append("<rect x=\"0\" y=\"0\" width=\"$h\" height=\"$h\" fill=\"$ink\"/>")
+            sb.append("<rect x=\"$h\" y=\"$h\" width=\"$h\" height=\"$h\" fill=\"$ink\"/>")
+        }
+        PatternKind.Hatch -> {
+            val d = StringBuilder()
+            for (k in -1..1) {
+                val x = k * cell
+                d.append("M${num(x)} 0L${num(x + cell)} $c")
+                d.append("M${num(x)} ${c}L${num(x + cell)} 0")
+            }
+            sb.append("<path d=\"$d\" fill=\"none\" stroke=\"$ink\" stroke-width=\"${num(t)}\"/>")
+        }
+    }
+    sb.append("</g></pattern>\n")
+    return sb.toString()
+}
+
 /** The join, cap and dash attributes of one border, each with a leading space. */
 private fun svgStrokeExtras(bd: BorderLayer): String {
     val sb = StringBuilder()
@@ -592,8 +635,14 @@ private fun appearanceSvg(s: Shape, ap: Appearance, n: Int, r: RectF, defs: Stri
     }
     ap.fills.forEachIndexed { k, f ->
         val id = "$n-f$k"
-        val paint = paintOf(f.color, f.gradient, id)
-        val op = if (f.gradient == null) opacity(f.color, "fill-opacity") else ""
+        val pat = f.pattern
+        val paint = if (pat != null) {
+            defs.append(patternDef(b, f.color, pat, id, r.left, r.top))
+            "url(#@pat-$id)"
+        } else {
+            paintOf(f.color, f.gradient, id)
+        }
+        val op = if (f.gradient == null && pat == null) opacity(f.color, "fill-opacity") else ""
         body.append("<path id=\"@shape-$id\" d=\"$d\"$ruleAttr fill=\"$paint\"$op/>\n")
     }
     ap.borders.forEachIndexed { k, bd ->
@@ -630,7 +679,7 @@ private fun paintAppearance(c: Canvas, s: Shape, ap: Appearance, paint: Paint) {
     for (f in ap.fills) {
         paint.style = Paint.Style.FILL
         paint.color = f.color.toInt()
-        paint.shader = shaderFor(b, f.color, f.gradient)
+        paint.shader = f.pattern?.let { patternShader(b, f.color, it) } ?: shaderFor(b, f.color, f.gradient)
         if (paint.shader != null) paint.alpha = 255
         c.drawPath(s.path, paint)
     }

@@ -2,12 +2,15 @@
 
 package com.marlin.app
 
+import android.graphics.RectF
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,16 +58,34 @@ private fun colorOf(hex: String, percent: String): Long? {
 
 private class FillRow(fill: FillLayer) {
     private val g = fill.gradient
+    private val pat = fill.pattern
+    private val patBg = pat != null && ((pat.bg shr 24) and 0xFFL) != 0L
     var hex by mutableStateOf(hexOf(fill.color))
     var opacity by mutableStateOf(fmt(percentOf(fill.color)))
-    var mode by mutableIntStateOf(if (g == null) 0 else if (g.radial) 2 else 1)
-    var hex2 by mutableStateOf(hexOf(g?.color2 ?: 0xFFF59E0B))
+    var mode by mutableIntStateOf(if (pat != null) 3 else if (g == null) 0 else if (g.radial) 2 else 1)
+    var hex2 by mutableStateOf(hexOf(if (pat != null && patBg) pat.bg else g?.color2 ?: 0xFFF59E0B))
+    var kind by mutableIntStateOf(pat?.kind?.ordinal ?: 0)
+    var bgOn by mutableStateOf(patBg)
+    var pSize by mutableStateOf(fmt(pat?.size ?: 24f))
+    var pMark by mutableStateOf(fmt(pat?.mark ?: 40f))
+    var pAngle by mutableStateOf(fmt(pat?.angle ?: 0f))
     var angle by mutableStateOf(fmt(g?.angle ?: 0f))
     val mids = mutableStateListOf<MidRow>().apply { g?.mids?.forEach { add(MidRow.from(it)) } }
 
     fun toFill(): FillLayer? {
         val color = colorOf(hex, opacity) ?: return null
         if (mode == 0) return FillLayer(color)
+        if (mode == 3) {
+            val size = numOf(pSize)?.takeIf { it in PATTERN_SIZE_MIN..PATTERN_SIZE_MAX } ?: return null
+            val mark = numOf(pMark)?.takeIf { it in PATTERN_MARK_MIN..PATTERN_MARK_MAX } ?: return null
+            val turn = numOf(pAngle) ?: return null
+            val bg = if (bgOn) {
+                colorOf(hex2, opacity) ?: return null
+            } else {
+                0L
+            }
+            return FillLayer(color, null, PatternFill(PatternKind.entries[kind], bg, size, mark, turn))
+        }
         val second = colorOf(hex2, opacity) ?: return null
         val deg = numOf(angle) ?: return null
         val middle = midsFrom(mids, (color shr 24) and 0xFFL) ?: return null
@@ -196,16 +218,66 @@ private fun Choices(labels: List<String>, chosen: Int, onPick: (Int) -> Unit) {
 @Composable
 private fun FillEditor(index: Int, row: FillRow, onDelete: () -> Unit) {
     Card("تعبئة ${index + 1}", onDelete) {
-        Choices(listOf("لون", "تدرج خطي", "تدرج دائري"), row.mode) { row.mode = it }
-        Field(if (row.mode == 0) "اللون HEX" else "اللون الأول HEX", row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
-        if (row.mode != 0) {
+        Choices(listOf("لون", "تدرج خطي", "تدرج دائري", "نقش"), row.mode) { row.mode = it }
+        val firstLabel = when (row.mode) {
+            0 -> "اللون HEX"
+            3 -> "لون العلامات HEX"
+            else -> "اللون الأول HEX"
+        }
+        Field(firstLabel, row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
+        if (row.mode == 1 || row.mode == 2) {
             Field("اللون الثاني HEX", row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
             MidStopsEditor(row.mids)
         }
         if (row.mode == 1) {
             Field("زاوية التدرج", row.angle, numOf(row.angle) == null) { row.angle = it.take(6) }
         }
+        if (row.mode == 3) PatternFields(row)
         Field("الوضوح % (0 – 100)", row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
+    }
+}
+
+@Composable
+private fun PatternFields(row: FillRow) {
+    Text("الشكل", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    Choices(PatternKind.entries.map { it.label }, row.kind) { row.kind = it }
+    Field(
+        "حجم الخلية (4 – 200)",
+        row.pSize,
+        numOf(row.pSize)?.let { it !in PATTERN_SIZE_MIN..PATTERN_SIZE_MAX } ?: true,
+    ) { row.pSize = it.take(6) }
+    if (row.kind != PatternKind.Checker.ordinal) {
+        Field(
+            "سُمك العلامة % (5 – 90)",
+            row.pMark,
+            numOf(row.pMark)?.let { it !in PATTERN_MARK_MIN..PATTERN_MARK_MAX } ?: true,
+        ) { row.pMark = it.take(6) }
+    }
+    Field("زاوية النقش", row.pAngle, numOf(row.pAngle) == null) { row.pAngle = it.take(6) }
+    Text("الخلفية", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    Choices(listOf("بلا خلفية", "بخلفية"), if (row.bgOn) 1 else 0) { row.bgOn = it == 1 }
+    if (row.bgOn) {
+        Field("لون الخلفية HEX", row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
+    }
+    PatternPreview(row.toFill())
+}
+
+/** A strip showing the pattern as it is typed; nothing while a value is not valid. */
+@Composable
+private fun PatternPreview(fill: FillLayer?) {
+    val f = fill ?: return
+    val p = f.pattern ?: return
+    val shape = RoundedCornerShape(8.dp)
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .height(56.dp)
+            .clip(shape)
+            .border(1.dp, Color(0xFFD1D5DB), shape),
+    ) {
+        drawRect(Color(0xFFF3F4F6))
+        drawRect(patternBrush(RectF(0f, 0f, size.width, size.height), f.color, p))
     }
 }
 
