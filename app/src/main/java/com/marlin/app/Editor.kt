@@ -155,6 +155,14 @@ class Editor {
     var gapSize by mutableFloatStateOf(0f)
         private set
 
+    // ---- live paint bucket ----
+    var lpMode by mutableStateOf(LivePaintMode.Fill)
+        private set
+
+    /** The width of an edge painted with the Live Paint bucket. */
+    var lpWidth by mutableFloatStateOf(4f)
+        private set
+
     /** Pieces under the current finger stroke, in touch order. */
     var buildStroke by mutableStateOf(listOf<Int>())
         private set
@@ -3722,30 +3730,100 @@ class Editor {
         message = "أُضيفت رؤوس إلى ${made.size} خط"
     }
 
-    /** Splits the selected filled shapes into the regions their outlines make, as one group. */
+    /**
+     * Cuts the selected shapes and lines into the faces they make (closed gaps included, openings up
+     * to the gap size closed) as one group, then switches to the Live Paint bucket.
+     */
     fun livePaint() {
-        val sel = shapes.filter { it.id in selectedIds && it.isFilled() }
+        val picked = shapes.filter { it.id in selectedIds && it.touchable }
+        val sel = picked.mapNotNull { lpSource(it) }
         if (sel.size < 2) {
-            message = "حدد شكلين متراكبين ممتلئين على الأقل"
+            message = "حدد شكلين أو خطين متراكبين على الأقل"
             return
         }
         val made = try {
-            livePaintRegions(sel) { nextId++ }
+            livePaintFaces(sel, gapSize) { nextId++ }
         } catch (e: Exception) {
             null
         }
         if (made.isNullOrEmpty()) {
-            message = "تعذّر التقسيم: عدد المناطق كبير"
+            message = "تعذّر التقسيم: عدد المناطق كبير أو الأشكال معقدة"
             return
         }
-        val ids = sel.map { it.id }.toSet()
-        val grouped = withNewGroup(made.map { it.copy(groups = sel.last().groups.take(scope.size)) }, "Live Paint")
+        val ids = picked.map { it.id }.toSet()
+        val grouped = withNewGroup(made.map { it.copy(groups = sel.last().groups.take(scope.size), layer = sel.last().layer) }, LP_GROUP)
         remember()
         val first = shapes.indexOfFirst { it.id in ids }
         shapes = shapes.take(first).filter { it.id !in ids } + grouped + shapes.drop(first).filter { it.id !in ids }
         selectedIds = grouped.map { it.id }
         multiSelect = false
-        message = "صارت ${grouped.size} منطقة في مجموعة «Live Paint»: ادخل المجموعة وحدد منطقة لتلوينها"
+        selectTool(Tool.LivePaint)
+        message = "صارت ${grouped.size} منطقة: اختر لونًا ثم المس منطقة أو حدًّا"
+    }
+
+    fun chooseLivePaintMode(m: LivePaintMode) {
+        lpMode = m
+        message = null
+    }
+
+    fun changeLpWidth(v: Float) {
+        if (v < 1f || v > LP_WIDTH_MAX) {
+            message = "سماكة الحد من 1 إلى ${LP_WIDTH_MAX.toInt()}"
+            return
+        }
+        lpWidth = v
+        message = null
+    }
+
+    /** A tap of the Live Paint bucket at [p]: paints a face, paints an edge, or clears one. [tolPx] is in screen pixels. */
+    fun livePaintTap(p: Offset, tolPx: Float) {
+        val color = buildColor
+        if (lpMode != LivePaintMode.Clear && color == null) {
+            message = "اختر لونًا من الدوائر أولًا"
+            return
+        }
+        val faces = shapes.filter { lpGroupOf(it) != null && it.name != LP_EDGE_NAME && it.touchable }
+        if (faces.isEmpty()) {
+            message = "لا مناطق بعد: حدد أشكالًا ثم «تقسيم المحدد»"
+            return
+        }
+        val reach = tolPx / scale
+        when (lpMode) {
+            LivePaintMode.Fill -> {
+                val c = color ?: return
+                val hit = faces.lastOrNull { it.contains(p, 0f) }
+                if (hit == null) {
+                    message = "المس داخل منطقة"
+                    return
+                }
+                remember()
+                shapes = shapes.map { if (it.id == hit.id) it.copy(color = c, gradient = null, appearance = null) else it }
+            }
+            LivePaintMode.Edge -> {
+                val c = color ?: return
+                val found = lpEdgeAt(faces, p, reach, lpWidth)
+                if (found == null) {
+                    message = "المس حدًّا بين منطقتين"
+                    return
+                }
+                val old = shapes.filter { lpGroupOf(it) == found.group && it.name == LP_EDGE_NAME && it.contains(p, reach) }.map { it.id }.toSet()
+                val edge = customShape(nextId++, found.band, PaintStyle.Fill, c)
+                    .copy(groups = found.lead.groups, layer = found.lead.layer, name = LP_EDGE_NAME)
+                remember()
+                val kept = shapes.filter { it.id !in old }
+                val at = kept.indexOfLast { lpGroupOf(it) == found.group } + 1
+                shapes = kept.take(at) + edge + kept.drop(at)
+            }
+            LivePaintMode.Clear -> {
+                val gone = shapes.filter { lpGroupOf(it) != null && it.name == LP_EDGE_NAME && it.touchable && it.contains(p, reach) }.map { it.id }.toSet()
+                if (gone.isEmpty()) {
+                    message = "لا حدّ ملوّنًا هنا"
+                    return
+                }
+                remember()
+                shapes = shapes.filter { it.id !in gone }
+            }
+        }
     }
 
     // ---- mesh gradient, charts ----
@@ -5210,7 +5288,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife, Tool.Measure, Tool.Gradient -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife, Tool.Measure, Tool.Gradient, Tool.LivePaint -> return
         }
         selectedIds = emptyList()
         multiSelect = false

@@ -330,6 +330,11 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                             editor.activeAnchor == null -> "اسحب نقطة، أو المس مقطعًا لإضافة نقطة"
                             else -> "اسحب النقطة أو مقبضها. المس مقطعًا لإضافة نقطة"
                         }
+                        editor.tool == Tool.LivePaint -> when (editor.lpMode) {
+                            LivePaintMode.Fill -> "اختر لونًا ثم المس منطقة لتلوينها. «تقسيم المحدد» يصنع المناطق من الأشكال والخطوط. إصبعان للتكبير"
+                            LivePaintMode.Edge -> "اختر لونًا ثم المس حدًّا بين منطقتين (أو حدّ منطقة) لتلوينه. «سماكة الحد» تغيّر عرضه"
+                            LivePaintMode.Clear -> "المس حدًّا ملوّنًا لمحوه"
+                        }
                         editor.tool == Tool.Gradient ->
                             if (editor.selectedIds.isEmpty()) "المس شكلًا لتحديده" else "اسحب على اللوحة لتحديد اتجاه التدرج. إصبعان للتكبير"
                         editor.tool == Tool.Knife ->
@@ -738,6 +743,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onOk = { v ->
                 dialog = null
                 editor.changeGapSize(v[0])
+            },
+            onCancel = { dialog = null },
+        )
+        "lpwidth" -> NumberDialog(
+            title = "سماكة الحد",
+            labels = listOf("السماكة (1 – ${LP_WIDTH_MAX.toInt()})"),
+            initial = listOf(fmt(editor.lpWidth)),
+            onOk = { v ->
+                dialog = null
+                editor.changeLpWidth(v[0])
             },
             onCancel = { dialog = null },
         )

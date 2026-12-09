@@ -114,6 +114,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         measureGesture(editor, down, dragSlop, snapRadius)
                         return@awaitEachGesture
                     }
+                    if (editor.tool == Tool.LivePaint) {
+                        livePaintGesture(editor, down, dragSlop, hitTolerance)
+                        return@awaitEachGesture
+                    }
                     // Keeps the handle from jumping to the finger when grabbed off-center.
                     var grab = Offset.Zero
                     var mode = Gesture.Pan
@@ -682,6 +686,38 @@ private suspend fun AwaitPointerEventScope.knifeGesture(
     }
     if (multi) return
     if (dragged) editor.knifeEnd(snapRadius) else editor.knifeTap(start, tolerance)
+}
+
+/** Live Paint bucket: a tap paints the face or edge under it, a drag pans, two fingers zoom. */
+private suspend fun AwaitPointerEventScope.livePaintGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    slop: Float,
+    tolerance: Float,
+) {
+    val start = editor.toWorld(down.position)
+    var multi = false
+    var dragged = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            val total = ch.position - down.position
+            var started = false
+            if (!dragged && total.getDistance() > slop) {
+                dragged = true
+                started = true
+            }
+            if (dragged) editor.pan(if (started) total else ch.positionChange())
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    if (!multi && !dragged) editor.livePaintTap(start, tolerance)
 }
 
 /** Gradient: a drag sets the direction of the gradient of the selected shapes, a tap picks a shape, two fingers zoom. */

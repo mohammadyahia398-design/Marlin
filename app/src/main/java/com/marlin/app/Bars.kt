@@ -275,6 +275,23 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
                 ActionButton("إلغاء", true) { editor.cancelBuild() }
             }
         }
+        Tool.LivePaint -> {
+            ActionRow { BuilderSwatches(editor) }
+            ActionRow {
+                for (m in LivePaintMode.entries) {
+                    ActionButton(if (editor.lpMode == m) "✓ ${m.label}" else m.label, true) {
+                        editor.chooseLivePaintMode(m)
+                    }
+                }
+                ActionButton("سماكة الحد: ${fmt(editor.lpWidth)}", true) { open("lpwidth") }
+                ActionButton("تقسيم المحدد", editor.selectedIds.size >= 2) { editor.livePaint() }
+                ActionButton(
+                    if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات",
+                    true,
+                ) { open("gaps") }
+                ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+            }
+        }
         Tool.Squares -> ActionRow {
             val any = editor.filled.isNotEmpty()
             ActionButton("الشبكة: ${editor.squares.cols} × ${editor.squares.rows}", !any) { open("squares") }
