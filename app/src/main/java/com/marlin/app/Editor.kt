@@ -2310,7 +2310,30 @@ class Editor {
         letters: Boolean,
         onPath: Boolean = false,
         reverse: Boolean = false,
+        inArea: Boolean = false,
+        margin: Float = 8f,
     ) {
+        if (inArea) {
+            val area = single
+            if (area == null || area.kind == ShapeKind.Line) {
+                message = "حدد شكلًا مغلقًا واحدًا ليكون المساحة"
+                return
+            }
+            val res = textInArea(text, size, face, letters, area.path, margin)
+            if (res.shapes.isEmpty()) {
+                message = "لا تتسع المساحة لهذا النص، صغّر الحجم أو كبّر الشكل"
+                return
+            }
+            leavePen()
+            remember()
+            val made = res.shapes.map { customShape(nextId++, it, PaintStyle.Fill, SHAPE_COLOR) }
+            shapes = shapes + made
+            selectedIds = made.map { it.id }
+            multiSelect = false
+            tool = Tool.Select
+            message = if (res.complete) "وُضع النص داخل المساحة" else "لم يتسع النص كله، الباقي محذوف. صغّر الحجم لإظهاره"
+            return
+        }
         val guide = if (onPath) single else null
         if (onPath && guide == null) {
             message = "حدد شكلًا واحدًا ليكون المسار"

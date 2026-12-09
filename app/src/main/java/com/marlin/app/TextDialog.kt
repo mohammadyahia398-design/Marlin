@@ -35,7 +35,7 @@ import kotlin.concurrent.thread
 @Composable
 fun TextDialog(
     canPath: Boolean,
-    onOk: (text: String, size: Float, face: Typeface, letters: Boolean, onPath: Boolean, reverse: Boolean) -> Unit,
+    onOk: (text: String, size: Float, face: Typeface, letters: Boolean, onPath: Boolean, reverse: Boolean, inArea: Boolean, margin: Float) -> Unit,
     onCancel: () -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
@@ -44,6 +44,8 @@ fun TextDialog(
     var letters by remember { mutableStateOf(true) }
     var onPath by remember { mutableStateOf(false) }
     var reverse by remember { mutableStateOf(false) }
+    var inArea by remember { mutableStateOf(false) }
+    var margin by remember { mutableStateOf("8") }
     val app = LocalContext.current.applicationContext
     var added by remember { mutableStateOf(addedFonts(app)) }
     var font by remember { mutableStateOf(SystemFonts[0]) }
@@ -107,7 +109,7 @@ fun TextDialog(
                 }
                 if (canPath) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        SoftCheckbox(checked = onPath, onCheckedChange = { onPath = it })
+                        SoftCheckbox(checked = onPath, onCheckedChange = { onPath = it; if (it) inArea = false })
                         Text("على مسار الشكل المحدد")
                     }
                     if (onPath) {
@@ -115,6 +117,20 @@ fun TextDialog(
                             SoftCheckbox(checked = reverse, onCheckedChange = { reverse = it })
                             Text("عكس الاتجاه")
                         }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SoftCheckbox(checked = inArea, onCheckedChange = { inArea = it; if (it) onPath = false })
+                        Text("داخل مساحة الشكل المحدد")
+                    }
+                    if (inArea) {
+                        SoftField(
+                            value = margin,
+                            onValueChange = { margin = it.take(3) },
+                            label = { Text("الهامش (0 – 100)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        )
                     }
                 }
             }
@@ -125,7 +141,8 @@ fun TextDialog(
                 onClick = {
                     // toIntOrNull also reads Arabic-Indic digits.
                     val v = size.trim().toIntOrNull()?.toFloat() ?: 200f
-                    onOk(text, v.coerceIn(20f, 800f), font.typeface(bold), letters, canPath && onPath, reverse)
+                    onOk(text, v.coerceIn(20f, 800f), font.typeface(bold), letters, canPath && onPath, reverse, canPath && inArea,
+                        (margin.trim().toIntOrNull() ?: 8).coerceIn(0, 100).toFloat())
                 },
             ) { Text("موافق") }
         },

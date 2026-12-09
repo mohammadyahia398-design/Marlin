@@ -3,6 +3,9 @@ package com.marlin.app
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PathMeasure
+import android.graphics.Rect
+import android.graphics.Region
+import android.graphics.RegionIterator
 import android.graphics.RectF
 import android.graphics.Typeface
 import java.text.Bidi
@@ -140,7 +143,8 @@ private fun layRun(
     return total
 }
 
-private fun layLine(paint: Paint, line: String, y: Float, letters: Boolean): List<APath> {
+/** One line laid out from x = 0 at baseline [y]; returns its outlines and its width. */
+private fun layLineRaw(paint: Paint, line: String, y: Float, letters: Boolean): Pair<List<APath>, Float> {
     val bidi = Bidi(line, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT)
     val count = bidi.runCount
     val levels = ByteArray(count) { bidi.getRunLevel(it).toByte() }
@@ -153,6 +157,11 @@ private fun layLine(paint: Paint, line: String, y: Float, letters: Boolean): Lis
         val run = line.substring(bidi.getRunStart(r), bidi.getRunLimit(r))
         x += layRun(paint, run, levels[r].toInt() % 2 == 1, x, y, letters, out)
     }
+    return out to x
+}
+
+private fun layLine(paint: Paint, line: String, y: Float, letters: Boolean): List<APath> {
+    val (out, x) = layLineRaw(paint, line, y, letters)
     // Lines are centred on x = 0.
     val m = Matrix()
     m.setTranslate(-x / 2f, 0f)
@@ -244,4 +253,140 @@ fun textOnPath(text: String, size: Float, face: Typeface, guide: APath, reverse:
         out.add(p)
     }
     return out
+}
+
+/** The text laid out inside an area; [complete] is false when some of it did not fit. */
+class AreaText(val shapes: List<APath>, val complete: Boolean)
+
+private const val AREA_SCALE = 4f
+
+private fun mergeSpans(spans: List<Pair<Float, Float>>): List<Pair<Float, Float>> {
+    val out = ArrayList<Pair<Float, Float>>()
+    for (sp in spans.sortedBy { it.first }) {
+        val last = out.lastOrNull()
+        if (last != null && sp.first <= last.second + 0.5f) {
+            out[out.size - 1] = last.first to maxOf(last.second, sp.second)
+        } else {
+            out.add(sp)
+        }
+    }
+    return out
+}
+
+private fun intersectSpans(
+    a: List<Pair<Float, Float>>,
+    b: List<Pair<Float, Float>>,
+): List<Pair<Float, Float>> {
+    val out = ArrayList<Pair<Float, Float>>()
+    for (x in a) for (y in b) {
+        val lo = maxOf(x.first, y.first)
+        val hi = minOf(x.second, y.second)
+        if (hi > lo) out.add(lo to hi)
+    }
+    return mergeSpans(out)
+}
+
+/**
+ * [text] flowed line by line inside the outline [area], one shape per letter (or per word when
+ * [letters] is off). Each line sits where the area is open over the whole height of the text, so
+ * a line never touches the edge; [margin] is kept clear on both sides. Lines start at the right
+ * for right-to-left text and at the left otherwise. Words wider than the area are dropped.
+ */
+fun textInArea(
+    text: String,
+    size: Float,
+    face: Typeface,
+    letters: Boolean,
+    area: APath,
+    margin: Float,
+): AreaText {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.textSize = size
+    paint.typeface = face
+    paint.isLinearText = true
+    paint.isSubpixelText = true
+    paint.fontFeatureSettings = "'liga' 0, 'clig' 0"
+
+    val scaled = APath(area)
+    val sm = Matrix()
+    sm.setScale(AREA_SCALE, AREA_SCALE)
+    scaled.transform(sm)
+    val box = boundsOf(scaled)
+    if (box.isEmpty) return AreaText(emptyList(), false)
+    val big = Region(
+        Rect(
+            Math.floor(box.left.toDouble()).toInt() - 2, Math.floor(box.top.toDouble()).toInt() - 2,
+            Math.ceil(box.right.toDouble()).toInt() + 2, Math.ceil(box.bottom.toDouble()).toInt() + 2,
+        ),
+    )
+    val region = Region()
+    if (!region.setPath(scaled, big) || region.isEmpty) return AreaText(emptyList(), false)
+
+    fun rowSpans(y: Float): List<Pair<Float, Float>> {
+        val iy = Math.floor((y * AREA_SCALE).toDouble()).toInt()
+        val row = Region(region)
+        row.op(Rect(big.bounds.left, iy, big.bounds.right, iy + 1), Region.Op.INTERSECT)
+        val iter = RegionIterator(row)
+        val rc = Rect()
+        val raw = ArrayList<Pair<Float, Float>>()
+        while (iter.next(rc)) raw.add(rc.left / AREA_SCALE to rc.right / AREA_SCALE)
+        return mergeSpans(raw)
+    }
+
+    val fm = paint.fontMetrics
+    val lineHeight = paint.fontSpacing
+    val bounds = boundsOf(area)
+    val maxWidth = bounds.width() - 2 * margin
+    val out = ArrayList<APath>()
+    var complete = true
+    var baseline = bounds.top - fm.ascent
+    val limit = bounds.bottom + 1f
+    var guard = 0
+
+    for (para in text.split('\n')) {
+        val rtl = !Bidi(para.ifBlank { "a" }, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight()
+        val words = ArrayDeque(para.split(Regex("\\s+")).filter { it.isNotEmpty() })
+        if (words.isEmpty()) {
+            baseline += lineHeight
+            continue
+        }
+        while (words.isNotEmpty()) {
+            if (baseline + fm.descent > limit || ++guard > 4000) {
+                complete = false
+                return AreaText(out, complete)
+            }
+            if (paint.measureText(words.first()) > maxWidth) {
+                // Wider than the whole area: never fits, so it is left out.
+                words.removeFirst()
+                complete = false
+                continue
+            }
+            // Open ground across the full height of the letters on this line.
+            var spans = rowSpans(baseline + fm.ascent * 0.8f)
+            for (k in 1..4) {
+                spans = intersectSpans(spans, rowSpans(baseline + fm.ascent * 0.8f + (fm.descent - fm.ascent * 0.8f) * k / 4f))
+                if (spans.isEmpty()) break
+            }
+            val usable = spans.map { (it.first + margin) to (it.second - margin) }.filter { it.second > it.first }
+            val ordered = if (rtl) usable.reversed() else usable
+            for (sp in ordered) {
+                if (words.isEmpty()) break
+                val room = sp.second - sp.first
+                var line = ""
+                while (words.isNotEmpty()) {
+                    val next = if (line.isEmpty()) words.first() else line + " " + words.first()
+                    if (paint.measureText(next) > room) break
+                    line = next
+                    words.removeFirst()
+                }
+                if (line.isEmpty()) continue
+                val (paths, width) = layLineRaw(paint, line, 0f, letters)
+                val m = Matrix()
+                m.setTranslate(if (rtl) sp.second - width else sp.first, baseline)
+                paths.forEach { it.transform(m); out.add(it) }
+            }
+            baseline += lineHeight
+        }
+    }
+    return AreaText(out, complete)
 }
