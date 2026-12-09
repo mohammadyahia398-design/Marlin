@@ -1,35 +1,81 @@
 package com.marlin.app
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.R as LucideR
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 
-/** Shows while the view is turned (vectorcraft's Rotate View compass); a tap turns it straight again. */
+/**
+ * Zoom and view angle with a lock for each. It appears while the view is moved, zoomed or turned
+ * and leaves by itself. Touching the zoom fits the board; touching the angle straightens the view.
+ */
 @Composable
-fun ViewAngleChip(editor: Editor) {
-    val angle = editor.viewAngle
-    if (angle == 0f) return
-    Box(Modifier.fillMaxSize().padding(start = 8.dp, top = 64.dp, end = 8.dp, bottom = 8.dp), contentAlignment = Alignment.TopStart) {
-        SoftSurface(
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.clickable { editor.rotateViewTo(0f) },
-        ) {
-            Text(
-                "العرض " + angle.roundToInt() + "° ✕",
-                fontSize = 14.sp,
-                color = Color(0xFF1F2937),
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            )
+fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    var touches by remember { mutableIntStateOf(0) }
+    LaunchedEffect(editor) {
+        snapshotFlow { Triple(editor.scale, editor.offset, editor.viewAngle) }
+            .drop(1)
+            .collectLatest {
+                onShown(true)
+                delay(2500)
+                onShown(false)
+            }
+    }
+    // A touch on the bar itself keeps it a little longer.
+    LaunchedEffect(touches) {
+        if (touches > 0) {
+            onShown(true)
+            delay(2500)
+            onShown(false)
         }
+    }
+    if (!shown) return
+    Row(
+        modifier.glass(RoundedCornerShape(24.dp), dark = true).padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTap(null, "${(editor.scale * 100f).roundToInt()}%", dark = true, onClick = {
+            editor.fit()
+            touches++
+        })
+        IconTap(
+            if (editor.zoomLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
+            "قفل التكبير",
+            dark = true,
+            active = editor.zoomLocked,
+            onClick = {
+                editor.zoomLocked = !editor.zoomLocked
+                touches++
+            },
+        )
+        GlassDivider(true)
+        IconTap(null, "${editor.viewAngle.roundToInt()}°", dark = true, onClick = {
+            editor.rotateViewTo(0f)
+            touches++
+        })
+        IconTap(
+            if (editor.twoFingerRotate) LucideR.drawable.lucide_ic_lock_open else LucideR.drawable.lucide_ic_lock,
+            "قفل الزاوية",
+            dark = true,
+            active = !editor.twoFingerRotate,
+            onClick = {
+                editor.toggleTwoFingerRotate()
+                touches++
+            },
+        )
     }
 }

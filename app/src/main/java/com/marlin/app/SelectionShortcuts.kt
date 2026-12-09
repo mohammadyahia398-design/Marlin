@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,8 +20,8 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
     // The corner panel is open: the shortcuts would only sit under it.
     if (cornerPanelShown(editor)) return
     val b = editor.selectionBounds() ?: return
-    SoftSurface(
-        modifier = Modifier.layout { measurable, constraints ->
+    Box(
+        Modifier.layout { measurable, constraints ->
             val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
             val w = constraints.maxWidth
             val h = constraints.maxHeight
@@ -48,8 +49,7 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
             layout(w, h) {
                 bar.place(x.coerceIn(minX, maxX), y.coerceIn(minY, maxY))
             }
-        },
-        shape = RoundedCornerShape(20.dp),
+        }.glass(RoundedCornerShape(20.dp)),
     ) {
         Column {
             Row {

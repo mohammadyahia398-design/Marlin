@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -206,7 +208,17 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     // Back closes the floating layers panel first, then returns to the projects list.
     BackHandler { if (panel && !wide) panel = false else onExit() }
 
-    CompositionLocalProvider(LocalCompact provides compact) {
+    val backLayer = rememberGraphicsLayer()
+    val backdrop = remember(editor, backLayer) {
+        Backdrop(backLayer) {
+            editor.scale
+            editor.offset
+            editor.viewAngle
+            editor.shapes
+        }
+    }
+    var viewBar by remember { mutableStateOf(false) }
+    CompositionLocalProvider(LocalCompact provides compact, LocalBackdrop provides backdrop) {
     Column(
         Modifier
             .fillMaxSize()
@@ -215,7 +227,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     ) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                CanvasArea(editor, reference, Modifier.fillMaxSize())
+                CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Soft.cream))
                 DimensionLabel(editor, left = railW, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
                 SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { 12.dp.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
@@ -244,12 +256,12 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 )
                 CornerPanel(editor) { cornerH = it }
                 if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
-                ViewAngleChip(editor)
                 val cornerOpen = cornerPanelShown(editor)
+                val underTop = if (cornerOpen) 74.dp + with(LocalDensity.current) { cornerH.toDp() } else if (compact) 46.dp else 54.dp
+                ViewBar(editor, viewBar, { viewBar = it }, Modifier.align(Alignment.TopCenter).padding(top = underTop))
                 val hintShown = if (cornerOpen) note != null || editor.message != null
                 else !compact || editor.tool != Tool.Select || note != null || editor.message != null
-                if (hintShown) Text(
-                    note ?: editor.message ?: when {
+                val hint = if (!hintShown) null else note ?: editor.message ?: when {
                         editor.tool == Tool.Corner -> when {
                             editor.single == null -> "المس شكلًا لإظهار زواياه"
                             editor.single?.cornerList.isNullOrEmpty() -> "هذا الشكل لا يحتوي زوايا"
@@ -291,13 +303,23 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         editor.multiSelect -> "المس الأشكال لتحديدها، والأول (البرتقالي) هو الأساس في الطرح"
                         editor.tool != Tool.Select -> "اسحب على اللوحة للرسم"
                         else -> "للدمج أو القص: فعّل «تحديد متعدد»"
-                    },
+                    }
+
+                // A hint says its piece, then leaves; a new one, a new tool or the same message again brings it back.
+                var hintSeen by remember { mutableStateOf(false) }
+                LaunchedEffect(hint, editor.tool, editor.brush.mode, editor.messageStamp) {
+                    hintSeen = false
+                    delay(4000)
+                    hintSeen = true
+                }
+                if (hint != null && !hintSeen && !viewBar) Text(
+                    hint,
                     color = Soft.ink,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         // While the corner panel is open the message sits under it, not over it.
-                        .padding(start = 8.dp, end = 8.dp, top = if (cornerOpen) 74.dp + with(LocalDensity.current) { cornerH.toDp() } else if (compact) 46.dp else 54.dp, bottom = 8.dp)
-                        .floating(RoundedCornerShape(18.dp), 6.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = underTop, bottom = 8.dp)
+                        .glass(RoundedCornerShape(18.dp), elevation = 6.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     fontSize = 12.sp,
                 )

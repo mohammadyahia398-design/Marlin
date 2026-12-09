@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.graphics.Matrix
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -49,8 +50,20 @@ class Editor {
     val pick = PickState()
     var multiSelect by mutableStateOf(false)
         private set
-    var message by mutableStateOf<String?>(null)
-        internal set
+    private var messageText by mutableStateOf<String?>(null)
+
+    /** Grows with every message, so the same words said again show again. */
+    var messageStamp by mutableIntStateOf(0)
+        private set
+    var message: String?
+        get() = messageText
+        internal set(value) {
+            messageText = value
+            if (value != null) messageStamp++
+        }
+
+    /** Two fingers move the view without zooming it. */
+    var zoomLocked by mutableStateOf(false)
     var snapMark by mutableStateOf<Offset?>(null)
         private set
     var scale by mutableFloatStateOf(1f)
@@ -365,7 +378,7 @@ class Editor {
     }
 
     fun zoomPan(zoom: Float, pan: Offset, centroid: Offset) {
-        val newScale = (scale * zoom).coerceIn(0.05f, 30f)
+        val newScale = if (zoomLocked) scale else (scale * zoom).coerceIn(0.05f, 30f)
         val z = newScale / scale
         offset = Offset(
             centroid.x + pan.x - (centroid.x - offset.x) * z,
@@ -4141,7 +4154,11 @@ class Editor {
     /** Sets the zoom (1 = 100%) around the middle of the view. */
     fun zoomTo(target: Float) {
         if (viewSize.width <= 0f || scale <= 0f) return
+        // A chosen zoom works even while pinching is locked.
+        val locked = zoomLocked
+        zoomLocked = false
         zoomPan(target / scale, Offset.Zero, Offset(viewSize.width / 2f, viewSize.height / 2f))
+        zoomLocked = locked
     }
 
     fun cycleStyle() {
