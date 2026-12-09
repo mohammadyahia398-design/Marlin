@@ -577,6 +577,35 @@ fun exportAll(
     }
 }
 
+/** Saves every slice as its own PNG, [factor] times its size in pixels. Call off the main thread. */
+fun exportSlices(ctx: Context, shapes: List<Shape>, slices: List<SliceArea>, factor: Float): String {
+    var saved = 0
+    var failed = 0
+    slices.forEachIndexed { i, sl ->
+        val area = RectF(sl.left, sl.top, sl.right, sl.bottom)
+        val px = (sl.width * factor).roundToInt().coerceIn(16, 4096)
+        val bmp = try {
+            renderPng(shapes, px, false, true, area)
+        } catch (e: Throwable) {
+            null
+        }
+        if (bmp == null) {
+            failed++
+            return@forEachIndexed
+        }
+        val ok = saveFile(ctx, "$BASE_NAME-slice-${i + 1}.png", "image/png") {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bmp.recycle()
+        if (ok) saved++ else failed++
+    }
+    return when {
+        failed == 0 -> "تم حفظ $saved شريحة في $FOLDER"
+        saved == 0 -> "تعذّر التصدير"
+        else -> "حُفظ $saved وتعذّر $failed (المجلد $FOLDER)"
+    }
+}
+
 private fun gradientDef2(b: RectF, color: Long, g: Gradient, id: String, ox: Float, oy: Float): String {
     val stops = svgStops(color, g)
     return if (g.radial) {

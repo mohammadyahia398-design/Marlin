@@ -126,12 +126,13 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     plain(Tool.Measure, "قياس المسافة"),
                     plain(Tool.Gradient, "تدرج"),
                     plain(Tool.LivePaint, "سطل Live Paint"),
+                    plain(Tool.Slice, "شرائح"),
                 ),
                 sections = listOf(
                     "قص" to listOf("سكين", "مقص"),
                     "مسح" to listOf("ممحاة", "ممحاة المسار"),
                     "بناء" to listOf("بنّاء", "مربعات", "فرشاة الكتلة"),
-                    "أخرى" to listOf("زوايا", "قياس المسافة", "تدرج", "سطل Live Paint"),
+                    "أخرى" to listOf("زوايا", "قياس المسافة", "تدرج", "سطل Live Paint", "شرائح"),
                 ),
             )
             RailGroup(

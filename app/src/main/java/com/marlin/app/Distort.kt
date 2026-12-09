@@ -224,6 +224,56 @@ fun envelope(cs: List<Contour>, style: Int, bend: Float, hDist: Float, vDist: Fl
     }
 }
 
+/**
+ * Tilts the drawing in depth like a perspective grid. Each value (percent of the size) pulls two corners
+ * of the drawing's box inward: [top] and [bottom] along the horizontal edges, [left] and [right] along the
+ * vertical ones. A negative value pushes them outward.
+ */
+fun perspective(cs: List<Contour>, top: Float, bottom: Float, left: Float, right: Float): List<Contour> {
+    val pts = cs.flatMap { c -> c.anchors.map { it.p } }
+    if (pts.isEmpty()) return cs
+    val x0 = pts.minOf { it.x }
+    val x1 = pts.maxOf { it.x }
+    val y0 = pts.minOf { it.y }
+    val y1 = pts.maxOf { it.y }
+    val w = max(x1 - x0, 1f)
+    val h = max(y1 - y0, 1f)
+    val kt = top / 100f
+    val kb = bottom / 100f
+    val kl = left / 100f
+    val kr = right / 100f
+    // The box corners move to the corners of a quadrilateral: top-left, top-right, bottom-right, bottom-left.
+    val c0 = Offset(x0 + w * kt, y0 + h * kl)
+    val c1 = Offset(x1 - w * kt, y0 + h * kr)
+    val c2 = Offset(x1 - w * kb, y1 - h * kr)
+    val c3 = Offset(x0 + w * kb, y1 - h * kl)
+    val dx1 = c1.x - c2.x
+    val dx2 = c3.x - c2.x
+    val dx3 = c0.x - c1.x + c2.x - c3.x
+    val dy1 = c1.y - c2.y
+    val dy2 = c3.y - c2.y
+    val dy3 = c0.y - c1.y + c2.y - c3.y
+    val den = dx1 * dy2 - dy1 * dx2
+    val flat = abs(den) < TINY || (abs(dx3) < TINY && abs(dy3) < TINY)
+    val g = if (flat) 0f else (dx3 * dy2 - dy3 * dx2) / den
+    val k = if (flat) 0f else (dx1 * dy3 - dy1 * dx3) / den
+    val a = c1.x - c0.x + g * c1.x
+    val b = c3.x - c0.x + k * c3.x
+    val d = c1.y - c0.y + g * c1.y
+    val e = c3.y - c0.y + k * c3.y
+    fun warp(q: Offset): Offset {
+        val u = (q.x - x0) / w
+        val v = (q.y - y0) / h
+        val z = g * u + k * v + 1f
+        if (abs(z) < 1e-3f) return q
+        return Offset((a * u + b * v + c0.x) / z, (d * u + e * v + c0.y) / z)
+    }
+    return cs.map { c ->
+        val sub = subdivided(c, ENVELOPE_PARTS)
+        sub.copy(anchors = sub.anchors.map { Anchor(warp(it.p), warp(it.hIn), warp(it.hOut), it.smooth) })
+    }
+}
+
 /** Every point gets smooth handles; [strength] 100 is the full smoothing, 0 leaves straight sides. */
 fun smoothContours(cs: List<Contour>, strength: Float): List<Contour> {
     val f = (strength / 100f).coerceIn(0f, 1.5f)
@@ -305,6 +355,16 @@ val EFFECTS = listOf(
         ),
         listOf("1", "50", "0", "0"),
     ),
+    EffectSpec(
+        "perspective", "منظور (Perspective)", "المنظور",
+        listOf(
+            "الأعلى: تضييق الحافة العلوية % (من -45 إلى 45)",
+            "الأسفل: تضييق الحافة السفلية %",
+            "اليسار: تضييق الحافة اليسرى %",
+            "اليمين: تضييق الحافة اليمنى %",
+        ),
+        listOf("30", "0", "0", "0"),
+    ),
 )
 
 fun effectSpec(key: String): EffectSpec? = EFFECTS.firstOrNull { it.key == key }
@@ -324,6 +384,10 @@ fun runEffect(key: String, v: List<Float>, cs: List<Contour>): List<Contour>? {
         "envelope" -> envelope(
             cs, v[0].toInt().coerceIn(1, 4), v[1].coerceIn(-100f, 100f),
             v[2].coerceIn(-100f, 100f), v[3].coerceIn(-100f, 100f),
+        )
+        "perspective" -> perspective(
+            cs, v[0].coerceIn(-45f, 45f), v[1].coerceIn(-45f, 45f),
+            v[2].coerceIn(-45f, 45f), v[3].coerceIn(-45f, 45f),
         )
         else -> null
     }

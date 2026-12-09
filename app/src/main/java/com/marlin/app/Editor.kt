@@ -1112,6 +1112,59 @@ class Editor {
         message = "أُضيف خط البُعد كشكل. تحرّكه بأداة «تحديد»"
     }
 
+    // ---- slices ----
+
+    /** Export areas drawn with the slice tool, in artboard pixels. They are not saved with the project. */
+    var slices by mutableStateOf<List<SliceArea>>(emptyList())
+        private set
+
+    /** The slice being dragged out; null once the finger lifts. */
+    var sliceDraft by mutableStateOf<SliceArea?>(null)
+        private set
+
+    /** Index of the slice picked by a tap, or -1. */
+    var sliceSel by mutableStateOf(-1)
+        private set
+
+    fun sliceDrag(from: Offset, to: Offset, snapPx: Float) {
+        sliceDraft = SliceArea.of(snapped(from, snapPx), snapped(to, snapPx))
+    }
+
+    fun sliceCancel() {
+        sliceDraft = null
+    }
+
+    /** Keeps the dragged area as a new slice when it is big enough. */
+    fun sliceEnd() {
+        val d = sliceDraft ?: return
+        sliceDraft = null
+        if (d.width < SLICE_MIN || d.height < SLICE_MIN) return
+        if (slices.size >= SLICE_MAX) {
+            message = "الحد الأقصى $SLICE_MAX شريحة"
+            return
+        }
+        slices = slices + d
+        sliceSel = slices.lastIndex
+        message = null
+    }
+
+    fun sliceTap(p: Offset) {
+        sliceSel = slices.indexOfLast { it.contains(p) }
+    }
+
+    fun deleteSlice() {
+        val i = sliceSel
+        if (i !in slices.indices) return
+        slices = slices.filterIndexed { k, _ -> k != i }
+        sliceSel = -1
+    }
+
+    fun clearSlices() {
+        slices = emptyList()
+        sliceSel = -1
+        sliceDraft = null
+    }
+
     // ---- tool switching ----
 
     fun selectTool(t: Tool) {
@@ -1122,6 +1175,8 @@ class Editor {
         if (t == Tool.Knife || t == Tool.Gradient) multiSelect = false
         gradLine = null
         measureLine = null
+        sliceDraft = null
+        if (t == Tool.Slice) multiSelect = false
         if (t == Tool.Measure) {
             multiSelect = false
             selectedIds = emptyList()
@@ -5355,7 +5410,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife, Tool.Measure, Tool.Gradient, Tool.LivePaint -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife, Tool.Measure, Tool.Gradient, Tool.LivePaint, Tool.Slice -> return
         }
         selectedIds = emptyList()
         multiSelect = false

@@ -201,6 +201,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("خشونة") { open("roughen") }.withIcon(LucideR.drawable.lucide_ic_mountain),
                 MenuEntry("التواء") { open("twist") }.withIcon(LucideR.drawable.lucide_ic_tornado),
                 MenuEntry("مغلف (Envelope)") { open("envelope") }.withIcon(LucideR.drawable.lucide_ic_vector_square),
+                MenuEntry("منظور (Perspective)") { open("perspective") }.withIcon(LucideR.drawable.lucide_ic_move_3d),
                 MenuEntry("ظل وتوهج") { open("shadow") }.withIcon(LucideR.drawable.lucide_ic_sun),
                 MenuEntry("توهج العدسة") { open("flare") }.withIcon(LucideR.drawable.lucide_ic_sparkles),
                 MenuEntry("أسلوب المزج") { open("mix") }.withIcon(LucideR.drawable.lucide_ic_layers_2),
@@ -332,6 +333,13 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton(if (editor.gradRadial) "خطي" else "✓ خطي", true) { editor.setGradientRadial(false) }
             ActionButton(if (editor.gradRadial) "✓ دائري" else "دائري", true) { editor.setGradientRadial(true) }
             ActionButton("إزالة التدرج", editor.selectedShapes.any { it.gradient != null }) { editor.removeGradient() }
+            ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+        }
+        Tool.Slice -> ActionRow {
+            val any = editor.slices.isNotEmpty()
+            ActionButton("تصدير الشرائح: ${editor.slices.size}", any) { open("slices") }
+            ActionButton("حذف الشريحة", editor.sliceSel in editor.slices.indices) { editor.deleteSlice() }
+            ActionButton("مسح الكل", any) { editor.clearSlices() }
             ActionButton("تم", true) { editor.selectTool(Tool.Select) }
         }
         Tool.Measure -> ActionRow {

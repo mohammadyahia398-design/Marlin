@@ -114,6 +114,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         measureGesture(editor, down, dragSlop, snapRadius)
                         return@awaitEachGesture
                     }
+                    if (editor.tool == Tool.Slice) {
+                        sliceGesture(editor, down, dragSlop, snapRadius)
+                        return@awaitEachGesture
+                    }
                     if (editor.tool == Tool.LivePaint) {
                         livePaintGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
@@ -406,6 +410,17 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawCircle(GuideColor, 4.dp.toPx() / s, a)
             }
 
+            if (editor.tool == Tool.Slice) {
+                val drawn = editor.slices + listOfNotNull(editor.sliceDraft)
+                drawn.forEachIndexed { i, sl ->
+                    val picked = i == editor.sliceSel
+                    val topLeft = Offset(sl.left, sl.top)
+                    val box = Size(sl.width, sl.height)
+                    drawRect(GuideColor.copy(alpha = if (picked) 0.25f else 0.1f), topLeft, box)
+                    drawRect(GuideColor, topLeft, box, style = Stroke(width = (if (picked) 3.dp else 2.dp).toPx() / s))
+                }
+            }
+
             if (editor.tool == Tool.Measure) {
                 editor.measureLine?.let { (a, b) ->
                     drawLine(GuideColor, a, b, strokeWidth = 2.dp.toPx() / s)
@@ -679,6 +694,37 @@ private suspend fun AwaitPointerEventScope.measureGesture(
         }
         event.changes.forEach { it.consume() }
         if (pressed == 0) break
+    }
+    editor.endGesture()
+}
+
+/** Slice: a drag draws an export area, a tap picks one, two fingers zoom. */
+private suspend fun AwaitPointerEventScope.sliceGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    slop: Float,
+    snapRadius: Float,
+) {
+    val start = editor.toWorld(down.position)
+    var multi = false
+    var dragged = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            if (!multi) editor.sliceCancel()
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            if (!dragged && (ch.position - down.position).getDistance() > slop) dragged = true
+            if (dragged) editor.sliceDrag(start, editor.toWorld(ch.position), snapRadius)
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    if (!multi) {
+        if (dragged) editor.sliceEnd() else editor.sliceTap(start)
     }
     editor.endGesture()
 }

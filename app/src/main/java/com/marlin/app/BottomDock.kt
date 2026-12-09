@@ -131,6 +131,7 @@ private fun toolTitle(editor: Editor): String = when (editor.tool) {
     Tool.Measure -> "قياس المسافة"
     Tool.Gradient -> "تدرج"
     Tool.LivePaint -> "سطل Live Paint"
+    Tool.Slice -> "شرائح"
     Tool.Pencil -> when (editor.brush.mode) {
         BrushMode.Pencil -> "قلم حر"
         BrushMode.Blob -> "فرشاة الكتلة"

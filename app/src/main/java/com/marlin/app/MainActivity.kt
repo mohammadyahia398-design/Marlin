@@ -339,6 +339,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         }
                         editor.tool == Tool.Measure ->
                             if (editor.measureLine == null) "اسحب من نقطة إلى نقطة لقياس المسافة. إصبعان للتكبير" else "«تثبيت البعد» يرسمه على اللوحة، أو اسحب لقياس جديد"
+                        editor.tool == Tool.Slice ->
+                            if (editor.slices.isEmpty()) "اسحب على اللوحة لرسم شريحة. كل شريحة تُصدَّر صورة PNG مستقلة. إصبعان للتكبير" else "المس شريحة لتحديدها، أو اسحب لرسم أخرى، ثم «تصدير الشرائح»"
                         editor.tool == Tool.Squares -> "المس أو اسحب لتعبئة المربعات، ثم «تم». إصبعان للتكبير"
                         editor.tool == Tool.Builder -> when (editor.buildMode) {
                             BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. «سدّ الفجوات» يغلق الفتحات الصغيرة. ثم «تم»"
@@ -511,10 +513,30 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onCancel = { dialog = null },
             )
         }
-        "smooth", "pucker", "zigzag", "roughen", "twist", "envelope" -> {
+        "smooth", "pucker", "zigzag", "roughen", "twist", "envelope", "perspective" -> {
             val spec = effectSpec(dialog.orEmpty())
             if (spec != null && editor.selectedIds.isNotEmpty()) EffectDialog(editor, spec) { dialog = null }
         }
+        "slices" -> if (editor.slices.isNotEmpty()) NumberDialog(
+            title = "تصدير الشرائح",
+            labels = listOf("مضاعف الحجم (1 – 8)"),
+            initial = listOf("2"),
+            onOk = { v ->
+                dialog = null
+                note = "جارٍ التصدير…"
+                val areas = editor.slices
+                val shapes = editor.artShapes
+                val factor = v[0].coerceIn(1f, 8f)
+                val app = context.applicationContext
+                thread {
+                    val msg = exportSlices(app, shapes, areas, factor)
+                    val main = Handler(Looper.getMainLooper())
+                    main.post { note = msg }
+                    main.postDelayed({ if (note == msg) note = null }, 6000)
+                }
+            },
+            onCancel = { dialog = null },
+        )
         "shadow" -> if (editor.selectedIds.isNotEmpty()) ShadowDialog(editor) { dialog = null }
         "mix" -> if (editor.selectedIds.isNotEmpty()) MixDialog(editor) { dialog = null }
         "lockup" -> if (editor.selectedIds.size >= 2) LockupDialog(editor) { dialog = null }
