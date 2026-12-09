@@ -34,9 +34,12 @@ data class BuildState(
     fun regionAt(p: Offset): Region? = regions.firstOrNull { inRings(it.rings, p) }
 }
 
-const val BUILD_MAX_SHAPES = 12
+const val BUILD_MAX_SHAPES = 24
 const val GAP_SIZE_MAX = 60f
-private const val BUILD_MAX_REGIONS = 250
+private const val BUILD_MAX_REGIONS = 500
+
+/** A live merge preview is drawn for at most this many pieces in one stroke. */
+const val BUILD_PREVIEW_MAX = 60
 
 private fun pathOp(a: APath, b: APath, type: APath.Op): APath? {
     val out = APath()
@@ -179,6 +182,14 @@ fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f): Build
     }
     if (regions.isEmpty() || regions.size > BUILD_MAX_REGIONS) return null
     return BuildState(sources.map { it.id }.toSet(), regions, nextRegion = id)
+}
+
+/** The union of the pieces [ids] for the live preview of a merge; null for fewer than two, too many, or a failure. */
+fun BuildState.previewUnion(ids: List<Int>): APath? {
+    if (ids.size < 2 || ids.size > BUILD_PREVIEW_MAX) return null
+    val hit = ids.mapNotNull { id -> regions.firstOrNull { it.id == id } }
+    if (hit.size < 2) return null
+    return unite(hit.map { it.shape.path })
 }
 
 /** What a finished stroke over the pieces [ids] (in touch order) does; null when it fails. */

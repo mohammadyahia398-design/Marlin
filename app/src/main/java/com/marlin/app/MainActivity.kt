@@ -744,7 +744,11 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 dialog = null
                 editor.changeGapSize(v[0])
             },
-            onCancel = { dialog = null },
+            onCancel = {
+                dialog = null
+                editor.previewGapSize(null)
+            },
+            onChange = { v -> editor.previewGapSize(v?.getOrNull(0)) },
         )
         "lpwidth" -> NumberDialog(
             title = "سماكة الحد",

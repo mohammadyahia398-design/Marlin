@@ -385,7 +385,12 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             }
             for (extra in editor.previewExtra) drawShape(extra, brushOf(extra), 0.85f, hair)
             for (extra in editor.previewBlend) drawShape(extra, brushOf(extra), 0.85f, hair)
-            if (build != null) drawRegions(build, editor.buildStroke, editor.buildMode, s)
+            val trial = editor.buildTrial
+            if (trial != null) {
+                drawRegions(trial, emptyList(), editor.buildMode, null, null, s)
+            } else if (build != null) {
+                drawRegions(build, editor.buildStroke, editor.buildMode, editor.buildPreview, editor.buildColor, s)
+            }
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
             editor.draft?.let { drawShape(it, brushOf(it), 0.6f, hair) }
@@ -572,18 +577,39 @@ private fun DrawScope.drawGolden(mode: GoldenMode, s: Float) {
     }
 }
 
-private fun DrawScope.drawRegions(state: BuildState, stroke: List<Int>, mode: BuildMode, s: Float) {
+private fun DrawScope.drawRegions(
+    state: BuildState,
+    stroke: List<Int>,
+    mode: BuildMode,
+    union: android.graphics.Path?,
+    color: Long?,
+    s: Float,
+) {
     val mark = if (mode == BuildMode.Delete) Color(0xFFDC2626) else SelectColor
     for (r in state.regions) {
         val path = r.shape.path.asComposePath()
         if (r.isGap) drawPath(path, Color(0x2238BDF8)) else drawShape(r.shape, brushOf(r.shape), 1f)
         drawPath(path, BoardBorder, style = Stroke(width = 1.5.dp.toPx() / s))
     }
-    for (r in state.regions) {
-        if (r.id !in stroke) continue
-        val path = r.shape.path.asComposePath()
-        drawPath(path, mark.copy(alpha = 0.4f))
+    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx() / s, 4.dp.toPx() / s))
+    val hit = state.regions.filter { it.id in stroke }
+    // Live preview of the result: merge shows the union, paint the new color, delete a faded dashed piece.
+    if (mode == BuildMode.Merge && union != null && hit.size >= 2) {
+        val base = (hit.firstOrNull { it.cover.isNotEmpty() || it.independent } ?: hit[0]).shape
+        val fill = Color(color ?: base.color)
+        val path = union.asComposePath()
+        drawPath(path, fill)
         drawPath(path, mark, style = Stroke(width = 2.dp.toPx() / s))
+        return
+    }
+    for (r in hit) {
+        val path = r.shape.path.asComposePath()
+        when {
+            mode == BuildMode.Paint && color != null -> drawPath(path, Color(color))
+            mode == BuildMode.Delete -> drawPath(path, Color.White.copy(alpha = 0.6f))
+            else -> drawPath(path, mark.copy(alpha = 0.4f))
+        }
+        drawPath(path, mark, style = Stroke(width = 2.dp.toPx() / s, pathEffect = if (mode == BuildMode.Delete) dash else null))
     }
 }
 

@@ -167,6 +167,14 @@ class Editor {
     var buildStroke by mutableStateOf(listOf<Int>())
         private set
 
+    /** Live preview of a merge: the union of the pieces under the stroke (null when none). */
+    var buildPreview by mutableStateOf<android.graphics.Path?>(null)
+        private set
+
+    /** Live preview of a gap size typed in the dialog: the pieces the builder would find with it. */
+    var buildTrial by mutableStateOf<BuildState?>(null)
+        private set
+
     // ---- square grid ----
     var squares by mutableStateOf(SquareGrid(10, 10))
         private set
@@ -1799,7 +1807,19 @@ class Editor {
     }
 
     /** Sets the gap size; while a session is open and untouched, the pieces are found again with it. */
+    /** Shows what the builder would find with gap size [v] behind the dialog; null clears it. */
+    fun previewGapSize(v: Float?) {
+        val state = build
+        if (v == null || state == null || state.changed || v < 0f || v > GAP_SIZE_MAX || v == gapSize) {
+            buildTrial = null
+            return
+        }
+        val sources = shapes.filter { it.id in state.sources }
+        buildTrial = startBuild(sources, buildColor ?: SHAPE_COLOR, v)
+    }
+
     fun changeGapSize(v: Float) {
+        buildTrial = null
         if (v < 0f || v > GAP_SIZE_MAX) {
             message = "حجم الفجوة من 0 إلى ${GAP_SIZE_MAX.toInt()}"
             return
@@ -1834,8 +1854,12 @@ class Editor {
 
     /** Adds the piece under [p] to the stroke; false when there is none there. */
     fun buildTouch(p: Offset): Boolean {
-        val r = build?.regionAt(p) ?: return false
-        if (r.id !in buildStroke) buildStroke = buildStroke + r.id
+        val state = build ?: return false
+        val r = state.regionAt(p) ?: return false
+        if (r.id !in buildStroke) {
+            buildStroke = buildStroke + r.id
+            buildPreview = if (buildMode == BuildMode.Merge) state.previewUnion(buildStroke) else null
+        }
         return true
     }
 
@@ -1845,12 +1869,14 @@ class Editor {
 
     fun buildCancelStroke() {
         buildStroke = emptyList()
+        buildPreview = null
     }
 
     fun buildRelease() {
         val state = build ?: return
         val ids = buildStroke
         buildStroke = emptyList()
+        buildPreview = null
         if (ids.isEmpty()) return
         if (buildMode == BuildMode.Paint && buildColor == null) {
             message = "اختر لونًا من الدوائر أولًا"
@@ -1870,6 +1896,8 @@ class Editor {
         build = null
         buildPast = emptyList()
         buildStroke = emptyList()
+        buildPreview = null
+        buildTrial = null
         if (tool == Tool.Builder) tool = Tool.Select
         message = null
     }
