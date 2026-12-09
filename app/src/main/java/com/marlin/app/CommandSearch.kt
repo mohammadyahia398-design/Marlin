@@ -79,7 +79,7 @@ fun CommandSearch(onClose: () -> Unit) {
                         ) {
                             val icon = iconOf(c.entry.label) ?: c.entry.icon
                             if (icon != null) {
-                                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+                                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(Dimens.icon))
                             }
                             val name = plainName(c.entry.label)
                             Text(if (c.group.isEmpty()) name else "${c.group} ← $name", fontSize = Dimens.textBody)

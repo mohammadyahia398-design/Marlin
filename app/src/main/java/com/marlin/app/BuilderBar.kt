@@ -25,7 +25,7 @@ fun BuilderSwatches(editor: Editor) {
         val chosen = editor.buildColor == c
         Box(
             Modifier
-                .size(40.dp)
+                .size(Dimens.touch)
                 .background(Color(c), CircleShape)
                 .border(
                     if (chosen) 4.dp else 1.dp,

@@ -313,7 +313,7 @@ private fun ProjectCard(p: ProjectInfo, onOpen: () -> Unit, onRename: () -> Unit
         Box {
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(Dimens.touchBig)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menu = true },
                 contentAlignment = Alignment.Center,
             ) {

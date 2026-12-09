@@ -33,6 +33,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
@@ -285,12 +286,13 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Soft.cream))
                 DimensionLabel(editor, left = railW, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
-                SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { 12.dp.roundToPx() }, top = topH, bottom = dockH)
+                SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { Dimens.pad12.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 // Under the top bar by its measured height, not by a guessed number.
                 val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) 44.dp else 50.dp
-                if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = topGap, bottom = if (compact) 46.dp else 50.dp).onSizeChanged { railW = it.width }) { dialog = it }
-                if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = Dimens.pad4, top = topGap, bottom = if (compact) 46.dp else 50.dp))
+                val bottomGap = if (dockH > 0) (with(LocalDensity.current) { dockH.toDp() } + Dimens.pad4) else if (compact) 46.dp else 50.dp
+                if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
+                if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = Dimens.pad4, top = topGap, bottom = bottomGap))
                 val files = FileActions(
                     hasImage = reference.image != null,
                     onSave = { saveLauncher.launch("Marlin-project.json") },
@@ -326,10 +328,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     files = files,
                     modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { topH = it.height },
                 )
-                CornerPanel(editor) { cornerH = it }
+                CornerPanel(editor, top = topGap) { cornerH = it }
                 if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
                 val cornerOpen = cornerPanelShown(editor)
-                val underTop = if (cornerOpen) 74.dp + with(LocalDensity.current) { cornerH.toDp() } else topGap
+                val underTop = if (cornerOpen) topGap + with(LocalDensity.current) { cornerH.toDp() } + Dimens.pad4 else topGap
                 ViewBar(editor, viewBar, { viewBar = it }, Modifier.align(Alignment.TopCenter).padding(top = underTop))
                 val hintShown = if (cornerOpen) note != null || editor.message != null
                 else !compact || editor.tool != Tool.Select || note != null || editor.message != null
@@ -388,12 +390,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
 
                 // A hint says its piece, then leaves; a new one, a new tool or the same message again brings it back.
                 var hintSeen by remember { mutableStateOf(false) }
+                // A tool hint is said once; a note or a message always shows.
+                val saidHints = remember { mutableStateListOf<String>() }
+                val toolHint = note == null && editor.message == null
                 LaunchedEffect(hint, editor.tool, editor.brush.mode, editor.messageStamp) {
                     hintSeen = false
                     delay(4000)
                     hintSeen = true
+                    if (hint != null && hint !in saidHints) saidHints.add(hint)
                 }
-                if (hint != null && !hintSeen && !viewBar) Text(
+                if (hint != null && !hintSeen && !viewBar && !(toolHint && hint in saidHints)) Text(
                     hint,
                     color = Color.White,
                     modifier = Modifier

@@ -174,7 +174,7 @@ fun SoftButton(
             )
             .background(fill, shape)
             .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick)
-            .defaultMinSize(minHeight = 38.dp)
+            .defaultMinSize(minHeight = Dimens.touch)
             .padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -248,7 +248,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
     Box(
         modifier
             .padding(Dimens.pad8)
-            .size(22.dp)
+            .size(Dimens.iconLarge)
             .graphicsLayer {
                 scaleX = 0.9f + 0.1f * fill
                 scaleY = 0.9f + 0.1f * fill
@@ -269,7 +269,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(22.dp)) {
+        Canvas(Modifier.size(Dimens.iconLarge)) {
             if (fill > 0.01f) {
                 val tick = Path()
                 tick.moveTo(size.width * 0.26f, size.height * 0.52f)
@@ -296,7 +296,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
     val source = remember { MutableInteractionSource() }
     Box(
         modifier
-            .size(22.dp)
+            .size(Dimens.iconLarge)
             .border(2.dp, if (selected) Soft.accentA else Soft.ink.copy(alpha = 0.3f), CircleShape)
             .then(
                 if (onClick != null) {

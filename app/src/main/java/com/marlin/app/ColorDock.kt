@@ -28,10 +28,10 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
     OnDark {
         Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(Dimens.pad2)) {
             Box(
-                Modifier.size(40.dp).clickable(enabled = first != null) { open("color") },
+                Modifier.size(Dimens.touch).clickable(enabled = first != null) { open("color") },
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(Modifier.size(22.dp)) {
+                Canvas(Modifier.size(Dimens.iconLarge)) {
                     val r = size.minDimension / 2f
                     val edge = Color(0x99FFFFFF)
                     if (fill == null) {

@@ -82,7 +82,7 @@ fun HarmonyRow(base: Long?, onPick: (Long) -> Unit, onSaveAll: (List<Long>) -> U
             for (c in colors) {
                 Box(
                     Modifier
-                        .size(38.dp)
+                        .size(Dimens.touch)
                         .clip(SquircleShape())
                         .background(Color(c))
                         .border(1.dp, Color.Gray, SquircleShape())

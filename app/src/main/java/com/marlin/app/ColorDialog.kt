@@ -131,7 +131,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         for (c in row) {
                             Box(
                                 Modifier
-                                    .size(38.dp)
+                                    .size(Dimens.touch)
                                     .clip(SquircleShape())
                                     .background(Color(c))
                                     .border(1.dp, Color.Gray, SquircleShape())
@@ -150,7 +150,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     for (c in saved) {
                         Box(
                             Modifier
-                                .size(38.dp)
+                                .size(Dimens.touch)
                                 .clip(SquircleShape())
                                 .background(Color(c))
                                 .border(1.dp, Color.Gray, SquircleShape())

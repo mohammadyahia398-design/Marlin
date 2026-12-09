@@ -145,7 +145,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(36.dp)
+                        .height(Dimens.touch)
                         .clip(RoundedCornerShape(18.dp))
                         .background(if (on) Soft.accent else Brush.linearGradient(listOf(Soft.tint, Soft.tint)))
                         .clickable { kind = i },

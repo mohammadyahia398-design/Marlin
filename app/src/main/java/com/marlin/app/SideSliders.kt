@@ -102,7 +102,7 @@ private fun VSlider(
         Text(shown, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)
         Box(
             Modifier
-                .width(40.dp)
+                .width(Dimens.touch)
                 .height(height)
                 .pointerInput(Unit) {
                     detectTapGestures { p ->

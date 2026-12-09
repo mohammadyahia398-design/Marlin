@@ -42,7 +42,7 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
             val maxX = maxOf(minX, w - bar.width)
             var y = boxBottom.roundToInt() + gap
             // Above the box the turn handle needs its own room.
-            if (y > maxY) y = boxTop.roundToInt() - 36.dp.roundToPx() - gap - bar.height
+            if (y > maxY) y = boxTop.roundToInt() - Dimens.touch.roundToPx() - gap - bar.height
             // No room on either side: stay in the band, over the shape rather than over the bars.
             if (y < minY || y > maxY) y = maxY
             val x = ((pts.minOf { it.x } + pts.maxOf { it.x }) / 2f).roundToInt() - bar.width / 2

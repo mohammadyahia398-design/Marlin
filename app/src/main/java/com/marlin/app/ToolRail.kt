@@ -185,7 +185,7 @@ private fun ActionColumn(editor: Editor, hasSel: Boolean) {
     Column(
         Modifier
             .padding(top = if (LocalCompact.current) 46.dp else 50.dp)
-            .width(40.dp)
+            .width(Dimens.touch)
             .glass(RoundedCornerShape(20.dp))
             .verticalScroll(rememberScrollState())
             .padding(vertical = Dimens.pad4),

@@ -374,7 +374,7 @@ private fun LpGrip(d: LpDragHandlers, ink: Color, content: @Composable () -> Uni
     val cancelNow by rememberUpdatedState(d.onCancel)
     Box(
         Modifier
-            .size(width = 22.dp, height = 44.dp)
+            .size(width = Dimens.iconLarge, height = Dimens.layerRow)
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { startNow() },
@@ -601,7 +601,7 @@ private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color, showFul
     Box {
         Box(
             Modifier
-                .size(width = 36.dp, height = 34.dp)
+                .size(Dimens.touch)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     if (free.isNotEmpty()) menu = true
                 },
@@ -620,7 +620,7 @@ private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
     Box {
         Box(
             Modifier
-                .size(width = 36.dp, height = 34.dp)
+                .size(Dimens.touch)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menu = true },
             contentAlignment = Alignment.Center,
         ) {
@@ -642,7 +642,7 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(top = Dimens.pad4)
-            .height(44.dp)
+            .height(Dimens.layerRow)
             .background(Soft.tint, RoundedCornerShape(16.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open("image") }
             .padding(horizontal = Dimens.pad8),
@@ -656,7 +656,7 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
             if (shown) LucideR.drawable.lucide_ic_eye else LucideR.drawable.lucide_ic_eye_off,
             18.dp,
             Soft.ink,
-            Modifier.size(width = 28.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
         ) {
             if (shown) last = reference.opacity
             reference.place(context, reference.size, reference.x, reference.y, if (shown) 0f else last)
@@ -671,7 +671,7 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
         Modifier
             .fillMaxWidth()
             .padding(bottom = Dimens.pad4)
-            .height(44.dp)
+            .height(Dimens.layerRow)
             .background(LpPeach, RoundedCornerShape(16.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFold)
             .padding(horizontal = Dimens.pad4),
@@ -682,7 +682,7 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
             18.dp,
             Soft.ink,
-            Modifier.size(width = 24.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
             onFold,
         )
         LpGroupThumb(editor.shapes, 28.dp)
@@ -733,7 +733,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
         Modifier
             .lpLift(drag)
             .fillMaxWidth()
-            .height(44.dp)
+            .height(Dimens.layerRow)
             .padding(start = lpIndent(depth))
             .background(bg, RoundedCornerShape(16.dp))
             .lpMark(mark)
@@ -750,13 +750,13 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
             18.dp,
             ink,
-            Modifier.size(width = 24.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
             onFold,
         )
         LpGroupThumb(editor.layerTreeShapes(layer.id), 28.dp)
         if (layer.color != 0) Box(Modifier.size(8.dp).background(Color(layer.color), RoundedCornerShape(4.dp)))
         val masked = editor.activeMasks()[layer.id] != null
-        if (masked) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع قص", tint = ink, modifier = Modifier.size(14.dp))
+        if (masked) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع قص", tint = ink, modifier = Modifier.size(Dimens.iconSmall))
         Text(
             "${layer.name} (${members.size})",
             Modifier.weight(1f),
@@ -770,13 +770,13 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             18.dp,
             if (chosen) Color.White else if (locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
-            Modifier.size(width = 28.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
         ) { editor.toggleLayerLocked(layer.id) }
         LpIcon(
             if (hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             18.dp,
             ink,
-            Modifier.size(width = 28.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
         ) { editor.toggleLayerHidden(layer.id) }
         // The grip drags the layer (onto another layer row to nest it). Long press opens the menu.
         LpGrip(drag, ink) {
@@ -867,7 +867,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         Modifier
             .lpLift(drag)
             .fillMaxWidth()
-            .height(44.dp)
+            .height(Dimens.layerRow)
             .padding(start = lpIndent(row.depth))
             .background(bg, RoundedCornerShape(16.dp))
             .lpMark(mark)
@@ -884,7 +884,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
             18.dp,
             ink,
-            Modifier.size(width = 24.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
             onFold,
         )
         if (members.isEmpty()) {
@@ -905,13 +905,13 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             18.dp,
             if (chosen) Color.White else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
-            Modifier.size(width = 28.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
         ) { editor.toggleGroupLocked(row.id) }
         LpIcon(
             if (allHidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             18.dp,
             ink,
-            Modifier.size(width = 28.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
         ) { editor.toggleGroupHidden(row.id) }
         // The grip drags the whole group. Long press opens the menu.
         LpGrip(drag, ink) {
@@ -984,7 +984,7 @@ private fun LpShapeRow(
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         Box(Modifier.alpha(if (s.hidden) 0.4f else 1f)) { LpThumb(s) }
-        if (editor.layers.any { it.mask == s.id }) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع", tint = ink, modifier = Modifier.size(14.dp))
+        if (editor.layers.any { it.mask == s.id }) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع", tint = ink, modifier = Modifier.size(Dimens.iconSmall))
         Text(
             s.name.ifEmpty { "${lpKindName(s.kind)} ${s.id}" },
             Modifier.weight(1f).alpha(if (s.hidden) 0.5f else 1f),
@@ -998,18 +998,18 @@ private fun LpShapeRow(
             if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             18.dp,
             if (chosen) Color.White else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
-            Modifier.size(width = 28.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
         ) { editor.toggleLocked(s.id) }
         LpIcon(
             if (s.hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             18.dp,
             ink,
-            Modifier.size(width = 28.dp, height = 34.dp),
+            Modifier.size(Dimens.touch),
         ) { editor.toggleHidden(s.id) }
         // The grip: drag it over the rows. Dropping on a group row enters it; dropping beside a row outside it leaves.
         Box(
             Modifier
-                .size(width = 22.dp, height = LpRowH)
+                .size(width = Dimens.iconLarge, height = LpRowH)
                 .pointerInput(s.id) {
                     detectDragGestures(
                         onDragStart = { startNow() },
@@ -1060,7 +1060,7 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(Dimens.layerRow)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -1071,7 +1071,7 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad12),
     ) {
-        Icon(painterResource(res), null, tint = if (enabled) Soft.accentA else ink, modifier = Modifier.size(20.dp))
+        Icon(painterResource(res), null, tint = if (enabled) Soft.accentA else ink, modifier = Modifier.size(Dimens.icon))
         Text(label, color = ink, fontSize = Dimens.textBody)
     }
 }

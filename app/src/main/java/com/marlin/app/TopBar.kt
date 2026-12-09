@@ -130,14 +130,14 @@ private fun Capsule(content: @Composable RowScope.() -> Unit) {
 private fun ColorDot(color: Long?, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(40.dp)
+            .size(Dimens.touch)
             .clip(CircleShape)
             .clickable(onClickLabel = "لون", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .size(22.dp)
+                .size(Dimens.iconLarge)
                 .background(if (color != null) Color(color) else Color.Transparent, CircleShape)
                 .border(1.5.dp, Color(0xCCFFFFFF), CircleShape),
         )

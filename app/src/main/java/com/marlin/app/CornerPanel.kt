@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -53,7 +54,7 @@ fun cornerPanelShown(editor: Editor): Boolean {
 
 /** The small panel of the picked corner of the selected shape; it takes no room while none is picked. */
 @Composable
-fun CornerPanel(editor: Editor, onHeight: (Int) -> Unit = {}) {
+fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Unit = {}) {
     if (editor.tool != Tool.Select || !editor.cornerHandlesOn) return
     val sel = editor.single ?: return
     val index = editor.activeCorner ?: return
@@ -64,7 +65,7 @@ fun CornerPanel(editor: Editor, onHeight: (Int) -> Unit = {}) {
     var text by remember(sel.id, index, radius) { mutableStateOf(fmt(radius)) }
     val focus = LocalFocusManager.current
     val group = editor.cornerGroup()
-    Box(Modifier.fillMaxSize().padding(top = 70.dp), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().padding(top = top), contentAlignment = Alignment.TopCenter) {
         SoftSurface(shape = RoundedCornerShape(20.dp), modifier = Modifier.onSizeChanged { onHeight(it.height) }) {
             Column(Modifier.padding(Dimens.pad8), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {
