@@ -151,6 +151,10 @@ class Editor {
     var buildColor by mutableStateOf<Long?>(null)
         private set
 
+    /** Openings up to this wide count as closed in the builder; 0 = off. */
+    var gapSize by mutableFloatStateOf(0f)
+        private set
+
     /** Pieces under the current finger stroke, in touch order. */
     var buildStroke by mutableStateOf(listOf<Int>())
         private set
@@ -1766,7 +1770,7 @@ class Editor {
             message = "البنّاء يعمل على $BUILD_MAX_SHAPES شكلًا كحد أقصى: حدد بعضها أولًا"
             return
         }
-        val state = startBuild(sources, buildColor ?: SHAPE_COLOR)
+        val state = startBuild(sources, buildColor ?: SHAPE_COLOR, gapSize)
         if (state == null) {
             message = "تعذّر تحليل الأشكال: قلّل عددها أو حرّك أحدها قليلًا"
             return
@@ -1783,6 +1787,35 @@ class Editor {
 
     fun chooseBuildMode(m: BuildMode) {
         buildMode = m
+        message = null
+    }
+
+    /** Sets the gap size; while a session is open and untouched, the pieces are found again with it. */
+    fun changeGapSize(v: Float) {
+        if (v < 0f || v > GAP_SIZE_MAX) {
+            message = "حجم الفجوة من 0 إلى ${GAP_SIZE_MAX.toInt()}"
+            return
+        }
+        val state = build
+        if (state == null) {
+            gapSize = v
+            message = null
+            return
+        }
+        if (state.changed) {
+            message = "اضغط «تم» أو «إلغاء» قبل تغيير حجم الفجوة"
+            return
+        }
+        val sources = shapes.filter { it.id in state.sources }
+        val next = startBuild(sources, buildColor ?: SHAPE_COLOR, v)
+        if (next == null) {
+            message = "تعذّر سدّ الفجوات بهذا الحجم: جرّب حجمًا أصغر"
+            return
+        }
+        gapSize = v
+        build = next
+        buildPast = emptyList()
+        buildStroke = emptyList()
         message = null
     }
 

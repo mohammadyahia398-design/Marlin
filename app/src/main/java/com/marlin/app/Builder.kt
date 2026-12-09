@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import android.graphics.Paint
 import androidx.compose.ui.geometry.Offset
 import android.graphics.Path as APath
 
@@ -34,6 +35,7 @@ data class BuildState(
 }
 
 const val BUILD_MAX_SHAPES = 12
+const val GAP_SIZE_MAX = 60f
 private const val BUILD_MAX_REGIONS = 250
 
 private fun pathOp(a: APath, b: APath, type: APath.Op): APath? {
@@ -78,8 +80,46 @@ private fun unite(paths: List<APath>): APath? {
 
 private class Cell(val path: APath, val cover: Set<Long>, val top: Shape)
 
-/** Cuts [sources] (back to front) into pieces and finds the gaps they enclose; null on failure. */
-fun startBuild(sources: List<Shape>, gapColor: Long): BuildState? {
+/** [path] grown by [size] / 2 on every side, as one clean outline; null when it fails. */
+private fun grown(path: APath, size: Float): APath? {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.style = Paint.Style.FILL_AND_STROKE
+    paint.strokeWidth = size
+    paint.strokeJoin = Paint.Join.ROUND
+    paint.strokeCap = Paint.Cap.ROUND
+    val out = APath()
+    paint.getFillPath(path, out)
+    return pathOp(out, path, APath.Op.UNION)
+}
+
+/**
+ * Gaps that close once the drawing is grown by [size]: each hole of the grown drawing, taken back
+ * to its real edges. Pieces already enclosed on their own come from the caller, so a hole of the
+ * plain drawing that is also a hole of the grown one is not counted twice.
+ */
+private fun closedGaps(covered: APath, size: Float): List<APath> {
+    val big = grown(covered, size) ?: return emptyList()
+    val contours = pathToContours(big).map { it.copy(closed = true) }
+    val flat = contours.map { flatten(it) }
+    val solid = contours.indices.filter { flat[it].size >= 3 }
+    val rings = solid.map { flat[it] }
+    val out = ArrayList<APath>()
+    for (k in rings.indices) {
+        if (ringDepth(rings, k) % 2 == 0 || isCrumb(rings[k])) continue
+        val hole = contoursToPath(listOf(contours[solid[k]]), APath.FillType.WINDING)
+        val wide = grown(hole, size) ?: continue
+        val gap = pathOp(wide, covered, APath.Op.DIFFERENCE) ?: continue
+        if (!isSliver(gap)) out.add(gap)
+    }
+    return out
+}
+
+/**
+ * Cuts [sources] (back to front) into pieces and finds the gaps they enclose; null on failure.
+ * With a [gapSize] above zero, openings up to that wide count as closed, so a shape drawn with
+ * a small break still encloses its inside.
+ */
+fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f): BuildState? {
     var cells = listOf<Cell>()
     var covered = APath()
     for (s in sources) {
@@ -108,10 +148,30 @@ fun startBuild(sources: List<Shape>, gapColor: Long): BuildState? {
     val flat = contours.map { flatten(it) }
     val solid = contours.indices.filter { flat[it].size >= 3 }
     val rings = solid.map { flat[it] }
+    val bridged = if (gapSize > 0f) closedGaps(covered, gapSize) else emptyList()
+    val own = ArrayList<APath>()
     for (k in rings.indices) {
         if (ringDepth(rings, k) % 2 == 0 || isCrumb(rings[k])) continue
         val hole = contoursToPath(listOf(contours[solid[k]]), APath.FillType.WINDING)
         val gap = pathOp(hole, covered, APath.Op.DIFFERENCE) ?: continue
+        own.add(gap)
+    }
+    // A closed-up gap takes in the plain hole inside it (so no corner is lost); the rest stay as they are.
+    val used = HashSet<Int>()
+    val gapPaths = ArrayList<APath>()
+    for (g in bridged) {
+        var merged = g
+        own.forEachIndexed { i, o ->
+            val overlap = pathOp(merged, o, APath.Op.INTERSECT)
+            if (overlap != null && !isSliver(overlap)) {
+                merged = pathOp(merged, o, APath.Op.UNION) ?: merged
+                used.add(i)
+            }
+        }
+        gapPaths.add(merged)
+    }
+    own.forEachIndexed { i, o -> if (i !in used) gapPaths.add(o) }
+    for (gap in gapPaths) {
         for (part in pieces(gap)) {
             val shape = customShape(0L, part.path, PaintStyle.Fill, gapColor)
             regions.add(Region(id++, shape, part.rings, emptySet(), null))

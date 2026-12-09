@@ -319,7 +319,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                             if (editor.measureLine == null) "اسحب من نقطة إلى نقطة لقياس المسافة. إصبعان للتكبير" else "«تثبيت البعد» يرسمه على اللوحة، أو اسحب لقياس جديد"
                         editor.tool == Tool.Squares -> "المس أو اسحب لتعبئة المربعات، ثم «تم». إصبعان للتكبير"
                         editor.tool == Tool.Builder -> when (editor.buildMode) {
-                            BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. ثم «تم»"
+                            BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. «سدّ الفجوات» يغلق الفتحات الصغيرة. ثم «تم»"
                             BuildMode.Delete -> "المس أو اسحب فوق الأجزاء لحذفها"
                             BuildMode.Paint -> "اختر لونًا ثم المس الأجزاء"
                         }
@@ -731,6 +731,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onCancel = { dialog = null },
             )
         }
+        "gaps" -> NumberDialog(
+            title = "سدّ الفجوات",
+            labels = listOf("أكبر فتحة تُسدّ (0 = إيقاف، حتى ${GAP_SIZE_MAX.toInt()})"),
+            initial = listOf(fmt(if (editor.gapSize > 0f) editor.gapSize else 8f)),
+            onOk = { v ->
+                dialog = null
+                editor.changeGapSize(v[0])
+            },
+            onCancel = { dialog = null },
+        )
         "pencil" -> NumberDialog(
             title = "القلم الحر",
             labels = listOf("السُمك (1 – 200)", "التنعيم (0.5 – 30)"),

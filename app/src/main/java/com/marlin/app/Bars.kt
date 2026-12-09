@@ -267,6 +267,10 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
                         editor.chooseBuildMode(m)
                     }
                 }
+                ActionButton(
+                    if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات",
+                    true,
+                ) { open("gaps") }
                 ActionButton("تم", true) { editor.finishBuild() }
                 ActionButton("إلغاء", true) { editor.cancelBuild() }
             }
