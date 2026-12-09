@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
@@ -218,6 +219,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             editor.shapes
         }
     }
+    remember { UiPrefs.load(context) }
+    LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
     DisposableEffect(full) {
@@ -237,8 +240,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 DimensionLabel(editor, left = railW, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
                 SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { 12.dp.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
-                ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp).onSizeChanged { railW = it.width }) { dialog = it }
-                SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = 4.dp, top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp))
+                if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp).onSizeChanged { railW = it.width }) { dialog = it }
+                if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = 4.dp, top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp))
                 val files = FileActions(
                     hasImage = reference.image != null,
                     onSave = { saveLauncher.launch("Marlin-project.json") },
@@ -507,6 +510,19 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             },
             onCancel = { dialog = null },
             title = "اسم المشروع",
+        )
+        "railCustom" -> SoftDialog(
+            onDismissRequest = { dialog = null },
+            confirmButton = { SoftButton(onClick = { dialog = null }) { Text("تم") } },
+            title = { Text("تخصيص الشريط", color = Soft.ink) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("المس زرًا لإظهاره أو إخفائه", color = Soft.ink, fontSize = 13.sp)
+                    for (name in QUICK_TOOLS) {
+                        SoftChip(selected = name !in UiPrefs.hiddenQuick, onClick = { UiPrefs.toggleQuick(context, name) }, label = { Text(name) })
+                    }
+                }
+            },
         )
         "renameBoard" -> RenameDialog(
             initial = editor.boards.getOrNull(editor.activeBoard)?.name.orEmpty(),

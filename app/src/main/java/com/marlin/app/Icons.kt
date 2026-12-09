@@ -226,6 +226,7 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "قص" to LucideR.drawable.lucide_ic_scissors,
     "لصق" to LucideR.drawable.lucide_ic_square_plus,
     "مساعدة" to LucideR.drawable.lucide_ic_sparkles,
+    "نافذة" to LucideR.drawable.lucide_ic_layout_grid,
     "تكرار الطبقة" to LucideR.drawable.lucide_ic_copy,
     "مخطط الطبقة" to LucideR.drawable.lucide_ic_pen_tool,
     "✓ مخطط الطبقة" to LucideR.drawable.lucide_ic_pen_tool,

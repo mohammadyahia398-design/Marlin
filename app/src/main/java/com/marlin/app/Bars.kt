@@ -397,6 +397,19 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     return view
 }
 
+/** Which parts of the screen show: the tool column, the side sliders, the layers panel and the rulers. */
+fun windowEntries(editor: Editor, context: Context, open: (String) -> Unit): List<MenuEntry> = listOf(
+    MenuEntry(if (UiPrefs.railOn) "✓ الأدوات" else "الأدوات") { UiPrefs.toggleRail(context) },
+    MenuEntry(if (UiPrefs.slidersOn) "✓ المنزلقان" else "المنزلقان") { UiPrefs.toggleSliders(context) },
+    MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() },
+    MenuEntry("الطبقات") {
+        editor.selectTool(Tool.Select)
+        open("layers")
+    },
+    MenuEntry("تخصيص الشريط") { open("railCustom") },
+    MenuEntry("إعادة الواجهة") { UiPrefs.reset(context) },
+)
+
 fun symbolEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> = listOf(
         MenuEntry("إنشاء رمز من التحديد", editor.selectedIds.isNotEmpty()) { open("symbolNew") },
         MenuEntry("الرموز (${editor.symbols.size})", editor.symbols.isNotEmpty()) { open("symbols") },
@@ -434,10 +447,11 @@ fun MainBar(editor: Editor, open: (String) -> Unit, actions: FileActions) {
             editor.selectTool(Tool.Select)
             open("layers")
         }
+        val context = LocalContext.current
         MenuButton("عرض", true, viewEntries(editor, open))
+        MenuButton("نافذة", true, windowEntries(editor, context, open))
         MenuButton("رمز", true, symbolEntries(editor, open))
         ActionButton("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }
-        val context = LocalContext.current
         MenuButton("ملف", true, fileEntries(editor, context, open, actions))
     }
 }

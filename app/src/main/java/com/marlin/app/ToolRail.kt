@@ -77,13 +77,13 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         ) {
             RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
             Searchable("", listOf(MenuEntry("نقاط") { editor.selectTool(Tool.Point) }))
-            RailButton(LucideR.drawable.lucide_ic_waypoints, "نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
-            RailButton(iconOf("قلم") ?: RailIcon.Draw.res, "قلم", editor.tool == Tool.Pen && !editor.curvature) { editor.usePen(false) }
-            RailButton(iconOf("قلم حر") ?: RailIcon.Draw.res, "قلم حر", editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil) { editor.useBrush(BrushMode.Pencil) }
-            RailButton(iconOf("دائرة") ?: RailIcon.Shapes.res, "دائرة", editor.tool == Tool.Circle) { editor.selectTool(Tool.Circle) }
-            RailButton(iconOf("مربع") ?: RailIcon.Shapes.res, "مربع", editor.tool == Tool.Square) { editor.selectTool(Tool.Square) }
+            if ("نقاط" !in UiPrefs.hiddenQuick) RailButton(LucideR.drawable.lucide_ic_waypoints, "نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
+            if ("قلم" !in UiPrefs.hiddenQuick) RailButton(iconOf("قلم") ?: RailIcon.Draw.res, "قلم", editor.tool == Tool.Pen && !editor.curvature) { editor.usePen(false) }
+            if ("قلم حر" !in UiPrefs.hiddenQuick) RailButton(iconOf("قلم حر") ?: RailIcon.Draw.res, "قلم حر", editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil) { editor.useBrush(BrushMode.Pencil) }
+            if ("دائرة" !in UiPrefs.hiddenQuick) RailButton(iconOf("دائرة") ?: RailIcon.Shapes.res, "دائرة", editor.tool == Tool.Circle) { editor.selectTool(Tool.Circle) }
+            if ("مربع" !in UiPrefs.hiddenQuick) RailButton(iconOf("مربع") ?: RailIcon.Shapes.res, "مربع", editor.tool == Tool.Square) { editor.selectTool(Tool.Square) }
             Searchable("", listOf(MenuEntry("نص") { open("text") }))
-            RailButton(RailIcon.Text.res, "نص", false) { open("text") }
+            if ("نص" !in UiPrefs.hiddenQuick) RailButton(RailIcon.Text.res, "نص", false) { open("text") }
             // The groups stay composed (so the command search finds their tools) but take no room until opened.
             RailButton(LucideR.drawable.lucide_ic_layout_grid, "كل الأدوات", all) { all = !all }
             Column(
