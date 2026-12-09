@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.R as LucideR
@@ -50,6 +51,7 @@ private class RailTool(val tool: Tool, val label: String, val active: () -> Bool
 fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Unit) {
     fun plain(t: Tool, label: String) = RailTool(t, label) { editor.selectTool(t) }
     val hasSel = editor.selectedIds.isNotEmpty()
+    var all by remember { mutableStateOf(false) }
     OnDark {
         Row(
             modifier.padding(start = 2.dp),
@@ -69,13 +71,26 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 .fillMaxWidth()
                 .glass(RoundedCornerShape(24.dp))
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 2.dp, vertical = 4.dp),
+                .padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
             Searchable("", listOf(MenuEntry("نقاط") { editor.selectTool(Tool.Point) }))
             RailButton(LucideR.drawable.lucide_ic_waypoints, "نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
+            RailButton(iconOf("قلم") ?: RailIcon.Draw.res, "قلم", editor.tool == Tool.Pen && !editor.curvature) { editor.usePen(false) }
+            RailButton(iconOf("قلم حر") ?: RailIcon.Draw.res, "قلم حر", editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil) { editor.useBrush(BrushMode.Pencil) }
+            RailButton(iconOf("دائرة") ?: RailIcon.Shapes.res, "دائرة", editor.tool == Tool.Circle) { editor.selectTool(Tool.Circle) }
+            RailButton(iconOf("مربع") ?: RailIcon.Shapes.res, "مربع", editor.tool == Tool.Square) { editor.selectTool(Tool.Square) }
+            Searchable("", listOf(MenuEntry("نص") { open("text") }))
+            RailButton(RailIcon.Text.res, "نص", false) { open("text") }
+            // The groups stay composed (so the command search finds their tools) but take no room until opened.
+            RailButton(LucideR.drawable.lucide_ic_layout_grid, "كل الأدوات", all) { all = !all }
+            Column(
+                Modifier.railKept(all),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
             RailGroup(
                 editor, RailIcon.Shapes, "أشكال",
                 listOf(plain(Tool.Circle, "دائرة"), plain(Tool.Square, "مربع"), plain(Tool.Line, "خط")),
@@ -134,8 +149,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     "نفخ وتقعير" to listOf("تقعير", "انتفاخ"),
                 ),
             )
-            Searchable("", listOf(MenuEntry("نص") { open("text") }))
-            RailButton(RailIcon.Text.res, "نص", false) { open("text") }
+            }
         }
         PaintDots(editor, open)
         }
@@ -149,7 +163,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
 
 /** The width of a tool column: a button plus the glass padding. */
 @Composable
-private fun railWidth() = 44.dp
+private fun railWidth() = 40.dp
 
 @Composable
 private fun ActionColumn(editor: Editor, hasSel: Boolean) {
@@ -169,10 +183,10 @@ private fun ActionColumn(editor: Editor, hasSel: Boolean) {
     Column(
         Modifier
             .padding(top = if (LocalCompact.current) 46.dp else 50.dp)
-            .width(railWidth())
-            .glass(RoundedCornerShape(24.dp))
+            .width(40.dp)
+            .glass(RoundedCornerShape(20.dp))
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 2.dp, vertical = 4.dp),
+            .padding(vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -274,5 +288,15 @@ private fun RailGroup(
 
 @Composable
 private fun RailButton(icon: Int, label: String, selected: Boolean, more: Boolean = false, onClick: () -> Unit) {
-    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more)
+    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more, iconSize = 17.dp)
+}
+
+/** Keeps its content composed, but when not [shown] it takes no room and is neither drawn nor touchable. */
+private fun Modifier.railKept(shown: Boolean): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    if (shown) {
+        layout(p.width, p.height) { p.place(0, 0) }
+    } else {
+        layout(0, 0) {}
+    }
 }

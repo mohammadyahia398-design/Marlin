@@ -219,7 +219,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
             )),
         ToolGroup("تكرار", listOf(
                 MenuEntry("تكرار دائري") { open("radial") }.withIcon(LucideR.drawable.lucide_ic_orbit),
-                MenuEntry("تكرار شبكي") { open("grid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3),
+                MenuEntry("تكرار شبكي") { open("repeatGrid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3),
                 MenuEntry("تناظر") { open("mirror") }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal_2),
                 MenuEntry("تكرار المحدد") { editor.duplicateSelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
             )),

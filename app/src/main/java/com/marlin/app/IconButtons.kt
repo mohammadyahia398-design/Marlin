@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +75,7 @@ fun IconTap(
     dark: Boolean = false,
     /** The button opens further options: a small rounded corner is drawn inside it, taking no room. */
     more: Boolean = false,
+    iconSize: Dp = 20.dp,
 ) {
     val onDark = dark || LocalOnDark.current
     var tip by remember { mutableStateOf(false) }
@@ -134,7 +136,7 @@ fun IconTap(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (icon != null) {
-                Icon(painterResource(icon), contentDescription = name, tint = ink, modifier = Modifier.size(20.dp))
+                Icon(painterResource(icon), contentDescription = name, tint = ink, modifier = Modifier.size(iconSize))
             } else {
                 Text(name, color = ink, fontSize = 13.sp, maxLines = 1)
             }

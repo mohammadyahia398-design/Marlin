@@ -238,6 +238,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { 12.dp.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp).onSizeChanged { railW = it.width }) { dialog = it }
+                SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = 4.dp, top = if (compact) 44.dp else 50.dp, bottom = if (compact) 46.dp else 50.dp))
                 val files = FileActions(
                     hasImage = reference.image != null,
                     onSave = { saveLauncher.launch("Marlin-project.json") },
@@ -537,7 +538,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
             title = "اسم الرمز",
         )
-        "grid" -> if (b != null) GridDialog(editor, b.width(), b.height()) { dialog = null }
+        "repeatGrid" -> if (b != null) GridDialog(editor, b.width(), b.height()) { dialog = null }
         "each" -> if (editor.selectedIds.isNotEmpty()) TransformEachDialog(editor) { dialog = null }
         "rename" -> editor.currentGroupName?.let { name ->
             RenameDialog(
