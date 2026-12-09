@@ -1,0 +1,53 @@
+package com.marlin.app
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+
+/** The color button of the bottom row: a dot in the fill color of the first selected shape; a slash when it has none. */
+@Composable
+fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
+    val first = editor.selectedShapes.firstOrNull()
+    val ap = first?.appearance
+    val fill: Long? = when {
+        first == null -> null
+        ap != null -> ap.fills.firstOrNull()?.color
+        first.style == PaintStyle.Fill -> first.color
+        else -> first.color
+    }
+    OnDark {
+        Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
+            Box(
+                Modifier.size(40.dp).clickable(enabled = first != null) { open("color") },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(22.dp)) {
+                    val r = size.minDimension / 2f
+                    val edge = Color(0x99FFFFFF)
+                    if (fill == null) {
+                        drawCircle(edge, r, style = Stroke(1.5.dp.toPx()))
+                        drawLine(
+                            Color(0xFFD9534F),
+                            Offset(size.width * 0.2f, size.height * 0.8f),
+                            Offset(size.width * 0.8f, size.height * 0.2f),
+                            2.dp.toPx(),
+                        )
+                    } else {
+                        drawCircle(Color(fill), r)
+                        drawCircle(edge, r, style = Stroke(1.dp.toPx()))
+                    }
+                }
+            }
+        }
+    }
+}

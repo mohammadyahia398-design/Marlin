@@ -151,7 +151,6 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
             )
             }
         }
-        PaintDots(editor, open)
         }
         // The second column starts level with the tools, below the «+»; it shows only when it has work.
         if (hasSel || editor.canPaste) {
@@ -199,56 +198,6 @@ private fun ActionColumn(editor: Editor, hasSel: Boolean) {
                 modifier = Modifier.fillMaxWidth(), active = turning || scaling, more = true,
             )
             MenuItems(moveOpen, moves, beside = true) { moveOpen = false }
-        }
-    }
-}
-
-/** The fill and border colors of the first selected shape; a slash means it has none. */
-@Composable
-private fun PaintDots(editor: Editor, open: (String) -> Unit) {
-    val first = editor.selectedShapes.firstOrNull()
-    val ap = first?.appearance
-    val fill: Long? = when {
-        first == null -> null
-        ap != null -> ap.fills.firstOrNull()?.color
-        first.style == PaintStyle.Fill -> first.color
-        else -> null
-    }
-    val border: Long? = when {
-        first == null -> null
-        ap != null -> ap.borders.firstOrNull()?.color
-        first.style != PaintStyle.Fill -> first.color
-        else -> null
-    }
-    Column(
-        Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        PaintDot(fill, false, first != null) { open("color") }
-        PaintDot(border, true, first != null) { open("appearance") }
-    }
-}
-
-@Composable
-private fun PaintDot(color: Long?, ring: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.size(40.dp).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(22.dp)) {
-            val r = size.minDimension / 2f
-            val edge = Color(0x99FFFFFF)
-            if (color == null) {
-                drawCircle(edge, r, style = Stroke(1.5.dp.toPx()))
-                drawLine(Color(0xFFD9534F), Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), 2.dp.toPx())
-            } else if (ring) {
-                val w = 5.dp.toPx()
-                drawCircle(Color(color), r - w / 2f, style = Stroke(w))
-                drawCircle(edge, r, style = Stroke(1.dp.toPx()))
-            } else {
-                drawCircle(Color(color), r)
-                drawCircle(edge, r, style = Stroke(1.dp.toPx()))
-            }
         }
     }
 }

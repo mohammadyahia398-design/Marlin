@@ -92,6 +92,7 @@ fun BottomDock(
                     drawer = if (drawer == Drawer.Commands) Drawer.None else Drawer.Commands
                 }
             }
+            ColorDockButton(editor, open)
             DockRound(LucideR.drawable.lucide_ic_grip, "القائمة", drawer == Drawer.Menu) {
                 drawer = if (drawer == Drawer.Menu) Drawer.None else Drawer.Menu
             }
