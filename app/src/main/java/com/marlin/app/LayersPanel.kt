@@ -800,6 +800,10 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
                     MenuEntry("إخراج من الطبقة الأب", layer.parent != 0L) { editor.unnestLayer(layer.id) },
                     MenuEntry(if (masked) "إلغاء قناع الطبقة" else "قناع من الشكل العلوي", masked || editor.layerTreeShapes(layer.id).size > 1) { editor.toggleLayerMask(layer.id) }
                         .withIcon(LucideR.drawable.lucide_ic_venetian_mask),
+                    MenuEntry(if (layer.id in editor.outlineLayers) "✓ مخطط الطبقة" else "مخطط الطبقة") { editor.toggleLayerOutline(layer.id) }
+                        .withIcon(LucideR.drawable.lucide_ic_pen_tool),
+                    MenuEntry("إلغاء كل المخططات", editor.outlineLayers.isNotEmpty()) { editor.clearLayerOutlines() }
+                        .withIcon(LucideR.drawable.lucide_ic_eye),
                     MenuEntry("حذف الطبقة", editor.layers.size > 1) { editor.deleteLayer(layer.id) },
                 ),
             ) { menu = false }

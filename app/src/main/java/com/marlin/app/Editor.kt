@@ -899,6 +899,18 @@ class Editor {
         outlineOn = !outlineOn
     }
 
+    /** View only: layers shown as hairlines while the rest keep their paint. Not saved with the project. */
+    var outlineLayers by mutableStateOf<Set<Long>>(emptySet())
+        private set
+
+    fun toggleLayerOutline(id: Long) {
+        outlineLayers = if (id in outlineLayers) outlineLayers - id else outlineLayers + id
+    }
+
+    fun clearLayerOutlines() {
+        outlineLayers = emptySet()
+    }
+
     // ---- free transform ----
 
     /** A mode over the select tool: the selection gets a box with eight handles and a turn handle. */

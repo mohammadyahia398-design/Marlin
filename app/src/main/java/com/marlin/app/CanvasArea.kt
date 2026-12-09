@@ -365,8 +365,12 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx() / s, 6.dp.toPx() / s))
                         drawPath(shape.path.asComposePath(), Color.Gray, style = Stroke(width = 1.5.dp.toPx() / s, pathEffect = dash))
                     } else {
-                        clipped(editor.clipsFor(shape.layer, masks)) {
-                            drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, hair, editor.layerAlpha(shape.layer))
+                        if (hair == 0f && shape.layer in editor.outlineLayers) {
+                            drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, 1.dp.toPx() / s)
+                        } else {
+                            clipped(editor.clipsFor(shape.layer, masks)) {
+                                drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, hair, editor.layerAlpha(shape.layer))
+                            }
                         }
                     }
                 }
