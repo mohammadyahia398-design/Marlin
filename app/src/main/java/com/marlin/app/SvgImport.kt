@@ -1,7 +1,9 @@
 package com.marlin.app
 
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
@@ -18,14 +20,15 @@ import kotlin.math.tan
 import android.graphics.Path as APath
 
 // SVG import: paths, basic shapes, groups, transforms, colors, linear and radial gradients (all stops,
-// stop opacity) on fills, and <use> / <symbol>. Gradients on borders become their first stop color;
-// text, images, clips, masks and filters are skipped.
+// stop opacity) on fills, <use> / <symbol>, <text> / <tspan> (outlined to shapes), clip-path, mask
+// (approximated as a clip by the light shapes of the mask) and simple CSS in <style> (tag, .class, #id
+// compounds, comma lists). Gradients on borders become their first stop color; images and filters are skipped.
 
 private const val SVG_MAX_SHAPES = 500
 private const val SVG_MAX_NODES = 20_000
 private const val SVG_MAX_DEPTH = 40
 
-private class Node(val name: String, val attrs: Map<String, String>) {
+private class Node(val name: String, val attrs: HashMap<String, String>) {
     val kids = ArrayList<Node>()
 }
 
@@ -54,6 +57,15 @@ private fun readTree(text: String): Node? {
                 if (count > SVG_MAX_NODES || stack.size > SVG_MAX_DEPTH) return null
             }
             XmlPullParser.END_TAG -> if (stack.isNotEmpty()) stack.removeAt(stack.size - 1)
+            XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (stack.isNotEmpty()) {
+                val t = parser.text.orEmpty()
+                val parent = stack.last().name
+                if (t.isNotEmpty() && (t.isNotBlank() || parent == "text" || parent == "tspan")) {
+                    stack.last().kids.add(Node("#text", hashMapOf("t" to t)))
+                    count++
+                    if (count > SVG_MAX_NODES) return null
+                }
+            }
         }
         event = parser.next()
     }
@@ -428,7 +440,7 @@ private class Raw(
 
 private val SKIPPED = setOf(
     "defs", "clipPath", "mask", "symbol", "pattern", "marker", "linearGradient", "radialGradient",
-    "style", "title", "desc", "metadata", "text", "image", "filter", "script", "foreignObject",
+    "style", "title", "desc", "metadata", "image", "filter", "script", "foreignObject",
 )
 
 private fun numbers(text: String?): List<Float> {
@@ -592,8 +604,266 @@ private fun gradientFor(text: String, defs: Map<String, Node>, total: Matrix): P
 
 private val INHERITED = listOf(
     "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "fill-opacity", "stroke-opacity",
-    "fill-rule", "visibility",
+    "fill-rule", "visibility", "font-size", "font-family", "font-weight", "font-style", "text-anchor",
 )
+
+private fun emit(
+    path: APath,
+    closedKind: Boolean,
+    props: Map<String, String>,
+    total: Matrix,
+    alpha: Float,
+    grads: Map<String, String>,
+    defs: Map<String, Node>,
+    clip: APath?,
+    out: MutableList<Raw>,
+) {
+    if (out.size >= SVG_MAX_SHAPES) return
+    var fill = svgColor(props["fill"] ?: "black", grads)
+    val stroke = svgColor(props["stroke"] ?: "none", grads)
+    if (!closedKind) fill = null
+    val v = FloatArray(9)
+    total.getValues(v)
+    val scale = sqrt(abs(v[Matrix.MSCALE_X] * v[Matrix.MSCALE_Y] - v[Matrix.MSKEW_X] * v[Matrix.MSKEW_Y]))
+    val width = num(props["stroke-width"], 1f) * scale
+    if (props["fill-rule"] == "evenodd") path.fillType = APath.FillType.EVEN_ODD
+    path.transform(total)
+    val cap = when (props["stroke-linecap"]) {
+        "round" -> CapKind.Round
+        "square" -> CapKind.Square
+        else -> CapKind.Butt
+    }
+    val join = when (props["stroke-linejoin"]) {
+        "miter" -> JoinKind.Miter
+        "bevel" -> JoinKind.Bevel
+        else -> JoinKind.Round
+    }
+    val fillK = num(props["fill-opacity"], 1f) * alpha
+    val gradFill = if (closedKind && fill != null) props["fill"]?.let { gradientFor(it, defs, total) } else null
+    val f = if (gradFill != null) withAlpha(gradFill.first, fillK) else fill?.let { withAlpha(it, fillK) }
+    val g = gradFill?.second?.mapColors { withAlpha(it, fillK) }
+    val s = stroke?.let { withAlpha(it, num(props["stroke-opacity"], 1f) * alpha) }
+    if (f == null && !(s != null && width > 0f)) return
+    // A clip trims only filled shapes; a stroke-only line stays whole (the area op would close it).
+    if (clip != null && f != null) {
+        if (!path.op(clip, APath.Op.INTERSECT) || path.isEmpty) return
+    }
+    out.add(Raw(path, f, if (width > 0f) s else null, width, cap, join, g))
+}
+
+// ---- clip-path and mask ----
+
+private fun luminance(c: Long): Float {
+    val r = ((c shr 16) and 255L) / 255f
+    val g = ((c shr 8) and 255L) / 255f
+    val b = (c and 255L) / 255f
+    val a = ((c shr 24) and 255L) / 255f
+    return (0.2126f * r + 0.7152f * g + 0.0722f * b) * a
+}
+
+/** The area of clip-path / mask [ref] in the space of [total]; null when [ref] is not a usable reference. */
+private fun clipRegion(ref: String, defs: Map<String, Node>, total: Matrix, grads: Map<String, String>): APath? {
+    val t = ref.trim()
+    if (!t.startsWith("url(")) return null
+    val id = t.substringAfter('#').substringBefore(')').trim().trim('\'', '"')
+    val node = defs[id] ?: return null
+    val isMask = node.name == "mask"
+    if (!isMask && node.name != "clipPath") return null
+    val region = APath()
+    var budget = 400
+    fun add(k: Node, m: Matrix, fill: String, depth: Int) {
+        if (depth > 8 || budget-- <= 0 || k.name == "#text") return
+        val st = styleOf(k.attrs)
+        if (st["display"] == "none") return
+        val km = Matrix(m)
+        km.preConcat(matrixOf(st["transform"]))
+        val f = st["fill"] ?: fill
+        if (k.name == "use") {
+            val target = k.attrs["href"]?.removePrefix("#")?.let { defs[it] } ?: return
+            km.preTranslate(num(k.attrs["x"], 0f), num(k.attrs["y"], 0f))
+            add(target, km, f, depth + 1)
+            return
+        }
+        val p = elementPath(k)
+        if (p != null && k.name != "line") {
+            val lit = if (isMask) {
+                val c = svgColor(f, grads)
+                c != null && luminance(withAlpha(c, num(st["fill-opacity"], 1f) * num(st["opacity"], 1f))) >= 0.5f
+            } else {
+                true
+            }
+            if (lit) {
+                val rule = st["clip-rule"] ?: st["fill-rule"]
+                if (rule == "evenodd") p.fillType = APath.FillType.EVEN_ODD
+                p.transform(km)
+                region.op(p, APath.Op.UNION)
+            }
+        }
+        for (kid in k.kids) add(kid, km, f, depth + 1)
+    }
+    val base = Matrix(total)
+    if (!isMask) base.preConcat(matrixOf(styleOf(node.attrs)["transform"]))
+    for (kid in node.kids) add(kid, base, "black", 0)
+    return region
+}
+
+// ---- text ----
+
+private class Run(var str: String, val props: Map<String, String>, val x: Float, val y: Float, var width: Float)
+
+private fun fontSize(props: Map<String, String>): Float {
+    val t = props["font-size"].orEmpty().trim()
+    val v = num(t, 16f)
+    val px = when {
+        t.endsWith("em") -> v * 16f
+        t.endsWith("%") -> v * 0.16f
+        else -> v
+    }
+    return px.coerceIn(1f, 2000f)
+}
+
+private fun paintFor(props: Map<String, String>): Paint {
+    val fam = props["font-family"].orEmpty().split(',').firstOrNull().orEmpty().trim().trim('\'', '"').lowercase()
+    val base = when {
+        fam == "monospace" || fam.contains("mono") || fam.contains("courier") -> Typeface.MONOSPACE
+        fam == "serif" || fam.contains("times") || fam.contains("georgia") || fam.contains("garamond") -> Typeface.SERIF
+        else -> Typeface.SANS_SERIF
+    }
+    val w = props["font-weight"].orEmpty().trim().lowercase()
+    val bold = w == "bold" || w == "bolder" || (w.toIntOrNull() ?: 400) >= 600
+    val fs = props["font-style"].orEmpty().trim().lowercase()
+    val italic = fs == "italic" || fs == "oblique"
+    val style = when {
+        bold && italic -> Typeface.BOLD_ITALIC
+        bold -> Typeface.BOLD
+        italic -> Typeface.ITALIC
+        else -> Typeface.NORMAL
+    }
+    return Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = fontSize(props)
+        typeface = Typeface.create(base, style)
+    }
+}
+
+private fun runsOf(n: Node, inherited: Map<String, String>, cur: FloatArray, runs: MutableList<Run>, depth: Int) {
+    if (depth > 6) return
+    val st = styleOf(n.attrs)
+    if (st["display"] == "none") return
+    val props = HashMap(inherited)
+    for (k in INHERITED) st[k]?.let { props[k] = it }
+    numbers(n.attrs["x"]).firstOrNull()?.let { cur[0] = it }
+    numbers(n.attrs["y"]).firstOrNull()?.let { cur[1] = it }
+    numbers(n.attrs["dx"]).firstOrNull()?.let { cur[0] += it }
+    numbers(n.attrs["dy"]).firstOrNull()?.let { cur[1] += it }
+    for (k in n.kids) {
+        when (k.name) {
+            "#text" -> {
+                var s = k.attrs["t"].orEmpty().replace(Regex("\\s+"), " ")
+                if (runs.isEmpty()) s = s.trimStart()
+                if (s.isNotEmpty() && runs.size < 2000) {
+                    val w = paintFor(props).measureText(s)
+                    runs.add(Run(s, props, cur[0], cur[1], w))
+                    cur[0] += w
+                }
+            }
+            "tspan", "a" -> runsOf(k, props, cur, runs, depth + 1)
+        }
+    }
+}
+
+/** The outlines of the text of [n] as shapes (fill and stroke like any element); no letter-spacing or rotation. */
+private fun textShapes(
+    n: Node,
+    inherited: Map<String, String>,
+    total: Matrix,
+    alpha: Float,
+    grads: Map<String, String>,
+    defs: Map<String, Node>,
+    clip: APath?,
+    out: MutableList<Raw>,
+) {
+    val runs = ArrayList<Run>()
+    runsOf(n, inherited, floatArrayOf(0f, 0f), runs, 0)
+    if (runs.isEmpty()) return
+    val last = runs.last()
+    if (last.str.endsWith(" ")) {
+        last.str = last.str.trimEnd()
+        last.width = paintFor(last.props).measureText(last.str)
+    }
+    val flow = runs.maxOf { it.x + it.width } - runs.first().x
+    val shift = when (styleOf(n.attrs)["text-anchor"] ?: inherited["text-anchor"]) {
+        "middle" -> -flow / 2f
+        "end" -> -flow
+        else -> 0f
+    }
+    for (r in runs) {
+        if (r.str.isEmpty()) continue
+        val p = APath()
+        paintFor(r.props).getTextPath(r.str, 0, r.str.length, r.x + shift, r.y, p)
+        if (!p.isEmpty) emit(p, true, r.props, total, alpha, grads, defs, clip, out)
+    }
+}
+
+// ---- CSS ----
+
+private class CssRule(val tag: String?, val id: String?, val classes: List<String>, val spec: Int, val decls: String)
+
+private val CSS_COMPOUND = Regex("^(\\*|[a-zA-Z][\\w-]*)?((?:[.#][\\w-]+)*)$")
+private val CSS_PART = Regex("([.#])([\\w-]+)")
+
+private fun cssRules(root: Node): List<CssRule> {
+    val sb = StringBuilder()
+    fun find(n: Node) {
+        if (n.name == "style") n.kids.forEach { if (it.name == "#text") sb.append(it.attrs["t"]).append('\n') }
+        n.kids.forEach { find(it) }
+    }
+    find(root)
+    if (sb.isEmpty()) return emptyList()
+    var css = sb.toString().replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
+    css = css.replace(Regex("@import[^;]*;"), "")
+    css = css.replace(Regex("@[a-zA-Z-]+[^{;]*\\{(?:[^{}]*\\{[^{}]*\\})*[^{}]*\\}"), "")
+    val rules = ArrayList<CssRule>()
+    for (m in Regex("([^{}]+)\\{([^{}]*)\\}").findAll(css)) {
+        val decls = m.groupValues[2].replace(Regex("!\\s*important"), "")
+        if (decls.isBlank()) continue
+        for (sel in m.groupValues[1].split(',')) {
+            val c = CSS_COMPOUND.find(sel.trim()) ?: continue
+            if (sel.isBlank()) continue
+            val tag = c.groupValues[1].ifEmpty { null }
+            var id: String? = null
+            val classes = ArrayList<String>()
+            for (part in CSS_PART.findAll(c.groupValues[2])) {
+                if (part.groupValues[1] == "#") id = part.groupValues[2] else classes.add(part.groupValues[2])
+            }
+            if (tag == null && id == null && classes.isEmpty()) continue
+            val spec = (if (id != null) 100 else 0) + 10 * classes.size + (if (tag != null && tag != "*") 1 else 0)
+            rules.add(CssRule(tag, id, classes, spec, decls))
+        }
+        if (rules.size > 2000) break
+    }
+    return rules.sortedBy { it.spec }
+}
+
+/** Folds matching CSS rules into each element's style attribute (inline style still wins). */
+private fun applyCss(root: Node) {
+    val rules = cssRules(root)
+    if (rules.isEmpty()) return
+    fun walk(n: Node) {
+        if (n.name != "#text") {
+            val cls = n.attrs["class"].orEmpty().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            val hit = StringBuilder()
+            for (r in rules) {
+                if (r.tag != null && r.tag != "*" && r.tag != n.name) continue
+                if (r.id != null && n.attrs["id"] != r.id) continue
+                if (!cls.containsAll(r.classes)) continue
+                hit.append(r.decls.trim().trimEnd(';')).append(';')
+            }
+            if (hit.isNotEmpty()) n.attrs["style"] = hit.toString() + (n.attrs["style"] ?: "")
+        }
+        n.kids.forEach { walk(it) }
+    }
+    walk(root)
+}
 
 private fun collect(
     n: Node,
@@ -603,9 +873,10 @@ private fun collect(
     grads: Map<String, String>,
     defs: Map<String, Node>,
     out: MutableList<Raw>,
+    clip: APath?,
     hops: Int = 0,
 ) {
-    if (out.size >= SVG_MAX_SHAPES || (n.name in SKIPPED && !(n.name == "symbol" && hops > 0))) return
+    if (out.size >= SVG_MAX_SHAPES || n.name == "#text" || (n.name in SKIPPED && !(n.name == "symbol" && hops > 0))) return
     val st = styleOf(n.attrs)
     if (st["display"] == "none") return
     val props = HashMap(inherited)
@@ -613,53 +884,39 @@ private fun collect(
     val total = Matrix(matrix)
     total.preConcat(matrixOf(st["transform"]))
     val alpha = opacity * num(st["opacity"], 1f).coerceIn(0f, 1f)
+    var area = clip
+    for (key in listOf("clip-path", "mask")) {
+        val ref = st[key] ?: continue
+        val region = clipRegion(ref, defs, total, grads) ?: continue
+        area = if (area == null) region else APath(area).also { it.op(region, APath.Op.INTERSECT) }
+    }
     if (n.name == "use") {
         val target = n.attrs["href"]?.removePrefix("#")?.let { defs[it] }
         if (target != null && hops < 8) {
             val at = Matrix(total)
             at.preTranslate(num(n.attrs["x"], 0f), num(n.attrs["y"], 0f))
-            collect(target, props, at, alpha, grads, defs, out, hops + 1)
+            collect(target, props, at, alpha, grads, defs, out, area, hops + 1)
         }
+        return
+    }
+    if (n.name == "text") {
+        if (props["visibility"] != "hidden") textShapes(n, props, total, alpha, grads, defs, area, out)
         return
     }
     val path = elementPath(n)
     if (path != null && props["visibility"] != "hidden") {
-        val closedKind = n.name != "line"
-        var fill = svgColor(props["fill"] ?: "black", grads)
-        val stroke = svgColor(props["stroke"] ?: "none", grads)
-        if (!closedKind) fill = null
-        val v = FloatArray(9)
-        total.getValues(v)
-        val scale = sqrt(abs(v[Matrix.MSCALE_X] * v[Matrix.MSCALE_Y] - v[Matrix.MSKEW_X] * v[Matrix.MSKEW_Y]))
-        val width = num(props["stroke-width"], 1f) * scale
-        if (props["fill-rule"] == "evenodd") path.fillType = APath.FillType.EVEN_ODD
-        path.transform(total)
-        val cap = when (props["stroke-linecap"]) {
-            "round" -> CapKind.Round
-            "square" -> CapKind.Square
-            else -> CapKind.Butt
-        }
-        val join = when (props["stroke-linejoin"]) {
-            "miter" -> JoinKind.Miter
-            "bevel" -> JoinKind.Bevel
-            else -> JoinKind.Round
-        }
-        val fillK = num(props["fill-opacity"], 1f) * alpha
-        val gradFill = if (closedKind && fill != null) props["fill"]?.let { gradientFor(it, defs, total) } else null
-        val f = if (gradFill != null) withAlpha(gradFill.first, fillK) else fill?.let { withAlpha(it, fillK) }
-        val g = gradFill?.second?.mapColors { withAlpha(it, fillK) }
-        val s = stroke?.let { withAlpha(it, num(props["stroke-opacity"], 1f) * alpha) }
-        if (f != null || (s != null && width > 0f)) out.add(Raw(path, f, if (width > 0f) s else null, width, cap, join, g))
+        emit(path, n.name != "line", props, total, alpha, grads, defs, area, out)
     }
-    for (kid in n.kids) collect(kid, props, total, alpha, grads, defs, out, hops)
+    for (kid in n.kids) collect(kid, props, total, alpha, grads, defs, out, area, hops)
 }
 
 /** The drawing in [svg] fitted to 80% of [board] and centered on it; null when nothing could be read. */
 fun svgShapes(svg: String, board: RectF, newId: () -> Long): List<Shape>? {
     val root = readTree(svg) ?: return null
     if (root.name != "svg") return null
+    applyCss(root)
     val raws = ArrayList<Raw>()
-    collect(root, emptyMap(), Matrix(), 1f, firstStops(root), idIndex(root), raws)
+    collect(root, emptyMap(), Matrix(), 1f, firstStops(root), idIndex(root), raws, null)
     if (raws.isEmpty()) return null
     val box = RectF(boundsOf(raws[0].path))
     for (r in raws.drop(1)) box.union(boundsOf(r.path))

@@ -3684,7 +3684,7 @@ class Editor {
         shapes = shapes + grouped
         selectedIds = grouped.map { it.id }
         multiSelect = false
-        message = "استُورد SVG: ${grouped.size} شكلًا (النص والصور والأقنعة لا تُستورد)"
+        message = "استُورد SVG: ${grouped.size} شكلًا (الصور والمرشحات لا تُستورد)"
     }
 
     // ---- groups ----
