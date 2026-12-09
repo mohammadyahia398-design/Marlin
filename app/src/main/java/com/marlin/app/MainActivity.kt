@@ -790,6 +790,22 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onCancel = { dialog = null },
             )
         }
+        "strokewidth" -> editor.borderWidth()?.let { w ->
+            NumberDialog(
+                title = "سمك الحد",
+                labels = listOf("السمك (0.5 – 200)"),
+                initial = listOf(fmt(w)),
+                onOk = { v ->
+                    dialog = null
+                    editor.endBorderPreview(v[0])
+                },
+                onCancel = {
+                    dialog = null
+                    editor.endBorderPreview(null)
+                },
+                onChange = { v -> editor.previewBorderWidth(v?.getOrNull(0)) },
+            )
+        }
         "gaps" -> NumberDialog(
             title = "سدّ الفجوات",
             labels = listOf("أكبر فتحة تُسدّ (0 = إيقاف، حتى ${GAP_SIZE_MAX.toInt()})"),

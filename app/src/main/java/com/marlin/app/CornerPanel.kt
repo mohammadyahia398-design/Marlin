@@ -46,7 +46,7 @@ private fun parseRadius(t: String): Float? {
 
 /** True while the corner panel is on screen; other floating pieces step aside for it. */
 fun cornerPanelShown(editor: Editor): Boolean {
-    if (editor.tool != Tool.Select || !editor.cornerHandlesOn) return false
+    if (editor.tool != Tool.Select || !editor.cornerHandlesShown) return false
     val sel = editor.single ?: return false
     val index = editor.activeCorner ?: return false
     return sel.cornerList.getOrNull(index) != null
@@ -55,7 +55,7 @@ fun cornerPanelShown(editor: Editor): Boolean {
 /** The small panel of the picked corner of the selected shape; it takes no room while none is picked. */
 @Composable
 fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Unit = {}) {
-    if (editor.tool != Tool.Select || !editor.cornerHandlesOn) return
+    if (editor.tool != Tool.Select || !editor.cornerHandlesShown) return
     val sel = editor.single ?: return
     val index = editor.activeCorner ?: return
     val corner = sel.cornerList.getOrNull(index) ?: return

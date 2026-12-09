@@ -93,6 +93,7 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "ميل" to LucideR.drawable.lucide_ic_italic,
     "نسبة" to LucideR.drawable.lucide_ic_ratio,
     "تعبئة" to LucideR.drawable.lucide_ic_paint_bucket,
+    "سمك الحد" to LucideR.drawable.lucide_ic_minus,
     "حد داخلي" to LucideR.drawable.lucide_ic_square_square,
     "حد وسط" to LucideR.drawable.lucide_ic_square,
     "حد خارجي" to LucideR.drawable.lucide_ic_frame,

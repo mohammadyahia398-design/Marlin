@@ -126,8 +126,13 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
         MenuEntry("شفافية") { open("opacity") },
         MenuEntry("مظهر") { open("appearance") },
         MenuEntry(if (editor.eyedropperOn) "✓ قطارة" else "قطارة") { editor.toggleEyedropper() },
-        MenuEntry(styled?.style?.label ?: "تعبئة", styled != null) { editor.cycleStyle() },
+        MenuEntry(if (styled?.style == PaintStyle.Fill) "✓ تعبئة" else "تعبئة", styled != null) { editor.toggleFill() },
     )
+    // An empty shape also has the place and the width of its border.
+    if (styled != null && styled.style != PaintStyle.Fill) {
+        style.add(MenuEntry(styled.style.label) { editor.cycleBorderPosition() })
+        style.add(MenuEntry("سمك الحد") { open("strokewidth") })
+    }
     val align = Edge.entries.map { edge -> MenuEntry(edge.label) { editor.alignSelected(edge) } } + listOf(
             MenuEntry(if (editor.key != null) "إلغاء المفتاح" else "محاذاة إلى المفتاح", many || editor.key != null) { editor.toggleKey() },
             MenuEntry("توزيع أفقي", three) { editor.distributeSelected(true) },
@@ -140,6 +145,8 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
         MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling),
         MenuEntry("قيم", editor.single != null) { open("box") }.withIcon(LucideR.drawable.lucide_ic_scaling),
     )
+    val cornered = editor.single
+    turn.add(MenuEntry(if (editor.cornerHandlesShown) "✓ مقابض الزوايا" else "مقابض الزوايا", cornered != null && cornered.kind != ShapeKind.Line) { editor.toggleCornerHandles() })
     if (editor.single?.kind == ShapeKind.Line) {
         turn.add(MenuEntry(if (editor.freeTransformOn) "✓ تحويل حر" else "تحويل حر") { editor.toggleFreeTransform() })
     }
@@ -409,7 +416,7 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     val view = mutableListOf(
         MenuEntry("ملاءمة") { editor.fit() },
         MenuEntry(if (editor.outlineOn) "✓ عرض الخطوط" else "عرض الخطوط") { editor.toggleOutline() },
-        MenuEntry(if (editor.cornerHandlesOn) "✓ مقابض الزوايا" else "مقابض الزوايا") { editor.toggleCornerHandles() },
+        MenuEntry(if (editor.cornerHandlesShown) "✓ مقابض الزوايا" else "مقابض الزوايا") { editor.toggleCornerHandles() },
         MenuEntry("تدوير العرض +15°") { editor.turnViewBy(15f) },
         MenuEntry("تدوير العرض -15°") { editor.turnViewBy(-15f) },
         MenuEntry("تدوير العرض +90°") { editor.turnViewBy(90f) },

@@ -770,18 +770,32 @@ class Editor {
 
     // ---- live corner handles ----
 
-    /** Blue handles on the corners of the selected shape in the select tool; View turns them off. */
-    var cornerHandlesOn by mutableStateOf(true)
+    /** Blue handles on the corners of one shape in the select tool; off until asked for. */
+    var cornerHandlesOn by mutableStateOf(false)
         private set
+    private var cornerShape = 0L
+
+    /** True while the handles belong to the shape selected now; picking another shape turns them off. */
+    val cornerHandlesShown: Boolean get() = cornerHandlesOn && single?.id == cornerShape
 
     fun toggleCornerHandles() {
-        cornerHandlesOn = !cornerHandlesOn
-        if (!cornerHandlesOn) pickedCorner = null
+        if (cornerHandlesShown) {
+            cornerHandlesOn = false
+            pickedCorner = null
+            return
+        }
+        val s = single
+        if (s == null) {
+            message = "حدّد شكلًا واحدًا أولًا"
+            return
+        }
+        cornerShape = s.id
+        cornerHandlesOn = true
     }
 
     /** The handles showing now: one shape selected, the plain select tool, big enough on screen. */
     fun cornerHandlesFor(insetPx: Float): List<CornerHandle> {
-        if (!cornerHandlesOn || tool != Tool.Select || pick.mode != PickMode.Off || eyedropperOn) return emptyList()
+        if (!cornerHandlesShown || tool != Tool.Select || pick.mode != PickMode.Off || eyedropperOn) return emptyList()
         val s = single ?: return emptyList()
         if (!s.touchable || s.kind == ShapeKind.Line) return emptyList()
         return cornerHandlesOf(s, scale, insetPx)
@@ -4597,6 +4611,69 @@ class Editor {
         zoomLocked = false
         zoomPan(target / scale, Offset.Zero, Offset(viewSize.width / 2f, viewSize.height / 2f))
         zoomLocked = locked
+    }
+
+    /** Fill on or off: an empty shape keeps its color as a middle border. */
+    fun toggleFill() {
+        val targets = selectedShapes.filter { it.kind != ShapeKind.Line }
+        val first = targets.firstOrNull() ?: return
+        remember()
+        val next = if (first.style == PaintStyle.Fill) PaintStyle.Center else PaintStyle.Fill
+        val ids = targets.map { it.id }
+        shapes = shapes.map { if (it.id in ids) it.copy(style = next, appearance = null) else it }
+    }
+
+    /** The border moves inside, to the middle or outside; filled shapes are left alone. */
+    fun cycleBorderPosition() {
+        val targets = selectedShapes.filter { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill }
+        val first = targets.firstOrNull() ?: return
+        remember()
+        val next = when (first.style) {
+            PaintStyle.Inside -> PaintStyle.Center
+            PaintStyle.Center -> PaintStyle.Outside
+            else -> PaintStyle.Inside
+        }
+        val ids = targets.map { it.id }
+        shapes = shapes.map { s ->
+            if (s.id !in ids) {
+                s
+            } else {
+                val ap = s.appearanceOrDefault()
+                s.copy(style = next, appearance = ap.copy(borders = ap.borders.map { it.copy(position = next) }))
+            }
+        }
+    }
+
+    /** The border width of the first empty shape selected; null when none is empty. */
+    fun borderWidth(): Float? = selectedShapes
+        .firstOrNull { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill }
+        ?.appearanceOrDefault()?.borders?.firstOrNull()?.width
+
+    private var widthBase: List<Shape>? = null
+
+    private fun withBorderWidth(list: List<Shape>, ids: Set<Long>, w: Float): List<Shape> = list.map { s ->
+        if (s.id !in ids || s.kind == ShapeKind.Line || s.style == PaintStyle.Fill) {
+            s
+        } else {
+            val ap = s.appearanceOrDefault()
+            s.copy(appearance = ap.copy(borders = ap.borders.map { it.copy(width = w) }))
+        }
+    }
+
+    /** A live look at a border width while the dialog is open; null shows the shapes as they were. */
+    fun previewBorderWidth(w: Float?) {
+        val base = widthBase ?: shapes.also { widthBase = it }
+        shapes = if (w == null) base else withBorderWidth(base, selectedIds.toSet(), w.coerceIn(0.5f, 200f))
+    }
+
+    /** Closes the preview: a width keeps it (one undo step), null puts the shapes back. */
+    fun endBorderPreview(width: Float?) {
+        val base = widthBase ?: shapes
+        widthBase = null
+        shapes = base
+        if (width == null) return
+        remember()
+        shapes = withBorderWidth(base, selectedIds.toSet(), width.coerceIn(0.5f, 200f))
     }
 
     fun cycleStyle() {
