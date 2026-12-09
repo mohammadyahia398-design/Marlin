@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,8 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.R as LucideR
 
 private enum class Drawer { None, Commands, Menu }
@@ -42,6 +47,8 @@ fun BottomDock(
     editor: Editor,
     open: (String) -> Unit,
     modifier: Modifier = Modifier,
+    fullscreen: Boolean = false,
+    onFullscreen: () -> Unit = {},
     mainBar: @Composable () -> Unit,
 ) {
     var drawer by remember { mutableStateOf(Drawer.None) }
@@ -70,7 +77,16 @@ fun BottomDock(
                     IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
                 }
             }
-            Box(Modifier.weight(1f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                OnDark {
+                    Box(
+                        Modifier.glass(RoundedCornerShape(50), elevation = 12.dp).padding(horizontal = 14.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(toolTitle(editor), color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
             if (optional) {
                 DockRound(LucideR.drawable.lucide_ic_list_checks, "أوامر", drawer == Drawer.Commands) {
                     drawer = if (drawer == Drawer.Commands) Drawer.None else Drawer.Commands
@@ -79,6 +95,12 @@ fun BottomDock(
             DockRound(LucideR.drawable.lucide_ic_grip, "القائمة", drawer == Drawer.Menu) {
                 drawer = if (drawer == Drawer.Menu) Drawer.None else Drawer.Menu
             }
+            DockRound(
+                if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
+                if (fullscreen) "إنهاء ملء الشاشة" else "ملء الشاشة",
+                fullscreen,
+                onFullscreen,
+            )
         }
     }
 }
@@ -89,5 +111,35 @@ private fun DockRound(icon: Int, name: String, active: Boolean, onClick: () -> U
         Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(2.dp)) {
             IconTap(icon, name, onClick = onClick, active = active)
         }
+    }
+}
+
+/** The name of the tool in use, as the side rail writes it. */
+private fun toolTitle(editor: Editor): String = when (editor.tool) {
+    Tool.Select -> "تحديد"
+    Tool.Circle -> "دائرة"
+    Tool.Square -> "مربع"
+    Tool.Line -> "خط"
+    Tool.Corner -> "زوايا"
+    Tool.Point -> "نقاط"
+    Tool.Pen -> if (editor.curvature) "انحناء" else "قلم"
+    Tool.Board -> "بورد"
+    Tool.Builder -> "بنّاء"
+    Tool.Squares -> "مربعات"
+    Tool.Knife -> "سكين"
+    Tool.Measure -> "قياس المسافة"
+    Tool.Pencil -> when (editor.brush.mode) {
+        BrushMode.Pencil -> "قلم حر"
+        BrushMode.Blob -> "فرشاة الكتلة"
+        BrushMode.Eraser -> "ممحاة"
+        BrushMode.PathEraser -> "ممحاة المسار"
+        BrushMode.Scissors -> "مقص"
+        BrushMode.Scallop -> "تقشير"
+        BrushMode.Crystallize -> "تبلور"
+        BrushMode.Wrinkle -> "تجعيد"
+        BrushMode.Warp -> "دفع"
+        BrushMode.Twirl -> "دوّامة"
+        BrushMode.Pucker -> "تقعير"
+        BrushMode.Bloat -> "انتفاخ"
     }
 }

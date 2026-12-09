@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -218,6 +219,11 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
     }
     var viewBar by remember { mutableStateOf(false) }
+    var full by remember { mutableStateOf(false) }
+    DisposableEffect(full) {
+        setFullscreen(context, full)
+        onDispose { if (full) setFullscreen(context, false) }
+    }
     CompositionLocalProvider(LocalCompact provides compact, LocalBackdrop provides backdrop) {
     Column(
         Modifier
@@ -241,7 +247,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
-                BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockH = it.height }) {
+                BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockH = it.height }, fullscreen = full, onFullscreen = { full = !full }) {
                     MainBar(editor, { dialog = it }, files)
                 }
                 TopBar(
