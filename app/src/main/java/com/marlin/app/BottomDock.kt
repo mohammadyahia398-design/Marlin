@@ -29,7 +29,7 @@ private enum class Drawer { None, Commands, Menu }
  * Keeps the content composed (so the command search still finds its buttons) but, when not [shown],
  * takes no room and is neither drawn nor touchable.
  */
-private fun Modifier.dockKept(shown: Boolean): Modifier = layout { measurable, constraints ->
+internal fun Modifier.dockKept(shown: Boolean): Modifier = layout { measurable, constraints ->
     val p = measurable.measure(constraints)
     if (shown) {
         layout(p.width, p.height) { p.place(0, 0) }

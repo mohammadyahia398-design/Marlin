@@ -979,7 +979,7 @@ class Editor {
         }
         tool = Tool.Select
         freeTransformOn = true
-        message = "اسحب ركنًا للتحجيم، أو ضلعًا للتمديد، أو الدائرة العلوية للتدوير"
+        message = "اسحب ركنًا للتحجيم، أو ضلعًا للتمديد، أو الدائرة السفلية للتدوير"
     }
 
     fun toggleTransformShear() {

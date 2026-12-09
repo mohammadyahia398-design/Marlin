@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
 import kotlin.math.roundToInt
 
-/** Quick actions that follow the selection: under its box, above it when there is no room below. */
+/** Quick actions that follow the selection: under its box and turn handle, above it when there is no room below. */
 @Composable
 fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int = 0) {
     if (editor.tool != Tool.Select || editor.pick.mode != PickMode.Off || editor.eyedropperOn) return
@@ -35,14 +35,15 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
             val boxTop = pts.minOf { it.y }
             val boxBottom = pts.maxOf { it.y }
             val gap = 28.dp.roundToPx()
+            // The turn handle sits under the box, so the bar starts below it.
+            val below = (Dimens.touchBig + Dimens.pad8).roundToPx()
             // The free band: below the top bar, above the dock, right of the tool columns.
             val minY = top + 6.dp.roundToPx()
             val maxY = maxOf(minY, h - bottom - bar.height)
             val minX = left
             val maxX = maxOf(minX, w - bar.width)
-            var y = boxBottom.roundToInt() + gap
-            // Above the box the turn handle needs its own room.
-            if (y > maxY) y = boxTop.roundToInt() - Dimens.touch.roundToPx() - gap - bar.height
+            var y = boxBottom.roundToInt() + below
+            if (y > maxY) y = boxTop.roundToInt() - gap - bar.height
             // No room on either side: stay in the band, over the shape rather than over the bars.
             if (y < minY || y > maxY) y = maxY
             val x = ((pts.minOf { it.x } + pts.maxOf { it.x }) / 2f).roundToInt() - bar.width / 2

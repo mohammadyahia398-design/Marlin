@@ -2,19 +2,22 @@ package com.marlin.app
 
 import android.graphics.Matrix
 import android.graphics.RectF
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.roundToInt
 
 private val FtColor = Color(0xFF2563EB)
 
-/** The eight box handles and the rotation handle above the top edge. */
 enum class FtHandle { TL, T, TR, R, BR, B, BL, L, Rot }
 
 /** What a drag anywhere on the canvas does to the selection. */
@@ -23,7 +26,7 @@ enum class SpinMode { Off, Rotate, Scale }
 /** A transform from a drag, and whether it scales evenly or only turns. */
 class FtResult(val m: Matrix, val uniform: Boolean, val rotating: Boolean)
 
-/** Where handle [h] sits on [b]; [rotWorld] is how far the rotation handle floats above the box. */
+/** Where handle [h] sits on [b]; [rotWorld] is how far the rotation handle floats below the box. */
 fun ftPoint(b: RectF, h: FtHandle, rotWorld: Float): Offset = when (h) {
     FtHandle.TL -> Offset(b.left, b.top)
     FtHandle.T -> Offset(b.centerX(), b.top)
@@ -33,7 +36,7 @@ fun ftPoint(b: RectF, h: FtHandle, rotWorld: Float): Offset = when (h) {
     FtHandle.B -> Offset(b.centerX(), b.bottom)
     FtHandle.BL -> Offset(b.left, b.bottom)
     FtHandle.L -> Offset(b.left, b.centerY())
-    FtHandle.Rot -> Offset(b.centerX(), b.top - rotWorld)
+    FtHandle.Rot -> Offset(b.centerX(), b.bottom + rotWorld)
 }
 
 private fun safeScale(v: Float): Float {
@@ -124,24 +127,66 @@ fun ftShape(s: Shape, r: FtResult): Shape {
     }
 }
 
-/** The selection box, its eight handles and the rotation handle. */
+/**
+ * The selection box in the Canva style: one thin line of one color; white round handles with a
+ * colored rim and a soft shadow at the corners; small white capsules on the sides; and a round
+ * turn handle with a turning arrow under the box.
+ */
 fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch: Float = 1f) {
     val b = editor.transformBox() ?: return
     val rotWorld = rotatePx / s
-    val line = 1.5.dp.toPx() / s
-    drawRect(FtColor, Offset(b.left, b.top), Size(b.width(), b.height()), style = Stroke(width = line))
-    val top = ftPoint(b, FtHandle.T, 0f)
-    drawLine(FtColor, top, ftPoint(b, FtHandle.Rot, rotWorld), strokeWidth = line)
-    val half = 6.dp.toPx() * touch / s
+    val thin = Dimens.pad2.toPx() * 0.75f / s
+    val shade = Color(0x33000000)
+    val lift = Dimens.pad2.toPx() / s
+    drawRect(FtColor, Offset(b.left, b.top), Size(b.width(), b.height()), style = Stroke(width = thin))
+    val corner = Dimens.pad8.toPx() * touch / s
+    val longHalf = Dimens.pad12.toPx() * touch / s
+    val shortHalf = Dimens.pad4.toPx() * touch / s
+    val turn = Dimens.pad12.toPx() * touch / s
     for (h in FtHandle.entries) {
         val c = ftPoint(b, h, rotWorld)
-        if (h == FtHandle.Rot) {
-            drawCircle(Color.White, radius = 10.dp.toPx() * touch / s, center = c)
-            drawCircle(FtColor, radius = 10.dp.toPx() * touch / s, center = c, style = Stroke(width = 2.dp.toPx() / s))
-        } else {
-            val tl = Offset(c.x - half, c.y - half)
-            drawRect(Color.White, tl, Size(half * 2f, half * 2f))
-            drawRect(FtColor, tl, Size(half * 2f, half * 2f), style = Stroke(width = 2.dp.toPx() / s))
+        when (h) {
+            FtHandle.TL, FtHandle.TR, FtHandle.BR, FtHandle.BL -> {
+                drawCircle(shade, radius = corner + lift, center = Offset(c.x, c.y + lift))
+                drawCircle(Color.White, radius = corner, center = c)
+                drawCircle(FtColor, radius = corner, center = c, style = Stroke(width = thin * 1.5f))
+            }
+            FtHandle.T, FtHandle.B, FtHandle.L, FtHandle.R -> {
+                val flat = h == FtHandle.T || h == FtHandle.B
+                val w = (if (flat) longHalf else shortHalf) * 2f
+                val t = (if (flat) shortHalf else longHalf) * 2f
+                val tl = Offset(c.x - w / 2f, c.y - t / 2f)
+                val round = CornerRadius(shortHalf, shortHalf)
+                drawRoundRect(shade, Offset(tl.x, tl.y + lift), Size(w, t), round)
+                drawRoundRect(Color.White, tl, Size(w, t), round)
+                drawRoundRect(FtColor, tl, Size(w, t), round, style = Stroke(width = thin * 1.5f))
+            }
+            FtHandle.Rot -> {
+                drawCircle(shade, radius = turn + lift, center = Offset(c.x, c.y + lift))
+                drawCircle(Color.White, radius = turn, center = c)
+                drawCircle(FtColor, radius = turn, center = c, style = Stroke(width = thin * 1.5f))
+                val ar = turn * 0.5f
+                drawArc(
+                    FtColor,
+                    startAngle = -60f,
+                    sweepAngle = 280f,
+                    useCenter = false,
+                    topLeft = Offset(c.x - ar, c.y - ar),
+                    size = Size(ar * 2f, ar * 2f),
+                    style = Stroke(width = thin * 1.5f, cap = StrokeCap.Round),
+                )
+                val th = Math.toRadians(220.0).toFloat()
+                val e = Offset(c.x + ar * cos(th), c.y + ar * sin(th))
+                val d = Offset(-sin(th), cos(th))
+                val n = Offset(-d.y, d.x)
+                val k = ar * 0.7f
+                val head = Path()
+                head.moveTo(e.x + d.x * k, e.y + d.y * k)
+                head.lineTo(e.x + n.x * k * 0.7f, e.y + n.y * k * 0.7f)
+                head.lineTo(e.x - n.x * k * 0.7f, e.y - n.y * k * 0.7f)
+                head.close()
+                drawPath(head, FtColor)
+            }
         }
     }
 }

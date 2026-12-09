@@ -486,20 +486,50 @@ fun fileEntries(editor: Editor, context: Context, open: (String) -> Unit, action
     return file
 }
 
-/** The bottom bar that never changes: history, layers, view and file. */
+/** The four tabs of the bottom bar: file, view, layers and colors. */
+private val MAIN_TABS = listOf(
+    "ملف" to LucideR.drawable.lucide_ic_folder,
+    "عرض" to LucideR.drawable.lucide_ic_eye,
+    "طبقات" to LucideR.drawable.lucide_ic_layers,
+    "ألوان" to LucideR.drawable.lucide_ic_palette,
+)
+
+/** The bottom bar that never changes: search and four tabs; every tab keeps its buttons composed so the command search finds them. */
 @Composable
 fun MainBar(editor: Editor, open: (String) -> Unit, actions: FileActions) {
-    ActionRow {
-        IconTap(iconOf("بحث"), "بحث", onClick = { open("search") }, outlined = true)
-        ActionButton("طبقات", true) {
-            editor.selectTool(Tool.Select)
-            open("layers")
+    var tab by remember { mutableStateOf(0) }
+    val context = LocalContext.current
+    Column {
+        ActionRow {
+            IconTap(iconOf("بحث"), "بحث", onClick = { open("search") }, outlined = true)
+            MAIN_TABS.forEachIndexed { i, (name, icon) ->
+                IconTap(icon, name, onClick = { tab = i }, active = tab == i, outlined = tab != i)
+            }
         }
-        val context = LocalContext.current
-        MenuButton("عرض", true, viewEntries(editor, open))
-        MenuButton("نافذة", true, windowEntries(editor, context, open))
-        MenuButton("رمز", true, symbolEntries(editor, open))
-        ActionButton("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }
-        MenuButton("ملف", true, fileEntries(editor, context, open, actions))
+        Column(Modifier.dockKept(tab == 0)) {
+            ActionRow {
+                MenuButton("ملف", true, fileEntries(editor, context, open, actions))
+                MenuButton("رمز", true, symbolEntries(editor, open))
+            }
+        }
+        Column(Modifier.dockKept(tab == 1)) {
+            ActionRow {
+                MenuButton("عرض", true, viewEntries(editor, open))
+                MenuButton("نافذة", true, windowEntries(editor, context, open))
+            }
+        }
+        Column(Modifier.dockKept(tab == 2)) {
+            ActionRow {
+                ActionButton("طبقات", true) {
+                    editor.selectTool(Tool.Select)
+                    open("layers")
+                }
+            }
+        }
+        Column(Modifier.dockKept(tab == 3)) {
+            ActionRow {
+                ActionButton("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }
+            }
+        }
     }
 }
