@@ -43,7 +43,7 @@ fun trimShapes(ordered: List<Shape>): Trimmed? {
                 result = if (isSliver(visible)) {
                     null
                 } else {
-                    customShape(s.id, visible, s.style, s.color, s.gradient, s.appearance).copy(groups = s.groups)
+                    customShape(s.id, visible, s.style, s.color, s.gradient, s.appearance).copy(groups = s.groups, shadows = s.shadows, mix = s.mix)
                 }
             }
         }
@@ -101,7 +101,7 @@ fun mergeShapes(ordered: List<Shape>, newId: () -> Long): List<Shape>? {
         }
         val base = group.last()
         for (part in parts) {
-            out.add(customShape(newId(), part, base.style, base.color, base.gradient, base.appearance))
+            out.add(customShape(newId(), part, base.style, base.color, base.gradient, base.appearance).copy(shadows = base.shadows, mix = base.mix))
         }
     }
     return out

@@ -8,7 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import java.io.File
 import java.io.IOException
@@ -81,6 +83,23 @@ class Reference(private val slot: String = "") {
         ctx.getSharedPreferences(prefsName(slot), Context.MODE_PRIVATE).edit()
             .putFloat("size", size).putFloat("x", x).putFloat("y", y).putFloat("opacity", opacity)
             .apply()
+    }
+
+    /** The opaque color of the picture at the board point [p]; null outside it, where it is clear, or while hidden. */
+    fun colorAt(p: Offset): Long? {
+        val img = image ?: return null
+        if (opacity <= 0f) return null
+        val k = ARTBOARD / maxOf(img.width, img.height) * size / 100f
+        val px = ((p.x - (x - img.width * k / 2f)) / k).toInt()
+        val py = ((p.y - (y - img.height * k / 2f)) / k).toInt()
+        if (px < 0 || py < 0 || px >= img.width || py >= img.height) return null
+        val c = try {
+            img.asAndroidBitmap().getPixel(px, py)
+        } catch (e: Exception) {
+            return null
+        }
+        if ((c ushr 24) == 0) return null
+        return 0xFF000000L or (c.toLong() and 0xFFFFFFL)
     }
 
     fun show(bitmap: Bitmap) {

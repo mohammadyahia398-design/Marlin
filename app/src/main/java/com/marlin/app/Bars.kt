@@ -405,6 +405,7 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
         MenuEntry("تدوير العرض -15°") { editor.turnViewBy(-15f) },
         MenuEntry("تدوير العرض +90°") { editor.turnViewBy(90f) },
         MenuEntry("العرض مستقيمًا (0°)") { editor.rotateViewTo(0f) },
+        MenuEntry("تدوير العرض إلى التحديد", editor.selectedIds.isNotEmpty()) { editor.rotateViewToSelection() },
         MenuEntry(if (editor.twoFingerRotate) "✓ تدوير بإصبعين" else "تدوير بإصبعين") { editor.toggleTwoFingerRotate() },
         MenuEntry(if (editor.guidesOn) "✓ أدلة المحاذاة" else "أدلة المحاذاة") { editor.toggleGuides() },
         MenuEntry(if (editor.spacingOn) "✓ أدلة المسافات" else "أدلة المسافات") { editor.toggleSpacing() },

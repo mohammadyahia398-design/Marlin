@@ -86,6 +86,7 @@ fun MarlinScreen() {
 fun EditorScreen(projectId: String, onExit: () -> Unit) {
     val editor = remember { Editor() }
     val reference = remember { Reference(projectId) }
+    androidx.compose.runtime.SideEffect { editor.referenceSampler = { p -> reference.colorAt(p) } }
     var dialog by remember { mutableStateOf<String?>(null) }
     // A wide window (tablet, landscape) pins the layers panel beside the canvas; a short one shrinks the bars.
     val config = LocalConfiguration.current

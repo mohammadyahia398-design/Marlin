@@ -223,6 +223,7 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "تدوير العرض -15°" to LucideR.drawable.lucide_ic_rotate_ccw_square,
     "تدوير العرض +90°" to LucideR.drawable.lucide_ic_rotate_cw,
     "العرض مستقيمًا (0°)" to LucideR.drawable.lucide_ic_scan,
+    "تدوير العرض إلى التحديد" to LucideR.drawable.lucide_ic_rotate_cw_square,
     "المشاريع" to LucideR.drawable.lucide_ic_layout_grid,
     "تكرار المحدد" to LucideR.drawable.lucide_ic_copy,
     "إعادة تسمية" to LucideR.drawable.lucide_ic_tag,

@@ -300,6 +300,22 @@ class Editor {
 
     fun turnViewBy(delta: Float) = rotateViewTo(viewAngle + delta)
 
+    /** Turns the view so the longest straight edge of the selected shape lies level on the screen. */
+    fun rotateViewToSelection() {
+        val s = selectedShapes.firstOrNull()
+        if (s == null) {
+            message = "حدّد شكلًا أولًا"
+            return
+        }
+        val a = longestEdgeAngle(s.path)
+        if (a == null) {
+            message = "لا ضلع مستقيم في الشكل المحدد"
+            return
+        }
+        rotateViewTo(-a)
+        message = null
+    }
+
     // ---- view ----
 
     fun onViewSize(size: Size) {
@@ -2518,6 +2534,9 @@ class Editor {
     var eyedropperOn by mutableStateOf(false)
         internal set
 
+    /** The color of the reference picture at a point of the board (null when there is none); set by the screen. */
+    var referenceSampler: ((Offset) -> Long?)? = null
+
     fun toggleRulers() {
         rulersOn = !rulersOn
         message = null
@@ -2572,14 +2591,29 @@ class Editor {
             return
         }
         eyedropperOn = true
-        message = "المس الشكل الذي تريد نسخ مظهره"
+        message = "المس الشكل أو الصورة المرجعية لنسخ المظهر أو اللون"
     }
 
     /** Gives the selected shapes the look (color, gradient, borders, shadows, mixing) of the shape at [p]. */
     fun eyedropperPick(p: Offset, tolPx: Float) {
         val src = hitTest(p, tolPx)
         if (src == null) {
-            message = "لا يوجد شكل هنا"
+            val c = referenceSampler?.invoke(p)
+            if (c == null) {
+                message = "لا يوجد شكل هنا"
+                return
+            }
+            val targets = selectedIds.toSet()
+            eyedropperOn = false
+            remember()
+            shapes = shapes.map { s ->
+                when {
+                    s.id !in targets -> s
+                    s.kind == ShapeKind.Line -> s.copy(color = c)
+                    else -> s.copy(color = c, gradient = null, appearance = null)
+                }
+            }
+            message = "تم أخذ اللون من الصورة"
             return
         }
         val ids = selectedIds.filter { it != src.id }
@@ -5210,7 +5244,12 @@ class Editor {
                 nextId++, path, style, color,
                 if (type == BoolOp.Split) null else base.gradient,
                 if (type == BoolOp.Split) null else base.appearance,
-            ).copy(layer = base.layer)
+            ).copy(
+                layer = base.layer,
+                // The result keeps the glow and blend of the shape its paint comes from; pieces of a split stay plain.
+                shadows = if (type == BoolOp.Split) emptyList() else base.shadows,
+                mix = if (type == BoolOp.Split) MixMode.Normal else base.mix,
+            )
         }
         val at = shapes.indexOfFirst { it.id in selectedIds }
         val rest = shapes.filter { it.id !in selectedIds }
