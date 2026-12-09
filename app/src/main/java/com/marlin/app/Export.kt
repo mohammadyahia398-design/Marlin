@@ -421,6 +421,13 @@ private fun writePdf(shapes: List<Shape>, areas: List<RectF>, out: OutputStream)
     }
 }
 
+/** One cropped vector page for sharing; false when there is nothing to write. */
+fun writeShareablePdf(shapes: List<Shape>, out: OutputStream): Boolean {
+    val r = exportRect(shapes, true) ?: return false
+    writePdf(shapes, listOf(r), out)
+    return true
+}
+
 // ---- saving ----
 
 /** Writes one file into Download/Marlin through MediaStore (no storage permission needed). */

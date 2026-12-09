@@ -428,7 +428,7 @@ fun fileEntries(editor: Editor, context: Context, open: (String) -> Unit, action
         MenuEntry("حفظ", editor.shapes.isNotEmpty(), actions.onSave),
         MenuEntry("فتح", onClick = actions.onOpen),
         MenuEntry("تصدير", visible) { open("export") },
-        MenuEntry("مشاركة", visible) { shareDrawing(context, editor) },
+        MenuEntry("مشاركة", visible) { open("share") },
         MenuEntry("معاينة", visible) { open("preview") },
         MenuEntry("صورة مرجعية", onClick = actions.onImage),
         MenuEntry("استيراد SVG", onClick = actions.onSvg),

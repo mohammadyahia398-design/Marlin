@@ -563,6 +563,24 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
             title = "اسم اللوحة",
         )
+        "share" -> SoftDialog(
+            onDismissRequest = { dialog = null },
+            confirmButton = { SoftButton(onClick = { dialog = null }) { Text("إلغاء") } },
+            title = { Text("مشاركة", color = Soft.ink) },
+            text = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((label, fmt) in listOf("PNG" to "png", "SVG" to "svg", "PDF" to "pdf")) {
+                        SoftButton(
+                            onClick = {
+                                dialog = null
+                                shareDrawing(context, editor, fmt)
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) { Text(label) }
+                    }
+                }
+            },
+        )
         "preview" -> PreviewDialog(editor.artShapes) { dialog = null }
         "layers" -> LaunchedEffect(Unit) {
             panel = !panel
