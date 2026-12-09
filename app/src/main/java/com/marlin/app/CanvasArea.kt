@@ -36,7 +36,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 
-private enum class Gesture { Pan, Move, Resize, Draw, Corner, CornerHandle, PAnchor, PHandle, PSegment, Pen, FreeXform, Spin }
+private enum class Gesture { Pan, Move, Resize, Draw, Corner, CornerHandle, PAnchor, PHandle, PSegment, Pen, FreeXform, Spin, Marquee }
 
 private val BaseColor = Color(0xFFEA580C)
 private val SnapColor = Color(0xFFDB2777)
@@ -155,6 +155,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                     }
                                 }
                                 mode = Gesture.Move
+                            } else {
+                                // Empty canvas: a drag draws a selection box.
+                                mode = Gesture.Marquee
                             }
                         }
                     } else if (editor.tool == Tool.Corner) {
@@ -219,6 +222,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         if (pressedCount >= 2) {
                             if (!multi) {
                                 multi = true
+                                editor.pick.marquee = null
                                 if (mode == Gesture.Draw) editor.cancelDraw()
                                 if (mode == Gesture.Pen) editor.penCancelPress()
                                 editor.endGesture()
@@ -277,6 +281,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                     editor.penDrag(editor.toWorld(ch.position + Prediction.delta))
                                 }
                                 Gesture.Draw -> editor.updateDraw(editor.toWorld(ch.position + Prediction.delta), snapRadius)
+                                Gesture.Marquee -> if (dragged) {
+                                    editor.pick.marquee = startWorld to editor.toWorld(ch.position)
+                                }
                             }
                             ch.consume()
                         }
@@ -287,6 +294,8 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             editor.endDraw(8.dp.toPx(), hitTolerance)
                         } else if (mode == Gesture.Pen) {
                             editor.penUp()
+                        } else if (mode == Gesture.Marquee && dragged) {
+                            editor.pick.marquee?.let { (a, b) -> editor.marqueeSelect(a, b) }
                         } else if (!dragged) {
                             val id = hitId
                             if (mode == Gesture.PSegment) {
@@ -308,11 +317,12 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 } else if (wasSelected) {
                                     editor.deselect(id)
                                 }
-                            } else if (mode == Gesture.Pan) {
+                            } else if (mode == Gesture.Pan || mode == Gesture.Marquee) {
                                 editor.clearSelection()
                             }
                         }
                     }
+                    editor.pick.marquee = null
                     editor.endGesture()
                 }
             },
@@ -493,6 +503,12 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     SelectColor,
                     style = Stroke(width = 2.dp.toPx() / s, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
+            }
+            editor.pick.marquee?.let { (a, b) ->
+                val tl = Offset(minOf(a.x, b.x), minOf(a.y, b.y))
+                val sz = Size(kotlin.math.abs(a.x - b.x), kotlin.math.abs(a.y - b.y))
+                drawRect(SelectColor.copy(alpha = 0.12f), topLeft = tl, size = sz)
+                drawRect(SelectColor, topLeft = tl, size = sz, style = Stroke(width = 1.5.dp.toPx() / s))
             }
             editor.snapMark?.let {
                 drawCircle(SnapColor, radius = 7.dp.toPx() / s, center = it, style = Stroke(width = 2.dp.toPx() / s))

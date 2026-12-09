@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.positionChange
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 import android.graphics.Path as APath
 
@@ -23,6 +24,9 @@ class PickState {
 
     /** The loop being drawn now, in world coordinates. */
     var lasso by mutableStateOf<List<Offset>>(emptyList())
+
+    /** The selection box being dragged on empty canvas: its two corners, in world coordinates. */
+    var marquee by mutableStateOf<Pair<Offset, Offset>?>(null)
 }
 
 /** How far apart two colors may be (0 to 1) and still count as alike for the magic wand. */
@@ -76,6 +80,32 @@ fun Editor.wandPick(p: Offset, tolPx: Float) {
     val like = pickable().filter { it.id == base.id || looksLike(base, it) }
     applyPicked(like.map { it.id })
     message = if (like.size > 1) null else "لا شكل آخر يشبهه"
+}
+
+/** Selects the shapes touched by the box [a]–[b] (world coordinates), or lying wholly inside it. */
+fun Editor.marqueeSelect(a: Offset, b: Offset) {
+    val l = min(a.x, b.x)
+    val t = min(a.y, b.y)
+    val r = max(a.x, b.x)
+    val bt = max(a.y, b.y)
+    val rect = APath()
+    rect.addRect(l, t, r, bt, APath.Direction.CW)
+    val hit = pickable().filter { s ->
+        val bx = s.box
+        val inside = bx.left >= l && bx.right <= r && bx.top >= t && bx.bottom <= bt
+        if (inside) {
+            true
+        } else {
+            val out = APath()
+            out.op(s.path, rect, APath.Op.INTERSECT) && !out.isEmpty
+        }
+    }
+    if (hit.isEmpty()) {
+        message = "لا شيء داخل المربع"
+        return
+    }
+    applyPicked(hit.map { it.id })
+    message = null
 }
 
 /** Selects the shapes inside or touched by the free loop [points] (world coordinates). */
