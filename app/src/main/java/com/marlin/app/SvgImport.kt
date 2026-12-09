@@ -17,8 +17,9 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 import android.graphics.Path as APath
 
-// v0.46 SVG import: paths, basic shapes, groups, transforms, flat colors. Gradients become their
-// first stop color; text, images, clips, masks, filters and <use> are skipped.
+// SVG import: paths, basic shapes, groups, transforms, colors, linear and radial gradients (all stops,
+// stop opacity) on fills, and <use> / <symbol>. Gradients on borders become their first stop color;
+// text, images, clips, masks and filters are skipped.
 
 private const val SVG_MAX_SHAPES = 500
 private const val SVG_MAX_NODES = 20_000
@@ -422,11 +423,12 @@ private class Raw(
     val width: Float,
     val cap: CapKind,
     val join: JoinKind,
+    val grad: Gradient? = null,
 )
 
 private val SKIPPED = setOf(
     "defs", "clipPath", "mask", "symbol", "pattern", "marker", "linearGradient", "radialGradient",
-    "style", "title", "desc", "metadata", "text", "image", "filter", "script", "foreignObject", "use",
+    "style", "title", "desc", "metadata", "text", "image", "filter", "script", "foreignObject",
 )
 
 private fun numbers(text: String?): List<Float> {
@@ -526,6 +528,68 @@ private fun firstStops(root: Node): Map<String, String> {
     return out
 }
 
+private fun idIndex(root: Node): Map<String, Node> {
+    val byId = HashMap<String, Node>()
+    fun index(n: Node) {
+        n.attrs["id"]?.let { byId[it] = n }
+        n.kids.forEach { index(it) }
+    }
+    index(root)
+    return byId
+}
+
+private fun fraction(s: String?, default: Float): Float {
+    if (s == null) return default
+    return if (s.trim().endsWith("%")) num(s, default * 100f) / 100f else num(s, default)
+}
+
+/** The stops of a gradient (following href to the one that holds them): offset and ARGB color with stop-opacity. */
+private fun gradientStops(node: Node, defs: Map<String, Node>): List<Pair<Float, Long>> {
+    var cur: Node? = node
+    var hops = 0
+    while (cur != null && hops < 5) {
+        val stops = cur.kids.filter { it.name == "stop" }
+        if (stops.isNotEmpty()) {
+            var last = 0f
+            return stops.map { stop ->
+                val st = styleOf(stop.attrs)
+                last = max(last, fraction(st["offset"] ?: stop.attrs["offset"], 0f).coerceIn(0f, 1f))
+                val color = svgColor(st["stop-color"] ?: "#000000", emptyMap()) ?: 0xFF000000L
+                last to withAlpha(color, num(st["stop-opacity"], 1f))
+            }
+        }
+        cur = cur.attrs["href"]?.removePrefix("#")?.let { defs[it] }
+        hops++
+    }
+    return emptyList()
+}
+
+/** The first stop's color and the gradient for a paint like url(#id); null when it is not a usable gradient. */
+private fun gradientFor(text: String, defs: Map<String, Node>, total: Matrix): Pair<Long, Gradient>? {
+    val t = text.trim()
+    if (!t.startsWith("url(")) return null
+    val id = t.substringAfter('#').substringBefore(')').trim().trim('\'', '"')
+    val node = defs[id] ?: return null
+    val radial = node.name == "radialGradient"
+    if (!radial && node.name != "linearGradient") return null
+    val stops = gradientStops(node, defs)
+    if (stops.size < 2) return null
+    var angle = 0f
+    if (!radial) {
+        val v = floatArrayOf(
+            fraction(node.attrs["x2"], 1f) - fraction(node.attrs["x1"], 0f),
+            fraction(node.attrs["y2"], 0f) - fraction(node.attrs["y1"], 0f),
+        )
+        matrixOf(node.attrs["gradientTransform"]).mapVectors(v)
+        total.mapVectors(v)
+        if (abs(v[0]) > 1e-6f || abs(v[1]) > 1e-6f) {
+            angle = Math.toDegrees(atan2(v[1].toDouble(), v[0].toDouble())).toFloat()
+        }
+    }
+    val mids = stops.drop(1).dropLast(1).map { GradStop(it.first, it.second) }
+    return stops.first().second to Gradient(radial, stops.last().second, angle, mids)
+}
+
 private val INHERITED = listOf(
     "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "fill-opacity", "stroke-opacity",
     "fill-rule", "visibility",
@@ -537,9 +601,11 @@ private fun collect(
     matrix: Matrix,
     opacity: Float,
     grads: Map<String, String>,
+    defs: Map<String, Node>,
     out: MutableList<Raw>,
+    hops: Int = 0,
 ) {
-    if (out.size >= SVG_MAX_SHAPES || n.name in SKIPPED) return
+    if (out.size >= SVG_MAX_SHAPES || (n.name in SKIPPED && !(n.name == "symbol" && hops > 0))) return
     val st = styleOf(n.attrs)
     if (st["display"] == "none") return
     val props = HashMap(inherited)
@@ -547,6 +613,15 @@ private fun collect(
     val total = Matrix(matrix)
     total.preConcat(matrixOf(st["transform"]))
     val alpha = opacity * num(st["opacity"], 1f).coerceIn(0f, 1f)
+    if (n.name == "use") {
+        val target = n.attrs["href"]?.removePrefix("#")?.let { defs[it] }
+        if (target != null && hops < 8) {
+            val at = Matrix(total)
+            at.preTranslate(num(n.attrs["x"], 0f), num(n.attrs["y"], 0f))
+            collect(target, props, at, alpha, grads, defs, out, hops + 1)
+        }
+        return
+    }
     val path = elementPath(n)
     if (path != null && props["visibility"] != "hidden") {
         val closedKind = n.name != "line"
@@ -569,11 +644,14 @@ private fun collect(
             "bevel" -> JoinKind.Bevel
             else -> JoinKind.Round
         }
-        val f = fill?.let { withAlpha(it, num(props["fill-opacity"], 1f) * alpha) }
+        val fillK = num(props["fill-opacity"], 1f) * alpha
+        val gradFill = if (closedKind && fill != null) props["fill"]?.let { gradientFor(it, defs, total) } else null
+        val f = if (gradFill != null) withAlpha(gradFill.first, fillK) else fill?.let { withAlpha(it, fillK) }
+        val g = gradFill?.second?.mapColors { withAlpha(it, fillK) }
         val s = stroke?.let { withAlpha(it, num(props["stroke-opacity"], 1f) * alpha) }
-        if (f != null || (s != null && width > 0f)) out.add(Raw(path, f, if (width > 0f) s else null, width, cap, join))
+        if (f != null || (s != null && width > 0f)) out.add(Raw(path, f, if (width > 0f) s else null, width, cap, join, g))
     }
-    for (kid in n.kids) collect(kid, props, total, alpha, grads, out)
+    for (kid in n.kids) collect(kid, props, total, alpha, grads, defs, out, hops)
 }
 
 /** The drawing in [svg] fitted to 80% of [board] and centered on it; null when nothing could be read. */
@@ -581,7 +659,7 @@ fun svgShapes(svg: String, board: RectF, newId: () -> Long): List<Shape>? {
     val root = readTree(svg) ?: return null
     if (root.name != "svg") return null
     val raws = ArrayList<Raw>()
-    collect(root, emptyMap(), Matrix(), 1f, firstStops(root), raws)
+    collect(root, emptyMap(), Matrix(), 1f, firstStops(root), idIndex(root), raws)
     if (raws.isEmpty()) return null
     val box = RectF(boundsOf(raws[0].path))
     for (r in raws.drop(1)) box.union(boundsOf(r.path))
@@ -599,13 +677,13 @@ fun svgShapes(svg: String, board: RectF, newId: () -> Long): List<Shape>? {
         val width = max(r.width * k, 0.5f)
         val appearance = if (r.stroke != null) {
             Appearance(
-                if (r.fill != null) listOf(FillLayer(r.fill)) else emptyList(),
+                if (r.fill != null) listOf(FillLayer(r.fill, r.grad)) else emptyList(),
                 listOf(BorderLayer(r.stroke, width, PaintStyle.Center, cap = r.cap, join = r.join)),
             )
         } else {
             null
         }
-        out.add(customShape(newId(), p, PaintStyle.Fill, r.fill ?: r.stroke ?: SHAPE_COLOR, null, appearance))
+        out.add(customShape(newId(), p, PaintStyle.Fill, r.fill ?: r.stroke ?: SHAPE_COLOR, if (appearance == null) r.grad else null, appearance))
     }
     return out
 }
