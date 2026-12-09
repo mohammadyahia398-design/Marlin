@@ -275,6 +275,17 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onImage = { imageLauncher.launch(arrayOf("image/*")) },
                     onSvg = { svgLauncher.launch(arrayOf("*/*")) },
                     onBrushSvg = { brushSvgLauncher.launch(arrayOf("*/*")) },
+                    onTemplates = {
+                        try {
+                            val q = android.net.Uri.encode("mockup template svg free download")
+                            context.startActivity(
+                                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=$q"))
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } catch (e: Exception) {
+                            flash("تعذّر فتح المتصفح")
+                        }
+                    },
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
@@ -558,6 +569,26 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             },
             onCancel = { dialog = null },
         )
+        "svgUrl" -> RenameDialog(
+            initial = "https://",
+            onOk = { link ->
+                dialog = null
+                note = "جارٍ التحميل…"
+                thread {
+                    val text = downloadSvg(link.trim())
+                    main.post {
+                        if (text == null) {
+                            flash("تعذّر التحميل: رابط https مباشر لملف SVG (الحد 5 ميجابايت)")
+                        } else {
+                            editor.importSvg(text)
+                            flash(editor.message ?: "تم استيراد SVG")
+                        }
+                    }
+                }
+            },
+            onCancel = { dialog = null },
+            title = "رابط ملف SVG",
+        )
         "renameProject" -> RenameDialog(
             initial = projectName,
             onOk = { text ->
@@ -824,4 +855,37 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             )
         }
     }
+}
+
+/** The text of the SVG at an https [link] (up to 5 MB), or null on any failure. Call off the main thread. */
+private fun downloadSvg(link: String): String? = try {
+    if (!link.startsWith("https://", ignoreCase = true)) {
+        null
+    } else {
+        val c = java.net.URL(link).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 15_000
+        c.readTimeout = 30_000
+        c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", "Marlin")
+        try {
+            if (c.responseCode != 200) {
+                null
+            } else {
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(65536)
+                c.inputStream.use { input ->
+                    while (out.size() <= 5_000_000) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                    }
+                }
+                if (out.size() > 5_000_000) null else String(out.toByteArray(), Charsets.UTF_8)
+            }
+        } finally {
+            c.disconnect()
+        }
+    }
+} catch (e: Exception) {
+    null
 }

@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +51,8 @@ fun TextDialog(
     var added by remember { mutableStateOf(addedFonts(app)) }
     var font by remember { mutableStateOf(SystemFonts[0]) }
     var note by remember { mutableStateOf<String?>(null) }
+    val axes = remember(font) { font.file?.let { fontAxes(it, font.index) } ?: emptyList() }
+    val axisValues = remember(font) { mutableStateMapOf<String, String>() }
     val main = remember { Handler(Looper.getMainLooper()) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
@@ -99,6 +102,16 @@ fun TextDialog(
                 }
                 SoftButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("+ خط من ملف") }
                 note?.let { Text(it, fontSize = 12.sp) }
+                for (a in axes) {
+                    SoftField(
+                        value = axisValues[a.tag] ?: fmt(a.def),
+                        onValueChange = { axisValues[a.tag] = it.take(7) },
+                        label = { Text("${a.tag} (${fmt(a.min)} – ${fmt(a.max)})") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SoftCheckbox(checked = bold, onCheckedChange = { bold = it })
                     Text("خط عريض")
@@ -141,7 +154,7 @@ fun TextDialog(
                 onClick = {
                     // toIntOrNull also reads Arabic-Indic digits.
                     val v = size.trim().toIntOrNull()?.toFloat() ?: 200f
-                    onOk(text, v.coerceIn(20f, 800f), font.typeface(bold), letters, canPath && onPath, reverse, canPath && inArea,
+                    onOk(text, v.coerceIn(20f, 800f), font.typeface(bold, axes.associate { a -> a.tag to (axisValues[a.tag]?.trim()?.toFloatOrNull() ?: a.def).coerceIn(a.min, a.max) }), letters, canPath && onPath, reverse, canPath && inArea,
                         (margin.trim().toIntOrNull() ?: 8).coerceIn(0, 100).toFloat())
                 },
             ) { Text("موافق") }
