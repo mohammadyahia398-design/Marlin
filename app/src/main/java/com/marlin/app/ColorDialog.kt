@@ -100,6 +100,10 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                 }
                 ColorPicker(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
                 ColorValues(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
+                GamutRow(
+                    if (editing == 1 && mode != 0) c2 else c1,
+                    { if (editing == 1 && mode != 0) two = hexOf(it) else one = hexOf(it) },
+                )
                 HarmonyRow(
                     if (editing == 1 && mode != 0) c2 else c1,
                     { if (editing == 1 && mode != 0) two = hexOf(it) else one = hexOf(it) },
