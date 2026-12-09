@@ -92,7 +92,7 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
             Row(
                 Modifier
                     .width(MenuWidth)
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = Dimens.touch)
                     .clip(RoundedCornerShape(14.dp))
                     .then(if (unfolded) Modifier.background(Soft.tint) else Modifier)
                     .clickable { openSection = if (unfolded) null else section.title }
@@ -106,12 +106,12 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
                     painterResource(if (unfolded) LucideR.drawable.lucide_ic_chevron_down else LucideR.drawable.lucide_ic_chevron_left),
                     contentDescription = null,
                     tint = Soft.ink.copy(alpha = 0.5f),
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(Dimens.iconSmall),
                 )
             }
             if (!unfolded) continue
             if (section.need != null) {
-                Text(section.need, color = Soft.ink.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                Text(section.need, color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
             }
             for (entry in section.entries) ToolRow(entry, onClose)
         }
@@ -127,7 +127,7 @@ private fun ToolRow(entry: MenuEntry, onClose: () -> Unit) {
     Row(
         Modifier
             .width(MenuWidth)
-            .heightIn(min = 40.dp)
+            .heightIn(min = Dimens.touch)
             .clip(shape)
             .then(if (active) Modifier.background(Soft.accent, shape) else Modifier)
             .clickable(enabled = entry.enabled) {
@@ -147,8 +147,8 @@ private fun ToolRow(entry: MenuEntry, onClose: () -> Unit) {
 @Composable
 private fun EntryIcon(icon: Int?, tint: Color) {
     if (icon != null) {
-        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(Dimens.icon))
     } else {
-        Spacer(Modifier.size(20.dp))
+        Spacer(Modifier.size(Dimens.icon))
     }
 }

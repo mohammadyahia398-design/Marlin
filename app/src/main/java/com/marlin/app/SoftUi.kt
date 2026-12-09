@@ -209,7 +209,7 @@ fun SoftField(
         if (label != null) {
             CompositionLocalProvider(
                 LocalContentColor provides Soft.ink.copy(alpha = 0.6f),
-                LocalTextStyle provides TextStyle(fontSize = 12.sp),
+                LocalTextStyle provides TextStyle(fontSize = Dimens.textRead),
             ) { Box(Modifier.padding(start = 6.dp, bottom = 3.dp)) { label() } }
         }
         BasicTextField(
@@ -225,6 +225,7 @@ fun SoftField(
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = Dimens.touch)
                         .background(Soft.tint, shape)
                         .border(1.5.dp, ring, shape)
                         .padding(horizontal = 14.dp, vertical = 11.dp),

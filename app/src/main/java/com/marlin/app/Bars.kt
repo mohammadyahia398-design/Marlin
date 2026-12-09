@@ -50,7 +50,7 @@ fun MenuItems(open: Boolean, entries: List<MenuEntry>, beside: Boolean = false, 
             if (joins) last?.add(e) else lines.add(mutableListOf(e))
         }
         for (line in lines) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.gapTight)) {
                 for (e in line) {
                     IconTap(
                         iconOf(e.label) ?: e.icon,

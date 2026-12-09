@@ -75,7 +75,7 @@ fun IconTap(
     dark: Boolean = false,
     /** The button opens further options: a small rounded corner is drawn inside it, taking no room. */
     more: Boolean = false,
-    iconSize: Dp = 20.dp,
+    iconSize: Dp = Dimens.icon,
 ) {
     val onDark = dark || LocalOnDark.current
     var tip by remember { mutableStateOf(false) }
@@ -94,7 +94,7 @@ fun IconTap(
     }
     val base = if (active || onDark) Color.White else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.32f)
-    val minSide = 40.dp
+    val minSide = Dimens.touch
     Box(
         modifier
             .defaultMinSize(minWidth = minSide, minHeight = minSide)
@@ -140,10 +140,10 @@ fun IconTap(
             } else {
                 Text(name, color = ink, fontSize = 13.sp, maxLines = 1)
             }
-            if (value != null) Text(value, color = ink, fontSize = 10.sp, maxLines = 1)
+            if (value != null) Text(value, color = ink, fontSize = Dimens.textValue, maxLines = 1)
         }
         if (tip) {
-            val lift = with(LocalDensity.current) { 40.dp.roundToPx() }
+            val lift = with(LocalDensity.current) { Dimens.touch.roundToPx() }
             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -lift)) {
                 Box(Modifier.background(Soft.ink, RoundedCornerShape(50))) {
                     Text(name, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))

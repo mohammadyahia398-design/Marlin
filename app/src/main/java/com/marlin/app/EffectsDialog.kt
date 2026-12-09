@@ -59,7 +59,7 @@ private fun FxField(label: String, value: String, modifier: Modifier, onChange: 
     SoftField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label, fontSize = 11.sp) },
+        label = { Text(label, fontSize = Dimens.textRead) },
         singleLine = true,
         keyboardOptions = if (hex) KeyboardOptions.Default else fieldKeys,
         modifier = modifier.padding(vertical = 3.dp),

@@ -214,6 +214,31 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "حادة" to LucideR.drawable.lucide_ic_triangle,
     "تطبيق على الكل" to LucideR.drawable.lucide_ic_scan,
     "إغلاق اللوحة" to LucideR.drawable.lucide_ic_x,
+    "تدوير العرض +15°" to LucideR.drawable.lucide_ic_rotate_cw_square,
+    "تدوير العرض -15°" to LucideR.drawable.lucide_ic_rotate_ccw_square,
+    "تدوير العرض +90°" to LucideR.drawable.lucide_ic_rotate_cw,
+    "العرض مستقيمًا (0°)" to LucideR.drawable.lucide_ic_scan,
+    "المشاريع" to LucideR.drawable.lucide_ic_layout_grid,
+    "تكرار المحدد" to LucideR.drawable.lucide_ic_copy,
+    "إعادة تسمية" to LucideR.drawable.lucide_ic_tag,
+    "نسخ المشروع" to LucideR.drawable.lucide_ic_copy,
+    "تدوير 90" to LucideR.drawable.lucide_ic_rotate_cw,
+    "قص" to LucideR.drawable.lucide_ic_scissors,
+    "لصق" to LucideR.drawable.lucide_ic_square_plus,
+    "مساعدة" to LucideR.drawable.lucide_ic_sparkles,
+    "تكرار الطبقة" to LucideR.drawable.lucide_ic_copy,
+    "لون الطبقة" to LucideR.drawable.lucide_ic_palette,
+    "تحديد الأشكال" to LucideR.drawable.lucide_ic_mouse_pointer_2,
+    "نقل التحديد إلى هنا" to LucideR.drawable.lucide_ic_log_in,
+    "رفع الطبقة" to LucideR.drawable.lucide_ic_chevron_up,
+    "خفض الطبقة" to LucideR.drawable.lucide_ic_chevron_down,
+    "إخراج من الطبقة الأب" to LucideR.drawable.lucide_ic_log_out,
+    "حذف الطبقة" to LucideR.drawable.lucide_ic_trash_2,
+    "طبقة جديدة" to LucideR.drawable.lucide_ic_layers,
+    "طبقة فرعية" to LucideR.drawable.lucide_ic_layers_2,
+    "طبقة فرعية جديدة" to LucideR.drawable.lucide_ic_layers_2,
+    "تسطيح" to LucideR.drawable.lucide_ic_layers,
+    "مسح التصفية" to LucideR.drawable.lucide_ic_x,
 )
 
 /** The name without the "✓ " mark, the " ▴" of menus and a trailing count such as " (3)". */
@@ -223,5 +248,6 @@ fun plainName(label: String): String =
 /** The icon for [label], also matched without its value ("الحجم: 8"); null keeps the text. */
 fun iconOf(label: String): Int? {
     val name = plainName(label)
+    if (name.startsWith("تكبير ")) return LucideR.drawable.lucide_ic_expand
     return NamedIcons[name] ?: NamedIcons[name.substringBefore(':')]
 }

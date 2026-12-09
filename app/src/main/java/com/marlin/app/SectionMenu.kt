@@ -43,19 +43,19 @@ fun SectionMenu(
             Row(
                 Modifier
                     .width(PanelWidth)
-                    .height(36.dp)
+                    .height(Dimens.touch)
                     .clip(RoundedCornerShape(12.dp))
                     .clickable { Folded[key] = !folded }
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(title, color = Soft.ink.copy(alpha = 0.6f), fontSize = 12.sp)
+                Text(title, color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead)
                 Icon(
                     painterResource(if (folded) LucideR.drawable.lucide_ic_chevron_left else LucideR.drawable.lucide_ic_chevron_down),
                     contentDescription = null,
                     tint = Soft.ink.copy(alpha = 0.5f),
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(Dimens.iconSmall),
                 )
             }
             if (folded) continue
@@ -67,7 +67,7 @@ fun SectionMenu(
                 Row(
                     Modifier
                         .width(PanelWidth)
-                        .height(40.dp)
+                        .height(Dimens.touch)
                         .clip(shape)
                         .then(if (active) Modifier.background(Soft.accent, shape) else Modifier)
                         .clickable(enabled = e.enabled) {
@@ -80,7 +80,7 @@ fun SectionMenu(
                 ) {
                     val icon = iconOf(e.label) ?: e.icon
                     if (icon != null) {
-                        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(Dimens.icon))
                     }
                     Text(label, color = tint, fontSize = 13.sp, maxLines = 1)
                 }

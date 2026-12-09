@@ -210,11 +210,11 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
         }
         when (kind) {
             0 -> {
-                Text("السطوع", fontSize = 11.sp)
+                Text("السطوع", fontSize = Dimens.textRead)
                 BarSlider(v, listOf(Color.Black, Color.hsv(h, s, 1f))) { set(nv = it) }
             }
             1 -> {
-                Text("الصبغة", fontSize = 11.sp)
+                Text("الصبغة", fontSize = Dimens.textRead)
                 BarSlider(h / 360f, hueColors()) { set(nh = it * 360f) }
             }
         }

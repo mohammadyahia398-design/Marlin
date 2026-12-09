@@ -85,7 +85,7 @@ private enum class PanelTab(val label: String, val icon: Int) {
     Library("مكتبة", LucideR.drawable.lucide_ic_library),
 }
 
-private val LpRowH: Dp = 52.dp
+private val LpRowH: Dp = Dimens.layerRow
 private val LpOrange = Color(0xFFF09A38)
 private val LpPeach = Color(0xFFFBE8C8)
 private val LpPercents = listOf(100, 75, 50, 25, 10, 0)
@@ -202,7 +202,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                 if (tab != PanelTab.Layers) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(tab.label, color = Soft.ink, fontSize = 15.sp, modifier = Modifier.padding(start = 6.dp).weight(1f))
-                        LpIcon(LucideR.drawable.lucide_ic_x, 20.dp, Soft.ink, onClick = onClose)
+                        LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, Soft.ink, onClick = onClose)
                     }
                     Box(Modifier.height(4.dp))
                 }
@@ -229,7 +229,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                     PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
                     PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(Dimens.gap)) {
                     for (t in PanelTab.values()) {
                         IconTap(
                             t.icon, t.label, onClick = { tab = t }, modifier = Modifier.weight(1f),
@@ -274,7 +274,7 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
     )
     Box(
         modifier
-            .size(34.dp)
+            .size(Dimens.touch)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -294,11 +294,11 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
         SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text("تحديد") })
         Text(PanelTab.Layers.label, Modifier.weight(1f), color = Soft.ink, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 1)
         // Closing the search clears it.
-        LpIcon(LucideR.drawable.lucide_ic_search, 22.dp, if (searching) Soft.accentA else Soft.ink) {
+        LpIcon(LucideR.drawable.lucide_ic_search, Dimens.iconLarge, if (searching) Soft.accentA else Soft.ink) {
             onSearch(!searching, LpFilter())
         }
         Box {
-            LpIcon(LucideR.drawable.lucide_ic_plus, 22.dp, Soft.ink) { menu = true }
+            LpIcon(LucideR.drawable.lucide_ic_plus, Dimens.iconLarge, Soft.ink) { menu = true }
             MenuItems(
                 menu,
                 listOf(
@@ -310,13 +310,13 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
                 ) + addShapeEntries(open),
             ) { menu = false }
         }
-        LpIcon(LucideR.drawable.lucide_ic_x, 20.dp, Soft.ink, onClick = onClose)
+        LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, Soft.ink, onClick = onClose)
     }
     if (searching) {
         Row(
             Modifier.fillMaxWidth().padding(bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.gap),
         ) {
             SoftField(
                 value = filter.text,
@@ -325,7 +325,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
                 modifier = Modifier.weight(1f),
             )
             Box {
-                LpIcon(LucideR.drawable.lucide_ic_list_checks, 22.dp, if (filter.ticks) Soft.accentA else Soft.ink) { fmenu = true }
+                LpIcon(LucideR.drawable.lucide_ic_list_checks, Dimens.iconLarge, if (filter.ticks) Soft.accentA else Soft.ink) { fmenu = true }
                 MenuItems(
                     fmenu,
                     listOf(
@@ -387,7 +387,7 @@ private fun LpGrip(d: LpDragHandlers, ink: Color, content: @Composable () -> Uni
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+        Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(Dimens.iconInline))
         content()
     }
 }
@@ -426,7 +426,7 @@ private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, 
     var dragKey by remember { mutableStateOf<Any?>(null) }
     var dragDy by remember { mutableStateOf(0f) }
     val listState = rememberLazyListState()
-    val stepPx = with(LocalDensity.current) { (LpRowH + 4.dp).toPx() }
+    val stepPx = with(LocalDensity.current) { (LpRowH + Dimens.gap).toPx() }
     // While a row is held near the top or bottom edge, the list scrolls and the row keeps its place under the finger.
     LaunchedEffect(dragKey) {
         if (dragKey == null) return@LaunchedEffect
@@ -464,7 +464,7 @@ private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, 
             onCancel = { dragKey = null; dragDy = 0f },
         )
     }
-    LazyColumn(modifier, state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    LazyColumn(modifier, state = listState, verticalArrangement = Arrangement.spacedBy(Dimens.gap)) {
         itemsIndexed(rows, key = { _, r -> lpKey(r) }) { i, row ->
             val mark = lpMarkAt(rows, from, raw, i)
             if (row is LpLayer) {
@@ -884,7 +884,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             onFold,
         )
         if (members.isEmpty()) {
-            Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (chosen) Color.White else Soft.accentA, modifier = Modifier.size(18.dp))
+            Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (chosen) Color.White else Soft.accentA, modifier = Modifier.size(Dimens.iconInline))
         } else {
             LpGroupThumb(members)
         }
@@ -1018,7 +1018,7 @@ private fun LpShapeRow(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+            Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(Dimens.iconInline))
             MenuItems(
                 menu,
                 listOf(
