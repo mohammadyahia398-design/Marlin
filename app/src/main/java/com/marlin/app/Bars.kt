@@ -276,6 +276,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton("الشبكة: ${editor.squares.cols} × ${editor.squares.rows}", !any) { open("squares") }
             ActionButton(if (editor.erasing) "✓ ممحاة" else "ممحاة", true) { editor.toggleErasing() }
             ActionButton("مسح", any) { editor.clearSquares() }
+            ActionButton(if (editor.soloPick) "✓ كل مربع وحده" else "كل مربع وحده", true) { editor.toggleSoloPick() }
             ActionButton("تم", true) { editor.finishSquares() }
             ActionButton("إلغاء", true) { editor.cancelSquares() }
         }
@@ -329,6 +330,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton("إنهاء", n >= 2) { editor.finishBoard(false) }
             ActionButton("إغلاق", n >= 3) { editor.finishBoard(true) }
             ActionButton("إلغاء", n >= 1) { editor.cancelBoard() }
+            ActionButton(if (editor.soloPick) "✓ كل شكل وحده" else "كل شكل وحده", true) { editor.toggleSoloPick() }
             ActionButton("المسافة: ${fmt(editor.gridStep)}", n == 0) { open("grid") }
         }
         else -> SelectionBar(editor, open)

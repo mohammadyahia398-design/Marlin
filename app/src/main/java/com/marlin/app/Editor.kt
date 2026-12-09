@@ -1862,6 +1862,15 @@ class Editor {
         message = null
     }
 
+    /** On: each square from «مربعات» and each closed shape from «بورد» ends up as its own shape, ready to edit alone. */
+    var soloPick by mutableStateOf(false)
+        private set
+
+    fun toggleSoloPick() {
+        soloPick = !soloPick
+        message = null
+    }
+
     fun toggleErasing() {
         erasing = !erasing
         message = null
@@ -1925,7 +1934,8 @@ class Editor {
     /** Cells that share a side become one shape; a single result opens ready for dragging its corners. */
     fun finishSquares() {
         val grid = squares
-        val groups = grid.groups(filled)
+        val solo = soloPick
+        val groups = if (solo) filled.sorted().map { setOf(it) } else grid.groups(filled)
         cancelSquares()
         if (groups.isEmpty()) return
         val made = groups.map { group ->
@@ -1935,7 +1945,11 @@ class Editor {
         remember()
         shapes = shapes + made
         selectedIds = made.map { it.id }
-        if (made.size == 1) {
+        if (solo) {
+            selectTool(Tool.Select)
+            selectedIds = if (made.size == 1) listOf(made[0].id) else emptyList()
+            message = if (made.size == 1) "المربع مستقل ومحدد: اسحب زواياه" else "صارت ${made.size} مربعات مستقلة. المس أي مربع ثم اسحب زواياه"
+        } else if (made.size == 1) {
             tool = Tool.Point
             message = "اسحب الزوايا لتغيير الشكل، أو المس ضلعًا لإضافة نقطة"
         } else {
@@ -2347,8 +2361,15 @@ class Editor {
             return
         }
         remember()
-        shapes = shapes + customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR)
+        val made = customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR)
+        shapes = shapes + made
         cancelBoard()
+        if (soloPick && closed) {
+            selectTool(Tool.Select)
+            selectedIds = listOf(made.id)
+            message = "الشكل مستقل ومحدد: اسحب زواياه. «بورد» لرسم غيره"
+            return
+        }
         message = if (closed) "تم الشكل. ارسم غيره، أو عدّله بأداة «نقاط»" else "المسار المفتوح صار خطًا"
     }
 
