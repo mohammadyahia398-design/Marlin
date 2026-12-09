@@ -700,7 +700,8 @@ class Editor {
         val radius = ((s.corners[index] ?: 0f).coerceAtMost(corner.maxRadius) + amount * 1.5f)
             .coerceAtLeast(0f)
         pickedCorner = s.id to index
-        val targets = if (allCorners) s.cornerList.indices.toList() else listOf(index)
+        val group = cornerGroup()
+        val targets = if (allCorners) s.cornerList.indices.toList() else if (index in group) group.toList() else listOf(index)
         val updated = s.corners + targets.associateWith { radius.coerceAtMost(s.cornerList[it].maxRadius) }
         shapes = shapes.map { if (it.id == s.id) s.copy(corners = updated) else it }
     }
@@ -759,18 +760,27 @@ class Editor {
         return best.index
     }
 
-    /** The radius follows the finger along the corner's bisector (vectorcraft's radius_change). */
+    /** The radius follows the finger along the corner's bisector; every corner of the picked group changes by the same amount. */
     fun dragCornerHandle(index: Int, travel: Offset) {
         val s = cornerStart ?: return
         val c = s.cornerList.getOrNull(index) ?: return
-        val start = (s.corners[index] ?: 0f).coerceAtMost(c.maxRadius)
-        val r = (start + cornerRadiusChange(c, travel)).coerceIn(0f, c.maxRadius)
-        if (index !in cornerGroup()) {
+        val change = cornerRadiusChange(c, travel)
+        val group = cornerGroup()
+        if (index !in group) {
             pickedExtra = emptySet()
             pickedCorner = s.id to index
         }
+        val targets = if (index in group) group else setOf(index)
+        var corners = s.corners
+        var off = s.cornersOff
+        for (i in targets) {
+            val ci = s.cornerList.getOrNull(i) ?: continue
+            val start = (s.corners[i] ?: 0f).coerceAtMost(ci.maxRadius)
+            corners = corners + (i to (start + change).coerceIn(0f, ci.maxRadius))
+            off = off - i
+        }
         shapes = shapes.map {
-            if (it.id == s.id) s.copy(corners = s.corners + (index to r), cornersOff = s.cornersOff - index) else it
+            if (it.id == s.id) s.copy(corners = corners, cornersOff = off) else it
         }
     }
 
@@ -1073,7 +1083,8 @@ class Editor {
         freeTransformOn = false
         spin = SpinMode.Off
         tool = t
-        if (t == Tool.Knife) multiSelect = false
+        if (t == Tool.Knife || t == Tool.Gradient) multiSelect = false
+        gradLine = null
         measureLine = null
         if (t == Tool.Measure) {
             multiSelect = false
@@ -1310,25 +1321,53 @@ class Editor {
         pointSel = null
     }
 
-    /** Smooth point becomes a sharp one without handles; a sharp one becomes smooth. */
+    /** The points the convert button acts on: every chosen point, or the active one. */
+    private fun convertTargets(): List<AnchorRef> {
+        val many = chosenPoints
+        if (many.isNotEmpty()) return many.sortedWith(compareBy({ it.c }, { it.i }))
+        return listOfNotNull(activeAnchor)
+    }
+
+    val canConvert: Boolean
+        get() = convertTargets().isNotEmpty()
+
+    val convertLabel: String
+        get() {
+            val s = single ?: return "نقطة ناعمة"
+            val refs = convertTargets()
+            val allSmooth = refs.isNotEmpty() && refs.all { s.nodes[it.c].anchors[it.i].smooth }
+            val name = if (allSmooth) "نقطة حادة" else "نقطة ناعمة"
+            return if (refs.size > 1) "$name (${refs.size})" else name
+        }
+
+    /** Smooth points become sharp ones without handles (all smooth already); otherwise every point becomes smooth. */
     fun toggleSmooth() {
         val s = single ?: return
-        val ref = activeAnchor ?: return
+        val refs = convertTargets()
+        if (refs.isEmpty()) return
+        val sharp = refs.all { s.nodes[it.c].anchors[it.i].smooth }
         val cs = s.nodes.toMutableList()
-        val c = cs[ref.c]
-        val a = c.anchors[ref.i]
-        val updated = if (a.smooth) {
-            Anchor.corner(a.p)
-        } else {
-            val (prev, next) = c.neighbours(ref.i)
-            a.smoothed(prev, next)
+        var changed = false
+        for (ref in refs) {
+            val c = cs[ref.c]
+            val a = c.anchors[ref.i]
+            val updated = if (sharp) {
+                Anchor.corner(a.p)
+            } else if (a.smooth) {
+                a
+            } else {
+                val (prev, next) = c.neighbours(ref.i)
+                a.smoothed(prev, next)
+            }
+            if (updated == null) continue
+            cs[ref.c] = c.replace(ref.i, updated)
+            changed = true
         }
-        if (updated == null) {
+        if (!changed) {
             message = "تعذّر جعل النقطة ناعمة"
             return
         }
         remember()
-        cs[ref.c] = c.replace(ref.i, updated)
         applyContours(s, cs)
     }
 
@@ -4693,6 +4732,81 @@ class Editor {
         pointSet = emptySet()
     }
 
+    // ---- gradient tool ----
+
+    /** The drag in progress, in world units: where the gradient starts and where it points. */
+    var gradLine by mutableStateOf<Pair<Offset, Offset>?>(null)
+        private set
+
+    /** The kind the tool gives: false = linear, true = radial. */
+    var gradRadial by mutableStateOf(false)
+        private set
+
+    private fun toolGradient(s: Shape, radial: Boolean, angle: Float?): Gradient {
+        val old = s.gradient
+        if (old != null) return old.copy(radial = radial, angle = angle ?: old.angle)
+        val r = ((s.color shr 16) and 0xFFL).toDouble()
+        val g = ((s.color shr 8) and 0xFFL).toDouble()
+        val b = (s.color and 0xFFL).toDouble()
+        val light = 0.299 * r + 0.587 * g + 0.114 * b > 170.0
+        val alpha = (s.color shr 24) and 0xFFL
+        val second = (if (light) 0x000000L else 0xFFFFFFL) or (alpha shl 24)
+        return Gradient(radial, second, angle ?: 0f)
+    }
+
+    fun gradientTap(p: Offset, tolPx: Float) {
+        val hit = hitTest(p, tolPx) ?: return
+        selectedIds = listOf(hit.id)
+        message = null
+    }
+
+    fun gradientMove(from: Offset, to: Offset) {
+        gradLine = from to to
+    }
+
+    fun gradientCancel() {
+        gradLine = null
+    }
+
+    /** The drag sets the direction of the selected shapes' gradient; a shape without one gets its color to white or black. */
+    fun gradientEnd() {
+        val line = gradLine
+        gradLine = null
+        endGesture()
+        val targets = selectedShapes
+        if (targets.isEmpty()) {
+            message = "المس شكلًا لتحديده ثم اسحب لتحديد اتجاه التدرج"
+            return
+        }
+        if (line == null) return
+        val d = line.second - line.first
+        if (d.getDistance() < 2f / scale) return
+        val angle = Math.toDegrees(kotlin.math.atan2(d.y.toDouble(), d.x.toDouble())).toFloat()
+        val ids = targets.map { it.id }.toSet()
+        remember()
+        shapes = shapes.map { s ->
+            if (s.id !in ids) s else s.copy(gradient = toolGradient(s, gradRadial, angle), appearance = null)
+        }
+    }
+
+    /** Linear or radial: kept for the next drag, and applied now to the selected shapes. */
+    fun setGradientRadial(radial: Boolean) {
+        gradRadial = radial
+        val ids = selectedIds.toSet()
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.map { s ->
+            if (s.id !in ids) s else s.copy(gradient = toolGradient(s, radial, null), appearance = null)
+        }
+    }
+
+    fun removeGradient() {
+        val ids = selectedShapes.filter { it.gradient != null }.map { it.id }.toSet()
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.map { s -> if (s.id in ids) s.copy(gradient = null) else s }
+    }
+
     // ---- knife ----
 
     /** False cuts along a straight line, true along the finger's own path. */
@@ -5042,7 +5156,7 @@ class Editor {
             Tool.Circle -> ShapeKind.Circle
             Tool.Square -> ShapeKind.Square
             Tool.Line -> ShapeKind.Line
-            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife, Tool.Measure -> return
+            Tool.Select, Tool.Corner, Tool.Point, Tool.Pen, Tool.Board, Tool.Builder, Tool.Squares, Tool.Pencil, Tool.Knife, Tool.Measure, Tool.Gradient -> return
         }
         selectedIds = emptyList()
         multiSelect = false

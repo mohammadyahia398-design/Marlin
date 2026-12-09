@@ -124,12 +124,13 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     RailTool(Tool.Builder, "بنّاء") { editor.useBuilder() },
                     RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
                     plain(Tool.Measure, "قياس المسافة"),
+                    plain(Tool.Gradient, "تدرج"),
                 ),
                 sections = listOf(
                     "قص" to listOf("سكين", "مقص"),
                     "مسح" to listOf("ممحاة", "ممحاة المسار"),
                     "بناء" to listOf("بنّاء", "مربعات", "فرشاة الكتلة"),
-                    "أخرى" to listOf("زوايا", "قياس المسافة"),
+                    "أخرى" to listOf("زوايا", "قياس المسافة", "تدرج"),
                 ),
             )
             RailGroup(

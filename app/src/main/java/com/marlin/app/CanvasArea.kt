@@ -106,6 +106,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         knifeGesture(editor, down, dragSlop, hitTolerance, snapRadius)
                         return@awaitEachGesture
                     }
+                    if (editor.tool == Tool.Gradient) {
+                        gradientGesture(editor, down, dragSlop, hitTolerance)
+                        return@awaitEachGesture
+                    }
                     if (editor.tool == Tool.Measure) {
                         measureGesture(editor, down, dragSlop, snapRadius)
                         return@awaitEachGesture
@@ -387,6 +391,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 line.moveTo(blade[0].x, blade[0].y)
                 for (i in 1 until blade.size) line.lineTo(blade[i].x, blade[i].y)
                 drawPath(line, GuideColor, style = Stroke(width = 2.dp.toPx() / s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            editor.gradLine?.let { (a, b) ->
+                drawLine(GuideColor, a, b, strokeWidth = 2.dp.toPx() / s, cap = StrokeCap.Round)
+                drawCircle(GuideColor, 4.dp.toPx() / s, a)
             }
 
             if (editor.tool == Tool.Measure) {
@@ -674,6 +682,35 @@ private suspend fun AwaitPointerEventScope.knifeGesture(
     }
     if (multi) return
     if (dragged) editor.knifeEnd(snapRadius) else editor.knifeTap(start, tolerance)
+}
+
+/** Gradient: a drag sets the direction of the gradient of the selected shapes, a tap picks a shape, two fingers zoom. */
+private suspend fun AwaitPointerEventScope.gradientGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    slop: Float,
+    tolerance: Float,
+) {
+    val start = editor.toWorld(down.position)
+    var multi = false
+    var dragged = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            if (!multi) editor.gradientCancel()
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            if (!dragged && (ch.position - down.position).getDistance() > slop) dragged = true
+            if (dragged) editor.gradientMove(start, editor.toWorld(ch.position))
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    if (multi) return
+    if (dragged) editor.gradientEnd() else editor.gradientTap(start, tolerance)
 }
 
 private suspend fun AwaitPointerEventScope.pencilGesture(editor: Editor, down: PointerInputChange, tolerance: Float) {

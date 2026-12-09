@@ -330,6 +330,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                             editor.activeAnchor == null -> "اسحب نقطة، أو المس مقطعًا لإضافة نقطة"
                             else -> "اسحب النقطة أو مقبضها. المس مقطعًا لإضافة نقطة"
                         }
+                        editor.tool == Tool.Gradient ->
+                            if (editor.selectedIds.isEmpty()) "المس شكلًا لتحديده" else "اسحب على اللوحة لتحديد اتجاه التدرج. إصبعان للتكبير"
                         editor.tool == Tool.Knife ->
                             if (editor.selectedIds.isEmpty()) "المس شكلًا لتحديده" else "اسحب عبر الجزء المراد قطعه: يُقصّ مكان السحبة فقط. إصبعان للتكبير"
                         editor.tool == Tool.Pencil -> when (editor.brush.mode) {

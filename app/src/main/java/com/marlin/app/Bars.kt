@@ -252,7 +252,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
                 ActionButton("حذف النقاط ($count)", count > 0) { editor.deleteChosenPoints() }
                 ActionButton("دمج نقطتين", count == 2) { editor.joinChosenPoints() }
             }
-            ActionButton(if (a?.smooth == true) "نقطة حادة" else "نقطة ناعمة", a != null) { editor.toggleSmooth() }
+            ActionButton(editor.convertLabel, editor.canConvert) { editor.toggleSmooth() }
             ActionButton("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() }
             ActionButton("حذف نقطة", a != null) { editor.deleteSelectedPoint() }
             ActionButton("إغلاق المسار", a != null) { editor.closeActivePath() }
@@ -305,6 +305,12 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             ActionButton(if (editor.knifeFree) "✓ حر" else "حر", true) { editor.toggleKnifeFree(true) }
             ActionButton("تم", true) { editor.selectTool(Tool.Select) }
             ActionButton("حذف الشكل", editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
+        }
+        Tool.Gradient -> ActionRow {
+            ActionButton(if (editor.gradRadial) "خطي" else "✓ خطي", true) { editor.setGradientRadial(false) }
+            ActionButton(if (editor.gradRadial) "✓ دائري" else "دائري", true) { editor.setGradientRadial(true) }
+            ActionButton("إزالة التدرج", editor.selectedShapes.any { it.gradient != null }) { editor.removeGradient() }
+            ActionButton("تم", true) { editor.selectTool(Tool.Select) }
         }
         Tool.Measure -> ActionRow {
             val has = editor.measureLine != null
