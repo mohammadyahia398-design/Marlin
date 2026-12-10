@@ -147,9 +147,9 @@ fun ftShape(s: Shape, r: FtResult): Shape {
 }
 
 /**
- * The selection box in the Canva style: one thin line of one color; white round handles with a
- * colored rim and a soft shadow at the corners; small white capsules on the sides; and a
- * right-angle bracket with a rounded bend outside the bottom right corner to turn the shape.
+ * The selection box in the Canva style: one thin line of one color; small white round handles with
+ * a very light shadow at the corners, no rim; small white capsules on the sides; and a tiny white
+ * bracket with a rounded bend outside the bottom right corner to turn the shape.
  * The box is turned by [angle] degrees about the origin, as the shape was.
  */
 fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch: Float = 1f) {
@@ -159,13 +159,14 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
     val rotTop = editor.rotTop(rotatePx)
     val v = if (rotTop) -1f else 1f
     val thin = Dimens.pad2.toPx() * 0.75f / s
-    val shade = Palette.shade
+    // A very light shadow: the white handles stay visible over a white artboard.
+    val shade = Palette.shade.copy(alpha = Palette.shade.alpha * 0.5f)
     val lift = Dimens.pad2.toPx() / s
     // The shadow falls straight down on the screen, whatever the box is turned to.
     val drop = turnPoint(Offset(0f, lift), -angle)
-    val corner = Dimens.pad8.toPx() * touch / s
-    val longHalf = Dimens.pad12.toPx() * touch / s
-    val shortHalf = Dimens.pad4.toPx() * touch / s
+    val corner = Dimens.pad8.toPx() * 0.7f * touch / s
+    val longHalf = Dimens.pad12.toPx() * 0.7f * touch / s
+    val shortHalf = Dimens.pad4.toPx() * 0.7f * touch / s
     rotate(angle, Offset.Zero) {
         drawRect(FtColor, Offset(b.left, b.top), Size(b.width(), b.height()), style = Stroke(width = thin))
         for (h in FtHandle.entries) {
@@ -173,8 +174,8 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
             when (h) {
                 FtHandle.TL, FtHandle.TR, FtHandle.BR, FtHandle.BL -> {
                     drawCircle(shade, radius = corner + lift, center = c + drop)
+                    drawCircle(shade, radius = corner + lift * 0.5f, center = c)
                     drawCircle(Color.White, radius = corner, center = c)
-                    drawCircle(FtColor, radius = corner, center = c, style = Stroke(width = thin * 1.5f))
                 }
                 FtHandle.T, FtHandle.B, FtHandle.L, FtHandle.R -> {
                     val flat = h == FtHandle.T || h == FtHandle.B
@@ -184,11 +185,10 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
                     val round = CornerRadius(shortHalf, shortHalf)
                     drawRoundRect(shade, tl + drop, Size(w, t), round)
                     drawRoundRect(Color.White, tl, Size(w, t), round)
-                    drawRoundRect(FtColor, tl, Size(w, t), round, style = Stroke(width = thin * 1.5f))
                 }
                 FtHandle.Rot -> {
-                    val rad = Dimens.pad8.toPx() * touch / s
-                    val leg = Dimens.pad16.toPx() * touch / s
+                    val rad = Dimens.pad4.toPx() * touch / s
+                    val leg = Dimens.pad8.toPx() * 0.75f * touch / s
                     val k = rad * 0.4477f
                     fun bracket(shift: Offset): Path {
                         val p = Path()
@@ -202,10 +202,8 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
                         p.lineTo(c.x - leg - rad + shift.x, c.y + shift.y)
                         return p
                     }
-                    val line = Dimens.pad8.toPx() * touch / s
-                    val rim = thin * 1.5f
-                    drawPath(bracket(drop), shade, style = Stroke(width = line + rim * 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawPath(bracket(Offset.Zero), FtColor, style = Stroke(width = line + rim * 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    val line = Dimens.pad2.toPx() * 1.25f * touch / s
+                    drawPath(bracket(drop), shade, style = Stroke(width = line + lift, cap = StrokeCap.Round, join = StrokeJoin.Round))
                     drawPath(bracket(Offset.Zero), Color.White, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
