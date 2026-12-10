@@ -94,7 +94,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("رؤوس أسهم", sel.any { it.kind == ShapeKind.Line }) { open("arrows") }.withIcon(LucideR.drawable.lucide_ic_move_right),
                 MenuEntry(
                     "تحويل الحد",
-                    sel.any { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill },
+                    sel.any { it.kind == ShapeKind.Line || it.style != PaintStyle.Fill },
                 ) { editor.outlineSelected() }.withIcon(LucideR.drawable.lucide_ic_circle_dashed),
                 MenuEntry("إنشاء مسار مركب", many) { editor.makeCompound() },
                 MenuEntry("فك المسار المركب", sel.any { it.kind == ShapeKind.Custom }) { editor.releaseCompound() },

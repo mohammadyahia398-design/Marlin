@@ -5450,13 +5450,14 @@ class Editor {
 
     fun outlineSelected() {
         val n = replaceSelected { s ->
-            if (s.kind == ShapeKind.Line) {
-                null
-            } else {
-                borderOutline(s.path, s.style)?.let { customShape(s.id, it, PaintStyle.Fill, s.color, s.gradient) }
+            // A plain line is already a filled capsule: it becomes a free shape; with a border, the border does.
+            val out = if (s.kind == ShapeKind.Line && s.style == PaintStyle.Fill) s.path else borderOutline(s.path, s.style)
+            out?.let {
+                customShape(s.id, it, PaintStyle.Fill, s.color, s.gradient)
+                    .copy(mix = s.mix, mask = s.mask, layer = s.layer, name = s.name, hidden = s.hidden, locked = s.locked)
             }
         }
-        message = if (n == 0) "اختر شكلًا له حد (حد داخلي أو وسط أو خارجي)" else "صار الحد شكلًا مستقلًا"
+        message = if (n == 0) "اختر خطًا أو شكلًا له حد (حد داخلي أو وسط أو خارجي)" else "صار الحد شكلًا مستقلًا"
     }
 
     fun simplifySelected(tol: Float) {
