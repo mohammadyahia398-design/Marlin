@@ -24,6 +24,42 @@ const val LP_WIDTH_MAX = 60f
 /** The paint of a face nobody painted yet: it draws nothing but can be touched. */
 const val LP_UNPAINTED = 0x00FFFFFFL
 
+/** The name of the inner group that keeps the shapes a Live Paint group was cut from. */
+const val LP_INK = "Live Paint خطوط"
+
+/** True for a shape a Live Paint group was cut from: moving it cuts the faces again. */
+fun lpIsInk(s: Shape): Boolean = s.groups.any { it.name == LP_INK }
+
+/** True for a face of a Live Paint group (not its ink, not a painted edge). */
+fun lpIsFace(s: Shape): Boolean = lpGroupOf(s) != null && s.name != LP_EDGE_NAME && !lpIsInk(s)
+
+/**
+ * [s] kept as ink: a line or a border stays as drawn; a fill gives its paint to the faces and the
+ * shape itself paints nothing, yet still cuts and can be touched and moved.
+ */
+fun lpInk(s: Shape): Shape {
+    if (!s.isFilled()) return s
+    val ap = s.appearance?.let { a -> a.copy(fills = a.fills.map { FillLayer(LP_UNPAINTED) }) }
+    return s.copy(color = LP_UNPAINTED, gradient = null, appearance = ap, shadows = emptyList())
+}
+
+/** A point inside the [rings] of a piece, for carrying a face's paint over when it is cut again; null when none is found. */
+private fun lpInside(rings: List<List<Offset>>): Offset? {
+    val pts = rings.flatten()
+    if (pts.isEmpty()) return null
+    val l = pts.minOf { it.x }
+    val r = pts.maxOf { it.x }
+    val t = pts.minOf { it.y }
+    val b = pts.maxOf { it.y }
+    val mid = Offset((l + r) / 2f, (t + b) / 2f)
+    if (inRings(rings, mid)) return mid
+    for (i in 1..7) for (j in 1..7) {
+        val q = Offset(l + (r - l) * i / 8f, t + (b - t) * j / 8f)
+        if (inRings(rings, q)) return q
+    }
+    return null
+}
+
 /** The group of a face or an edge made by Live Paint; null for any other shape. */
 fun lpGroupOf(s: Shape): Long? = s.groups.lastOrNull { it.name == LP_GROUP }?.id
 
@@ -76,15 +112,19 @@ fun lpSource(s: Shape): Shape? {
  * closed gap between them. A piece keeps the paint of the front-most shape over it; a gap starts
  * unpainted. With a [gapSize] above zero, openings up to that wide count as closed. Null on failure.
  */
-fun livePaintFaces(sources: List<Shape>, gapSize: Float, newId: () -> Long): List<Shape>? {
+fun livePaintFaces(sources: List<Shape>, gapSize: Float, newId: () -> Long): List<Shape>? =
+    livePaintCut(sources, gapSize, newId)?.map { it.first }
+
+/** [livePaintFaces] with a point inside each face (null when none was found). */
+fun livePaintCut(sources: List<Shape>, gapSize: Float, newId: () -> Long): List<Pair<Shape, Offset?>>? {
     val state = startBuild(sources, LP_UNPAINTED, gapSize) ?: return null
-    val out = ArrayList<Shape>()
+    val out = ArrayList<Pair<Shape, Offset?>>()
     for (r in state.regions) {
         val s = r.shape
         val fill = s.appearance?.fills?.firstOrNull()
         val color = fill?.color ?: s.color
         val gradient = if (s.appearance != null) fill?.gradient else s.gradient
-        out.add(customShape(newId(), s.path, PaintStyle.Fill, color, gradient).copy(shadows = s.shadows))
+        out.add(customShape(newId(), s.path, PaintStyle.Fill, color, gradient).copy(shadows = s.shadows) to lpInside(r.rings))
     }
     return out
 }

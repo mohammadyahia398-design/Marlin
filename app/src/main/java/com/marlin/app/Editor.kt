@@ -26,8 +26,14 @@ class Editor {
     var shapes: List<Shape>
         get() = shapesState
         set(v) {
+            val old = shapesState
             shapesState = settle(v)
+            if (!lpBusy) lpWatch(old, shapesState)
         }
+
+    /** Live Paint groups whose ink moved while the faces stayed: they are cut again once the finger lifts. */
+    private val lpStale = HashSet<Long>()
+    private var lpBusy = false
 
     /** The artboards, left to right. The first is the one every drawing starts with. */
     var boards by mutableStateOf(DEFAULT_BOARDS)
@@ -1123,7 +1129,13 @@ class Editor {
     var bottomInset by mutableFloatStateOf(0f)
 
     /** True while a finger drags on the canvas (a stroke, a move, a pan); the bars fade meanwhile. */
-    var dragging by mutableStateOf(false)
+    private var draggingState by mutableStateOf(false)
+    var dragging: Boolean
+        get() = draggingState
+        set(v) {
+            draggingState = v
+            if (!v && lpStale.isNotEmpty()) lpReliveAll()
+        }
 
     private var rotTopLock: Boolean? = null
 
@@ -2348,12 +2360,13 @@ class Editor {
             return
         }
         if (sources.size > BUILD_MAX_SHAPES) {
-            message = "البنّاء يعمل على $BUILD_MAX_SHAPES شكلًا كحد أقصى: حدد بعضها أولًا"
+            message = "البنّاء يعمل على $BUILD_MAX_SHAPES شكلًا كحد أقصى (المحدد ${sources.size}): حدد بعضها أولًا"
             return
         }
-        val state = startBuild(sources, buildColor ?: SHAPE_COLOR, gapSize)
+        buildWalls = sources.filter { isWall(it) }.map { it.id }
+        val state = builderStart(sources.map { it.id }.toSet(), gapSize)
         if (state == null) {
-            message = "تعذّر تحليل الأشكال: قلّل عددها أو حرّك أحدها قليلًا"
+            message = "تعذّر تحليل الأشكال: أكثر من $BUILD_MAX_REGIONS قطعة أو أشكال معقدة. قلّل عددها أو حرّك أحدها قليلًا"
             return
         }
         build = state
@@ -2364,6 +2377,29 @@ class Editor {
         multiSelect = false
         tool = Tool.Builder
         message = null
+    }
+
+    /** Lines in the builder: they cut the pieces but stay lines. */
+    private var buildWalls = listOf<Long>()
+
+    /** A line or an open path with no fill: a wall for the builder, not a piece. */
+    private fun isWall(s: Shape): Boolean =
+        !s.isFilled() && (s.kind == ShapeKind.Line || pathToContours(s.path).all { !it.closed })
+
+    /** Starts the builder on the shapes [ids] (the open session's ones and its lines) with gap size [gap]. */
+    private fun builderStart(ids: Set<Long>, gap: Float): BuildState? {
+        val list = shapes.filter { it.id in ids || it.id in buildWalls }
+        val walls = list.filter { it.id in buildWalls }.map { it.path }
+        return try {
+            startBuild(list.filter { it.id !in buildWalls }, buildColor ?: SHAPE_COLOR, gap, walls)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** A ready gap size; the one already on turns it off. */
+    fun pickGapPreset(v: Float) {
+        changeGapSize(if (gapSize == v) 0f else v)
     }
 
     fun chooseBuildMode(m: BuildMode) {
@@ -2379,8 +2415,7 @@ class Editor {
             buildTrial = null
             return
         }
-        val sources = shapes.filter { it.id in state.sources }
-        buildTrial = startBuild(sources, buildColor ?: SHAPE_COLOR, v)
+        buildTrial = builderStart(state.sources, v)
     }
 
     fun changeGapSize(v: Float) {
@@ -2399,8 +2434,7 @@ class Editor {
             message = "اضغط «تم» أو «إلغاء» قبل تغيير حجم الفجوة"
             return
         }
-        val sources = shapes.filter { it.id in state.sources }
-        val next = startBuild(sources, buildColor ?: SHAPE_COLOR, v)
+        val next = builderStart(state.sources, v)
         if (next == null) {
             message = "تعذّر سدّ الفجوات بهذا الحجم: جرّب حجمًا أصغر"
             return
@@ -2430,6 +2464,18 @@ class Editor {
 
     fun buildDrag(from: Offset, to: Offset) {
         for (q in strokeSamples(from, to, 4f / scale)) buildTouch(q)
+    }
+
+    /** Every piece the rectangle from [a] to [b] reaches, as one stroke. */
+    fun buildRect(a: Offset, b: Offset) {
+        val state = build ?: return
+        val box = android.graphics.RectF(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
+        val ids = state.regions.filter { r ->
+            r.rings.any { ring -> ring.any { box.contains(it.x, it.y) } } ||
+                inRings(r.rings, Offset(box.left, box.top)) || inRings(r.rings, Offset(box.centerX(), box.centerY()))
+        }.map { it.id }
+        buildStroke = ids
+        buildRelease()
     }
 
     fun buildCancelStroke() {
@@ -2481,7 +2527,7 @@ class Editor {
         remember()
         nextId += made.size
         shapes = list
-        selectedIds = made.takeLast(1)
+        selectedIds = made
     }
 
     // ---- square grid ----
@@ -2754,6 +2800,17 @@ class Editor {
         keyId = top.id
     }
 
+    /** A long press on [id] in a selection of two or more makes it the key; on the key itself, drops it. */
+    fun holdKey(id: Long) {
+        if (keyId == id && key != null) {
+            keyId = null
+            message = "أُلغي مرجع المحاذاة"
+            return
+        }
+        keyId = id
+        message = "صار مرجع المحاذاة: المحاذاة تحرّك الباقي إليه"
+    }
+
     private fun alignToKey(edge: Edge, k: Shape) {
         // The key's own group stays with it.
         val still = unitOf(k.id).toSet() + k.id
@@ -2872,6 +2929,50 @@ class Editor {
             val mk = s.mask
             if (s.id !in ids || mk == null) s else s.copy(mask = if (invert) mk.copy(invert = !mk.invert) else mk.copy(clip = !mk.clip))
         }
+    }
+
+    /** While the mask art is out for editing: the shape it masks, the art, and the mask's settings. */
+    var maskEdit by mutableStateOf<Triple<Long, Long, OpacityMask>?>(null)
+        private set
+
+    /** Edit Mask: the mask art of the one selected shape comes out over it, ready to move or reshape. */
+    fun maskEditBegin() {
+        val s = single
+        val mk = s?.mask
+        if (s == null || mk == null) {
+            message = "حدد شكلًا واحدًا له قناع شفافية"
+            return
+        }
+        val art = mk.art.copy(id = nextId++, groups = s.groups, layer = s.layer, hidden = false, locked = false)
+        remember()
+        val at = shapes.indexOfFirst { it.id == s.id } + 1
+        shapes = shapes.take(at) + art + shapes.drop(at)
+        maskEdit = Triple(s.id, art.id, mk)
+        selectedIds = listOf(art.id)
+        multiSelect = false
+        message = "حرّك القناع أو عدّله، ثم «تم»"
+    }
+
+    /** Puts the edited art back as the mask. */
+    fun maskEditDone() {
+        val (tid, aid, mk) = maskEdit ?: return
+        maskEdit = null
+        val art = shapes.firstOrNull { it.id == aid }
+        if (art == null || shapes.none { it.id == tid }) {
+            selectedIds = if (shapes.any { it.id == tid }) listOf(tid) else emptyList()
+            message = null
+            return
+        }
+        remember()
+        shapes = shapes.mapNotNull {
+            when (it.id) {
+                aid -> null
+                tid -> it.copy(mask = mk.copy(art = art.copy(groups = mk.art.groups, layer = mk.art.layer)))
+                else -> it
+            }
+        }
+        selectedIds = listOf(tid)
+        message = null
     }
 
     // ---- golden ratio ----
@@ -3120,6 +3221,10 @@ class Editor {
         rulerGuides = rulerGuides + RulerGuide(id, vertical, at)
         return id
     }
+
+    /** The guide being dragged and the finger on screen, for its position label; null otherwise. */
+    var guideLabel by mutableStateOf<Pair<Int, Offset>?>(null)
+        internal set
 
     fun guideMove(id: Int, at: Float) {
         rulerGuides = rulerGuides.map { if (it.id == id) it.copy(at = at) else it }
@@ -4378,14 +4483,95 @@ class Editor {
             return
         }
         val ids = picked.map { it.id }.toSet()
-        val grouped = withNewGroup(made.map { it.copy(groups = sel.last().groups.take(scope.size), layer = sel.last().layer) }, LP_GROUP)
+        val base = sel.last().groups.take(scope.size)
+        val lay = sel.last().layer
+        // The shapes stay in the group as its ink: moving one cuts the faces again.
+        val inkRef = GroupRef(newGroupId(), LP_INK)
+        val inks = picked.map { lpInk(it).copy(groups = it.groups.take(scope.size) + inkRef, layer = lay) }
+        val grouped = withNewGroup(made.map { it.copy(groups = base, layer = lay) } + inks, LP_GROUP)
         remember()
         val first = shapes.indexOfFirst { it.id in ids }
         shapes = shapes.take(first).filter { it.id !in ids } + grouped + shapes.drop(first).filter { it.id !in ids }
         selectedIds = grouped.map { it.id }
         multiSelect = false
         selectTool(Tool.LivePaint)
-        message = "صارت ${grouped.size} منطقة: اختر لونًا ثم المس منطقة أو حدًّا"
+        message = "صارت ${made.size} منطقة: اختر لونًا ثم المس منطقة أو حدًّا. تحريك شكل من المجموعة يعيد التقسيم"
+    }
+
+    /** True when [n] is not drawn where ink [o] was: another place, outline or border. */
+    private fun inkMoved(o: Shape, n: Shape): Boolean =
+        o.a != n.a || o.b != n.b || o.base !== n.base || o.kind != n.kind || o.corners != n.corners ||
+            o.cornersOff != n.cornersOff || o.cornerKind != n.cornerKind || o.cornerKinds != n.cornerKinds ||
+            o.hidden != n.hidden || o.style != n.style || o.appearance?.borders != n.appearance?.borders
+
+    /** Marks the Live Paint groups whose ink changed from [old] to [next] while their faces did not. */
+    private fun lpWatch(old: List<Shape>, next: List<Shape>) {
+        if (old === next) return
+        val oldInk = old.filter { lpIsInk(it) }
+        if (oldInk.isEmpty()) return
+        val byId = HashMap<Long, Shape>()
+        for (n in next) byId[n.id] = n
+        val groups = HashSet<Long>()
+        for (o in oldInk) {
+            val n = byId[o.id]
+            if (n === o) continue
+            val g = lpGroupOf(o) ?: continue
+            if (n == null || !lpIsInk(n) || lpGroupOf(n) != g || inkMoved(o, n)) groups.add(g)
+        }
+        for (g in groups) {
+            val before = old.filter { lpIsFace(it) && lpGroupOf(it) == g }
+            val after = next.filter { lpIsFace(it) && lpGroupOf(it) == g }
+            if (before.isNotEmpty() && before.size == after.size && before.indices.all { before[it] === after[it] }) lpStale.add(g)
+        }
+        if (lpStale.isNotEmpty() && !draggingState) lpReliveAll()
+    }
+
+    private fun lpReliveAll() {
+        val gs = lpStale.toList()
+        lpStale.clear()
+        lpBusy = true
+        try {
+            for (g in gs) lpRelive(g)
+        } finally {
+            lpBusy = false
+        }
+    }
+
+    /** Live Paint, live: group [g] is cut again from its ink; each new face keeps the paint of the old face it lies in. */
+    private fun lpRelive(g: Long) {
+        val list = shapesState
+        val faces = list.filter { lpIsFace(it) && lpGroupOf(it) == g }
+        val edges = list.filter { lpGroupOf(it) == g && it.name == LP_EDGE_NAME }
+        val sources = list.filter { lpIsInk(it) && lpGroupOf(it) == g }.mapNotNull { lpSource(it) }
+        if (faces.isEmpty() || sources.isEmpty()) return
+        val cut = try {
+            livePaintCut(sources, gapSize) { nextId++ }
+        } catch (e: Exception) {
+            null
+        }
+        if (cut.isNullOrEmpty()) {
+            message = "تعذّر إعادة تقسيم Live Paint: المناطق كثيرة أو الأشكال معقدة"
+            return
+        }
+        val boxes = faces.map { boundsOf(it.path) }
+        val tmpl = faces.first()
+        val made = cut.map { (f, at) ->
+            val i = if (at == null) -1 else faces.indices.lastOrNull { boxes[it].contains(at.x, at.y) && faces[it].contains(at, 0f) } ?: -1
+            val old = faces.getOrNull(i)
+            val painted = if (old != null) {
+                f.copy(color = old.color, gradient = old.gradient, appearance = old.appearance, shadows = old.shadows)
+            } else {
+                f
+            }
+            painted.copy(groups = tmpl.groups, layer = tmpl.layer)
+        }
+        val gone = (faces + edges).map { it.id }.toHashSet()
+        val at = list.indexOfFirst { it.id in gone }
+        val kept = list.filter { it.id !in gone }
+        shapesState = settle(kept.take(at) + made + kept.drop(at))
+        val alive = shapesState.map { it.id }.toHashSet()
+        selectedIds = selectedIds.filter { it in alive }
+        if (edges.isNotEmpty()) message = "أُعيد تقسيم Live Paint، وأُزيلت الحدود الملوّنة"
     }
 
     /** The face or edge the finger now on the canvas would paint or clear; null when nothing is there. */
@@ -4393,7 +4579,7 @@ class Editor {
         private set
 
     fun livePaintHover(p: Offset, tolPx: Float) {
-        val faces = shapes.filter { lpGroupOf(it) != null && it.name != LP_EDGE_NAME && it.touchable }
+        val faces = shapes.filter { lpIsFace(it) && it.touchable }
         if (faces.isEmpty()) {
             lpPreview = null
             return
@@ -4437,7 +4623,7 @@ class Editor {
             message = "اختر لونًا من الدوائر أولًا"
             return
         }
-        val faces = shapes.filter { lpGroupOf(it) != null && it.name != LP_EDGE_NAME && it.touchable }
+        val faces = shapes.filter { lpIsFace(it) && it.touchable }
         if (faces.isEmpty()) {
             message = "لا مناطق بعد: حدد أشكالًا ثم «تقسيم المحدد»"
             return
@@ -5122,6 +5308,14 @@ class Editor {
         copySelected()
         deleteSelected()
         pasteAt = 0f
+    }
+
+    /** Paste in Place: the copies land exactly where the originals were. */
+    fun pasteInPlace() {
+        val step = pasteAt
+        pasteAt = 0f
+        pasteClip()
+        pasteAt = step
     }
 
     fun pasteClip() {

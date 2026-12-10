@@ -17,6 +17,12 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
         }
         return
     }
+    if (editor.maskEdit != null) {
+        ActionRow {
+            ActionButton("تم", true) { editor.maskEditDone() }
+        }
+        return
+    }
     when (editor.tool) {
         Tool.Corner -> ActionBar {
             add(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا") { editor.toggleAllCorners() }
@@ -46,11 +52,14 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
         }
         Tool.Builder -> {
             ActionRow { BuilderSwatches(editor) }
-            ActionBar(8) {
+            ActionBar(9) {
                 for (m in BuildMode.entries) {
                     add(if (editor.buildMode == m) "✓ ${m.label}" else m.label) { editor.chooseBuildMode(m) }
                 }
-                add(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات") { open("gaps") }
+                for ((name, v) in GAP_PRESETS) {
+                    add(if (editor.gapSize == v) "✓ فجوات: $name" else "فجوات: $name") { editor.pickGapPreset(v) }
+                }
+                more(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات") { open("gaps") }
                 add("تم", pinned = true) { editor.finishBuild() }
                 add("إلغاء", pinned = true) { editor.cancelBuild() }
             }
@@ -148,12 +157,17 @@ private fun ActionList.shapeActions(editor: Editor) {
 
 /** The buttons of a context bar, listed in order; [pinned] ones (like «تم») always stay in sight. */
 internal class ActionList {
-    class Item(val label: String, val enabled: Boolean, val pinned: Boolean, val onClick: () -> Unit)
+    class Item(val label: String, val enabled: Boolean, val pinned: Boolean, val onClick: () -> Unit, val later: Boolean = false)
 
     val items = ArrayList<Item>()
 
     fun add(label: String, enabled: Boolean = true, pinned: Boolean = false, onClick: () -> Unit) {
         items.add(Item(label, enabled, pinned, onClick))
+    }
+
+    /** A button that always waits under «⋯». */
+    fun more(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+        items.add(Item(label, enabled, false, onClick, later = true))
     }
 }
 
@@ -166,14 +180,14 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
     val all = ActionList().apply(build).items
     var open by remember { mutableStateOf(false) }
     ActionRow {
-        if (all.size <= max) {
+        if (all.size <= max && all.none { it.later }) {
             for (e in all) ActionButton(e.label, e.enabled, e.onClick)
         } else {
             var room = max - 1 - all.count { it.pinned }
             val shown = ArrayList<ActionList.Item>()
             val rest = ArrayList<ActionList.Item>()
             for (e in all) {
-                if (e.pinned || room-- > 0) shown.add(e) else rest.add(e)
+                if (e.pinned || (!e.later && room-- > 0)) shown.add(e) else rest.add(e)
             }
             for (e in shown) ActionButton(e.label, e.enabled, e.onClick)
             val entries = rest.map { MenuEntry(it.label, it.enabled, it.onClick) }

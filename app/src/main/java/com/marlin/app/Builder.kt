@@ -28,15 +28,23 @@ data class BuildState(
     val cut: Set<Long> = emptySet(),
     val deletedAny: Boolean = false,
     val nextRegion: Int = 0,
+    /** Lines cut the pieces, so joined pieces close the thin cut between them. */
+    val walled: Boolean = false,
 ) {
     val changed: Boolean get() = deletedAny || regions.any { it.independent }
 
     fun regionAt(p: Offset): Region? = regions.firstOrNull { inRings(it.rings, p) }
 }
 
-const val BUILD_MAX_SHAPES = 24
+const val BUILD_MAX_SHAPES = 48
 const val GAP_SIZE_MAX = 60f
-private const val BUILD_MAX_REGIONS = 500
+const val BUILD_MAX_REGIONS = 1000
+
+/** The ready gap sizes of the builder: small, medium, large. */
+val GAP_PRESETS = listOf("صغير" to 6f, "متوسط" to 16f, "كبير" to 36f)
+
+/** How wide a line cuts the pieces it crosses. */
+private const val WALL_WIDTH = 1f
 
 private fun pathOp(a: APath, b: APath, type: APath.Op): APath? {
     val out = APath()
@@ -73,6 +81,12 @@ private fun pieces(path: APath): List<Piece> {
         val p = contoursToPath(group.map { contours[keep[it]] }, APath.FillType.EVEN_ODD)
         Piece(p, group.map { rings[it] })
     }
+}
+
+/** [path] with the cuts left by lines closed; inside [within] when given. */
+private fun closeCuts(path: APath, within: APath?): APath {
+    val big = grown(path, WALL_WIDTH * 2f) ?: return path
+    return if (within == null) big else pathOp(big, within, APath.Op.INTERSECT) ?: path
 }
 
 /** Union of outlines as one clean path; null when it fails or nothing is left. */
@@ -128,7 +142,7 @@ private fun closedGaps(covered: APath, size: Float): List<APath> {
  * With a [gapSize] above zero, openings up to that wide count as closed, so a shape drawn with
  * a small break still encloses its inside.
  */
-fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f): BuildState? {
+fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f, walls: List<APath> = emptyList()): BuildState? {
     var cells = listOf<Cell>()
     var covered = APath()
     for (s in sources) {
@@ -144,6 +158,20 @@ fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f): Build
         covered = pathOp(covered, s.path, APath.Op.UNION) ?: return null
         cells = next
         if (cells.size > BUILD_MAX_REGIONS) return null
+    }
+    // Lines cut the pieces they cross and close the gaps they span, but stay lines.
+    if (walls.isNotEmpty()) {
+        var wall: APath? = null
+        for (w in walls) {
+            val band = lpBand(w, WALL_WIDTH)
+            wall = if (wall == null) band else pathOp(wall, band, APath.Op.UNION) ?: return null
+        }
+        val cut = wall ?: APath()
+        cells = cells.mapNotNull { c ->
+            val rest = pathOp(c.path, cut, APath.Op.DIFFERENCE) ?: return null
+            if (isSliver(rest)) null else Cell(rest, c.cover, c.top)
+        }
+        covered = pathOp(covered, cut, APath.Op.UNION) ?: return null
     }
     val regions = ArrayList<Region>()
     var id = 0
@@ -188,7 +216,7 @@ fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f): Build
         }
     }
     if (regions.isEmpty() || regions.size > BUILD_MAX_REGIONS) return null
-    return BuildState(sources.map { it.id }.toSet(), regions, nextRegion = id)
+    return BuildState(sources.map { it.id }.toSet(), regions, nextRegion = id, walled = walls.isNotEmpty())
 }
 
 /**
@@ -232,7 +260,8 @@ fun BuildState.apply(ids: List<Int>, mode: BuildMode, color: Long?): BuildState?
                 },
             )
         } else {
-            val path = unite(hit.map { it.shape.path }) ?: return null
+            val joined = unite(hit.map { it.shape.path }) ?: return null
+            val path = if (walled) closeCuts(joined, null) else joined
             // A gap only lends its color when nothing else was touched.
             val base = (hit.firstOrNull { it.cover.isNotEmpty() || it.independent } ?: hit[0]).shape
             val shape = recolor(customShape(0L, path, base.style, base.color, base.gradient, base.appearance).carrying(base))
@@ -266,7 +295,8 @@ fun BuildState.finish(all: List<Shape>, firstId: Long): Pair<List<Shape>, List<L
         } else {
             val rest = regions.filter { !it.independent && it.owner == s.id }
             if (rest.isNotEmpty()) {
-                val path = unite(rest.map { it.shape.path }) ?: return null
+                val joined = unite(rest.map { it.shape.path }) ?: return null
+                val path = if (walled) closeCuts(joined, s.path) else joined
                 out.add(customShape(s.id, path, s.style, s.color, s.gradient, s.appearance).carrying(s, whole = true))
             }
         }

@@ -135,7 +135,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         eyedropperGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
                     }
-                    if (editor.rulersOn && editor.viewAngle == 0f) {
+                    if (editor.rulersOn) {
                         val ruler = RULER_DP.dp.toPx()
                         if (down.position.x < ruler || down.position.y < ruler) {
                             rulerGesture(editor, down, ruler)
@@ -294,9 +294,15 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             first
                         } else {
                             if (holdable) {
-                                // Held still on the canvas: the eyedropper, and the touch ends there.
                                 held = true
-                                editor.holdEyedrop(startWorld, hitTolerance)
+                                val id = hitId
+                                if (mode == Gesture.Move && id != null && editor.selectedIds.size >= 2 && id in editor.selectedIds) {
+                                    // Held on a shape of a multiple selection: it becomes the key of Align.
+                                    editor.holdKey(id)
+                                } else {
+                                    // Held still on the canvas: the eyedropper, and the touch ends there.
+                                    editor.holdEyedrop(startWorld, hitTolerance)
+                                }
                             } else {
                                 cornerLong = true
                                 editor.cycleKindAt(corner)
@@ -671,7 +677,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawCircle(SnapColor, radius = Dimens.markDotLarge.toPx() / s, center = it, style = Stroke(width = Dimens.strokeMid.toPx() / s))
             }
         }
-        if (editor.rulersOn && editor.viewAngle == 0f) drawRulers(editor)
+        if (editor.rulersOn) drawRulers(editor)
     }
 }
 
@@ -755,7 +761,8 @@ private suspend fun AwaitPointerEventScope.builderGesture(
     down: PointerInputChange,
     slop: Float,
 ) {
-    var last = editor.toWorld(down.position)
+    val start = editor.toWorld(down.position)
+    var last = start
     val onPiece = editor.buildTouch(last)
     var multi = false
     var dragged = false
@@ -769,25 +776,25 @@ private suspend fun AwaitPointerEventScope.builderGesture(
         } else if (!multi && pressed == 1) {
             val ch = event.changes.first()
             val total = ch.position - down.position
-            var started = false
-            if (!dragged && total.getDistance() > slop) {
-                dragged = true
-                started = true
-            }
+            if (!dragged && total.getDistance() > slop) dragged = true
             if (dragged) {
                 if (onPiece) {
                     val now = editor.toWorld(ch.position)
                     editor.buildDrag(last, now)
                     last = now
                 } else {
-                    editor.pan(if (started) total else ch.positionChange())
+                    // Off the pieces a drag draws a rectangle; two fingers move the view.
+                    editor.pick.marquee = start to editor.toWorld(ch.position)
                 }
             }
         }
         event.changes.forEach { it.consume() }
         if (pressed == 0) break
     }
-    if (!multi) editor.buildRelease()
+    val box = editor.pick.marquee
+    editor.pick.marquee = null
+    if (multi) return
+    if (!onPiece && box != null) editor.buildRect(box.first, box.second) else editor.buildRelease()
 }
 
 /** Measure: a drag lays the distance line, two fingers zoom and keep the previous one. */

@@ -51,6 +51,7 @@ fun TopBar(
             MenuEntry("قص", hasSel) { editor.cutSelected() },
             MenuEntry("نسخ", hasSel) { editor.copySelected() },
             MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
+            MenuEntry("لصق في المكان", editor.canPaste) { editor.pasteInPlace() },
         ),
     )
     OnDark {
@@ -84,6 +85,7 @@ fun TopBar(
                                 MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
                                 MenuEntry("تكرار", hasSel) { editor.duplicateSelected() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
                                 MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
+                                MenuEntry("لصق في المكان", editor.canPaste) { editor.pasteInPlace() },
                                 MenuEntry("حذف", hasSel) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
                                 MenuEntry("إلغاء التحديد", hasSel) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_square_x),
                                 MenuEntry("للأمام", hasSel) { editor.bringToFront() }.withIcon(LucideR.drawable.lucide_ic_bring_to_front),
