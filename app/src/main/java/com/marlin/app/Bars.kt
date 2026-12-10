@@ -145,7 +145,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
         MenuEntry("قلب أفقي") { editor.flipSelected(true) }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal),
         MenuEntry("قلب عمودي") { editor.flipSelected(false) }.withIcon(LucideR.drawable.lucide_ic_flip_vertical),
         MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling),
-        MenuEntry("قيم", editor.single != null) { open("box") }.withIcon(LucideR.drawable.lucide_ic_scaling),
+        MenuEntry("قيم", editor.selectedIds.isNotEmpty()) { open("transform") }.withIcon(LucideR.drawable.lucide_ic_scaling),
     )
     val cornered = editor.single
     turn.add(MenuEntry(if (editor.cornerHandlesShown) "✓ مقابض الزوايا" else "مقابض الزوايا", cornered != null && cornered.kind != ShapeKind.Line) { editor.toggleCornerHandles() })

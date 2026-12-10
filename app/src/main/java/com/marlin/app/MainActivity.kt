@@ -734,6 +734,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         )
         "repeatGrid" -> if (b != null) GridDialog(editor, b.width(), b.height()) { dialog = null }
         "each" -> if (editor.selectedIds.isNotEmpty()) TransformEachDialog(editor) { dialog = null }
+        "transform" -> if (editor.selectedIds.isNotEmpty()) TransformDialog(editor) { dialog = null }
         "rename" -> editor.currentGroupName?.let { name ->
             RenameDialog(
                 initial = name,

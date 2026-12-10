@@ -68,6 +68,21 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         perspectiveGesture(editor, down, handleRadius)
                         return@awaitEachGesture
                     }
+                    if (editor.tool == Tool.Pen) {
+                        val ci = editor.curveEditHit(startWorld, handleRadius)
+                        if (ci >= 0) {
+                            editor.curveEditBegin(ci)
+                            holdGesture(editor) { editor.curveEditDrag(it) }
+                            editor.curveEditEnd()
+                            return@awaitEachGesture
+                        }
+                    }
+                    if (editor.tool == Tool.Select && editor.spiralHit(startWorld, handleRadius)) {
+                        editor.spiralBegin()
+                        holdGesture(editor) { editor.spiralDrag(it) }
+                        editor.spiralEnd()
+                        return@awaitEachGesture
+                    }
                     if (editor.tool == Tool.Select && editor.pick.mode != PickMode.Off) {
                         pickGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
@@ -432,6 +447,15 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 }
             }
 
+            for (c in editor.curveEditPoints) {
+                drawCircle(Color.White, radius = Dimens.markDotLarge.toPx() / s, center = c)
+                drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+            }
+            editor.spiralHandle?.let { h ->
+                drawCircle(Color.White, radius = Dimens.markDotLarge.toPx() / s, center = h)
+                drawCircle(SnapColor, radius = Dimens.markDotLarge.toPx() / s, center = h, style = Stroke(width = Dimens.strokeBold.toPx() / s))
+            }
+
             editor.perspCorners?.let { cs ->
                 val quad = Path()
                 quad.moveTo(cs[0].x, cs[0].y)
@@ -775,6 +799,24 @@ private suspend fun AwaitPointerEventScope.sliceGesture(
         if (!multi && !dragged) editor.sliceTap(start)
     } else if (!multi) {
         if (dragged) editor.sliceEnd() else editor.sliceTap(start)
+    }
+    editor.endGesture()
+}
+
+/** One finger moves what was grabbed (each position goes to [onMove] in world units); a second finger zooms instead. */
+private suspend fun AwaitPointerEventScope.holdGesture(editor: Editor, onMove: (Offset) -> Unit) {
+    var multi = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            onMove(editor.toWorld(event.changes.first().position))
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
     }
     editor.endGesture()
 }

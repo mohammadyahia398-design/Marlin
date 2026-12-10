@@ -1458,6 +1458,182 @@ class Editor {
         return out
     }
 
+    // ---- curvature path, edited after it is drawn ----
+
+    private class CurveEdit(val id: Long, val pts: List<Pair<Offset, Boolean>>, val closed: Boolean, val shape: Shape)
+
+    /** The last path drawn with «منحنى»; its points stay draggable until the tool changes or the shape changes some other way. */
+    private var curveEdit by mutableStateOf<CurveEdit?>(null)
+    private var curveIdx = -1
+
+    private fun liveCurve(): CurveEdit? {
+        val c = curveEdit ?: return null
+        if (tool != Tool.Pen || !curvature || penAnchors.isNotEmpty()) return null
+        return if (shapes.any { it === c.shape }) c else null
+    }
+
+    /** The points of the last «منحنى» path that can still be dragged; empty when none. */
+    val curveEditPoints: List<Offset>
+        get() = liveCurve()?.pts?.map { it.first } ?: emptyList()
+
+    /** The curve point within [radiusPx] screen pixels of [p], or -1. */
+    fun curveEditHit(p: Offset, radiusPx: Float): Int {
+        val c = liveCurve() ?: return -1
+        val r = radiusPx / scale
+        var best = -1
+        var bestD = r
+        c.pts.forEachIndexed { i, (q, _) ->
+            val d = (q - p).getDistance()
+            if (d <= bestD) {
+                best = i
+                bestD = d
+            }
+        }
+        return best
+    }
+
+    fun curveEditBegin(i: Int) {
+        if (liveCurve() == null) return
+        remember()
+        curveIdx = i
+    }
+
+    /** Moves the held point to [p] and draws the path again through all its points. */
+    fun curveEditDrag(p: Offset) {
+        val c = curveEdit ?: return
+        val i = curveIdx
+        if (i !in c.pts.indices) return
+        val pts = c.pts.mapIndexed { k, q -> if (k == i) p to q.second else q }
+        val raw = contoursToPath(listOf(curvatureSpline(pts, c.closed)), APath.FillType.WINDING)
+        val outline = if (c.closed) raw else strokeOutline(raw)
+        if (outline.isEmpty) return
+        val old = shapes.firstOrNull { it.id == c.id } ?: return
+        val made = customShape(c.id, outline, old.style, old.color, old.gradient, old.appearance).copy(
+            groups = old.groups, shadows = old.shadows, mix = old.mix, layer = old.layer,
+            hidden = old.hidden, locked = old.locked, name = old.name, mask = old.mask,
+        )
+        shapes = shapes.map { if (it.id == c.id) made else it }
+        curveEdit = CurveEdit(c.id, pts, c.closed, shapes.firstOrNull { it.id == c.id } ?: made)
+    }
+
+    fun curveEditEnd() {
+        curveIdx = -1
+    }
+
+    // ---- live spiral ----
+
+    private class SpiralEdit(
+        val id: Long, val r: Float, val turns: Float, val divergence: Float, val inner: Float,
+        val width: Float, val cw: Boolean, val cx: Float, val cy: Float, val handleDeg: Float, val shape: Shape,
+    )
+
+    /** The last spiral added; its handle stays until the shape changes some other way. */
+    private var spiralEdit by mutableStateOf<SpiralEdit?>(null)
+    private var spiralFrom: SpiralEdit? = null
+    private var spiralTurned = 0f
+    private var spiralLastDeg = 0f
+
+    private fun liveSpiral(): SpiralEdit? {
+        val e = spiralEdit ?: return null
+        if (tool != Tool.Select || single?.id != e.id) return null
+        return if (shapes.any { it === e.shape }) e else null
+    }
+
+    /** Where the spiral's handle sits: on its outer circle; null when there is none. */
+    val spiralHandle: Offset?
+        get() = liveSpiral()?.let { e ->
+            val a = Math.toRadians(e.handleDeg.toDouble())
+            Offset(e.cx + e.r * cos(a).toFloat(), e.cy + e.r * sin(a).toFloat())
+        }
+
+    fun spiralHit(p: Offset, radiusPx: Float): Boolean {
+        val h = spiralHandle ?: return false
+        return (h - p).getDistance() <= radiusPx / scale
+    }
+
+    fun spiralBegin() {
+        val e = liveSpiral() ?: return
+        remember()
+        spiralFrom = e
+        spiralTurned = 0f
+        spiralLastDeg = e.handleDeg
+    }
+
+    /** The handle follows [p]: its distance from the center sets the size, going round adds or removes turns. */
+    fun spiralDrag(p: Offset) {
+        val e = spiralFrom ?: return
+        val v = p - Offset(e.cx, e.cy)
+        val r = v.getDistance()
+        if (r < 1f) return
+        val deg = Math.toDegrees(kotlin.math.atan2(v.y, v.x).toDouble()).toFloat()
+        var step = deg - spiralLastDeg
+        while (step > 180f) step -= 360f
+        while (step < -180f) step += 360f
+        spiralTurned += step
+        spiralLastDeg = deg
+        val turns = (e.turns + (if (e.cw) spiralTurned else -spiralTurned) / 360f).coerceIn(0.25f, 50f)
+        val line = spiralPath(e.cx, e.cy, r, turns, e.divergence, e.inner, e.cw)
+        val outline = strokeOutline(line, e.width)
+        if (outline.isEmpty) return
+        val old = shapes.firstOrNull { it.id == e.id } ?: return
+        val made = customShape(e.id, outline, old.style, old.color, old.gradient, old.appearance).copy(
+            groups = old.groups, shadows = old.shadows, mix = old.mix, layer = old.layer,
+            hidden = old.hidden, locked = old.locked, name = old.name, mask = old.mask,
+        )
+        shapes = shapes.map { if (it.id == e.id) made else it }
+        spiralEdit = SpiralEdit(e.id, r, turns, e.divergence, e.inner, e.width, e.cw, e.cx, e.cy, deg, shapes.firstOrNull { it.id == e.id } ?: made)
+        message = "اللفات " + fmt(turns) + "، نصف القطر " + fmt(r)
+    }
+
+    fun spiralEnd() {
+        spiralFrom = null
+    }
+
+    // ---- transform values ----
+
+    /**
+     * Moves, sizes and turns the selection about a reference point ([fx], [fy]: 0, 0.5 or 1 of the box).
+     * Absolute: [v] is X, Y of that point, width, height and angle. Otherwise: move X, move Y, width %, height % and turn.
+     */
+    fun transformSelection(v: List<Float>, fx: Float, fy: Float, absolute: Boolean) {
+        val b = selectionBounds() ?: return
+        if (v.size < 5 || v.any { !it.isFinite() }) return
+        val rx = b.left + b.width() * fx
+        val ry = b.top + b.height() * fy
+        val sx: Float
+        val sy: Float
+        val deg: Float
+        val tx: Float
+        val ty: Float
+        if (absolute) {
+            sx = if (b.width() < 0.001f) 1f else v[2] / b.width()
+            sy = if (b.height() < 0.001f) 1f else v[3] / b.height()
+            deg = v[4] - boxAngle
+            tx = v[0] - rx
+            ty = v[1] - ry
+        } else {
+            tx = v[0]
+            ty = v[1]
+            sx = v[2] / 100f
+            sy = v[3] / 100f
+            deg = v[4]
+        }
+        if (sx <= 0f || sy <= 0f || sx > 1000f || sy > 1000f) {
+            message = "العرض والارتفاع أكبر من صفر"
+            return
+        }
+        if (sx == 1f && sy == 1f && deg == 0f && tx == 0f && ty == 0f) return
+        val m = Matrix()
+        m.setScale(sx, sy, rx, ry)
+        m.postRotate(deg, rx, ry)
+        m.postTranslate(tx, ty)
+        val id = single?.id
+        val was = boxAngle
+        applyToSelection(m, keepSquare = sx == sy)
+        if (id != null && deg != 0f) setBoxAngle(id, was + deg)
+        message = null
+    }
+
     private fun isConvexQuad(cs: List<Offset>): Boolean {
         var sign = 0
         for (i in 0 until 4) {
@@ -1477,6 +1653,7 @@ class Editor {
     fun selectTool(t: Tool) {
         if (t != tool) leavePen()
         if (perspCorners != null) cancelPerspective()
+        if (t != Tool.Pen) curveEdit = null
         freeTransformOn = false
         spin = SpinMode.Off
         tool = t
@@ -1855,10 +2032,16 @@ class Editor {
         val s = customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR)
         shapes = shapes + s
         selectedIds = listOf(s.id)
+        val kept = shapes.lastOrNull { it.id == s.id }
+        curveEdit = if (curvature && kept != null) CurveEdit(s.id, curvePts, closed, kept) else null
         curvePts = listOf()
         penAnchors = emptyList()
         penPlaced = false
-        message = if (closed) null else "المسار المفتوح صار خطًا بسُمك الخط العادي"
+        message = when {
+            curvature -> "اسحب نقاط المنحنى لتعديله، أو ابدأ مسارًا جديدًا"
+            closed -> null
+            else -> "المسار المفتوح صار خطًا بسُمك الخط العادي"
+        }
     }
 
     // ---- pencil ----
@@ -5617,6 +5800,9 @@ class Editor {
         val outline = strokeOutline(line, width)
         if (outline.isEmpty) return
         addGenerated(outline)
+        val s = shapes.lastOrNull() ?: return
+        spiralEdit = SpiralEdit(s.id, r, turns, divergence, innerPercent, width, direction >= 0f, cx, cy, 0f, s)
+        message = "اسحب المقبض: بعيدًا للتكبير، وحول المركز لتغيير اللفات"
     }
 
     private fun addShape(s: Shape) {
