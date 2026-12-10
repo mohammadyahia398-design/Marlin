@@ -68,7 +68,7 @@ fun lpSource(s: Shape): Shape? {
         else -> lpBand(s.path, w)
     } ?: return null
     if (!lpSolid(body)) return null
-    return customShape(s.id, body, PaintStyle.Fill, color, border?.gradient).copy(groups = s.groups, layer = s.layer)
+    return customShape(s.id, body, PaintStyle.Fill, color, border?.gradient).copy(groups = s.groups, layer = s.layer, shadows = s.shadows)
 }
 
 /**
@@ -84,7 +84,7 @@ fun livePaintFaces(sources: List<Shape>, gapSize: Float, newId: () -> Long): Lis
         val fill = s.appearance?.fills?.firstOrNull()
         val color = fill?.color ?: s.color
         val gradient = if (s.appearance != null) fill?.gradient else s.gradient
-        out.add(customShape(newId(), s.path, PaintStyle.Fill, color, gradient))
+        out.add(customShape(newId(), s.path, PaintStyle.Fill, color, gradient).copy(shadows = s.shadows))
     }
     return out
 }

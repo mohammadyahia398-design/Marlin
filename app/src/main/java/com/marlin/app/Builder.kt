@@ -38,9 +38,6 @@ const val BUILD_MAX_SHAPES = 24
 const val GAP_SIZE_MAX = 60f
 private const val BUILD_MAX_REGIONS = 500
 
-/** A live merge preview is drawn for at most this many pieces in one stroke. */
-const val BUILD_PREVIEW_MAX = 60
-
 private fun pathOp(a: APath, b: APath, type: APath.Op): APath? {
     val out = APath()
     return if (out.op(a, b, type)) out else null
@@ -144,6 +141,7 @@ fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f): Build
     for (c in cells) {
         for (part in pieces(c.path)) {
             val shape = customShape(0L, part.path, c.top.style, c.top.color, c.top.gradient, c.top.appearance)
+                .copy(shadows = c.top.shadows)
             regions.add(Region(id++, shape, part.rings, c.cover, c.top.id))
         }
     }
@@ -184,12 +182,20 @@ fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f): Build
     return BuildState(sources.map { it.id }.toSet(), regions, nextRegion = id)
 }
 
-/** The union of the pieces [ids] for the live preview of a merge; null for fewer than two, too many, or a failure. */
-fun BuildState.previewUnion(ids: List<Int>): APath? {
-    if (ids.size < 2 || ids.size > BUILD_PREVIEW_MAX) return null
-    val hit = ids.mapNotNull { id -> regions.firstOrNull { it.id == id } }
-    if (hit.size < 2) return null
-    return unite(hit.map { it.shape.path })
+/**
+ * The live merge preview grown by one piece: [acc] is the union so far (of every piece of [ids]
+ * but the last), so a stroke over any number of pieces costs one union per new piece.
+ * Null for fewer than two pieces or a failure.
+ */
+fun BuildState.previewGrow(acc: APath?, ids: List<Int>): APath? {
+    if (ids.size < 2) return null
+    val last = regions.firstOrNull { it.id == ids.last() } ?: return acc
+    val base = if (ids.size > 2) {
+        acc ?: return null
+    } else {
+        (regions.firstOrNull { it.id == ids.first() } ?: return null).shape.path
+    }
+    return pathOp(base, last.shape.path, APath.Op.UNION)
 }
 
 /** What a finished stroke over the pieces [ids] (in touch order) does; null when it fails. */
@@ -220,7 +226,7 @@ fun BuildState.apply(ids: List<Int>, mode: BuildMode, color: Long?): BuildState?
             val path = unite(hit.map { it.shape.path }) ?: return null
             // A gap only lends its color when nothing else was touched.
             val base = (hit.firstOrNull { it.cover.isNotEmpty() || it.independent } ?: hit[0]).shape
-            val shape = recolor(customShape(0L, path, base.style, base.color, base.gradient))
+            val shape = recolor(customShape(0L, path, base.style, base.color, base.gradient).copy(shadows = base.shadows))
             val rings = pathToContours(path).map { flatten(it.copy(closed = true)) }.filter { it.size >= 3 }
             val merged = Region(
                 nextRegion, shape, rings, hit.flatMap { it.cover }.toSet(), null, independent = true,
@@ -252,7 +258,7 @@ fun BuildState.finish(all: List<Shape>, firstId: Long): Pair<List<Shape>, List<L
             val rest = regions.filter { !it.independent && it.owner == s.id }
             if (rest.isNotEmpty()) {
                 val path = unite(rest.map { it.shape.path }) ?: return null
-                out.add(customShape(s.id, path, s.style, s.color, s.gradient, s.appearance))
+                out.add(customShape(s.id, path, s.style, s.color, s.gradient, s.appearance).copy(shadows = s.shadows))
             }
         }
         if (i == top) out.addAll(made)

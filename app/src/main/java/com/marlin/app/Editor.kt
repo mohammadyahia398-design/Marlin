@@ -2420,7 +2420,7 @@ class Editor {
         val r = state.regionAt(p) ?: return false
         if (r.id !in buildStroke) {
             buildStroke = buildStroke + r.id
-            buildPreview = if (buildMode == BuildMode.Merge) state.previewUnion(buildStroke) else null
+            buildPreview = if (buildMode == BuildMode.Merge) state.previewGrow(buildPreview, buildStroke) else null
         }
         return true
     }
@@ -4367,6 +4367,34 @@ class Editor {
         multiSelect = false
         selectTool(Tool.LivePaint)
         message = "صارت ${grouped.size} منطقة: اختر لونًا ثم المس منطقة أو حدًّا"
+    }
+
+    /** The face or edge the finger now on the canvas would paint or clear; null when nothing is there. */
+    var lpPreview by mutableStateOf<android.graphics.Path?>(null)
+        private set
+
+    fun livePaintHover(p: Offset, tolPx: Float) {
+        val faces = shapes.filter { lpGroupOf(it) != null && it.name != LP_EDGE_NAME && it.touchable }
+        if (faces.isEmpty()) {
+            lpPreview = null
+            return
+        }
+        val reach = tolPx / scale
+        lpPreview = try {
+            when (lpMode) {
+                LivePaintMode.Fill -> faces.lastOrNull { it.contains(p, 0f) }?.path
+                LivePaintMode.Edge -> lpEdgeAt(faces, p, reach, lpWidth)?.band
+                LivePaintMode.Clear -> shapes.lastOrNull {
+                    lpGroupOf(it) != null && it.name == LP_EDGE_NAME && it.touchable && it.contains(p, reach)
+                }?.path
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun livePaintHoverEnd() {
+        lpPreview = null
     }
 
     fun chooseLivePaintMode(m: LivePaintMode) {

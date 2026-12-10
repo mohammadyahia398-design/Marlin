@@ -415,6 +415,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             } else if (build != null) {
                 drawRegions(build, editor.buildStroke, editor.buildMode, editor.buildPreview, editor.buildColor, s)
             }
+            editor.lpPreview?.let { lp ->
+                val path = lp.asComposePath()
+                drawPath(path, SelectColor.copy(alpha = 0.3f))
+                drawPath(path, SelectColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+            }
             if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
             editor.draft?.let { drawShape(it, brushOf(it), 0.6f, hair) }
@@ -892,26 +897,33 @@ private suspend fun AwaitPointerEventScope.livePaintGesture(
     val start = editor.toWorld(down.position)
     var multi = false
     var dragged = false
-    while (true) {
-        val event = awaitPointerEvent()
-        val pressed = event.changes.count { it.pressed }
-        if (pressed >= 2) {
-            multi = true
-            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
-        } else if (!multi && pressed == 1) {
-            val ch = event.changes.first()
-            val total = ch.position - down.position
-            var started = false
-            if (!dragged && total.getDistance() > slop) {
-                dragged = true
-                started = true
+    editor.livePaintHover(start, tolerance)
+    try {
+        while (true) {
+            val event = awaitPointerEvent()
+            val pressed = event.changes.count { it.pressed }
+            if (pressed >= 2) {
+                multi = true
+                editor.livePaintHoverEnd()
+                editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+            } else if (!multi && pressed == 1) {
+                val ch = event.changes.first()
+                val total = ch.position - down.position
+                var started = false
+                if (!dragged && total.getDistance() > slop) {
+                    dragged = true
+                    started = true
+                    editor.livePaintHoverEnd()
+                }
+                if (dragged) editor.pan(if (started) total else ch.positionChange())
             }
-            if (dragged) editor.pan(if (started) total else ch.positionChange())
+            event.changes.forEach { it.consume() }
+            if (pressed == 0) break
         }
-        event.changes.forEach { it.consume() }
-        if (pressed == 0) break
+        if (!multi && !dragged) editor.livePaintTap(start, tolerance)
+    } finally {
+        editor.livePaintHoverEnd()
     }
-    if (!multi && !dragged) editor.livePaintTap(start, tolerance)
 }
 
 /** Gradient: a drag sets the direction of the gradient of the selected shapes, a tap picks a shape, two fingers zoom. */
