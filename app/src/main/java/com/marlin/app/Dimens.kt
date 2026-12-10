@@ -87,6 +87,12 @@ object Dimens {
     val hitGuide: Dp = 10.dp
     val hitEnd: Dp = 8.dp
     val dragSlop: Dp = 6.dp
+
+    /** Bars dim to this while a finger drags on the canvas (fade time in ms); a tap with 2 or 3 fingers lasts at most [tapMs] and lands within [landMs]. */
+    val barDim: Float = 0.3f
+    const val dimMs: Int = 150
+    const val tapMs: Long = 350L
+    const val landMs: Long = 200L
     val canvasInset: Dp = 108.dp
 
     /** Icon drawing: the corner icon (edge, arm, bend), the check mark's width, and the ruler's text and tick. */

@@ -12,6 +12,11 @@ import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -51,11 +56,50 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
     val inset = with(LocalDensity.current) { Dimens.canvasInset.toPx() }
     // Bigger handles on a wide screen (tablet): drawn larger and easier to grab.
     val touch = if (LocalConfiguration.current.screenWidthDp >= 600) 1.4f else 1f
+    val scope = rememberCoroutineScope()
     Canvas(
         modifier = modifier
             .clipToBounds()
             .background(Soft.cream)
             .onSizeChanged { editor.leftInset = inset; editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
+            .pointerInput(Unit) {
+                // Watches every touch without consuming it: the bars fade while a finger moves, and a
+                // quick tap with two fingers is undo, with three fingers redo.
+                awaitEachGesture {
+                    val first = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val slop = Dimens.dragSlop.toPx()
+                    val starts = HashMap<PointerId, Offset>()
+                    starts[first.id] = first.position
+                    var lastDown = first.uptimeMillis
+                    var lastUp = first.uptimeMillis
+                    var most = 1
+                    var moved = false
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        for (c in event.changes) {
+                            if (c.pressed && c.id !in starts) {
+                                starts[c.id] = c.position
+                                lastDown = c.uptimeMillis
+                            }
+                            val from = starts[c.id]
+                            if (from != null && (c.position - from).getDistance() > slop) moved = true
+                        }
+                        most = maxOf(most, event.changes.count { it.pressed })
+                        lastUp = event.changes.first().uptimeMillis
+                        if (moved) editor.dragging = true
+                    } while (event.changes.any { it.pressed })
+                    editor.dragging = false
+                    val quick = !moved && lastUp - first.uptimeMillis <= Dimens.tapMs && lastDown - first.uptimeMillis <= Dimens.landMs
+                    val fingers = most
+                    if (quick && fingers in 2..3 && editor.perspCorners == null) {
+                        // One frame later, so the canvas gesture below has finished with this touch.
+                        scope.launch {
+                            withFrameNanos { }
+                            if (fingers == 2) editor.undo() else editor.redo()
+                        }
+                    }
+                }
+            }
             .pointerInput(touch) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

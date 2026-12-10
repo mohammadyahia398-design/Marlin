@@ -63,7 +63,7 @@ fun PreviewDialog(shapes: List<Shape>, onClose: () -> Unit) {
                         PreviewSizes.forEachIndexed { i, dp ->
                             Box(Modifier.size(dp.dp), contentAlignment = Alignment.Center) {
                                 images[i]?.let {
-                                    Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(dp.dp))
+                                    Image(it, contentDescription = "معاينة بحجم $dp", contentScale = ContentScale.Fit, modifier = Modifier.size(dp.dp))
                                 }
                             }
                         }

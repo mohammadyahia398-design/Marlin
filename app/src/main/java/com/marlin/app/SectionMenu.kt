@@ -53,7 +53,7 @@ fun SectionMenu(
                 Text(title, color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead)
                 Icon(
                     painterResource(if (folded) LucideR.drawable.lucide_ic_chevron_left else LucideR.drawable.lucide_ic_chevron_down),
-                    contentDescription = null,
+                    contentDescription = if (folded) "مطوي" else "مفتوح",
                     tint = Soft.ink.copy(alpha = 0.5f),
                     modifier = Modifier.size(Dimens.iconSmall),
                 )

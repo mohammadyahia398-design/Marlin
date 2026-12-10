@@ -1122,6 +1122,9 @@ class Editor {
     /** Height in px of the bottom bar over the canvas: the turn handle keeps clear of it. */
     var bottomInset by mutableFloatStateOf(0f)
 
+    /** True while a finger drags on the canvas (a stroke, a move, a pan); the bars fade meanwhile. */
+    var dragging by mutableStateOf(false)
+
     private var rotTopLock: Boolean? = null
 
     private fun rotTopLive(rotatePx: Float): Boolean {

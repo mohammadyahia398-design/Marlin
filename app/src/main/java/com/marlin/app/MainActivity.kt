@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -302,8 +305,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 // Under the top bar by its measured height, not by a guessed number.
                 val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapTopCompact else Dimens.edgeGap
                 val bottomGap = if (dockH > 0) (with(LocalDensity.current) { dockH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapBottomCompact else Dimens.edgeGap
-                if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
-                if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = Dimens.pad4, top = topGap, bottom = bottomGap))
+                // The bars fade while a finger drags on the canvas; they still take touches.
+                val barAlpha by animateFloatAsState(if (editor.dragging) Dimens.barDim else 1f, tween(Dimens.dimMs), label = "barDim")
+                if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
+                if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).alpha(barAlpha).padding(end = Dimens.pad4, top = topGap, bottom = bottomGap))
                 val files = FileActions(
                     hasImage = reference.image != null,
                     onSave = { saveLauncher.launch("Marlin-project.json") },
@@ -326,7 +331,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
-                BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }) {
+                BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }) {
                     MainBar(editor, { dialog = it }, files)
                 }
                 TopBar(
@@ -337,7 +342,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onRename = { dialog = "renameProject" },
                     open = { dialog = it },
                     files = files,
-                    modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { topH = it.height },
+                    modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height },
                 )
                 CornerPanel(editor, top = topGap) { cornerH = it }
                 if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }

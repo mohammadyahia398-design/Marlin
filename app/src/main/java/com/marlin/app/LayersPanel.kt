@@ -282,8 +282,23 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
             .clickable(interactionSource = source, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(res), contentDescription = null, tint = tint, modifier = Modifier.size(size))
+        Icon(painterResource(res), contentDescription = lpIconName(res), tint = tint, modifier = Modifier.size(size))
     }
+}
+
+/** What a panel button does, for screen readers; the icon alone says nothing. */
+private fun lpIconName(res: Int): String? = when (res) {
+    LucideR.drawable.lucide_ic_x -> "إغلاق"
+    LucideR.drawable.lucide_ic_search -> "بحث"
+    LucideR.drawable.lucide_ic_plus -> "إضافة"
+    LucideR.drawable.lucide_ic_list_checks -> "تصفية"
+    LucideR.drawable.lucide_ic_eye -> "إخفاء"
+    LucideR.drawable.lucide_ic_eye_off -> "إظهار"
+    LucideR.drawable.lucide_ic_chevron_right -> "فتح"
+    LucideR.drawable.lucide_ic_chevron_down -> "طي"
+    LucideR.drawable.lucide_ic_lock -> "فتح القفل"
+    LucideR.drawable.lucide_ic_lock_open -> "قفل"
+    else -> null
 }
 
 @Composable

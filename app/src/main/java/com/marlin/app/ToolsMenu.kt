@@ -103,7 +103,7 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
                 Text(section.title, color = Soft.ink, fontSize = Dimens.textBody, modifier = Modifier.weight(1f))
                 Icon(
                     painterResource(if (unfolded) LucideR.drawable.lucide_ic_chevron_down else LucideR.drawable.lucide_ic_chevron_left),
-                    contentDescription = null,
+                    contentDescription = if (unfolded) "مفتوح" else "مطوي",
                     tint = Soft.ink.copy(alpha = 0.5f),
                     modifier = Modifier.size(Dimens.iconSmall),
                 )
