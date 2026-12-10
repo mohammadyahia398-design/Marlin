@@ -1,16 +1,27 @@
 package com.marlin.app
 
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,8 +30,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +53,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -54,7 +68,13 @@ import com.composables.icons.lucide.R as LucideR
 private const val THUMB_SIDE = 200
 
 /** One project in the list. */
-class ProjectInfo(val id: String, val name: String, val modified: Long, val started: Boolean)
+class ProjectInfo(val id: String, val name: String, val modified: Long, val started: Boolean, val catalog: String? = null)
+
+/** A catalog: a named folder that groups projects. */
+class CatalogInfo(val id: String, val name: String)
+
+/** The longer side of a shared picture, in px. */
+private const val PROJECT_SHARE_SIDE = 2048
 
 /**
  * The projects kept inside the app: `projects/<id>.json` holds the drawing (what autosave writes) and
@@ -69,6 +89,51 @@ object ProjectStore {
     fun file(ctx: Context, id: String): File = File(dir(ctx), "$id.json")
 
     private fun nameFile(ctx: Context, id: String): File = File(dir(ctx), "$id.name")
+
+    /** `<id>.in` holds the id of the catalog a project sits in; no file means no catalog. */
+    private fun inFile(ctx: Context, id: String): File = File(dir(ctx), "$id.in")
+
+    private fun catFile(ctx: Context, cid: String): File = File(dir(ctx), "$cid.cat")
+
+    fun catalogs(ctx: Context): List<CatalogInfo> {
+        val files = dir(ctx).listFiles { f -> f.isFile && f.extension == "cat" } ?: return emptyList()
+        return files.sortedBy { it.lastModified() }.map { f ->
+            val name = try {
+                f.readText().trim().ifEmpty { "كتالوج" }
+            } catch (e: Exception) {
+                "كتالوج"
+            }
+            CatalogInfo(f.nameWithoutExtension, name)
+        }
+    }
+
+    fun createCatalog(ctx: Context, name: String): String {
+        val cid = "c" + System.currentTimeMillis().toString(36)
+        catFile(ctx, cid).writeText(name.trim().ifEmpty { "كتالوج" })
+        return cid
+    }
+
+    fun renameCatalog(ctx: Context, cid: String, name: String) {
+        val clean = name.trim()
+        if (clean.isNotEmpty()) catFile(ctx, cid).writeText(clean)
+    }
+
+    /** Deletes the catalog only; its projects stay, with no catalog. */
+    fun deleteCatalog(ctx: Context, cid: String) {
+        catFile(ctx, cid).delete()
+        dir(ctx).listFiles { f -> f.isFile && f.extension == "in" }?.forEach { f ->
+            val same = try {
+                f.readText().trim() == cid
+            } catch (e: Exception) {
+                false
+            }
+            if (same) f.delete()
+        }
+    }
+
+    fun setCatalog(ctx: Context, id: String, cid: String?) {
+        if (cid == null) inFile(ctx, id).delete() else inFile(ctx, id).writeText(cid)
+    }
 
     /** Thumbnails kept while the app runs; a project saved again (newer [modified]) is drawn again. */
     private val thumbs = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Bitmap>>()
@@ -105,6 +170,7 @@ object ProjectStore {
 
     fun list(ctx: Context): List<ProjectInfo> {
         val names = dir(ctx).listFiles { f -> f.isFile && f.extension == "name" } ?: return emptyList()
+        val cats = catalogs(ctx).map { it.id }.toSet()
         return names.map { n ->
             val id = n.nameWithoutExtension
             val json = file(ctx, id)
@@ -113,7 +179,12 @@ object ProjectStore {
             } catch (e: Exception) {
                 "بلا اسم"
             }
-            ProjectInfo(id, name, if (json.exists()) json.lastModified() else n.lastModified(), json.exists())
+            val cid = try {
+                inFile(ctx, id).takeIf { it.exists() }?.readText()?.trim()?.takeIf { it in cats }
+            } catch (e: Exception) {
+                null
+            }
+            ProjectInfo(id, name, if (json.exists()) json.lastModified() else n.lastModified(), json.exists(), cid)
         }.sortedByDescending { it.modified }
     }
 
@@ -131,9 +202,15 @@ object ProjectStore {
         return "مشروع $n"
     }
 
-    fun create(ctx: Context, name: String): String {
+    /** A new project whose first board is [w] by [h]; it goes into [catalog] when given. */
+    fun create(ctx: Context, name: String, w: Float = ARTBOARD, h: Float = ARTBOARD, catalog: String? = null): String {
         val id = "p" + System.currentTimeMillis().toString(36)
         nameFile(ctx, id).writeText(name.trim().ifEmpty { freshName(ctx) })
+        if (w != ARTBOARD || h != ARTBOARD) {
+            val board = listOf(Artboard(0f, 0f, w, h, "لوحة 1"))
+            file(ctx, id).writeText(projectToJson(emptyList(), board))
+        }
+        if (catalog != null) setCatalog(ctx, id, catalog)
         return id
     }
 
@@ -143,6 +220,8 @@ object ProjectStore {
         val json = file(ctx, id)
         if (json.exists()) json.copyTo(file(ctx, copy), overwrite = true)
         nameFile(ctx, copy).writeText(name(ctx, id) + " (نسخة)")
+        val into = inFile(ctx, id)
+        if (into.exists()) into.copyTo(inFile(ctx, copy), overwrite = true)
         copyReference(ctx, id, copy)
         return copy
     }
@@ -157,15 +236,107 @@ object ProjectStore {
         File(dir(ctx), "$id.json.tmp").delete()
         File(dir(ctx), "$id.json.bad").delete()
         nameFile(ctx, id).delete()
+        inFile(ctx, id).delete()
         thumbs.remove(id)
         deleteReference(ctx, id)
     }
 }
 
 private fun dateText(time: Long): String =
-    SimpleDateFormat("d MMM yyyy، HH:mm", Locale("ar")).format(Date(time))
+    SimpleDateFormat("d MMM yyyy", Locale("ar")).format(Date(time))
 
-/** The first screen: every project, a button for a new one, tap to open, «⋯» to rename or delete. */
+/** Sends the project's drawing as a PNG on white; an empty project says so. */
+private fun shareProject(ctx: Context, id: String) {
+    val main = Handler(Looper.getMainLooper())
+    thread {
+        try {
+            val shapes = projectFromJson(ProjectStore.file(ctx, id).readText())?.filter { !it.hidden }
+            val r = if (shapes.isNullOrEmpty()) null else exportRect(shapes, true)
+            if (shapes == null || r == null) {
+                main.post { Toast.makeText(ctx, "اللوحة فارغة", Toast.LENGTH_SHORT).show() }
+                return@thread
+            }
+            val width = (PROJECT_SHARE_SIDE * minOf(1f, r.width() / r.height())).roundToInt().coerceAtLeast(1)
+            val bmp = renderPng(shapes, width, crop = true, transparent = false) ?: return@thread
+            val f = File(File(ctx.cacheDir, "share").apply { mkdirs() }, "Marlin.png")
+            f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bmp.recycle()
+            val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.share", f)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri(null, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(send, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            main.post { ctx.startActivity(chooser) }
+        } catch (e: Throwable) {
+            main.post { Toast.makeText(ctx, "تعذّرت المشاركة", Toast.LENGTH_SHORT).show() }
+        }
+    }
+}
+
+/** The sizes offered for a new board, in drawing units. */
+private val BOARD_SIZES = listOf(
+    Triple("مربع", 1000f, 1000f),
+    Triple("عمودي (A4)", 707f, 1000f),
+    Triple("أفقي (A4)", 1000f, 707f),
+    Triple("شاشة 16:9", 1000f, 563f),
+)
+
+/** Picks the first board's size for a new project: a ready size, or typed numbers. */
+@Composable
+private fun NewBoardDialog(onPick: (Float, Float) -> Unit, onCancel: () -> Unit) {
+    var custom by remember { mutableStateOf(false) }
+    if (custom) {
+        NumberDialog(
+            title = "حجم مخصص",
+            labels = listOf("العرض", "الارتفاع"),
+            initial = listOf(fmt(ARTBOARD), fmt(ARTBOARD)),
+            onOk = { v -> onPick(v[0].coerceIn(BOARD_MIN, BOARD_MAX), v[1].coerceIn(BOARD_MIN, BOARD_MAX)) },
+            onCancel = { custom = false },
+            okLabel = "إنشاء",
+        )
+        return
+    }
+    SoftDialog(
+        onDismissRequest = onCancel,
+        title = { Text("حجم اللوحة", fontSize = Dimens.textTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                for ((label, w, h) in BOARD_SIZES) {
+                    SoftButton(onClick = { onPick(w, h) }, modifier = Modifier.fillMaxWidth()) { Text("$label  ${fmt(w)}×${fmt(h)}") }
+                }
+                SoftButton(onClick = { custom = true }, modifier = Modifier.fillMaxWidth()) { Text("مخصص…") }
+            }
+        },
+        confirmButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+    )
+}
+
+/** One catalog tab (or «الكل»); a long press on a real catalog opens its menu. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CatalogChip(label: String, selected: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
+    val shape = RoundedCornerShape(Dimens.radiusChip)
+    Box(
+        Modifier
+            .clip(shape)
+            .then(if (selected) Modifier.background(Soft.accent, shape) else Modifier.background(Soft.tint, shape))
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(horizontal = Dimens.pad16, vertical = Dimens.pad8),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = if (selected) Color.White else Soft.accentA, fontSize = Dimens.textBody, maxLines = 1)
+    }
+}
+
+/** The first screen: catalogs on top, the boards in a grid, a button at the bottom for a new board. */
 @Composable
 fun ProjectsScreen(onOpen: (String) -> Unit) {
     val ctx = LocalContext.current.applicationContext
@@ -174,69 +345,206 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
         ProjectStore.migrate(ctx)
         ProjectStore.list(ctx)
     }
+    val catalogs = remember(version) { ProjectStore.catalogs(ctx) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    val current = selected?.takeIf { id -> catalogs.any { it.id == id } }
+    val shown = if (current == null) projects else projects.filter { it.catalog == current }
     var renaming by remember { mutableStateOf<ProjectInfo?>(null) }
     var deleting by remember { mutableStateOf<ProjectInfo?>(null) }
-    var creating by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf<ProjectInfo?>(null) }
+    var settings by remember { mutableStateOf(false) }
+    var sizing by remember { mutableStateOf(false) }
+    var newCatalog by remember { mutableStateOf(false) }
+    var renamingCatalog by remember { mutableStateOf<CatalogInfo?>(null) }
+    var deletingCatalog by remember { mutableStateOf<CatalogInfo?>(null) }
+    var catalogMenu by remember { mutableStateOf<String?>(null) }
 
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
             .background(Soft.cream)
-            .systemBarsPadding()
-            .padding(horizontal = Dimens.pad16),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .systemBarsPadding(),
     ) {
-        Column(Modifier.widthIn(max = Dimens.contentMax).fillMaxWidth().weight(1f)) {
-            Spacer(Modifier.height(Dimens.pad16))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("مشاريعي", color = Soft.ink, fontSize = Dimens.textHead, modifier = Modifier.weight(1f))
-                SoftButton(onClick = { creating = true }, primary = true) {
-                    androidx.compose.material3.Icon(
-                        androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_plus),
-                        null,
-                        modifier = Modifier.size(Dimens.iconInline),
-                    )
-                    Text("  مشروع جديد")
-                }
-            }
-            Spacer(Modifier.height(Dimens.pad16))
-            if (projects.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        "لا توجد مشاريع بعد. اضغط «مشروع جديد» لتبدأ.",
-                        color = Soft.ink.copy(alpha = 0.6f),
-                        fontSize = Dimens.textBody,
-                    )
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(Dimens.pad12), modifier = Modifier.fillMaxSize()) {
-                    items(projects, key = { it.id }) { p ->
-                        ProjectCard(
-                            p,
-                            onOpen = { onOpen(p.id) },
-                            onRename = { renaming = p },
-                            onDuplicate = {
-                                ProjectStore.duplicate(ctx, p.id)
-                                version++
-                            },
-                            onDelete = { deleting = p },
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = Dimens.pad16),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = Dimens.contentMax).fillMaxWidth().weight(1f)) {
+                Spacer(Modifier.height(Dimens.pad8))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Marlin", color = Soft.ink, fontSize = Dimens.textHead, modifier = Modifier.weight(1f))
+                    Box(
+                        Modifier
+                            .size(Dimens.touchBig)
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { settings = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.material3.Icon(
+                            androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_settings_2),
+                            null,
+                            tint = Soft.ink,
+                            modifier = Modifier.size(Dimens.iconLarge),
                         )
                     }
-                    item { Spacer(Modifier.height(Dimens.pad24)) }
+                }
+                Spacer(Modifier.height(Dimens.pad8))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CatalogChip("الكل", current == null, { selected = null })
+                    for (c in catalogs) {
+                        Box {
+                            CatalogChip(c.name, current == c.id, { selected = c.id }, { catalogMenu = c.id })
+                            MenuItems(
+                                catalogMenu == c.id,
+                                listOf(
+                                    MenuEntry("إعادة تسمية") { renamingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_pencil),
+                                    MenuEntry("حذف") { deletingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_trash_2),
+                                ),
+                            ) { catalogMenu = null }
+                        }
+                    }
+                    CatalogChip("+ كتالوج", false, { newCatalog = true })
+                }
+                Spacer(Modifier.height(Dimens.pad16))
+                if (shown.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            if (current == null) "لا توجد لوحات بعد. اضغط «لوحة جديدة» لتبدأ." else "هذا الكتالوج فارغ.",
+                            color = Soft.ink.copy(alpha = 0.6f),
+                            fontSize = Dimens.textBody,
+                        )
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.pad12),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.pad16),
+                        contentPadding = PaddingValues(bottom = Dimens.touchBig + Dimens.pad24 + Dimens.pad24),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(shown, key = { it.id }) { p ->
+                            ProjectCard(
+                                p,
+                                onOpen = { onOpen(p.id) },
+                                onRename = { renaming = p },
+                                onMove = { moving = p },
+                                onShare = { shareProject(ctx, p.id) },
+                                onDuplicate = {
+                                    ProjectStore.duplicate(ctx, p.id)
+                                    version++
+                                },
+                                onDelete = { deleting = p },
+                            )
+                        }
+                    }
                 }
             }
         }
+        SoftButton(
+            onClick = { sizing = true },
+            primary = true,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Dimens.pad24),
+        ) {
+            androidx.compose.material3.Icon(
+                androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_plus),
+                null,
+                modifier = Modifier.size(Dimens.iconInline),
+            )
+            Text("  لوحة جديدة")
+        }
     }
 
-    if (creating) {
-        RenameDialog(
-            initial = remember { ProjectStore.freshName(ctx) },
-            onOk = { text ->
-                creating = false
-                onOpen(ProjectStore.create(ctx, text))
+    if (sizing) {
+        NewBoardDialog(
+            onPick = { w, h ->
+                sizing = false
+                onOpen(ProjectStore.create(ctx, ProjectStore.freshName(ctx), w, h, current))
             },
-            onCancel = { creating = false },
-            title = "مشروع جديد",
+            onCancel = { sizing = false },
+        )
+    }
+    if (newCatalog) {
+        RenameDialog(
+            initial = "كتالوج ${catalogs.size + 1}",
+            onOk = { text ->
+                newCatalog = false
+                selected = ProjectStore.createCatalog(ctx, text)
+                version++
+            },
+            onCancel = { newCatalog = false },
+            title = "كتالوج جديد",
+        )
+    }
+    renamingCatalog?.let { c ->
+        RenameDialog(
+            initial = c.name,
+            onOk = { text ->
+                renamingCatalog = null
+                ProjectStore.renameCatalog(ctx, c.id, text)
+                version++
+            },
+            onCancel = { renamingCatalog = null },
+            title = "اسم الكتالوج",
+        )
+    }
+    deletingCatalog?.let { c ->
+        SoftDialog(
+            onDismissRequest = { deletingCatalog = null },
+            title = { Text("حذف الكتالوج", fontSize = Dimens.textTitle) },
+            text = { Text("سيُحذف «${c.name}» وتبقى لوحاته في «الكل».", color = Soft.ink, fontSize = Dimens.textBody) },
+            confirmButton = {
+                SoftButton(onClick = {
+                    deletingCatalog = null
+                    if (selected == c.id) selected = null
+                    ProjectStore.deleteCatalog(ctx, c.id)
+                    version++
+                }) { Text("حذف") }
+            },
+            dismissButton = { SoftButton(onClick = { deletingCatalog = null }) { Text("إلغاء") } },
+        )
+    }
+    moving?.let { p ->
+        SoftDialog(
+            onDismissRequest = { moving = null },
+            title = { Text("نقل إلى كتالوج", fontSize = Dimens.textTitle) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    SoftButton(
+                        onClick = {
+                            moving = null
+                            ProjectStore.setCatalog(ctx, p.id, null)
+                            version++
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("بلا كتالوج") }
+                    for (c in catalogs) {
+                        SoftButton(
+                            onClick = {
+                                moving = null
+                                ProjectStore.setCatalog(ctx, p.id, c.id)
+                                version++
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(c.name) }
+                    }
+                    if (catalogs.isEmpty()) {
+                        Text("أنشئ كتالوجًا أولًا بزر «+ كتالوج».", color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textBody)
+                    }
+                }
+            },
+            confirmButton = { SoftButton(onClick = { moving = null }) { Text("إغلاق") } },
+        )
+    }
+    if (settings) {
+        val versionName = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty() }
+        SoftDialog(
+            onDismissRequest = { settings = false },
+            title = { Text("الإعدادات", fontSize = Dimens.textTitle) },
+            text = { Text("الإصدار $versionName", color = Soft.ink, fontSize = Dimens.textBody) },
+            confirmButton = { SoftButton(onClick = { settings = false }) { Text("إغلاق") } },
         )
     }
     renaming?.let { p ->
@@ -268,65 +576,67 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProjectCard(p: ProjectInfo, onOpen: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit) {
+private fun ProjectCard(
+    p: ProjectInfo,
+    onOpen: () -> Unit,
+    onRename: () -> Unit,
+    onMove: () -> Unit,
+    onShare: () -> Unit,
+    onDuplicate: () -> Unit,
+    onDelete: () -> Unit,
+) {
     var menu by remember { mutableStateOf(false) }
     val ctx = LocalContext.current.applicationContext
     val thumb by produceState<ImageBitmap?>(null, p.id, p.modified) {
         value = withContext(Dispatchers.Default) { ProjectStore.thumbnail(ctx, p.id, p.modified)?.asImageBitmap() }
     }
-    val shape = RoundedCornerShape(Dimens.radiusCard)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .floating(shape, Dimens.pad8)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
-            .padding(start = Dimens.pad12, end = Dimens.pad8, top = Dimens.pad12, bottom = Dimens.pad12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(Dimens.thumbBig).clip(RoundedCornerShape(Dimens.radiusTile)).background(Color.White),
-            contentAlignment = Alignment.Center,
+    Box {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onOpen,
+                    onLongClick = { menu = true },
+                ),
         ) {
-            val img = thumb
-            if (img != null) {
-                Image(img, null, Modifier.fillMaxSize().padding(Dimens.pad4), contentScale = ContentScale.Fit)
-            } else {
-                androidx.compose.material3.Icon(
-                    androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_image),
-                    null,
-                    tint = Soft.ink.copy(alpha = 0.25f),
-                    modifier = Modifier.size(Dimens.iconLarge),
-                )
-            }
-        }
-        Spacer(Modifier.width(Dimens.pad12))
-        Column(Modifier.weight(1f)) {
-            Text(p.name, color = Soft.ink, fontSize = Dimens.textTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(Dimens.pad4))
-            Text(
-                if (p.started) dateText(p.modified) else "فارغ · " + dateText(p.modified),
-                color = Soft.ink.copy(alpha = 0.55f),
-                fontSize = Dimens.textBody,
-            )
-        }
-        Box {
             Box(
                 Modifier
-                    .size(Dimens.touchBig)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menu = true },
+                    .fillMaxWidth()
+                    .aspectRatio(0.8f)
+                    .floating(RoundedCornerShape(Dimens.radiusTile), Dimens.pad4)
+                    .clip(RoundedCornerShape(Dimens.radiusTile))
+                    .background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("⋯", color = Soft.ink, fontSize = Dimens.textHead)
+                val img = thumb
+                if (img != null) {
+                    Image(img, null, Modifier.fillMaxSize().padding(Dimens.pad4), contentScale = ContentScale.Fit)
+                } else {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_image),
+                        null,
+                        tint = Soft.ink.copy(alpha = 0.25f),
+                        modifier = Modifier.size(Dimens.iconLarge),
+                    )
+                }
             }
-            MenuItems(
-                menu,
-                listOf(
-                    MenuEntry("إعادة تسمية") { onRename() }.withIcon(LucideR.drawable.lucide_ic_pencil),
-                    MenuEntry("نسخ المشروع") { onDuplicate() }.withIcon(LucideR.drawable.lucide_ic_copy),
-                    MenuEntry("حذف") { onDelete() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
-                ),
-            ) { menu = false }
+            Spacer(Modifier.height(Dimens.pad4))
+            Text(p.name, color = Soft.ink, fontSize = Dimens.textBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(dateText(p.modified), color = Soft.ink.copy(alpha = 0.55f), fontSize = Dimens.textRead, maxLines = 1)
         }
+        MenuItems(
+            menu,
+            listOf(
+                MenuEntry("إعادة تسمية") { onRename() }.withIcon(LucideR.drawable.lucide_ic_pencil),
+                MenuEntry("نقل إلى كتالوج") { onMove() }.withIcon(LucideR.drawable.lucide_ic_folder),
+                MenuEntry("مشاركة") { onShare() }.withIcon(LucideR.drawable.lucide_ic_share_2),
+                MenuEntry("نسخ") { onDuplicate() }.withIcon(LucideR.drawable.lucide_ic_copy),
+                MenuEntry("حذف") { onDelete() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
+            ),
+        ) { menu = false }
     }
 }
