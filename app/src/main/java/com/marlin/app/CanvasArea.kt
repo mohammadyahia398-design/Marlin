@@ -497,14 +497,23 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 val active = editor.activeCorner
                 val off = editor.single?.cornersOff ?: emptySet()
                 val group = editor.cornerGroup()
+                // Soft round handles in the box's Canva style: white disc, colored rim, soft shadow.
+                val shade = Color(0x33000000)
+                val lift = Dimens.pad2.toPx() / s
+                val rim = Dimens.pad2.toPx() * 1.125f / s
                 for (h in editor.cornerHandlesFor(CORNER_INSET_DP.dp.toPx())) {
                     val on = h.index == active || h.index in group
-                    val r = (if (on) 10.dp else 8.dp).toPx() * touch / s
-                    drawCircle(Color.White, radius = r + 2.dp.toPx() / s, center = h.at)
+                    val r = (if (on) Dimens.pad12 else Dimens.pad8).toPx() * touch / s
+                    drawCircle(shade, radius = r + lift, center = h.at + Offset(0f, lift))
                     if (h.index in off) {
-                        drawCircle(SelectColor, radius = r, center = h.at, style = Stroke(width = 2.dp.toPx() / s))
+                        drawCircle(Color.White, radius = r, center = h.at)
+                        drawCircle(SelectColor.copy(alpha = 0.45f), radius = r, center = h.at, style = Stroke(width = rim))
+                    } else if (on) {
+                        drawCircle(SelectColor, radius = r, center = h.at)
+                        drawCircle(Color.White, radius = r, center = h.at, style = Stroke(width = rim))
                     } else {
-                        drawCircle(if (on) BaseColor else SelectColor, radius = r, center = h.at)
+                        drawCircle(Color.White, radius = r, center = h.at)
+                        drawCircle(SelectColor, radius = r, center = h.at, style = Stroke(width = rim))
                     }
                 }
             }
