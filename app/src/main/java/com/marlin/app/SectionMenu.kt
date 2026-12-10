@@ -62,14 +62,14 @@ fun SectionMenu(
             for (label in labels) {
                 val e = entries.firstOrNull { plainName(it.label) == label } ?: continue
                 val active = e.label.startsWith("✓ ")
-                val tint = if (active) Color.White else Soft.ink.copy(alpha = if (e.enabled) 1f else 0.35f)
+                val tint = Soft.ink.copy(alpha = if (e.enabled) 1f else 0.35f)
                 val shape = RoundedCornerShape(Dimens.radiusTile)
                 Row(
                     Modifier
                         .width(PanelWidth)
                         .height(Dimens.touch)
                         .clip(shape)
-                        .then(if (active) Modifier.background(Soft.accent, shape) else Modifier)
+                        .then(if (active) Modifier.background(Soft.ink.copy(alpha = Dimens.activeInk), shape) else Modifier)
                         .clickable(enabled = e.enabled) {
                             onClose()
                             e.onClick()

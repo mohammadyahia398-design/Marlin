@@ -121,14 +121,14 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
 @Composable
 private fun ToolRow(entry: MenuEntry, onClose: () -> Unit) {
     val active = entry.label.startsWith("✓ ")
-    val tint = if (active) Color.White else Soft.ink.copy(alpha = if (entry.enabled) 1f else 0.35f)
+    val tint = Soft.ink.copy(alpha = if (entry.enabled) 1f else 0.35f)
     val shape = RoundedCornerShape(Dimens.radiusTile)
     Row(
         Modifier
             .width(MenuWidth)
             .heightIn(min = Dimens.touch)
             .clip(shape)
-            .then(if (active) Modifier.background(Soft.accent, shape) else Modifier)
+            .then(if (active) Modifier.background(Soft.ink.copy(alpha = Dimens.activeInk), shape) else Modifier)
             .clickable(enabled = entry.enabled) {
                 onClose()
                 entry.onClick()

@@ -583,15 +583,29 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             },
             onCancel = { dialog = null },
         )
-        "color" -> editor.selectedShapes.firstOrNull()?.let { first ->
-            ColorDialog(
-                first = first,
-                onOk = { color, gradient ->
-                    dialog = null
-                    editor.paintSelected(color, gradient)
-                },
-                onCancel = { dialog = null },
-            )
+        "color" -> {
+            val first = editor.selectedShapes.firstOrNull()
+            if (first != null) {
+                ColorDialog(
+                    first = first,
+                    onOk = { color, gradient ->
+                        dialog = null
+                        editor.paintSelected(color, gradient)
+                    },
+                    onCancel = { dialog = null },
+                )
+            } else {
+                // Nothing selected: the color is the one new shapes get (a gradient is not kept).
+                ColorDialog(
+                    first = Shape(0L, ShapeKind.Square, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset.Zero),
+                    onOk = { color, _ ->
+                        dialog = null
+                        NewShapeColor.value = color
+                        editor.message = "لون الأشكال الجديدة"
+                    },
+                    onCancel = { dialog = null },
+                )
+            }
         }
         "trace" -> if (reference.image != null) {
             NumberDialog(

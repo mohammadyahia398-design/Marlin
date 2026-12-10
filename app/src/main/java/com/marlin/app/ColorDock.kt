@@ -14,13 +14,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 
-/** The color button of the bottom row: a dot in the fill color of the first selected shape; a slash when it has none. */
+/** The color button of the bottom row: a dot in the fill color of the first selected shape, or in the color new shapes get when nothing is selected. */
 @Composable
 fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
     val first = editor.selectedShapes.firstOrNull()
     val ap = first?.appearance
     val fill: Long? = when {
-        first == null -> null
+        first == null -> NewShapeColor.value
         ap != null -> ap.fills.firstOrNull()?.color
         first.style == PaintStyle.Fill -> first.color
         else -> first.color
@@ -28,7 +28,7 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
     OnDark {
         Box(Modifier.glass(CircleShape, elevation = Dimens.pad12).padding(Dimens.pad2)) {
             Box(
-                Modifier.size(Dimens.touch).clickable(enabled = first != null) { open("color") },
+                Modifier.size(Dimens.touch).clickable { open("color") },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(Dimens.iconLarge)) {
