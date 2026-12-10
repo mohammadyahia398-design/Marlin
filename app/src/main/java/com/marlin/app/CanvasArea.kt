@@ -498,23 +498,26 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 val active = editor.activeCorner
                 val off = editor.single?.cornersOff ?: emptySet()
                 val group = editor.cornerGroup()
-                // Soft round handles in the box's Canva style: white disc, colored rim, soft shadow.
+                // Soft wedge handles in the box's Canva style: white triangle, colored rim, soft shadow.
+                // The tip points at the shape's corner and the opening is the corner's own angle.
                 val shade = Color(0x33000000)
                 val lift = Dimens.pad2.toPx() / s
                 val rim = Dimens.pad2.toPx() * 1.125f / s
+                val round = Stroke(width = rim, join = StrokeJoin.Round)
                 for (h in editor.cornerHandlesFor(CORNER_INSET_DP.dp.toPx())) {
                     val on = h.index == active || h.index in group
                     val r = (if (on) Dimens.pad12 else Dimens.pad8).toPx() * touch / s
-                    drawCircle(shade, radius = r + lift, center = h.at + Offset(0f, lift))
+                    val wedge = cornerWedgePath(h, r * 2.6f)
+                    drawPath(cornerWedgePath(h, r * 2.6f, Offset(0f, lift)), shade)
                     if (h.index in off) {
-                        drawCircle(Color.White, radius = r, center = h.at)
-                        drawCircle(SelectColor.copy(alpha = 0.45f), radius = r, center = h.at, style = Stroke(width = rim))
+                        drawPath(wedge, Color.White)
+                        drawPath(wedge, SelectColor.copy(alpha = 0.45f), style = round)
                     } else if (on) {
-                        drawCircle(SelectColor, radius = r, center = h.at)
-                        drawCircle(Color.White, radius = r, center = h.at, style = Stroke(width = rim))
+                        drawPath(wedge, SelectColor)
+                        drawPath(wedge, Color.White, style = round)
                     } else {
-                        drawCircle(Color.White, radius = r, center = h.at)
-                        drawCircle(SelectColor, radius = r, center = h.at, style = Stroke(width = rim))
+                        drawPath(wedge, Color.White)
+                        drawPath(wedge, SelectColor, style = round)
                     }
                 }
             }
