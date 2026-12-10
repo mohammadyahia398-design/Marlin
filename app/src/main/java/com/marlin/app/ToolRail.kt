@@ -49,7 +49,7 @@ private class RailTool(val tool: Tool, val label: String, val active: () -> Bool
 
 /**
  * One floating column on the left of the canvas: six tool groups. A tap on a group
- * brings back its last tool; a long press on a group with the small corner opens all its tools.
+ * brings back its last tool; a second tap on the group in use, or a long press, opens all its tools.
  */
 @Composable
 fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Unit) {
@@ -193,7 +193,10 @@ private fun RailGroup(
         RailButton(
             shownIcon, pick.label, current != null, more = many,
             onLongClick = if (many) ({ expanded = true }) else null,
-        ) { pick.pick() }
+        ) {
+            // A second tap on the group in use opens its tools; the first one only picks.
+            if (many && current != null) expanded = true else pick.pick()
+        }
         if (sections.isEmpty()) {
             MenuItems(expanded, entries + extra, beside = true) { expanded = false }
         } else {
