@@ -76,6 +76,10 @@ fun IconTap(
     /** The button opens further options: a small rounded corner is drawn inside it, taking no room. */
     more: Boolean = false,
     iconSize: Dp = Dimens.icon,
+    /** When given, a long press runs it (opens a tool group) instead of showing the name. */
+    onLongClick: (() -> Unit)? = null,
+    /** Replaces the white or ink color of the icon, as the faint red of «حذف». */
+    tint: Color? = null,
 ) {
     val onDark = dark || LocalOnDark.current
     var tip by remember { mutableStateOf(false) }
@@ -92,7 +96,7 @@ fun IconTap(
         outlined -> SolidColor(if (onDark) Color(0x1FFFFFFF) else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
-    val base = if (active || onDark) Color.White else Soft.ink
+    val base = if (active) Color.White else tint ?: if (onDark) Color.White else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.32f)
     val minSide = Dimens.touch
     Box(
@@ -128,7 +132,7 @@ fun IconTap(
                 }
             }
             // Always clickable, so a disabled button can still tell its name.
-            .combinedClickable(interactionSource = source, indication = null, onLongClick = { tip = true }) {
+            .combinedClickable(interactionSource = source, indication = null, onLongClick = { if (onLongClick != null && enabled) onLongClick() else tip = true }) {
                 if (enabled) onClick()
             }
             .padding(horizontal = Dimens.pad4, vertical = Dimens.pad4),

@@ -17,6 +17,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,19 +40,22 @@ private enum class RailIcon(val res: Int) {
     Select(LucideR.drawable.lucide_ic_mouse_pointer_2),
     Shapes(LucideR.drawable.lucide_ic_shapes),
     Draw(LucideR.drawable.lucide_ic_pen_tool),
-    Edit(LucideR.drawable.lucide_ic_spline),
-    Warp(LucideR.drawable.lucide_ic_waves),
-    Text(LucideR.drawable.lucide_ic_type),
+    Build(LucideR.drawable.lucide_ic_hammer),
+    Measure(LucideR.drawable.lucide_ic_ruler_dimension_line),
+    Board(LucideR.drawable.lucide_ic_grip),
 }
 
 private class RailTool(val tool: Tool, val label: String, val active: () -> Boolean = { true }, val pick: () -> Unit)
 
-/** Two floating columns on the left of the canvas: tools and quick actions; a group opens a menu and then shows the tool in use. */
+/**
+ * Two floating columns on the left of the canvas: six tool groups and quick actions. A tap on a group
+ * brings back its last tool; a long press on a group with the small corner opens all its tools.
+ */
 @Composable
 fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Unit) {
     fun plain(t: Tool, label: String) = RailTool(t, label) { editor.selectTool(t) }
+    fun brush(label: String, mode: BrushMode) = RailTool(Tool.Pencil, label, { editor.brush.mode == mode }) { editor.useBrush(mode) }
     val hasSel = editor.selectedIds.isNotEmpty()
-    var all by remember { mutableStateOf(false) }
     OnDark {
         Row(
             modifier.padding(start = Dimens.pad2),
@@ -75,26 +79,22 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.pad2),
         ) {
-            RailButton(RailIcon.Select.res, "تحديد", editor.tool == Tool.Select) { editor.selectTool(Tool.Select) }
-            Searchable("", listOf(MenuEntry("نقاط") { editor.selectTool(Tool.Point) }))
-            if ("نقاط" !in UiPrefs.hiddenQuick) RailButton(LucideR.drawable.lucide_ic_waypoints, "نقاط", editor.tool == Tool.Point) { editor.selectTool(Tool.Point) }
-            if ("قلم" !in UiPrefs.hiddenQuick) RailButton(iconOf("قلم") ?: RailIcon.Draw.res, "قلم", editor.tool == Tool.Pen && !editor.curvature) { editor.usePen(false) }
-            if ("قلم حر" !in UiPrefs.hiddenQuick) RailButton(iconOf("قلم حر") ?: RailIcon.Draw.res, "قلم حر", editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil) { editor.useBrush(BrushMode.Pencil) }
-            if ("دائرة" !in UiPrefs.hiddenQuick) RailButton(iconOf("دائرة") ?: RailIcon.Shapes.res, "دائرة", editor.tool == Tool.Circle) { editor.selectTool(Tool.Circle) }
-            if ("مربع" !in UiPrefs.hiddenQuick) RailButton(iconOf("مربع") ?: RailIcon.Shapes.res, "مربع", editor.tool == Tool.Square) { editor.selectTool(Tool.Square) }
-            Searchable("", listOf(MenuEntry("نص") { open("text") }))
-            if ("نص" !in UiPrefs.hiddenQuick) RailButton(RailIcon.Text.res, "نص", false) { open("text") }
-            // The groups stay composed (so the command search finds their tools) but take no room until opened.
-            RailButton(LucideR.drawable.lucide_ic_layout_grid, "كل الأدوات", all) { all = !all }
-            Column(
-                Modifier.railKept(all),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Dimens.pad2),
-            ) {
+            RailGroup(
+                editor, RailIcon.Select, "تحديد",
+                listOf(plain(Tool.Select, "تحديد"), plain(Tool.Point, "نقاط")),
+            )
+            // A group hidden from «تخصيص الشريط» stays composed, so the command search still finds its tools.
             RailGroup(
                 editor, RailIcon.Shapes, "أشكال",
-                listOf(plain(Tool.Circle, "دائرة"), plain(Tool.Square, "مربع"), plain(Tool.Line, "خط")),
                 listOf(
+                    plain(Tool.Circle, "دائرة"),
+                    plain(Tool.Square, "مربع"),
+                    plain(Tool.Line, "خط"),
+                    RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() },
+                    RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
+                ),
+                listOf(
+                    MenuEntry("نص") { open("text") },
                     MenuEntry("مستطيل") { open("rect") },
                     MenuEntry("قطع ناقص") { open("ellipse") },
                     MenuEntry("قوس / قطاع") { open("arc") },
@@ -103,56 +103,59 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     MenuEntry("نجمة") { open("star") },
                 ),
                 sections = listOf(
-                    "أساسية" to listOf("دائرة", "مربع", "خط", "مستطيل", "قطع ناقص"),
+                    "أساسية" to listOf("دائرة", "مربع", "خط", "مستطيل", "قطع ناقص", "نص"),
                     "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "حلزون"),
+                    "تعديل" to listOf("زوايا", "مربعات"),
                 ),
+                shown = "أشكال" !in UiPrefs.hiddenQuick,
             )
-            RailGroup(editor, RailIcon.Draw, "رسم", listOf(RailTool(Tool.Pen, "قلم", { !editor.curvature }) { editor.usePen(false) }, RailTool(Tool.Pen, "انحناء", { editor.curvature }) { editor.usePen(true) }, RailTool(Tool.Pencil, "قلم حر", { editor.brush.mode == BrushMode.Pencil }) { editor.useBrush(BrushMode.Pencil) }, plain(Tool.Board, "بورد")), sections = listOf(
-                "مسارات" to listOf("قلم", "انحناء"),
-                "رسم حر" to listOf("قلم حر"),
-                "شبكة النقاط" to listOf("بورد"),
-            ))
             RailGroup(
-                editor, RailIcon.Edit, "تعديل",
+                editor, RailIcon.Draw, "قلم",
                 listOf(
-                    RailTool(Tool.Corner, "زوايا") { editor.useCornerTool() },
+                    RailTool(Tool.Pen, "قلم", { !editor.curvature }) { editor.usePen(false) },
+                    RailTool(Tool.Pen, "انحناء", { editor.curvature }) { editor.usePen(true) },
+                    brush("قلم حر", BrushMode.Pencil),
                     plain(Tool.Knife, "سكين"),
-                    RailTool(Tool.Pencil, "مقص", { editor.brush.mode == BrushMode.Scissors }) { editor.useBrush(BrushMode.Scissors) },
-                    RailTool(Tool.Pencil, "ممحاة", { editor.brush.mode == BrushMode.Eraser }) { editor.useBrush(BrushMode.Eraser) },
-                    RailTool(Tool.Pencil, "ممحاة المسار", { editor.brush.mode == BrushMode.PathEraser }) { editor.useBrush(BrushMode.PathEraser) },
-                    RailTool(Tool.Pencil, "فرشاة الكتلة", { editor.brush.mode == BrushMode.Blob }) { editor.useBrush(BrushMode.Blob) },
-                    RailTool(Tool.Builder, "بنّاء") { editor.useBuilder() },
-                    RailTool(Tool.Squares, "مربعات") { editor.useSquares() },
-                    plain(Tool.Measure, "قياس المسافة"),
-                    plain(Tool.Gradient, "تدرج"),
-                    plain(Tool.LivePaint, "سطل Live Paint"),
-                    plain(Tool.Slice, "شرائح"),
+                    brush("مقص", BrushMode.Scissors),
+                    brush("ممحاة", BrushMode.Eraser),
+                    brush("ممحاة المسار", BrushMode.PathEraser),
+                    brush("فرشاة الكتلة", BrushMode.Blob),
+                    brush("تقشير", BrushMode.Scallop),
+                    brush("تبلور", BrushMode.Crystallize),
+                    brush("تجعيد", BrushMode.Wrinkle),
+                    brush("دفع", BrushMode.Warp),
+                    brush("دوّامة", BrushMode.Twirl),
+                    brush("تقعير", BrushMode.Pucker),
+                    brush("انتفاخ", BrushMode.Bloat),
                 ),
                 sections = listOf(
+                    "مسارات" to listOf("قلم", "انحناء"),
+                    "رسم حر" to listOf("قلم حر", "فرشاة الكتلة"),
                     "قص" to listOf("سكين", "مقص"),
                     "مسح" to listOf("ممحاة", "ممحاة المسار"),
-                    "بناء" to listOf("بنّاء", "مربعات", "فرشاة الكتلة"),
-                    "أخرى" to listOf("زوايا", "قياس المسافة", "تدرج", "سطل Live Paint", "شرائح"),
+                    "تشويه" to listOf("تقشير", "تبلور", "تجعيد", "دفع", "دوّامة", "تقعير", "انتفاخ"),
                 ),
+                shown = "قلم" !in UiPrefs.hiddenQuick,
             )
             RailGroup(
-                editor, RailIcon.Warp, "تشويه",
+                editor, RailIcon.Build, "بناء",
                 listOf(
-                    RailTool(Tool.Pencil, "تقشير", { editor.brush.mode == BrushMode.Scallop }) { editor.useBrush(BrushMode.Scallop) },
-                    RailTool(Tool.Pencil, "تبلور", { editor.brush.mode == BrushMode.Crystallize }) { editor.useBrush(BrushMode.Crystallize) },
-                    RailTool(Tool.Pencil, "تجعيد", { editor.brush.mode == BrushMode.Wrinkle }) { editor.useBrush(BrushMode.Wrinkle) },
-                    RailTool(Tool.Pencil, "دفع", { editor.brush.mode == BrushMode.Warp }) { editor.useBrush(BrushMode.Warp) },
-                    RailTool(Tool.Pencil, "دوّامة", { editor.brush.mode == BrushMode.Twirl }) { editor.useBrush(BrushMode.Twirl) },
-                    RailTool(Tool.Pencil, "تقعير", { editor.brush.mode == BrushMode.Pucker }) { editor.useBrush(BrushMode.Pucker) },
-                    RailTool(Tool.Pencil, "انتفاخ", { editor.brush.mode == BrushMode.Bloat }) { editor.useBrush(BrushMode.Bloat) },
+                    RailTool(Tool.Builder, "بنّاء") { editor.useBuilder() },
+                    plain(Tool.LivePaint, "سطل Live Paint"),
+                    plain(Tool.Gradient, "تدرج"),
                 ),
-                sections = listOf(
-                    "تشكيل الحدّ" to listOf("تقشير", "تبلور", "تجعيد"),
-                    "تحريك" to listOf("دفع", "دوّامة"),
-                    "نفخ وتقعير" to listOf("تقعير", "انتفاخ"),
-                ),
+                shown = "بناء" !in UiPrefs.hiddenQuick,
             )
-            }
+            RailGroup(
+                editor, RailIcon.Measure, "قياس",
+                listOf(plain(Tool.Measure, "قياس المسافة"), plain(Tool.Slice, "شرائح")),
+                shown = "قياس" !in UiPrefs.hiddenQuick,
+            )
+            RailGroup(
+                editor, RailIcon.Board, "لوحة",
+                listOf(plain(Tool.Board, "بورد")),
+                shown = "لوحة" !in UiPrefs.hiddenQuick,
+            )
         }
         }
         // The second column starts level with the tools, below the «+»; it shows only when it has work.
@@ -219,17 +222,26 @@ private fun RailGroup(
     extra: List<MenuEntry> = emptyList(),
     /** Titles with the labels under them; when given, the menu is a side panel of folding sections. */
     sections: List<Pair<String, List<String>>> = emptyList(),
+    shown: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val current = tools.firstOrNull { it.tool == editor.tool && it.active() }
+    // The tool a tap brings back: the one in use, else the last one used from this group.
+    var last by remember { mutableStateOf(tools.first().label) }
+    LaunchedEffect(current?.label) { current?.let { last = it.label } }
+    val pick = current ?: tools.firstOrNull { it.label == last } ?: tools.first()
     val entries = tools.map {
         MenuEntry(if (it.tool == editor.tool && it.active()) "✓ ${it.label}" else it.label, onClick = it.pick)
     }
+    val many = tools.size + extra.size > 1
     Searchable(name, entries + extra)
-    Box {
-        // The group wears the icon of the tool in use.
-        val shown = current?.let { iconOf(it.label) } ?: icon.res
-        RailButton(shown, current?.label ?: name, current != null, more = true) { expanded = true }
+    Box(Modifier.railKept(shown)) {
+        // The group wears the icon of its tool in use, or of the one a tap brings back.
+        val shownIcon = iconOf(pick.label) ?: icon.res
+        RailButton(
+            shownIcon, pick.label, current != null, more = many,
+            onLongClick = if (many) ({ expanded = true }) else null,
+        ) { pick.pick() }
         if (sections.isEmpty()) {
             MenuItems(expanded, entries + extra, beside = true) { expanded = false }
         } else {
@@ -239,8 +251,18 @@ private fun RailGroup(
 }
 
 @Composable
-private fun RailButton(icon: Int, label: String, selected: Boolean, more: Boolean = false, onClick: () -> Unit) {
-    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more, iconSize = Dimens.iconInline)
+private fun RailButton(
+    icon: Int,
+    label: String,
+    selected: Boolean,
+    more: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    IconTap(
+        icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more,
+        iconSize = Dimens.iconInline, onLongClick = onLongClick,
+    )
 }
 
 /** Keeps its content composed, but when not [shown] it takes no room and is neither drawn nor touchable. */

@@ -1,6 +1,11 @@
 package com.marlin.app
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 /** Options of the current tool, or of the selection. */
 @Composable
@@ -152,20 +157,55 @@ private fun ShapeActions(editor: Editor) {
     ActionButton("حذف الشكل", any) { editor.deleteSelected() }
 }
 
+/** The selection menus that stay in sight; the others go under «⋯». */
+private val SHOWN_GROUPS = listOf("نمط", "تحويل", "ترتيب")
+
 @Composable
 private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
     ActionRow {
         // The button lives in the floating multi-select bar; here it stays searchable.
         Searchable("", listOf(MenuEntry("تحديد متعدد", true) { editor.toggleMultiSelect() }))
-        if (editor.scope.isNotEmpty()) ActionButton("خروج من المجموعة", true) { editor.exitGroup() }
         val sel = editor.selectedShapes
         val groups = selectionGroups(editor, open)
-        MenuButton(groups[0].title, true, groups[0].entries)
-        // With nothing selected only the selection menu is offered.
-        if (sel.isEmpty()) return@ActionRow
-        for (g in groups.drop(1)) {
-            MenuButton(g.title, g.title != "دمج" || sel.size >= 2, g.entries)
+        // With nothing selected only the selection menu is offered, and the way out of a group.
+        if (sel.isEmpty()) {
+            if (editor.scope.isNotEmpty()) ActionButton("خروج من المجموعة", true) { editor.exitGroup() }
+            MenuButton(groups[0].title, true, groups[0].entries)
+            return@ActionRow
         }
-        ActionButton("حذف", true) { editor.deleteSelected() }
+        // With a selection, «خروج من المجموعة» is in «ترتيب».
+        for (g in groups.filter { it.title in SHOWN_GROUPS }) {
+            MenuButton(g.title, true, g.entries)
+        }
+        MoreMenu(groups.filter { it.title !in SHOWN_GROUPS }.map { g ->
+            // «دمج» needs two shapes, as its button did.
+            if (g.title == "دمج" && sel.size < 2) {
+                ToolGroup(g.title, g.entries.map { e -> MenuEntry(e.label, false, e.onClick).also { it.icon = e.icon } })
+            } else {
+                g
+            }
+        })
+        Searchable("", listOf(MenuEntry("حذف", true) { editor.deleteSelected() }))
+        IconTap(
+            iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() },
+            outlined = true, tint = Soft.danger.copy(alpha = 0.75f),
+        )
+    }
+}
+
+/** «⋯»: the other selection menus as folding sections, so every command stays two taps away. */
+@Composable
+private fun MoreMenu(groups: List<ToolGroup>) {
+    var open by remember { mutableStateOf(false) }
+    // A menu that cannot work now (as «دمج» with one shape) offers nothing to the search, as its button did.
+    for (g in groups) Searchable(g.title, if (g.entries.none { it.enabled }) emptyList() else g.entries)
+    Box {
+        IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { open = true }, outlined = true)
+        SectionMenu(
+            open,
+            "المزيد",
+            groups.map { g -> g.title to g.entries.map { plainName(it.label) } },
+            groups.flatMap { it.entries },
+        ) { open = false }
     }
 }

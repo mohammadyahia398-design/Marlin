@@ -7,8 +7,8 @@ import androidx.compose.runtime.setValue
 
 private const val UI_PREFS = "marlin_ui"
 
-/** The quick buttons at the top of the tool column, in their order. */
-val QUICK_TOOLS = listOf("نقاط", "قلم", "قلم حر", "دائرة", "مربع", "نص")
+/** The tool groups of the side rail that «تخصيص الشريط» can hide; «تحديد» always shows. */
+val QUICK_TOOLS = listOf("أشكال", "قلم", "بناء", "قياس", "لوحة")
 
 /** Which parts of the screen show. Kept on the device, not in the project. */
 object UiPrefs {
@@ -36,7 +36,7 @@ object UiPrefs {
         val p = ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
         railOn = p.getBoolean("rail", true)
         slidersOn = p.getBoolean("sliders", true)
-        hiddenQuick = (p.getString("hidden", "") ?: "").split("|").filter { it in QUICK_TOOLS }.toSet()
+        hiddenQuick = (p.getString("hiddenGroups", "") ?: "").split("|").filter { it in QUICK_TOOLS }.toSet()
         gapSize = p.getFloat("gap", 0f)
         lpWidth = p.getFloat("lpWidth", 4f)
         exportName = p.getString("exportName", "Marlin-logo") ?: "Marlin-logo"
@@ -66,7 +66,7 @@ object UiPrefs {
         ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("rail", railOn)
             .putBoolean("sliders", slidersOn)
-            .putString("hidden", hiddenQuick.joinToString("|"))
+            .putString("hiddenGroups", hiddenQuick.joinToString("|"))
             .apply()
     }
 

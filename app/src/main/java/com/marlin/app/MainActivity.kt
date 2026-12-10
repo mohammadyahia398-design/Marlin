@@ -396,7 +396,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         editor.tool == Tool.Board -> "المس النقاط بالتتابع. ضغطة مطوّلة على خط = قوس (اسحب لتغييره)"
                         editor.multiSelect -> "المس الأشكال لتحديدها، والأول (البرتقالي) هو الأساس في الطرح"
                         editor.tool != Tool.Select -> "اسحب على اللوحة للرسم"
-                        else -> "للدمج أو القص: فعّل «تحديد متعدد»"
+                        else -> "ضغطة مطوّلة على أداة بزاوية صغيرة تُظهر بدائلها. وللدمج أو القص: فعّل «تحديد متعدد»"
                     }
 
                 // A hint says its piece, then leaves; a new one, a new tool or the same message again brings it back.
