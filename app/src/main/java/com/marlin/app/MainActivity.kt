@@ -300,8 +300,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { Dimens.pad12.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 // Under the top bar by its measured height, not by a guessed number.
-                val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) 44.dp else 50.dp
-                val bottomGap = if (dockH > 0) (with(LocalDensity.current) { dockH.toDp() } + Dimens.pad4) else if (compact) 46.dp else 50.dp
+                val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapTopCompact else Dimens.edgeGap
+                val bottomGap = if (dockH > 0) (with(LocalDensity.current) { dockH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapBottomCompact else Dimens.edgeGap
                 if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
                 if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).padding(end = Dimens.pad4, top = topGap, bottom = bottomGap))
                 val files = FileActions(
@@ -417,7 +417,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         .align(Alignment.TopCenter)
                         // While the corner panel is open the message sits under it, not over it.
                         .padding(start = Dimens.pad8, end = Dimens.pad8, top = underTop, bottom = Dimens.pad8)
-                        .glass(RoundedCornerShape(18.dp), elevation = 6.dp)
+                        .glass(RoundedCornerShape(Dimens.radiusChip), elevation = Dimens.elevationLow)
                         .padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
                     fontSize = Dimens.textRead,
                 )

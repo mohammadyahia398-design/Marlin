@@ -36,7 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Palette: List<List<Long>> = listOf(
+private val SwatchRows: List<List<Long>> = listOf(
     listOf(0xFF1F2937, 0xFF000000, 0xFFFFFFFF, 0xFF9CA3AF, 0xFFDC2626, 0xFFEA580C),
     listOf(0xFFF59E0B, 0xFFFACC15, 0xFF16A34A, 0xFF0D9488, 0xFF06B6D4, 0xFF2563EB),
     listOf(0xFF1E3A8A, 0xFF4F46E5, 0xFF7C3AED, 0xFFDB2777, 0xFF92400E, 0xFFF5E6C8),
@@ -123,7 +123,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     }
                     MidStopsEditor(mids)
                 }
-                for (row in Palette) {
+                for (row in SwatchRows) {
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         horizontalArrangement = Arrangement.SpaceBetween,

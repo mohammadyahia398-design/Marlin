@@ -18,7 +18,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.roundToInt
 
-private val FtColor = Color(0xFF2563EB)
+private val FtColor = Palette.blue
 
 enum class FtHandle { TL, T, TR, R, BR, B, BL, L, Rot }
 
@@ -159,7 +159,7 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
     val rotTop = editor.rotTop(rotatePx)
     val v = if (rotTop) -1f else 1f
     val thin = Dimens.pad2.toPx() * 0.75f / s
-    val shade = Color(0x33000000)
+    val shade = Palette.shade
     val lift = Dimens.pad2.toPx() / s
     // The shadow falls straight down on the screen, whatever the box is turned to.
     val drop = turnPoint(Offset(0f, lift), -angle)

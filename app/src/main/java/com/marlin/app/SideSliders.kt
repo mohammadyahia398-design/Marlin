@@ -128,7 +128,7 @@ private fun VSlider(
                 val pad = SLIDER_PAD.dp.toPx()
                 val bottom = size.height - pad
                 val y = bottom - (size.height - 2f * pad) * t.coerceIn(0f, 1f)
-                drawLine(Color(0x66FFFFFF), Offset(cx, pad), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
+                drawLine(Palette.white40, Offset(cx, pad), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
                 drawLine(Color.White, Offset(cx, y), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
                 drawCircle(Color.White, Dimens.pad8.toPx(), Offset(cx, y))
             }

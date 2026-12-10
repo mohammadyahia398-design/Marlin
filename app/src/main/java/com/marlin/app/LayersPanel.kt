@@ -86,8 +86,8 @@ private enum class PanelTab(val label: String, val icon: Int) {
 }
 
 private val LpRowH: Dp = Dimens.layerRow
-private val LpOrange = Color(0xFFF09A38)
-private val LpPeach = Color(0xFFFBE8C8)
+private val LpOrange = Palette.layerOrange
+private val LpPeach = Palette.layerPeach
 private val LpPercents = listOf(100, 75, 50, 25, 10, 0)
 
 /** The entries every row's menu ends with: hide or lock the others, bring everything back (only when needed). */

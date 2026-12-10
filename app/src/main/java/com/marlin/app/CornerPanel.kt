@@ -79,7 +79,7 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
                         value = text,
                         onValueChange = { text = it },
                         singleLine = true,
-                        textStyle = TextStyle(fontSize = Dimens.textBody, color = Color(0xFF1F2937), textAlign = TextAlign.Center),
+                        textStyle = TextStyle(fontSize = Dimens.textBody, color = Palette.gray800, textAlign = TextAlign.Center),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = {
                             parseRadius(text)?.let { editor.setCornerRadius(index, it) }
@@ -87,7 +87,7 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
                         }),
                         modifier = Modifier
                             .width(Dimens.thumbBig)
-                            .border(Dimens.hairline, Color(0xFFD1D5DB), RoundedCornerShape(Dimens.pad8))
+                            .border(Dimens.hairline, Palette.gray300, RoundedCornerShape(Dimens.pad8))
                             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
                     )
                     IconTap(iconOf("زيادة"), "زيادة", { editor.nudgeCornerRadius(index, CORNER_STEP) })
@@ -96,7 +96,7 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTap(null, if (editor.cornerMulti) "✓ متعدد" else "متعدد", { editor.toggleCornerMulti() }, active = editor.cornerMulti, outlined = true)
-                    if (group.size > 1) Text("زوايا محددة: " + group.size, fontSize = Dimens.textBody, color = Color(0xFF1F2937))
+                    if (group.size > 1) Text("زوايا محددة: " + group.size, fontSize = Dimens.textBody, color = Palette.gray800)
                 }
                 Row {
                     IconTap(iconOf("حادة"), "حادة", { editor.sharpenCornerAt(index) })

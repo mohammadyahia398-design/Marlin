@@ -93,7 +93,7 @@ fun IconTap(
     val shape: Shape = if (icon != null) SquircleShape(4.0) else RoundedCornerShape(Dimens.radiusChip)
     val fill: Brush = when {
         active -> Soft.accent
-        outlined -> SolidColor(if (onDark) Color(0x1FFFFFFF) else Soft.tint)
+        outlined -> SolidColor(if (onDark) Palette.white12 else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
     val base = if (active) Color.White else tint ?: if (onDark) Color.White else Soft.ink

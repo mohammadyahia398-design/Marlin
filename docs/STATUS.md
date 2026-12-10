@@ -1,6 +1,14 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-10 (PATCH 0.158)
+آخر تحديث: 2026-12-10 (PATCH 0.159)
+
+## PATCH 0.159 (U4: لا أرقام dp ولا ألوان يدوية في الواجهة؛ فوق 0.158 المرفوعة، بناء #168)
+- versionName صار 0.159. لم يُجرَّب البناء. الشكل والسلوك بلا تغيير: كل قيمة نُقلت بالرقم نفسه
+- `Dimens` جديد: `elevationBar` 12، `elevationLow` 6، `ringBold` 4، `radiusSwatch` 6، `edgeGap` 50، `edgeGapTopCompact` 44، `edgeGapBottomCompact` 46، `searchListHeight` 260، `sectionMenuWidth` 184. والباقي إلى ثوابت موجودة (`radiusPanel` و`radiusChip` و`radiusThumb` و`radiusTile` و`thumbSmall` و`hairline` و`pad8`)
+- `Palette.kt` جديد: كل ألوان `Color(0x…)` الثابتة خارج `Soft` (رماديات، علامات اللوحة، تعبئات المعاينة، الزجاج، ألوان لوحة الطبقات)
+- بقي عمدًا: `SelectColor` في `CanvasArea.kt`، ولون العينة المحسوب في `Recolor.kt`، و`Soft` كما هو، و`Colors.kt` (منطق تدرجات)
+- لا رقم dp/sp يدوي خارج `Dimens.kt` (فُحص بـ grep)
+- الملفات: `Dimens.kt` و`Palette.kt` و`AddButton.kt` و`AppearanceDialog.kt` و`Bars.kt` و`BottomDock.kt` و`BuilderBar.kt` و`CanvasArea.kt` و`ColorDock.kt` و`ColorValues.kt` و`CommandSearch.kt` و`CornerPanel.kt` و`FreeTransform.kt` و`Glass.kt` و`Guides.kt` و`Harmony.kt` و`IconButtons.kt` و`LayersPanel.kt` و`MainActivity.kt` و`MultiSelectBar.kt` و`PointBar.kt` و`Preview.kt` و`Recolor.kt` و`SectionMenu.kt` و`SideSliders.kt` و`TopBar.kt` و`app/build.gradle.kts` و`docs`
 
 ## PATCH 0.158 (U1+U2: الأدوات في 6 مجموعات، وشريط التحديد 5 أزرار؛ فوق 0.157 المرفوعة، بناء #167)
 - versionName صار 0.158. لم يُجرَّب البناء

@@ -25,7 +25,7 @@ import com.composables.icons.lucide.R as LucideR
 /** The sections the user folded, by menu and title; kept while the app is open. */
 private val Folded = mutableStateMapOf<String, Boolean>()
 
-private val PanelWidth = 184.dp
+private val PanelWidth = Dimens.sectionMenuWidth
 
 /** A side panel beside its button: titled sections that fold, each option with its icon and name. */
 @Composable
@@ -44,7 +44,7 @@ fun SectionMenu(
                 Modifier
                     .width(PanelWidth)
                     .height(Dimens.touch)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(Dimens.radiusThumb))
                     .clickable { Folded[key] = !folded }
                     .padding(horizontal = Dimens.pad8),
                 verticalAlignment = Alignment.CenterVertically,
@@ -63,7 +63,7 @@ fun SectionMenu(
                 val e = entries.firstOrNull { plainName(it.label) == label } ?: continue
                 val active = e.label.startsWith("✓ ")
                 val tint = if (active) Color.White else Soft.ink.copy(alpha = if (e.enabled) 1f else 0.35f)
-                val shape = RoundedCornerShape(14.dp)
+                val shape = RoundedCornerShape(Dimens.radiusTile)
                 Row(
                     Modifier
                         .width(PanelWidth)

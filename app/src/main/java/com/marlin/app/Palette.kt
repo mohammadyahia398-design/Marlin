@@ -1,0 +1,44 @@
+package com.marlin.app
+
+import androidx.compose.ui.graphics.Color
+
+/** Every fixed interface colour outside [Soft] in one place. Change a colour here, not in the files. ([Colors] is gradient logic, not a palette.) */
+object Palette {
+    /** Greys: field and swatch borders, ruler and checker backgrounds, dark text, the dark preview back. */
+    val gray100 = Color(0xFFF3F4F6)
+    val gray300 = Color(0xFFD1D5DB)
+    val gray400 = Color(0xFF9CA3AF)
+    val gray800 = Color(0xFF1F2937)
+    val gray900 = Color(0xFF111827)
+
+    /** Canvas marks: base point, snap and guides, key object and deletion, free transform, ruler guides. */
+    val orange = Color(0xFFEA580C)
+    val pink = Color(0xFFDB2777)
+    val red = Color(0xFFDC2626)
+    val blue = Color(0xFF2563EB)
+    val cyan = Color(0xFF06B6D4)
+    val cyanHalf = Color(0x8006B6D4)
+
+    /** Canvas fills: the dim outside a crop, live paint and builder previews, the gap regions. */
+    val shade = Color(0x33000000)
+    val skyFill = Color(0x5538BDF8)
+    val skyFaint = Color(0x2238BDF8)
+    val amberFill = Color(0x88D97706)
+
+    /** The "none" slash of the colour dock. */
+    val coral = Color(0xFFD9534F)
+
+    /** Glass bars: dark and light fills, translucent whites for rims and tracks, the ink track on light glass. */
+    val glassDark = Color(0xB31C1826)
+    val glassLight = Color(0xB8FFFFFF)
+    val white12 = Color(0x1FFFFFFF)
+    val white20 = Color(0x33FFFFFF)
+    val white40 = Color(0x66FFFFFF)
+    val white60 = Color(0x99FFFFFF)
+    val white80 = Color(0xCCFFFFFF)
+    val inkTrack = Color(0x241B1730)
+
+    /** The layers panel's warm accent and its light back. */
+    val layerOrange = Color(0xFFF09A38)
+    val layerPeach = Color(0xFFFBE8C8)
+}

@@ -179,7 +179,7 @@ private fun Card(title: String, onDelete: () -> Unit, content: @Composable () ->
         Modifier
             .fillMaxWidth()
             .padding(vertical = Dimens.pad4)
-            .border(Dimens.hairline, Color(0xFFD1D5DB), RoundedCornerShape(Dimens.radiusThumb))
+            .border(Dimens.hairline, Palette.gray300, RoundedCornerShape(Dimens.radiusThumb))
             .padding(Dimens.pad8),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -274,9 +274,9 @@ private fun PatternPreview(fill: FillLayer?) {
             .padding(top = Dimens.pad8)
             .height(Dimens.fieldTall)
             .clip(shape)
-            .border(Dimens.hairline, Color(0xFFD1D5DB), shape),
+            .border(Dimens.hairline, Palette.gray300, shape),
     ) {
-        drawRect(Color(0xFFF3F4F6))
+        drawRect(Palette.gray100)
         drawRect(patternBrush(RectF(0f, 0f, size.width, size.height), f.color, p))
     }
 }

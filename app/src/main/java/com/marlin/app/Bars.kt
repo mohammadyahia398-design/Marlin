@@ -82,7 +82,7 @@ internal fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ActionRow(content: @Composable RowScope.() -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(Dimens.radiusPanel)
     val compact = LocalCompact.current
     OnDark {
         FlowRow(

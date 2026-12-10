@@ -60,7 +60,7 @@ fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.el
     val back = LocalBackdrop.current
     val blurred = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
-    val fill = if (dark) Color(0xB31C1826) else Color(0xB8FFFFFF)
+    val fill = if (dark) Palette.glassDark else Palette.glassLight
     return this.shadow(elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
         .clip(shape)
         .onGloballyPositioned { position = it.positionInWindow() }
@@ -76,7 +76,7 @@ fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.el
             }
         }
         .background(fill, shape)
-        .border(Dimens.hairline, if (dark) Color(0x33FFFFFF) else Color(0x99FFFFFF), shape)
+        .border(Dimens.hairline, if (dark) Palette.white20 else Palette.white60, shape)
 }
 
 /** A thin divider between groups of buttons inside a glass bar. */
@@ -87,6 +87,6 @@ fun GlassDivider(dark: Boolean) {
             .padding(horizontal = Dimens.pad4)
             .width(Dimens.hairline)
             .height(Dimens.icon)
-            .background(if (dark) Color(0x33FFFFFF) else Color(0x241B1730)),
+            .background(if (dark) Palette.white20 else Palette.inkTrack),
     )
 }

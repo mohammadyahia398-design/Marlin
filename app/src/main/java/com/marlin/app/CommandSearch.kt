@@ -64,7 +64,7 @@ fun CommandSearch(onClose: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text("أوامر الشكل تظهر بعد تحديده", fontSize = Dimens.textRead)
-                LazyColumn(Modifier.height(260.dp)) {
+                LazyColumn(Modifier.height(Dimens.searchListHeight)) {
                     items(found) { c ->
                         Row(
                             Modifier

@@ -33,11 +33,11 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
             ) {
                 Canvas(Modifier.size(Dimens.iconLarge)) {
                     val r = size.minDimension / 2f
-                    val edge = Color(0x99FFFFFF)
+                    val edge = Palette.white60
                     if (fill == null) {
                         drawCircle(edge, r, style = Stroke(Dimens.rim.toPx()))
                         drawLine(
-                            Color(0xFFD9534F),
+                            Palette.coral,
                             Offset(size.width * 0.2f, size.height * 0.8f),
                             Offset(size.width * 0.8f, size.height * 0.2f),
                             Dimens.pad2.toPx(),

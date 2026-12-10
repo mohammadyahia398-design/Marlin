@@ -97,6 +97,21 @@ object Dimens {
     val rulerText: Dp = 9.dp
     val rulerTick: Dp = 5.dp
 
+    /** Floating bars: shadow height of a bar and of a small chip, the bold ring of a chosen swatch, a swatch's corner. */
+    val elevationBar: Dp = 12.dp
+    val elevationLow: Dp = 6.dp
+    val ringBold: Dp = 4.dp
+    val radiusSwatch: Dp = 6.dp
+
+    /** Gaps of the side columns from the top bar and the dock before they are measured (roomy, compact top, compact bottom). */
+    val edgeGap: Dp = 50.dp
+    val edgeGapTopCompact: Dp = 44.dp
+    val edgeGapBottomCompact: Dp = 46.dp
+
+    /** The command search list's height and a side section menu's width. */
+    val searchListHeight: Dp = 260.dp
+    val sectionMenuWidth: Dp = 184.dp
+
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp
 

@@ -49,12 +49,12 @@ fun PreviewDialog(shapes: List<Shape>, onClose: () -> Unit) {
         title = { Text("معاينة مصغرة", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (back in listOf(Color.White, Color(0xFF111827))) {
+                for (back in listOf(Color.White, Palette.gray900)) {
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .padding(vertical = Dimens.pad8)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(Dimens.radiusThumb))
                             .background(back)
                             .padding(Dimens.pad12),
                         horizontalArrangement = Arrangement.SpaceEvenly,

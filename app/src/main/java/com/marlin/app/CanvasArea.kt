@@ -38,12 +38,12 @@ import androidx.compose.ui.unit.dp
 
 private enum class Gesture { Pan, Move, Resize, Draw, Corner, CornerHandle, PAnchor, PHandle, PSegment, Pen, FreeXform, Spin, Marquee }
 
-private val BaseColor = Color(0xFFEA580C)
-private val SnapColor = Color(0xFFDB2777)
+private val BaseColor = Palette.orange
+private val SnapColor = Palette.pink
 private val SelectColor = Color(0xFF2563EB)
-private val KeyColor = Color(0xFFDC2626)
-private val BoardBorder = Color(0xFF9CA3AF)
-private val GuideColor = Color(0xFFDB2777)
+private val KeyColor = Palette.red
+private val BoardBorder = Palette.gray400
+private val GuideColor = Palette.pink
 
 @Composable
 fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifier) {
@@ -551,7 +551,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 val group = editor.cornerGroup()
                 // Soft wedge handles in the box's Canva style: white triangle, colored rim, soft shadow.
                 // The tip points at the shape's corner and the opening is the corner's own angle.
-                val shade = Color(0x33000000)
+                val shade = Palette.shade
                 val lift = Dimens.pad2.toPx() / s
                 val rim = Dimens.pad2.toPx() * 1.125f / s
                 val round = Stroke(width = rim, join = StrokeJoin.Round)
@@ -584,7 +584,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawPath(
                     line,
                     if (editor.brush.mode == BrushMode.Eraser || editor.brush.mode == BrushMode.PathEraser) {
-                        Color(0xFFDC2626).copy(alpha = 0.5f)
+                        Palette.red.copy(alpha = 0.5f)
                     } else {
                         SelectColor.copy(alpha = 0.7f)
                     },
@@ -631,7 +631,7 @@ private fun DrawScope.drawReference(r: Reference) {
 }
 
 private fun DrawScope.drawConstructionGrid(step: Float, s: Float) {
-    val color = Color(0x5538BDF8)
+    val color = Palette.skyFill
     val last = (ARTBOARD / step).toInt()
     for (i in 0..last) {
         val v = i * step
@@ -641,7 +641,7 @@ private fun DrawScope.drawConstructionGrid(step: Float, s: Float) {
 }
 
 private fun DrawScope.drawGolden(mode: GoldenMode, s: Float) {
-    val color = Color(0x88D97706)
+    val color = Palette.amberFill
     val width = Dimens.hairline.toPx() / s
     if (mode.lines) {
         for (v in GoldenLines) {
@@ -664,10 +664,10 @@ private fun DrawScope.drawRegions(
     color: Long?,
     s: Float,
 ) {
-    val mark = if (mode == BuildMode.Delete) Color(0xFFDC2626) else SelectColor
+    val mark = if (mode == BuildMode.Delete) Palette.red else SelectColor
     for (r in state.regions) {
         val path = r.shape.path.asComposePath()
-        if (r.isGap) drawPath(path, Color(0x2238BDF8)) else drawShape(r.shape, brushOf(r.shape), 1f)
+        if (r.isGap) drawPath(path, Palette.skyFaint) else drawShape(r.shape, brushOf(r.shape), 1f)
         drawPath(path, BoardBorder, style = Stroke(width = Dimens.rim.toPx() / s))
     }
     val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(Dimens.dashMid.toPx() / s, Dimens.dashShort.toPx() / s))

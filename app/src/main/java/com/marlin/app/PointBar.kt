@@ -27,9 +27,9 @@ fun PointBar(editor: Editor, modifier: Modifier = Modifier) {
         exit = slideOutVertically(spring(stiffness = Spring.StiffnessMedium)) { it } + fadeOut(),
     ) {
         val a = editor.activeAnchorData
-        val shape = RoundedCornerShape(26.dp)
+        val shape = RoundedCornerShape(Dimens.radiusPanel)
         Row(
-            Modifier.padding(bottom = Dimens.pad8).glass(shape, dark = true, elevation = 12.dp).padding(horizontal = Dimens.pad4, vertical = Dimens.pad2),
+            Modifier.padding(bottom = Dimens.pad8).glass(shape, dark = true, elevation = Dimens.elevationBar).padding(horizontal = Dimens.pad4, vertical = Dimens.pad2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTap(iconOf("إضافة نقطة"), "إضافة نقطة", onClick = { editor.addPointAfterActive() }, enabled = a != null, dark = true)

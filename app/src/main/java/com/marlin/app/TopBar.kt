@@ -139,7 +139,7 @@ private fun ColorDot(color: Long?, onClick: () -> Unit) {
             Modifier
                 .size(Dimens.iconLarge)
                 .background(if (color != null) Color(color) else Color.Transparent, CircleShape)
-                .border(Dimens.rim, Color(0xCCFFFFFF), CircleShape),
+                .border(Dimens.rim, Palette.white80, CircleShape),
         )
     }
 }

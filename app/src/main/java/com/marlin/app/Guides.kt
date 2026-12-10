@@ -24,11 +24,11 @@ import kotlin.math.roundToInt
 /** A guide the user pulled out of a ruler: vertical = a line at x = [at], otherwise at y = [at] (world units). */
 data class RulerGuide(val id: Int, val vertical: Boolean, val at: Float)
 
-private val RulerBg = Color(0xFFF3F4F6)
-private val RulerEdge = Color(0xFF9CA3AF)
+private val RulerBg = Palette.gray100
+private val RulerEdge = Palette.gray400
 private val RulerInk = 0xFF4B5563.toInt()
-private val GuideLine = Color(0xFF06B6D4)
-private val GuideLocked = Color(0x8006B6D4)
+private val GuideLine = Palette.cyan
+private val GuideLocked = Palette.cyanHalf
 
 const val RULER_DP = 22
 

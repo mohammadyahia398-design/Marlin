@@ -155,10 +155,10 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                         Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(28.dp).background(Color(0xFF000000L or from), RoundedCornerShape(6.dp)))
-                        Spacer(Modifier.width(8.dp))
+                        Box(Modifier.size(Dimens.thumbSmall).background(Color(0xFF000000L or from), RoundedCornerShape(Dimens.radiusSwatch)))
+                        Spacer(Modifier.width(Dimens.pad8))
                         Text(hexOf(from), fontSize = Dimens.textBody)
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(Dimens.pad8))
                         SoftField(
                             value = texts[i],
                             onValueChange = { texts[i] = it },

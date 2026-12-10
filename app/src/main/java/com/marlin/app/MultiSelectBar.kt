@@ -17,9 +17,9 @@ fun MultiSelectBar(editor: Editor, modifier: Modifier = Modifier) {
     if (editor.tool != Tool.Select || editor.pick.mode != PickMode.Off || editor.eyedropperOn) return
     val n = editor.selectedIds.size
     if (!editor.multiSelect && n == 0) return
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(Dimens.radiusPanel)
     Row(
-        modifier.padding(bottom = Dimens.pad8).glass(shape, dark = true, elevation = 12.dp).padding(horizontal = Dimens.pad4, vertical = Dimens.pad2),
+        modifier.padding(bottom = Dimens.pad8).glass(shape, dark = true, elevation = Dimens.elevationBar).padding(horizontal = Dimens.pad4, vertical = Dimens.pad2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTap(iconOf("تحديد متعدد"), "تحديد متعدد", onClick = { editor.toggleMultiSelect() }, active = editor.multiSelect, dark = true)

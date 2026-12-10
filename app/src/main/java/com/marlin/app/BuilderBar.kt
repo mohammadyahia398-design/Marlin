@@ -28,8 +28,8 @@ fun BuilderSwatches(editor: Editor) {
                 .size(Dimens.touch)
                 .background(Color(c), CircleShape)
                 .border(
-                    if (chosen) 4.dp else 1.dp,
-                    if (chosen) Color(0xFFDB2777) else Color(0xFF9CA3AF),
+                    if (chosen) Dimens.ringBold else Dimens.hairline,
+                    if (chosen) Palette.pink else Palette.gray400,
                     CircleShape,
                 )
                 .clickable { editor.chooseBuildColor(if (chosen) null else c) },
