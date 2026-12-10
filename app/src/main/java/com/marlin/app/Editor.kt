@@ -1049,7 +1049,7 @@ class Editor {
 
     fun transformHandlePoint(h: FtHandle, rotatePx: Float): Offset? {
         val b = transformBox() ?: return null
-        return turnPoint(ftPoint(b, h, rotatePx / scale), boxAngle)
+        return turnPoint(ftPoint(b, h, rotatePx / scale, rotTop(rotatePx)), boxAngle)
     }
 
     fun hitTransformHandle(p: Offset, radiusPx: Float, rotatePx: Float): FtHandle? {
@@ -1057,10 +1057,11 @@ class Editor {
         val r = radiusPx / scale
         val at = boxAngle
         val q = turnPoint(p, -at)
+        val top = rotTop(rotatePx)
         var best: FtHandle? = null
         var bestD = Float.MAX_VALUE
         for (h in FtHandle.entries) {
-            val d = (ftPoint(b, h, rotatePx / scale) - q).getDistance()
+            val d = (ftPoint(b, h, rotatePx / scale, top) - q).getDistance()
             // On small shapes, touches nearer the center move instead of resize.
             if (h != FtHandle.Rot && (q - Offset(b.centerX(), b.centerY())).getDistance() < d) continue
             if (d <= r && d < bestD) {
@@ -1071,7 +1072,27 @@ class Editor {
         return best
     }
 
-    fun beginFreeTransform(h: FtHandle) {
+    /** Height in px of the bottom bar over the canvas: the turn handle keeps clear of it. */
+    var bottomInset by mutableFloatStateOf(0f)
+
+    private var rotTopLock: Boolean? = null
+
+    private fun rotTopLive(rotatePx: Float): Boolean {
+        val b = transformBox() ?: return false
+        if (bottomInset <= 0f || viewSize.height <= 0f || scale <= 0f) return false
+        val y = toScreen(turnPoint(ftPoint(b, FtHandle.Rot, rotatePx / scale), boxAngle)).y
+        return y + rotatePx / 3f > viewSize.height - bottomInset
+    }
+
+    /** True when the turn handle sits outside the top right corner, because the bottom right one would hide under the bottom bar. */
+    fun rotTop(rotatePx: Float): Boolean = rotTopLock ?: rotTopLive(rotatePx)
+
+    fun endFreeTransform() {
+        rotTopLock = null
+    }
+
+    fun beginFreeTransform(h: FtHandle, rotatePx: Float) {
+        rotTopLock = rotTopLive(rotatePx)
         remember()
         ftStart = shapes
         ftBox = transformBox() ?: selectionBounds()
@@ -1082,7 +1103,7 @@ class Editor {
     fun applyFreeTransform(world: Offset, rotatePx: Float) {
         val b = ftBox ?: return
         val a = ftAngle
-        val r0 = freeTransformMatrix(b, ftHandle, turnPoint(world, -a), transformShear, transformRatio, rotatePx / scale, a) ?: return
+        val r0 = freeTransformMatrix(b, ftHandle, turnPoint(world, -a), transformShear, transformRatio, rotatePx / scale, a, rotTop(rotatePx)) ?: return
         val r = if (a == 0f) r0 else FtResult(turnedMatrix(r0.m, a), r0.uniform, r0.rotating, r0.deg)
         shapes = ftStart.map { if (it.id in selectedIds) ftShape(it, r) else it }
         if (r.rotating) {
@@ -4702,13 +4723,17 @@ class Editor {
 
     /** The border width of the first empty shape selected; null when none is empty. */
     fun borderWidth(): Float? = selectedShapes
-        .firstOrNull { it.kind != ShapeKind.Line && it.style != PaintStyle.Fill }
+        .firstOrNull { hasBorder(it) }
         ?.appearanceOrDefault()?.borders?.firstOrNull()?.width
+
+    /** An empty shape has a border; so does a filled one whose look carries a border layer. */
+    private fun hasBorder(s: Shape): Boolean =
+        s.kind != ShapeKind.Line && (s.style != PaintStyle.Fill || s.appearance?.borders?.isNotEmpty() == true)
 
     private var widthBase: List<Shape>? = null
 
     private fun withBorderWidth(list: List<Shape>, ids: Set<Long>, w: Float): List<Shape> = list.map { s ->
-        if (s.id !in ids || s.kind == ShapeKind.Line || s.style == PaintStyle.Fill) {
+        if (s.id !in ids || !hasBorder(s)) {
             s
         } else {
             val ap = s.appearanceOrDefault()

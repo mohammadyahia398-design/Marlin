@@ -131,6 +131,8 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
     // An empty shape also has the place and the width of its border.
     if (styled != null && styled.style != PaintStyle.Fill) {
         style.add(MenuEntry(styled.style.label) { editor.cycleBorderPosition() })
+    }
+    if (editor.borderWidth() != null) {
         style.add(MenuEntry("سمك الحد") { open("strokewidth") })
     }
     val align = Edge.entries.map { edge -> MenuEntry(edge.label) { editor.alignSelected(edge) } } + listOf(

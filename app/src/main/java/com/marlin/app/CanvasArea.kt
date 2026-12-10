@@ -255,7 +255,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 started = true
                                 if (mode == Gesture.Move) editor.beginMove()
                                 if (mode == Gesture.Resize) editor.beginResize()
-                                if (mode == Gesture.FreeXform) ftHit?.let { editor.beginFreeTransform(it) }
+                                if (mode == Gesture.FreeXform) ftHit?.let { editor.beginFreeTransform(it, rotatePx) }
                                 if (mode == Gesture.Spin) editor.beginSpin(startWorld)
                                 if (mode == Gesture.Corner || mode == Gesture.CornerHandle) editor.beginCorner()
                                 if (mode == Gesture.PAnchor || mode == Gesture.PHandle) editor.beginPointEdit()
@@ -301,6 +301,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         }
                     } while (event.changes.any { it.pressed })
 
+                    if (mode == Gesture.FreeXform) editor.endFreeTransform()
                     if (!multi) {
                         if (mode == Gesture.Draw) {
                             editor.endDraw(8.dp.toPx(), hitTolerance)

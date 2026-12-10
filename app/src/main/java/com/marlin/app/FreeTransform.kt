@@ -45,8 +45,8 @@ fun turnedMatrix(m: Matrix, deg: Float): Matrix {
     return out
 }
 
-/** Where handle [h] sits on [b]; [rotWorld] is how far the turn handle floats off the bottom right corner, along each side. */
-fun ftPoint(b: RectF, h: FtHandle, rotWorld: Float): Offset = when (h) {
+/** Where handle [h] sits on [b]; [rotWorld] is how far the turn handle floats off the bottom right corner (the top right one when [rotTop]), along each side. */
+fun ftPoint(b: RectF, h: FtHandle, rotWorld: Float, rotTop: Boolean = false): Offset = when (h) {
     FtHandle.TL -> Offset(b.left, b.top)
     FtHandle.T -> Offset(b.centerX(), b.top)
     FtHandle.TR -> Offset(b.right, b.top)
@@ -55,7 +55,7 @@ fun ftPoint(b: RectF, h: FtHandle, rotWorld: Float): Offset = when (h) {
     FtHandle.B -> Offset(b.centerX(), b.bottom)
     FtHandle.BL -> Offset(b.left, b.bottom)
     FtHandle.L -> Offset(b.left, b.centerY())
-    FtHandle.Rot -> Offset(b.right + rotWorld, b.bottom + rotWorld)
+    FtHandle.Rot -> Offset(b.right + rotWorld, if (rotTop) b.top - rotWorld else b.bottom + rotWorld)
 }
 
 private fun safeScale(v: Float): Float {
@@ -68,12 +68,12 @@ private fun safeScale(v: Float): Float {
  * opposite corner, edges stretch one way from the opposite edge (or lean it when [shear]), and
  * the rotation handle turns about the center. [ratio] keeps the proportions and snaps turns to 15 degrees.
  */
-fun freeTransformMatrix(b: RectF, h: FtHandle, p: Offset, shear: Boolean, ratio: Boolean, rotWorld: Float, turned: Float = 0f): FtResult? {
+fun freeTransformMatrix(b: RectF, h: FtHandle, p: Offset, shear: Boolean, ratio: Boolean, rotWorld: Float, turned: Float = 0f, rotTop: Boolean = false): FtResult? {
     val cx = b.centerX()
     val cy = b.centerY()
     val m = Matrix()
     if (h == FtHandle.Rot) {
-        val start = ftPoint(b, h, rotWorld)
+        val start = ftPoint(b, h, rotWorld, rotTop)
         var deg = Math.toDegrees((atan2(p.y - cy, p.x - cx) - atan2(start.y - cy, start.x - cx)).toDouble()).toFloat()
         if (ratio) deg = (((turned + deg) / 15f).roundToInt() * 15f) - turned
         m.setRotate(deg, cx, cy)
@@ -156,6 +156,8 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
     val b = editor.transformBox() ?: return
     val angle = editor.boxAngle
     val rotWorld = rotatePx / s
+    val rotTop = editor.rotTop(rotatePx)
+    val v = if (rotTop) -1f else 1f
     val thin = Dimens.pad2.toPx() * 0.75f / s
     val shade = Color(0x33000000)
     val lift = Dimens.pad2.toPx() / s
@@ -167,7 +169,7 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
     rotate(angle, Offset.Zero) {
         drawRect(FtColor, Offset(b.left, b.top), Size(b.width(), b.height()), style = Stroke(width = thin))
         for (h in FtHandle.entries) {
-            val c = ftPoint(b, h, rotWorld)
+            val c = ftPoint(b, h, rotWorld, rotTop)
             when (h) {
                 FtHandle.TL, FtHandle.TR, FtHandle.BR, FtHandle.BL -> {
                     drawCircle(shade, radius = corner + lift, center = c + drop)
@@ -190,10 +192,10 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
                     val k = rad * 0.4477f
                     fun bracket(shift: Offset): Path {
                         val p = Path()
-                        p.moveTo(c.x + shift.x, c.y - leg - rad + shift.y)
-                        p.lineTo(c.x + shift.x, c.y - rad + shift.y)
+                        p.moveTo(c.x + shift.x, c.y - v * (leg + rad) + shift.y)
+                        p.lineTo(c.x + shift.x, c.y - v * rad + shift.y)
                         p.cubicTo(
-                            c.x + shift.x, c.y - k + shift.y,
+                            c.x + shift.x, c.y - v * k + shift.y,
                             c.x - k + shift.x, c.y + shift.y,
                             c.x - rad + shift.x, c.y + shift.y,
                         )
