@@ -469,7 +469,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 drawCircle(SnapColor, radius = 6.dp.toPx() * touch / s, center = h, style = Stroke(width = 2.dp.toPx() / s))
                             }
                         }
-                        val r = 7.dp.toPx() * touch / s
+                        val r = Dimens.pad8.toPx() * touch / s
                         drawAnchorBox(if (chosen || AnchorRef(ci, ai) in many) SelectColor else Color.White, r, a.p, s)
                     }
                 }
@@ -480,8 +480,8 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             } else if (editor.tool == Tool.Corner) {
                 val picked = editor.activeCorner
                 editor.single?.cornerList?.forEachIndexed { i, it ->
-                    drawCircle(if (i == picked) SnapColor else Color.White, radius = 8.dp.toPx() * touch / s, center = it.at)
-                    drawCircle(SnapColor, radius = 8.dp.toPx() * touch / s, center = it.at, style = Stroke(width = 3.dp.toPx() / s))
+                    drawCircle(if (i == picked) SnapColor else Color.White, radius = Dimens.pad8.toPx() * touch / s, center = it.at)
+                    drawCircle(SnapColor, radius = Dimens.pad8.toPx() * touch / s, center = it.at, style = Stroke(width = Dimens.pad2.toPx() * 1.5f / s))
                 }
             } else if (editor.tool == Tool.Pencil) {
                 // The stroke itself is drawn below.
@@ -489,9 +489,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawFreeTransform(editor, s, Dimens.pad24.toPx(), touch)
             } else {
                 editor.single?.let { sel ->
-                    val r = 10.dp.toPx() * touch / s
+                    val r = Dimens.pad12.toPx() * touch / s
                     drawCircle(Color.White, radius = r, center = sel.b)
-                    drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = 3.dp.toPx() / s))
+                    drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = Dimens.pad2.toPx() * 1.5f / s))
                 }
             }
             if (editor.tool == Tool.Select) {

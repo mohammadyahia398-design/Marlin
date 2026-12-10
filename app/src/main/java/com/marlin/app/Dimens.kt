@@ -19,6 +19,9 @@ object Dimens {
     val icon: Dp = 20.dp
     val iconLarge: Dp = 22.dp
 
+    /** Corner radius of a floating bar (the shortcuts bar). */
+    val radiusBar: Dp = 20.dp
+
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp
 

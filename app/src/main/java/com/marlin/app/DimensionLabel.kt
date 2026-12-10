@@ -33,6 +33,8 @@ fun DimensionLabel(editor: Editor, left: Int, top: Int, bottom: Int, modifier: M
     val draft = editor.draft
     val box: RectF
     val text: String
+    // The box turned with the shape, in world points; null: the upright box is used.
+    var turned: List<Offset>? = null
     if (measured != null) {
         val (a, b) = measured
         box = RectF(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y))
@@ -41,20 +43,24 @@ fun DimensionLabel(editor: Editor, left: Int, top: Int, bottom: Int, modifier: M
         box = boundsOf(draft.path)
         text = dimensionText(draft, box)
     } else if (editor.tool == Tool.Select && editor.selectedIds.isNotEmpty()) {
-        box = editor.selectionBounds() ?: return
+        // A turned shape is measured in its own frame, as the selection box is.
+        box = editor.transformBox() ?: editor.selectionBounds() ?: return
+        turned = editor.boxCorners()
         text = dimensionText(editor.single, box)
     } else {
         return
     }
     val density = LocalDensity.current
-    val pad = with(density) { 8.dp.roundToPx() }
-    val gap = with(density) { 14.dp.roundToPx() }
-    val corners = listOf(
-        Offset(box.left, box.top),
-        Offset(box.right, box.top),
-        Offset(box.right, box.bottom),
-        Offset(box.left, box.bottom),
-    ).map { editor.toScreen(it) }
+    val pad = with(density) { Dimens.pad8.roundToPx() }
+    val gap = with(density) { Dimens.pad12.roundToPx() }
+    val corners = (
+        turned ?: listOf(
+            Offset(box.left, box.top),
+            Offset(box.right, box.top),
+            Offset(box.right, box.bottom),
+            Offset(box.left, box.bottom),
+        )
+        ).map { editor.toScreen(it) }
     val cx = corners.map { it.x }.average().toFloat()
     val lowest = corners.maxOf { it.y }
     val highest = corners.minOf { it.y }
