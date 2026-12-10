@@ -11,7 +11,7 @@ import kotlin.math.round
 import kotlin.math.sin
 
 /** point = the snapped location to highlight, shift = correction to apply. */
-data class Snap(val shift: Offset, val point: Offset)
+data class Snap(val shift: Offset, val point: Offset, val kind: SnapKind = SnapKind.Point)
 
 /** A guide line across the board: vertical = a line at x = [at], otherwise at y = [at]. */
 data class Guide(val vertical: Boolean, val at: Float, val from: Float = Float.NaN, val to: Float = Float.NaN)
@@ -57,13 +57,14 @@ private fun edgePoint(s: Shape, p: Offset): Offset? = when (s.kind) {
     ShapeKind.Custom -> null
 }
 
-/** Snaps a single finger point: key points first, then edges. */
-fun snapPoint(p: Offset, others: List<Shape>, tol: Float): Snap? {
+/** Snaps a single finger point: key points, then crossings, tangents and middles (when [smart]), then edges. */
+fun snapPoint(p: Offset, others: List<Shape>, tol: Float, lineFrom: Offset? = null, smart: Boolean = true): Snap? {
     val key = others.flatMap { it.keyPoints() }.minByOrNull { (it - p).getDistance() }
     if (key != null && (key - p).getDistance() <= tol) return Snap(key - p, key)
+    if (smart) smartSnap(p, others, tol, lineFrom)?.let { return it }
     val edge = others.mapNotNull { edgePoint(it, p) }
         .minByOrNull { (it - p).getDistance() }
-    if (edge != null && (edge - p).getDistance() <= tol) return Snap(edge - p, edge)
+    if (edge != null && (edge - p).getDistance() <= tol) return Snap(edge - p, edge, SnapKind.Edge)
     return null
 }
 

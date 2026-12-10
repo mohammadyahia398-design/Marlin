@@ -774,6 +774,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             },
             onCancel = { dialog = null },
         )
+        "logoGrid" -> NumberDialog(
+            title = "شبكة الشعار",
+            labels = listOf("عدد الدوائر (2 – 12)", "نصف القطر الأكبر", "النسبة (1.1 – 3)", "زاوية المحور (درجة)"),
+            initial = listOf("6", fmt(ARTBOARD * 0.25f), "1.618", "45"),
+            onOk = { v ->
+                dialog = null
+                editor.logoGrid(v)
+            },
+            onCancel = { dialog = null },
+        )
         "guideGrid" -> NumberDialog(
             title = "شبكة الإنشاء",
             labels = listOf("المسافة بين الخطوط (10 – 500)"),

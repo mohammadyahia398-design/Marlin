@@ -72,6 +72,17 @@ class Editor {
     var zoomLocked by mutableStateOf(false)
     var snapMark by mutableStateOf<Offset?>(null)
         private set
+
+    /** The kind of the point [snapMark] shows, kept with its place so a stale kind is never drawn. */
+    var snapKindMark by mutableStateOf<Pair<Offset, SnapKind>?>(null)
+
+    /** Smart snap: crossings, tangents and middles besides the key points and edges. */
+    var smartSnapOn by mutableStateOf(true)
+
+    fun toggleSmartSnap() {
+        smartSnapOn = !smartSnapOn
+        message = if (smartSnapOn) "التقاط ذكي: تقاطع ومماس ومنتصف" else "أُوقف التقاط ذكي"
+    }
     var scale by mutableFloatStateOf(1f)
         private set
     var offset by mutableStateOf(Offset.Zero)
@@ -6046,6 +6057,29 @@ class Editor {
         message = "اسحب المقبض: بعيدًا للتكبير، وحول المركز لتغيير اللفات"
     }
 
+    /** Logo grid: touching circles, each smaller by the ratio, with guide lines, in its own locked layer (hide it before export). */
+    fun logoGrid(v: List<Float>) {
+        val n = v[0].toInt()
+        val r0 = v[1]
+        val ratio = v[2]
+        if (n < 2 || n > 12 || ratio < 1.1f || ratio > 3f || r0 < 5f) {
+            message = "عدد الدوائر 2 – 12، والنسبة 1.1 – 3، ونصف القطر 5 فأكثر"
+            return
+        }
+        val board = boards.getOrNull(activeBoard)?.rect ?: boards[0].rect
+        val paths = logoGridPaths(n, r0, ratio, v[3], board)
+        val back = currentLayer
+        remember()
+        addLayer()
+        val gid = currentLayer
+        renameLayer(gid, "شبكة الشعار")
+        layers = layers.map { if (it.id == gid) it.copy(locked = true) else it }
+        val made = paths.map { customShape(nextId++, it, PaintStyle.Fill, LOGO_GRID_COLOR).copy(locked = true) }
+        shapes = shapes + made
+        chooseLayer(back)
+        message = "شبكة الشعار في طبقة مقفلة؛ أخفِ الطبقة قبل التصدير"
+    }
+
     private fun addShape(s: Shape) {
         remember()
         nextId++
@@ -6178,8 +6212,9 @@ class Editor {
         lineFrom: Offset? = null,
     ): Offset {
         val tol = snapPx / scale
-        val snap = snapPoint(p, others, tol)
+        val snap = snapPoint(p, others, tol, lineFrom, smartSnapOn)
         snapMark = snap?.point
+        snapKindMark = snap?.let { it.point to it.kind }
         if (snap != null) {
             guides = emptyList()
             return snap.point

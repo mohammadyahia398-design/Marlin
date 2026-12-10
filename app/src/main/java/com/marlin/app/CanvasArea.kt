@@ -674,7 +674,26 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawRect(SelectColor, topLeft = tl, size = sz, style = Stroke(width = Dimens.rim.toPx() / s))
             }
             editor.snapMark?.let {
-                drawCircle(SnapColor, radius = Dimens.markDotLarge.toPx() / s, center = it, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+                val kind = editor.snapKindMark?.takeIf { k -> k.first == it }?.second ?: SnapKind.Point
+                val mr = Dimens.markDotLarge.toPx() / s
+                val mw = Dimens.strokeMid.toPx() / s
+                when (kind) {
+                    SnapKind.Cross -> {
+                        drawLine(SnapColor, it - Offset(mr, mr), it + Offset(mr, mr), strokeWidth = mw)
+                        drawLine(SnapColor, it - Offset(mr, -mr), it + Offset(mr, -mr), strokeWidth = mw)
+                    }
+                    SnapKind.Middle -> {
+                        drawLine(SnapColor, it + Offset(0f, -mr), it + Offset(mr, 0f), strokeWidth = mw)
+                        drawLine(SnapColor, it + Offset(mr, 0f), it + Offset(0f, mr), strokeWidth = mw)
+                        drawLine(SnapColor, it + Offset(0f, mr), it + Offset(-mr, 0f), strokeWidth = mw)
+                        drawLine(SnapColor, it + Offset(-mr, 0f), it + Offset(0f, -mr), strokeWidth = mw)
+                    }
+                    SnapKind.Tangent -> {
+                        drawCircle(SnapColor, radius = mr, center = it, style = Stroke(width = mw))
+                        drawLine(SnapColor, it - Offset(mr * 1.8f, 0f), it + Offset(mr * 1.8f, 0f), strokeWidth = mw)
+                    }
+                    else -> drawCircle(SnapColor, radius = mr, center = it, style = Stroke(width = mw))
+                }
             }
         }
         if (editor.rulersOn) drawRulers(editor)
