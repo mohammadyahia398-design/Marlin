@@ -643,18 +643,18 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
             .fillMaxWidth()
             .padding(top = Dimens.pad4)
             .height(Dimens.layerRow)
-            .background(Soft.tint, RoundedCornerShape(16.dp))
+            .background(Soft.tint, RoundedCornerShape(Dimens.radiusRow))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open("image") }
             .padding(horizontal = Dimens.pad8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
     ) {
-        Image(image, contentDescription = null, modifier = Modifier.size(28.dp))
+        Image(image, contentDescription = null, modifier = Modifier.size(Dimens.thumbSmall))
         Text("صورة مرجعية", Modifier.weight(1f), color = Soft.ink, fontSize = Dimens.textBody, maxLines = 1)
         Text("${Math.round(reference.opacity)}%", color = Soft.ink, fontSize = Dimens.textValue, maxLines = 1)
         LpIcon(
             if (shown) LucideR.drawable.lucide_ic_eye else LucideR.drawable.lucide_ic_eye_off,
-            18.dp,
+            Dimens.iconInline,
             Soft.ink,
             Modifier.size(Dimens.touch),
         ) {
@@ -672,7 +672,7 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
             .fillMaxWidth()
             .padding(bottom = Dimens.pad4)
             .height(Dimens.layerRow)
-            .background(LpPeach, RoundedCornerShape(16.dp))
+            .background(LpPeach, RoundedCornerShape(Dimens.radiusRow))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFold)
             .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
@@ -680,19 +680,19 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
     ) {
         LpIcon(
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
-            18.dp,
+            Dimens.iconInline,
             Soft.ink,
             Modifier.size(Dimens.touch),
             onFold,
         )
-        LpGroupThumb(editor.shapes, 28.dp)
+        LpGroupThumb(editor.shapes, Dimens.thumbSmall)
         Text(title, Modifier.weight(1f), color = Soft.ink, fontWeight = FontWeight.Bold, fontSize = Dimens.textBody, maxLines = 1)
     }
 }
 
 @Composable
 private fun LpThumb(s: Shape) {
-    Canvas(Modifier.size(32.dp).background(Soft.tint, RoundedCornerShape(12.dp))) {
+    Canvas(Modifier.size(Dimens.thumb).background(Soft.tint, RoundedCornerShape(Dimens.radiusThumb))) {
         val box = s.box
         val w = maxOf(box.width(), 1f)
         val h = maxOf(box.height(), 1f)
@@ -735,7 +735,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             .fillMaxWidth()
             .height(Dimens.layerRow)
             .padding(start = lpIndent(depth))
-            .background(bg, RoundedCornerShape(16.dp))
+            .background(bg, RoundedCornerShape(Dimens.radiusRow))
             .lpMark(mark)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -748,12 +748,12 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
     ) {
         LpIcon(
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
-            18.dp,
+            Dimens.iconInline,
             ink,
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchNarrow, Dimens.touch),
             onFold,
         )
-        LpGroupThumb(editor.layerTreeShapes(layer.id), 28.dp)
+        LpGroupThumb(editor.layerTreeShapes(layer.id), Dimens.thumbSmall)
         if (layer.color != 0) Box(Modifier.size(8.dp).background(Color(layer.color), RoundedCornerShape(4.dp)))
         val masked = editor.activeMasks()[layer.id] != null
         if (masked) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع قص", tint = ink, modifier = Modifier.size(Dimens.iconSmall))
@@ -768,15 +768,15 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
         LpLayerPercent(editor, layer, ink)
         LpIcon(
             if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
-            18.dp,
+            Dimens.iconInline,
             if (chosen) Color.White else if (locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchNarrow, Dimens.touch),
         ) { editor.toggleLayerLocked(layer.id) }
         LpIcon(
             if (hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            18.dp,
+            Dimens.iconInline,
             ink,
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchNarrow, Dimens.touch),
         ) { editor.toggleLayerHidden(layer.id) }
         // The grip drags the layer (onto another layer row to nest it). Long press opens the menu.
         LpGrip(drag, ink) {
@@ -822,9 +822,9 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
 }
 
 @Composable
-private fun LpGroupThumb(members: List<Shape>, side: Dp = 32.dp) {
+private fun LpGroupThumb(members: List<Shape>, side: Dp = Dimens.thumb) {
     val shown = members.filter { !it.hidden }.ifEmpty { members }
-    Canvas(Modifier.size(side).background(Soft.surface, RoundedCornerShape(12.dp))) {
+    Canvas(Modifier.size(side).background(Soft.surface, RoundedCornerShape(Dimens.radiusThumb))) {
         if (shown.isEmpty()) return@Canvas
         val all = android.graphics.RectF(shown[0].box)
         for (m in shown.drop(1)) all.union(m.box)
@@ -869,7 +869,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             .fillMaxWidth()
             .height(Dimens.layerRow)
             .padding(start = lpIndent(row.depth))
-            .background(bg, RoundedCornerShape(16.dp))
+            .background(bg, RoundedCornerShape(Dimens.radiusRow))
             .lpMark(mark)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -882,7 +882,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
     ) {
         LpIcon(
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
-            18.dp,
+            Dimens.iconInline,
             ink,
             Modifier.size(Dimens.touch),
             onFold,
@@ -903,13 +903,13 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         LpPercent(editor, members, ink, chosen)
         LpIcon(
             if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
-            18.dp,
+            Dimens.iconInline,
             if (chosen) Color.White else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(Dimens.touch),
         ) { editor.toggleGroupLocked(row.id) }
         LpIcon(
             if (allHidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            18.dp,
+            Dimens.iconInline,
             ink,
             Modifier.size(Dimens.touch),
         ) { editor.toggleGroupHidden(row.id) }
@@ -972,7 +972,7 @@ private fun LpShapeRow(
             .fillMaxWidth()
             .height(LpRowH)
             .padding(start = lpIndent(depth))
-            .background(bg, RoundedCornerShape(16.dp))
+            .background(bg, RoundedCornerShape(Dimens.radiusRow))
             .lpMark(mark)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -996,13 +996,13 @@ private fun LpShapeRow(
         LpPercent(editor, listOf(s), ink, chosen)
         LpIcon(
             if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
-            18.dp,
+            Dimens.iconInline,
             if (chosen) Color.White else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(Dimens.touch),
         ) { editor.toggleLocked(s.id) }
         LpIcon(
             if (s.hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            18.dp,
+            Dimens.iconInline,
             ink,
             Modifier.size(Dimens.touch),
         ) { editor.toggleHidden(s.id) }

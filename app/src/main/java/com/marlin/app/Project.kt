@@ -225,13 +225,37 @@ fun projectToJson(
     symbols: List<SymbolDef> = emptyList(),
     guides: List<RulerGuide> = emptyList(),
     layers: List<Layer> = emptyList(),
+    boxAngles: Map<Long, Float> = emptyMap(),
 ): String {
     val root = JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", shapesToJsonArray(shapes))
     if (boards != DEFAULT_BOARDS) root.put("boards", boardsToJson(boards))
     if (symbols.isNotEmpty()) root.put("symbols", symbolsToJson(symbols))
     if (guides.isNotEmpty()) root.put("guides", guidesToJson(guides))
     if (layers.isNotEmpty() && layers != listOf(Layer(LAYER_FIRST, "طبقة 1"))) root.put("layers", layersToJson(layers))
+    val ids = shapes.map { it.id }.toSet()
+    val turned = boxAngles.filter { (id, deg) -> id in ids && deg.isFinite() && Math.abs(deg) >= 0.01f }
+    if (turned.isNotEmpty()) {
+        val o = JSONObject()
+        for ((id, deg) in turned) o.put(id.toString(), r3(deg))
+        root.put("boxAngles", o)
+    }
     return root.toString()
+}
+
+/** The turned selection boxes saved in a project text (shape id to degrees); empty when there are none or the text is unreadable. */
+fun boxAnglesFromProject(text: String): Map<Long, Float> {
+    try {
+        val o = JSONObject(text).optJSONObject("boxAngles") ?: return emptyMap()
+        val out = HashMap<Long, Float>()
+        for (key in o.keys()) {
+            val id = key.toLongOrNull() ?: continue
+            val deg = o.optDouble(key, 0.0).toFloat()
+            if (deg.isFinite() && Math.abs(deg) >= 0.01f) out[id] = deg
+        }
+        return out
+    } catch (e: Exception) {
+        return emptyMap()
+    }
 }
 
 /** Null when the text is not a Marlin project (or comes from a newer version). */

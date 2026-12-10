@@ -991,6 +991,15 @@ class Editor {
     val boxAngle: Float
         get() = single?.let { boxAngles[it.id] } ?: 0f
 
+    /** The box angles to save with the project (shape id to degrees). */
+    val boxAnglesSaved: Map<Long, Float> get() = boxAngles
+
+    /** Brings back the saved box angles of a project that was just opened; ids with no shape are dropped. */
+    fun loadBoxAngles(saved: Map<Long, Float>) {
+        val ids = shapes.map { it.id }.toSet()
+        boxAngles = saved.filter { (id, deg) -> id in ids && deg.isFinite() && kotlin.math.abs(deg) >= 0.01f }
+    }
+
     private fun setBoxAngle(id: Long, deg: Float) {
         var v = deg % 360f
         if (v > 180f) v -= 360f
@@ -4559,6 +4568,7 @@ class Editor {
         remember()
         shapes = list
         selectedIds = emptyList()
+        boxAngles = emptyMap()
         multiSelect = false
         draft = null
         entered = emptyList()

@@ -22,6 +22,15 @@ object Dimens {
     /** Corner radius of a floating bar (the shortcuts bar). */
     val radiusBar: Dp = 20.dp
 
+    /** A narrow touch width for the small toggles of a layer row (their height stays [touch]). */
+    val touchNarrow: Dp = 32.dp
+
+    /** Thumbnails of the layer rows (standard and small) and the corner radii of rows and thumbnails. */
+    val thumb: Dp = 32.dp
+    val thumbSmall: Dp = 28.dp
+    val radiusRow: Dp = 16.dp
+    val radiusThumb: Dp = 12.dp
+
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp
 
