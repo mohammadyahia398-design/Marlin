@@ -227,6 +227,7 @@ fun projectToJson(
     layers: List<Layer> = emptyList(),
     boxAngles: Map<Long, Float> = emptyMap(),
     viewAngle: Float = 0f,
+    slices: List<SliceArea> = emptyList(),
 ): String {
     val root = JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", shapesToJsonArray(shapes))
     if (boards != DEFAULT_BOARDS) root.put("boards", boardsToJson(boards))
@@ -241,6 +242,11 @@ fun projectToJson(
         root.put("boxAngles", o)
     }
     if (viewAngle.isFinite() && Math.abs(viewAngle) >= 0.01f) root.put("viewAngle", r3(viewAngle))
+    if (slices.isNotEmpty()) {
+        val a = JSONArray()
+        for (sl in slices) a.put(JSONArray().put(r3(sl.left)).put(r3(sl.top)).put(r3(sl.right)).put(r3(sl.bottom)))
+        root.put("slices", a)
+    }
     return root.toString()
 }
 
@@ -257,6 +263,27 @@ fun boxAnglesFromProject(text: String): Map<Long, Float> {
         return out
     } catch (e: Exception) {
         return emptyMap()
+    }
+}
+
+/** The slices saved in a project text; empty when there are none or the text is unreadable. */
+fun slicesFromProject(text: String): List<SliceArea> {
+    return try {
+        val a = JSONObject(text).optJSONArray("slices") ?: return emptyList()
+        val out = ArrayList<SliceArea>()
+        for (i in 0 until a.length()) {
+            val v = a.optJSONArray(i) ?: continue
+            if (v.length() < 4) continue
+            val l = v.optDouble(0).toFloat()
+            val t = v.optDouble(1).toFloat()
+            val r = v.optDouble(2).toFloat()
+            val b = v.optDouble(3).toFloat()
+            if (!l.isFinite() || !t.isFinite() || !r.isFinite() || !b.isFinite()) continue
+            out.add(SliceArea(minOf(l, r), minOf(t, b), maxOf(l, r), maxOf(t, b)))
+        }
+        out
+    } catch (e: Exception) {
+        emptyList()
     }
 }
 

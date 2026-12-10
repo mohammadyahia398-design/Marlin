@@ -149,6 +149,7 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "التواء" to LucideR.drawable.lucide_ic_tornado,
     "مغلف (Envelope)" to LucideR.drawable.lucide_ic_vector_square,
     "منظور (Perspective)" to LucideR.drawable.lucide_ic_move_3d,
+    "منظور حر" to LucideR.drawable.lucide_ic_move_3d,
     "ظل وتوهج" to LucideR.drawable.lucide_ic_sun,
     "توهج العدسة" to LucideR.drawable.lucide_ic_sparkles,
     "أسلوب المزج" to LucideR.drawable.lucide_ic_layers_2,

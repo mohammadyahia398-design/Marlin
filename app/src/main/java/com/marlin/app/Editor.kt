@@ -593,6 +593,7 @@ class Editor {
     }
 
     fun undo() {
+        if (perspCorners != null) cancelPerspective()
         pointSet = emptySet()
         if (tool == Tool.Squares && filledPast.isNotEmpty()) {
             filled = filledPast.last()
@@ -633,6 +634,7 @@ class Editor {
 
     fun redo() {
         if (build != null) return
+        if (perspCorners != null) cancelPerspective()
         pointSet = emptySet()
         val next = future.lastOrNull() ?: return
         val nextAngles = futureAngles.lastOrNull()
@@ -1068,7 +1070,7 @@ class Editor {
 
     /** The selection box of the select tool. A single line keeps its end handle unless the mode is on. */
     fun transformBox(): RectF? {
-        if (tool != Tool.Select) return null
+        if (tool != Tool.Select || perspCorners != null) return null
         if (!freeTransformOn && single?.kind == ShapeKind.Line) return null
         val a = boxAngle
         val s = single
@@ -1244,7 +1246,7 @@ class Editor {
 
     // ---- slices ----
 
-    /** Export areas drawn with the slice tool, in artboard pixels. They are not saved with the project. */
+    /** Export areas drawn with the slice tool, in artboard pixels. Saved with the project. */
     var slices by mutableStateOf<List<SliceArea>>(emptyList())
         private set
 
@@ -1295,10 +1297,186 @@ class Editor {
         sliceDraft = null
     }
 
+    /** The picked slice as it was when the finger came down, and the corner that stays put while sizing. */
+    private var sliceFrom: SliceArea? = null
+    private var sliceFixed = Offset.Zero
+
+    /** What a touch at [p] takes hold of on the picked slice: 0 the body, 1 to 4 a corner, -1 nothing. */
+    fun sliceGrab(p: Offset, radiusPx: Float): Int {
+        val sl = slices.getOrNull(sliceSel) ?: return -1
+        val r = radiusPx / scale
+        val corners = listOf(
+            Offset(sl.left, sl.top), Offset(sl.right, sl.top),
+            Offset(sl.right, sl.bottom), Offset(sl.left, sl.bottom),
+        )
+        val i = corners.indexOfFirst { (it - p).getDistance() <= r }
+        if (i >= 0) {
+            sliceFrom = sl
+            sliceFixed = corners[(i + 2) % 4]
+            return i + 1
+        }
+        if (sl.contains(p)) {
+            sliceFrom = sl
+            return 0
+        }
+        return -1
+    }
+
+    /** Moves the picked slice by [d] from where it was when grabbed. */
+    fun sliceMoveBy(d: Offset) {
+        val sl = sliceFrom ?: return
+        putSlice(SliceArea(sl.left + d.x, sl.top + d.y, sl.right + d.x, sl.bottom + d.y))
+    }
+
+    /** Sizes the picked slice: the grabbed corner follows [to], the opposite one stays. */
+    fun sliceResize(to: Offset, snapPx: Float) {
+        if (sliceFrom == null) return
+        val n = SliceArea.of(sliceFixed, snapped(to, snapPx))
+        if (n.width >= SLICE_MIN && n.height >= SLICE_MIN) putSlice(n)
+    }
+
+    /** Puts the slice back as it was when grabbed (a second finger came down). */
+    fun sliceRestore() {
+        sliceFrom?.let { putSlice(it) }
+    }
+
+    fun sliceRelease() {
+        sliceFrom = null
+    }
+
+    private fun putSlice(n: SliceArea) {
+        val i = sliceSel
+        if (i !in slices.indices) return
+        slices = slices.mapIndexed { k, s -> if (k == i) n else s }
+    }
+
+    /** Brings back the slices saved with a project. */
+    fun loadSlices(list: List<SliceArea>) {
+        slices = list.filter { it.width >= SLICE_MIN && it.height >= SLICE_MIN }.take(SLICE_MAX)
+        sliceSel = -1
+        sliceDraft = null
+        sliceFrom = null
+    }
+
+    // ---- free perspective ----
+
+    /** The four corners of the free perspective (top left, top right, bottom right, bottom left) in world units; null when it is off. */
+    var perspCorners by mutableStateOf<List<Offset>?>(null)
+        private set
+    private var perspBox: RectF? = null
+    private var perspCorner = -1
+
+    /** Puts four free corners on the selection; dragging them bends it in perspective. */
+    fun startPerspective() {
+        val b = selectionBounds()
+        if (b == null || b.width() < 1f || b.height() < 1f) {
+            message = "حدّد شكلًا أولًا"
+            return
+        }
+        selectTool(Tool.Select)
+        clearPreview()
+        perspBox = RectF(b)
+        perspCorners = listOf(
+            Offset(b.left, b.top), Offset(b.right, b.top),
+            Offset(b.right, b.bottom), Offset(b.left, b.bottom),
+        )
+        perspCorner = -1
+        message = "اسحب أي زاوية من الزوايا الأربع، ثم «تم»"
+    }
+
+    /** The corner within [radiusPx] screen pixels of [p], or -1. */
+    fun perspectiveHit(p: Offset, radiusPx: Float): Int {
+        val cs = perspCorners ?: return -1
+        var best = -1
+        var bestD = radiusPx / scale
+        cs.forEachIndexed { i, c ->
+            val d = (c - p).getDistance()
+            if (d <= bestD) {
+                best = i
+                bestD = d
+            }
+        }
+        return best
+    }
+
+    fun perspectiveBegin(i: Int) {
+        perspCorner = i
+    }
+
+    /** Moves the held corner to [p] and shows the result; a corner that would fold the frame stays where it was. */
+    fun perspectiveDrag(p: Offset) {
+        val cs = perspCorners ?: return
+        val i = perspCorner
+        if (i !in cs.indices) return
+        val next = cs.toMutableList().also { it[i] = p }
+        if (!isConvexQuad(next)) return
+        val made = perspectiveShapes(next) ?: return
+        perspCorners = next
+        preview = made
+    }
+
+    fun perspectiveEnd() {
+        perspCorner = -1
+    }
+
+    /** Keeps the bent shapes as one undo step. */
+    fun applyPerspective() {
+        val cs = perspCorners
+        val made = cs?.let { perspectiveShapes(it) }
+        cancelPerspective()
+        if (made.isNullOrEmpty()) return
+        remember()
+        boxAngles = boxAngles - made.keys
+        shapes = shapes.map { made[it.id] ?: it }
+        message = null
+    }
+
+    fun cancelPerspective() {
+        perspCorners = null
+        perspBox = null
+        perspCorner = -1
+        clearPreview()
+    }
+
+    /** The selected shapes mapped from their bounds onto the quad [cs]; null when it cannot be done. */
+    private fun perspectiveShapes(cs: List<Offset>): Map<Long, Shape>? {
+        val b = perspBox ?: return null
+        val src = floatArrayOf(b.left, b.top, b.right, b.top, b.right, b.bottom, b.left, b.bottom)
+        val dst = floatArrayOf(cs[0].x, cs[0].y, cs[1].x, cs[1].y, cs[2].x, cs[2].y, cs[3].x, cs[3].y)
+        val m = Matrix()
+        if (!m.setPolyToPoly(src, 0, dst, 0, 4)) return null
+        val out = HashMap<Long, Shape>()
+        for (s in selectedShapes) {
+            val p = APath(s.path)
+            p.transform(m)
+            val style = if (s.kind == ShapeKind.Line) PaintStyle.Fill else s.style
+            out[s.id] = customShape(s.id, p, style, s.color, s.gradient, s.appearance).copy(
+                groups = s.groups, shadows = s.shadows, mix = s.mix, layer = s.layer,
+                hidden = s.hidden, locked = s.locked, name = s.name, mask = s.mask,
+            )
+        }
+        return out
+    }
+
+    private fun isConvexQuad(cs: List<Offset>): Boolean {
+        var sign = 0
+        for (i in 0 until 4) {
+            val a = cs[i]
+            val b = cs[(i + 1) % 4]
+            val c = cs[(i + 2) % 4]
+            val cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+            if (kotlin.math.abs(cross) < 0.01f) return false
+            val s = if (cross > 0f) 1 else -1
+            if (sign == 0) sign = s else if (s != sign) return false
+        }
+        return true
+    }
+
     // ---- tool switching ----
 
     fun selectTool(t: Tool) {
         if (t != tool) leavePen()
+        if (perspCorners != null) cancelPerspective()
         freeTransformOn = false
         spin = SpinMode.Off
         tool = t

@@ -211,6 +211,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("التواء") { open("twist") }.withIcon(LucideR.drawable.lucide_ic_tornado),
                 MenuEntry("مغلف (Envelope)") { open("envelope") }.withIcon(LucideR.drawable.lucide_ic_vector_square),
                 MenuEntry("منظور (Perspective)") { open("perspective") }.withIcon(LucideR.drawable.lucide_ic_move_3d),
+                MenuEntry("منظور حر") { editor.startPerspective() }.withIcon(LucideR.drawable.lucide_ic_move_3d),
                 MenuEntry("ظل وتوهج") { open("shadow") }.withIcon(LucideR.drawable.lucide_ic_sun),
                 MenuEntry("توهج العدسة") { open("flare") }.withIcon(LucideR.drawable.lucide_ic_sparkles),
                 MenuEntry("أسلوب المزج") { open("mix") }.withIcon(LucideR.drawable.lucide_ic_layers_2),
@@ -242,6 +243,13 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
 /** Options of the current tool, or of the selection. */
 @Composable
 fun ContextBar(editor: Editor, open: (String) -> Unit) {
+    if (editor.perspCorners != null) {
+        ActionRow {
+            ActionButton("تم", true) { editor.applyPerspective() }
+            ActionButton("إلغاء", true) { editor.cancelPerspective() }
+        }
+        return
+    }
     when (editor.tool) {
         Tool.Corner -> ActionRow {
             ActionButton(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا", true) { editor.toggleAllCorners() }

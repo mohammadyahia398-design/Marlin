@@ -64,6 +64,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val hitTolerance = Dimens.hitTolerance.toPx()
                     val snapRadius = Dimens.hitSnap.toPx()
                     val dragSlop = Dimens.dragSlop.toPx()
+                    if (editor.perspCorners != null) {
+                        perspectiveGesture(editor, down, handleRadius)
+                        return@awaitEachGesture
+                    }
                     if (editor.tool == Tool.Select && editor.pick.mode != PickMode.Off) {
                         pickGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
@@ -115,7 +119,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         return@awaitEachGesture
                     }
                     if (editor.tool == Tool.Slice) {
-                        sliceGesture(editor, down, dragSlop, snapRadius)
+                        sliceGesture(editor, down, dragSlop, snapRadius, handleRadius)
                         return@awaitEachGesture
                     }
                     if (editor.tool == Tool.LivePaint) {
@@ -419,6 +423,24 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val box = Size(sl.width, sl.height)
                     drawRect(GuideColor.copy(alpha = if (picked) 0.25f else 0.1f), topLeft, box)
                     drawRect(GuideColor, topLeft, box, style = Stroke(width = (if (picked) Dimens.strokeBold else Dimens.strokeMid).toPx() / s))
+                    if (picked && i < editor.slices.size) {
+                        for (c in listOf(topLeft, Offset(sl.right, sl.top), Offset(sl.right, sl.bottom), Offset(sl.left, sl.bottom))) {
+                            drawCircle(Color.White, radius = Dimens.markDotLarge.toPx() / s, center = c)
+                            drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+                        }
+                    }
+                }
+            }
+
+            editor.perspCorners?.let { cs ->
+                val quad = Path()
+                quad.moveTo(cs[0].x, cs[0].y)
+                for (k in 1 until cs.size) quad.lineTo(cs[k].x, cs[k].y)
+                quad.close()
+                drawPath(quad, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+                for (c in cs) {
+                    drawCircle(Color.White, radius = Dimens.markDotLarge.toPx() / s, center = c)
+                    drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                 }
             }
 
@@ -711,34 +733,79 @@ private suspend fun AwaitPointerEventScope.measureGesture(
     editor.endGesture()
 }
 
-/** Slice: a drag draws an export area, a tap picks one, two fingers zoom. */
+/** Slice: a drag draws an export area, a tap picks one, the picked one moves by its body and sizes by its corners, two fingers zoom. */
 private suspend fun AwaitPointerEventScope.sliceGesture(
     editor: Editor,
     down: PointerInputChange,
     slop: Float,
     snapRadius: Float,
+    handleRadius: Float,
 ) {
     val start = editor.toWorld(down.position)
+    val grab = editor.sliceGrab(start, handleRadius)
     var multi = false
     var dragged = false
     while (true) {
         val event = awaitPointerEvent()
         val pressed = event.changes.count { it.pressed }
         if (pressed >= 2) {
-            if (!multi) editor.sliceCancel()
+            if (!multi) {
+                editor.sliceCancel()
+                if (grab >= 0) editor.sliceRestore()
+            }
             multi = true
             editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
         } else if (!multi && pressed == 1) {
             val ch = event.changes.first()
             if (!dragged && (ch.position - down.position).getDistance() > slop) dragged = true
-            if (dragged) editor.sliceDrag(start, editor.toWorld(ch.position), snapRadius)
+            if (dragged) {
+                val at = editor.toWorld(ch.position)
+                when {
+                    grab == 0 -> editor.sliceMoveBy(at - start)
+                    grab > 0 -> editor.sliceResize(at, snapRadius)
+                    else -> editor.sliceDrag(start, at, snapRadius)
+                }
+            }
         }
         event.changes.forEach { it.consume() }
         if (pressed == 0) break
     }
-    if (!multi) {
+    if (grab >= 0) {
+        editor.sliceRelease()
+        if (!multi && !dragged) editor.sliceTap(start)
+    } else if (!multi) {
         if (dragged) editor.sliceEnd() else editor.sliceTap(start)
     }
+    editor.endGesture()
+}
+
+/** Free perspective: a drag on a corner moves it, elsewhere it pans; two fingers zoom. */
+private suspend fun AwaitPointerEventScope.perspectiveGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    handleRadius: Float,
+) {
+    val corner = editor.perspectiveHit(editor.toWorld(down.position), handleRadius)
+    if (corner >= 0) editor.perspectiveBegin(corner)
+    var multi = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            if (corner >= 0) {
+                editor.perspectiveDrag(editor.toWorld(ch.position))
+            } else {
+                editor.zoomPan(1f, event.calculatePan(), event.calculateCentroid())
+            }
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    editor.perspectiveEnd()
     editor.endGesture()
 }
 

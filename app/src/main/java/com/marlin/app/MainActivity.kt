@@ -111,7 +111,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null) {
-            val bytes = projectToJson(editor.shapes, editor.boards, editor.symbols, editor.rulerGuides, editor.layers, editor.boxAnglesSaved, editor.viewAngle).toByteArray(Charsets.UTF_8)
+            val bytes = projectToJson(editor.shapes, editor.boards, editor.symbols, editor.rulerGuides, editor.layers, editor.boxAnglesSaved, editor.viewAngle, editor.slices).toByteArray(Charsets.UTF_8)
             val resolver = context.contentResolver
             thread {
                 val msg = try {
@@ -136,6 +136,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 var openedLayers = emptyList<Layer>()
                 var openedAngles = emptyMap<Long, Float>()
                 var openedView = 0f
+                var openedSlices = emptyList<SliceArea>()
                 val loaded = try {
                     val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                     if (bytes != null && bytes.size <= 20_000_000) {
@@ -144,6 +145,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         openedLayers = layersFromProject(text)
                         openedAngles = boxAnglesFromProject(text)
                         openedView = viewAngleFromProject(text)
+                        openedSlices = slicesFromProject(text)
                         projectFromJson(text)?.let { Triple(it, boardsFromProject(text), symbolsFromProject(text)) }
                     } else {
                         null
@@ -162,6 +164,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         editor.loadProject(loaded.first)
                         editor.loadBoxAngles(openedAngles)
                         editor.loadViewAngle(openedView)
+                        editor.loadSlices(openedSlices)
                         flash("تم فتح المشروع (يمكنك التراجع)")
                     }
                 }
