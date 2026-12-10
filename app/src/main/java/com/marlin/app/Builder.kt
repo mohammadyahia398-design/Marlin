@@ -52,6 +52,15 @@ private fun flatten(c: Contour): List<Offset> {
     return out
 }
 
+/**
+ * What [customShape] leaves out, taken from [src]: shadows, groups, mix, mask and layer. With [whole]
+ * the name, hidden and locked too (for the source shape itself, not for the pieces cut from it).
+ */
+private fun Shape.carrying(src: Shape, whole: Boolean = false): Shape {
+    val c = copy(shadows = src.shadows, groups = src.groups, mix = src.mix, mask = src.mask, layer = src.layer)
+    return if (whole) c.copy(name = src.name, hidden = src.hidden, locked = src.locked) else c
+}
+
 private class Piece(val path: APath, val rings: List<List<Offset>>)
 
 /** The separate pieces of an outline, with crumbs and hairline holes thrown away. */
@@ -141,7 +150,7 @@ fun startBuild(sources: List<Shape>, gapColor: Long, gapSize: Float = 0f): Build
     for (c in cells) {
         for (part in pieces(c.path)) {
             val shape = customShape(0L, part.path, c.top.style, c.top.color, c.top.gradient, c.top.appearance)
-                .copy(shadows = c.top.shadows)
+                .carrying(c.top)
             regions.add(Region(id++, shape, part.rings, c.cover, c.top.id))
         }
     }
@@ -226,7 +235,7 @@ fun BuildState.apply(ids: List<Int>, mode: BuildMode, color: Long?): BuildState?
             val path = unite(hit.map { it.shape.path }) ?: return null
             // A gap only lends its color when nothing else was touched.
             val base = (hit.firstOrNull { it.cover.isNotEmpty() || it.independent } ?: hit[0]).shape
-            val shape = recolor(customShape(0L, path, base.style, base.color, base.gradient).copy(shadows = base.shadows))
+            val shape = recolor(customShape(0L, path, base.style, base.color, base.gradient, base.appearance).carrying(base))
             val rings = pathToContours(path).map { flatten(it.copy(closed = true)) }.filter { it.size >= 3 }
             val merged = Region(
                 nextRegion, shape, rings, hit.flatMap { it.cover }.toSet(), null, independent = true,
@@ -258,7 +267,7 @@ fun BuildState.finish(all: List<Shape>, firstId: Long): Pair<List<Shape>, List<L
             val rest = regions.filter { !it.independent && it.owner == s.id }
             if (rest.isNotEmpty()) {
                 val path = unite(rest.map { it.shape.path }) ?: return null
-                out.add(customShape(s.id, path, s.style, s.color, s.gradient, s.appearance).copy(shadows = s.shadows))
+                out.add(customShape(s.id, path, s.style, s.color, s.gradient, s.appearance).carrying(s, whole = true))
             }
         }
         if (i == top) out.addAll(made)
