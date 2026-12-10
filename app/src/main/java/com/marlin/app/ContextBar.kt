@@ -18,143 +18,172 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
         return
     }
     when (editor.tool) {
-        Tool.Corner -> ActionRow {
-            ActionButton(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا", true) { editor.toggleAllCorners() }
+        Tool.Corner -> ActionBar {
+            add(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا") { editor.toggleAllCorners() }
             val shown = editor.activeCorner?.let { editor.single?.cornerKinds?.get(it) } ?: editor.single?.cornerKind ?: CornerKind.Round
-            ActionButton((if (editor.activeCorner != null && !editor.allCorners) "نوع الزاوية: " else "النوع: ") + shown.label, editor.single != null) {
+            add((if (editor.activeCorner != null && !editor.allCorners) "نوع الزاوية: " else "النوع: ") + shown.label, editor.single != null) {
                 editor.cycleCornerKind()
             }
-            ActionButton("زوايا حادة", editor.single?.corners?.isNotEmpty() == true) { editor.sharpenCorners() }
-            ShapeActions(editor)
+            add("زوايا حادة", editor.single?.corners?.isNotEmpty() == true) { editor.sharpenCorners() }
+            shapeActions(editor)
         }
-        Tool.Point -> ActionRow {
+        Tool.Point -> ActionBar {
             val a = editor.activeAnchorData
-            ActionButton(if (editor.pointMulti) "✓ عدة نقاط" else "عدة نقاط", true) { editor.togglePointMulti() }
+            add(if (editor.pointMulti) "✓ عدة نقاط" else "عدة نقاط") { editor.togglePointMulti() }
             if (editor.pointMulti) {
                 val count = editor.chosenPoints.size
-                ActionButton("كل النقاط", editor.single != null) { editor.chooseAllPoints() }
-                ActionButton("إلغاء التحديد", count > 0) { editor.clearPoints() }
-                ActionButton("حذف النقاط ($count)", count > 0) { editor.deleteChosenPoints() }
-                ActionButton("دمج نقطتين", count == 2) { editor.joinChosenPoints() }
+                add("كل النقاط", editor.single != null) { editor.chooseAllPoints() }
+                add("إلغاء التحديد", count > 0) { editor.clearPoints() }
+                add("حذف النقاط ($count)", count > 0) { editor.deleteChosenPoints() }
+                add("دمج نقطتين", count == 2) { editor.joinChosenPoints() }
             }
-            ActionButton(editor.convertLabel, editor.canConvert) { editor.toggleSmooth() }
-            ActionButton("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() }
-            ActionButton("حذف نقطة", a != null) { editor.deleteSelectedPoint() }
-            ActionButton("إغلاق المسار", a != null) { editor.closeActivePath() }
-            ActionButton("مقص", a != null) { editor.cutAtPoint() }
-            ShapeActions(editor)
+            add(editor.convertLabel, editor.canConvert) { editor.toggleSmooth() }
+            add("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() }
+            add("حذف نقطة", a != null) { editor.deleteSelectedPoint() }
+            add("إغلاق المسار", a != null) { editor.closeActivePath() }
+            add("مقص", a != null) { editor.cutAtPoint() }
+            shapeActions(editor)
         }
         Tool.Builder -> {
             ActionRow { BuilderSwatches(editor) }
-            ActionRow {
+            ActionBar(8) {
                 for (m in BuildMode.entries) {
-                    ActionButton(if (editor.buildMode == m) "✓ ${m.label}" else m.label, true) {
-                        editor.chooseBuildMode(m)
-                    }
+                    add(if (editor.buildMode == m) "✓ ${m.label}" else m.label) { editor.chooseBuildMode(m) }
                 }
-                ActionButton(
-                    if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات",
-                    true,
-                ) { open("gaps") }
-                ActionButton("تم", true) { editor.finishBuild() }
-                ActionButton("إلغاء", true) { editor.cancelBuild() }
+                add(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات") { open("gaps") }
+                add("تم", pinned = true) { editor.finishBuild() }
+                add("إلغاء", pinned = true) { editor.cancelBuild() }
             }
         }
         Tool.LivePaint -> {
             ActionRow { BuilderSwatches(editor) }
-            ActionRow {
+            ActionBar(8) {
                 for (m in LivePaintMode.entries) {
-                    ActionButton(if (editor.lpMode == m) "✓ ${m.label}" else m.label, true) {
-                        editor.chooseLivePaintMode(m)
-                    }
+                    add(if (editor.lpMode == m) "✓ ${m.label}" else m.label) { editor.chooseLivePaintMode(m) }
                 }
-                ActionButton("سماكة الحد: ${fmt(editor.lpWidth)}", true) { open("lpwidth") }
-                ActionButton("تقسيم المحدد", editor.selectedIds.size >= 2) { editor.livePaint() }
-                ActionButton(
-                    if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات",
-                    true,
-                ) { open("gaps") }
-                ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+                add("سماكة الحد: ${fmt(editor.lpWidth)}") { open("lpwidth") }
+                add("تقسيم المحدد", editor.selectedIds.size >= 2) { editor.livePaint() }
+                add(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات") { open("gaps") }
+                add("تم", pinned = true) { editor.selectTool(Tool.Select) }
             }
         }
-        Tool.Squares -> ActionRow {
+        Tool.Squares -> ActionBar {
             val any = editor.filled.isNotEmpty()
-            ActionButton("الشبكة: ${editor.squares.cols} × ${editor.squares.rows}", !any) { open("squares") }
-            ActionButton(if (editor.erasing) "✓ ممحاة" else "ممحاة", true) { editor.toggleErasing() }
-            ActionButton("مسح", any) { editor.clearSquares() }
-            ActionButton(if (editor.soloPick) "✓ كل مربع وحده" else "كل مربع وحده", true) { editor.toggleSoloPick() }
-            ActionButton("تم", true) { editor.finishSquares() }
-            ActionButton("إلغاء", true) { editor.cancelSquares() }
+            add("الشبكة: ${editor.squares.cols} × ${editor.squares.rows}", !any) { open("squares") }
+            add(if (editor.erasing) "✓ ممحاة" else "ممحاة") { editor.toggleErasing() }
+            add("مسح", any) { editor.clearSquares() }
+            add(if (editor.soloPick) "✓ كل مربع وحده" else "كل مربع وحده") { editor.toggleSoloPick() }
+            add("تم", pinned = true) { editor.finishSquares() }
+            add("إلغاء", pinned = true) { editor.cancelSquares() }
         }
-        Tool.Pencil -> ActionRow {
+        Tool.Pencil -> ActionBar(6) {
             if (editor.brush.mode == BrushMode.Pencil) {
-                ActionButton(if (editor.shaperOn) "✓ Shaper" else "Shaper", true) { editor.toggleShaper() }
-                ActionButton(if (editor.pencilPressureOn) "✓ الضغط والميل" else "الضغط والميل", true) { editor.togglePencilPressure() }
-                ActionButton(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد", true) { editor.togglePencilMerge() }
-                ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
-                ActionButton("السُمك: ${fmt(editor.pencilWidth)}", true) { open("pencil") }
-                ActionButton("لون", editor.selectedIds.isNotEmpty()) { open("color") }
+                add(if (editor.shaperOn) "✓ Shaper" else "Shaper") { editor.toggleShaper() }
+                add(if (editor.pencilPressureOn) "✓ الضغط والميل" else "الضغط والميل") { editor.togglePencilPressure() }
+                add(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد") { editor.togglePencilMerge() }
+                add("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
+                add("السُمك: ${fmt(editor.pencilWidth)}") { open("pencil") }
+                add("لون", editor.selectedIds.isNotEmpty()) { open("color") }
             } else {
                 if (editor.brush.mode != BrushMode.Scissors) {
-                    ActionButton("الحجم: ${editor.brushSizeLabel()}", true) { editor.cycleBrushSize() }
+                    add("الحجم: ${editor.brushSizeLabel()}") { editor.cycleBrushSize() }
                 }
                 if (editor.brush.mode == BrushMode.Eraser) {
-                    ActionButton(if (editor.brush.invert) "✓ عكس" else "عكس", true) { editor.toggleEraserInvert() }
+                    add(if (editor.brush.invert) "✓ عكس" else "عكس") { editor.toggleEraserInvert() }
                 }
                 if (editor.brush.mode == BrushMode.Blob) {
-                    ActionButton("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
+                    add("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
                 }
-                ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+                add("تم", pinned = true) { editor.selectTool(Tool.Select) }
             }
         }
-        Tool.Knife -> ActionRow {
-            ActionButton(if (editor.knifeFree) "مستقيم" else "✓ مستقيم", true) { editor.toggleKnifeFree(false) }
-            ActionButton(if (editor.knifeFree) "✓ حر" else "حر", true) { editor.toggleKnifeFree(true) }
-            ActionButton("تم", true) { editor.selectTool(Tool.Select) }
-            ActionButton("حذف الشكل", editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
+        Tool.Knife -> ActionBar {
+            add(if (editor.knifeFree) "مستقيم" else "✓ مستقيم") { editor.toggleKnifeFree(false) }
+            add(if (editor.knifeFree) "✓ حر" else "حر") { editor.toggleKnifeFree(true) }
+            add("تم", pinned = true) { editor.selectTool(Tool.Select) }
+            add("حذف الشكل", editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
         }
-        Tool.Gradient -> ActionRow {
-            ActionButton(if (editor.gradRadial) "خطي" else "✓ خطي", true) { editor.setGradientRadial(false) }
-            ActionButton(if (editor.gradRadial) "✓ دائري" else "دائري", true) { editor.setGradientRadial(true) }
-            ActionButton("إزالة التدرج", editor.selectedShapes.any { it.gradient != null }) { editor.removeGradient() }
-            ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+        Tool.Gradient -> ActionBar {
+            add(if (editor.gradRadial) "خطي" else "✓ خطي") { editor.setGradientRadial(false) }
+            add(if (editor.gradRadial) "✓ دائري" else "دائري") { editor.setGradientRadial(true) }
+            add("إزالة التدرج", editor.selectedShapes.any { it.gradient != null }) { editor.removeGradient() }
+            add("تم", pinned = true) { editor.selectTool(Tool.Select) }
         }
-        Tool.Slice -> ActionRow {
+        Tool.Slice -> ActionBar {
             val any = editor.slices.isNotEmpty()
-            ActionButton("تصدير الشرائح: ${editor.slices.size}", any) { open("slices") }
-            ActionButton("حذف الشريحة", editor.sliceSel in editor.slices.indices) { editor.deleteSlice() }
-            ActionButton("مسح الكل", any) { editor.clearSlices() }
-            ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+            add("تصدير الشرائح: ${editor.slices.size}", any) { open("slices") }
+            add("حذف الشريحة", editor.sliceSel in editor.slices.indices) { editor.deleteSlice() }
+            add("مسح الكل", any) { editor.clearSlices() }
+            add("تم", pinned = true) { editor.selectTool(Tool.Select) }
         }
-        Tool.Measure -> ActionRow {
+        Tool.Measure -> ActionBar {
             val has = editor.measureLine != null
-            ActionButton("تثبيت البعد", has) { editor.pinDimension() }
-            ActionButton("مسح القياس", has) { editor.restoreMeasure(null) }
-            ActionButton("تم", true) { editor.selectTool(Tool.Select) }
+            add("تثبيت البعد", has) { editor.pinDimension() }
+            add("مسح القياس", has) { editor.restoreMeasure(null) }
+            add("تم", pinned = true) { editor.selectTool(Tool.Select) }
         }
-        Tool.Pen -> ActionRow {
+        Tool.Pen -> ActionBar {
             val n = editor.penAnchors.size
-            ActionButton("إنهاء", n >= 2) { editor.finishPen(false) }
-            ActionButton("إغلاق", n >= 3) { editor.finishPen(true) }
-            ActionButton("إلغاء", n >= 1) { editor.cancelPen() }
+            add("إنهاء", n >= 2) { editor.finishPen(false) }
+            add("إغلاق", n >= 3) { editor.finishPen(true) }
+            add("إلغاء", n >= 1) { editor.cancelPen() }
         }
-        Tool.Board -> ActionRow {
+        Tool.Board -> ActionBar {
             val n = editor.boardPoints.size
-            ActionButton("إنهاء", n >= 2) { editor.finishBoard(false) }
-            ActionButton("إغلاق", n >= 3) { editor.finishBoard(true) }
-            ActionButton("إلغاء", n >= 1) { editor.cancelBoard() }
-            ActionButton(if (editor.soloPick) "✓ كل شكل وحده" else "كل شكل وحده", true) { editor.toggleSoloPick() }
-            ActionButton("المسافة: ${fmt(editor.gridStep)}", n == 0) { open("grid") }
+            add("إنهاء", n >= 2) { editor.finishBoard(false) }
+            add("إغلاق", n >= 3) { editor.finishBoard(true) }
+            add("إلغاء", n >= 1) { editor.cancelBoard() }
+            add(if (editor.soloPick) "✓ كل شكل وحده" else "كل شكل وحده") { editor.toggleSoloPick() }
+            add("المسافة: ${fmt(editor.gridStep)}", n == 0) { open("grid") }
         }
         else -> SelectionBar(editor, open)
     }
 }
 
-@Composable
-private fun ShapeActions(editor: Editor) {
+private fun ActionList.shapeActions(editor: Editor) {
     val any = editor.selectedIds.isNotEmpty()
-    ActionButton("نسخ الشكل", any) { editor.duplicateSelected() }
-    ActionButton("حذف الشكل", any) { editor.deleteSelected() }
+    add("نسخ الشكل", any) { editor.duplicateSelected() }
+    add("حذف الشكل", any) { editor.deleteSelected() }
+}
+
+/** The buttons of a context bar, listed in order; [pinned] ones (like «تم») always stay in sight. */
+internal class ActionList {
+    class Item(val label: String, val enabled: Boolean, val pinned: Boolean, val onClick: () -> Unit)
+
+    val items = ArrayList<Item>()
+
+    fun add(label: String, enabled: Boolean = true, pinned: Boolean = false, onClick: () -> Unit) {
+        items.add(Item(label, enabled, pinned, onClick))
+    }
+}
+
+/**
+ * A context bar of at most [max] buttons: the pinned ones and the first of the rest stay in sight, and
+ * what does not fit goes under «⋯» (still two taps away, and still found by the command search).
+ */
+@Composable
+internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
+    val all = ActionList().apply(build).items
+    var open by remember { mutableStateOf(false) }
+    ActionRow {
+        if (all.size <= max) {
+            for (e in all) ActionButton(e.label, e.enabled, e.onClick)
+        } else {
+            var room = max - 1 - all.count { it.pinned }
+            val shown = ArrayList<ActionList.Item>()
+            val rest = ArrayList<ActionList.Item>()
+            for (e in all) {
+                if (e.pinned || room-- > 0) shown.add(e) else rest.add(e)
+            }
+            for (e in shown) ActionButton(e.label, e.enabled, e.onClick)
+            val entries = rest.map { MenuEntry(it.label, it.enabled, it.onClick) }
+            Searchable("", entries)
+            Box {
+                IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { open = true }, outlined = true)
+                MenuItems(open, entries) { open = false }
+            }
+        }
+    }
 }
 
 /** The selection menus that stay in sight; the others go under «⋯». */
