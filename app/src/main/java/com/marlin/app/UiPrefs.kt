@@ -18,6 +18,16 @@ object UiPrefs {
         private set
     var hiddenQuick by mutableStateOf<Set<String>>(emptySet())
         private set
+
+    /** Remembered between sessions: builder gap size, Live Paint edge width, export file name and free PNG size. */
+    var gapSize = 0f
+        private set
+    var lpWidth = 4f
+        private set
+    var exportName = "Marlin-logo"
+        private set
+    var exportCustom = ""
+        private set
     private var loaded = false
 
     fun load(ctx: Context) {
@@ -27,6 +37,29 @@ object UiPrefs {
         railOn = p.getBoolean("rail", true)
         slidersOn = p.getBoolean("sliders", true)
         hiddenQuick = (p.getString("hidden", "") ?: "").split("|").filter { it in QUICK_TOOLS }.toSet()
+        gapSize = p.getFloat("gap", 0f)
+        lpWidth = p.getFloat("lpWidth", 4f)
+        exportName = p.getString("exportName", "Marlin-logo") ?: "Marlin-logo"
+        exportCustom = p.getString("exportCustom", "") ?: ""
+    }
+
+    fun keepToolSizes(ctx: Context, gap: Float, edge: Float) {
+        if (gap == gapSize && edge == lpWidth) return
+        gapSize = gap
+        lpWidth = edge
+        ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
+            .putFloat("gap", gap)
+            .putFloat("lpWidth", edge)
+            .apply()
+    }
+
+    fun keepExport(ctx: Context, name: String, custom: String) {
+        exportName = name
+        exportCustom = custom
+        ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
+            .putString("exportName", name)
+            .putString("exportCustom", custom)
+            .apply()
     }
 
     private fun save(ctx: Context) {

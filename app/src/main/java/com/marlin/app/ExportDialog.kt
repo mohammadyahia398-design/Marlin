@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -36,8 +37,9 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
     var png by remember { mutableStateOf(true) }
     var jpg by remember { mutableStateOf(false) }
     var webp by remember { mutableStateOf(false) }
-    var customText by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("Marlin-logo") }
+    val context = LocalContext.current
+    var customText by remember { mutableStateOf(UiPrefs.exportCustom) }
+    var name by remember { mutableStateOf(UiPrefs.exportName) }
     var selectedOnly by remember { mutableStateOf(false) }
     val custom = customText.toIntOrNull()
     val customBad = customText.isNotBlank() && (custom == null || custom !in 16..4096)
@@ -105,6 +107,7 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
             SoftButton(
                 enabled = !nothing && !customBad,
                 onClick = {
+                    UiPrefs.keepExport(context, name, customText)
                     onOk(
                         ExportOptions(
                             svg, widths, transparent, crop, templates.toList(),

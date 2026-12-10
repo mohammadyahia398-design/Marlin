@@ -218,6 +218,10 @@ class Editor {
 
     private var history by mutableStateOf(listOf<List<Shape>>())
     private var future by mutableStateOf(listOf<List<Shape>>())
+
+    /** The box angles that go with each step of [history] and [future]. */
+    private var historyAngles = listOf<Map<Long, Float>>()
+    private var futureAngles = listOf<Map<Long, Float>>()
     private var moveStart = listOf<Shape>()
     private var viewSize = Size.Zero
     private var fitted = false
@@ -324,7 +328,24 @@ class Editor {
         if (!fitted) {
             fitted = true
             fit()
+            if (pendingViewAngle != 0f) rotateViewTo(pendingViewAngle)
+            pendingViewAngle = 0f
         }
+    }
+
+    /** A saved view angle waiting for the canvas to get its size. */
+    private var pendingViewAngle = 0f
+
+    /** Turns the view to the angle saved with a project, now or once the canvas has its size. */
+    fun loadViewAngle(deg: Float) {
+        if (!deg.isFinite()) return
+        if (fitted && viewSize.width > 0f) rotateViewTo(deg) else pendingViewAngle = deg
+    }
+
+    /** Brings back the gap size and the Live Paint edge width kept on the device. */
+    fun restoreToolSizes(gap: Float, edge: Float) {
+        if (gap.isFinite() && gap >= 0f && gap <= GAP_SIZE_MAX) gapSize = gap
+        if (edge.isFinite() && edge >= 1f && edge <= LP_WIDTH_MAX) lpWidth = edge
     }
 
     fun fit() {
@@ -558,8 +579,17 @@ class Editor {
 
     private fun remember() {
         history = (history + listOf(shapes)).takeLast(50)
+        historyAngles = (historyAngles + listOf(boxAngles)).takeLast(50)
         future = emptyList()
+        futureAngles = emptyList()
         message = null
+    }
+
+    /** [saved] limited to the shapes of [list]. */
+    private fun anglesFor(list: List<Shape>, saved: Map<Long, Float>?): Map<Long, Float> {
+        if (saved.isNullOrEmpty()) return emptyMap()
+        val ids = list.map { it.id }.toSet()
+        return saved.filterKeys { it in ids }
     }
 
     fun undo() {
@@ -590,11 +620,14 @@ class Editor {
             return
         }
         val last = history.lastOrNull() ?: return
+        val lastAngles = historyAngles.lastOrNull()
         history = history.dropLast(1)
+        historyAngles = historyAngles.dropLast(1)
         future = (future + listOf(shapes)).takeLast(50)
+        futureAngles = (futureAngles + listOf(boxAngles)).takeLast(50)
         shapes = last
         selectedIds = emptyList()
-        boxAngles = emptyMap()
+        boxAngles = anglesFor(last, lastAngles)
         message = null
     }
 
@@ -602,11 +635,14 @@ class Editor {
         if (build != null) return
         pointSet = emptySet()
         val next = future.lastOrNull() ?: return
+        val nextAngles = futureAngles.lastOrNull()
         future = future.dropLast(1)
+        futureAngles = futureAngles.dropLast(1)
         history = (history + listOf(shapes)).takeLast(50)
+        historyAngles = (historyAngles + listOf(boxAngles)).takeLast(50)
         shapes = next
         selectedIds = emptyList()
-        boxAngles = emptyMap()
+        boxAngles = anglesFor(next, nextAngles)
         message = null
     }
 
@@ -984,7 +1020,7 @@ class Editor {
     private var ftHandle: FtHandle = FtHandle.BR
     private var ftAngle = 0f
 
-    /** How far each shape's selection box is turned, in degrees clockwise. Lasts for the session; undo and redo reset it. */
+    /** How far each shape's selection box is turned, in degrees clockwise. Undo and redo bring back the angles of their step. */
     private var boxAngles by mutableStateOf(mapOf<Long, Float>())
 
     /** The box angle of the selected shape; zero for several shapes. */
@@ -4776,6 +4812,8 @@ class Editor {
         for (s in selectedShapes) f(s)?.let { results[s.id] = it }
         if (results.isEmpty()) return 0
         remember()
+        // A new outline starts with a level box.
+        boxAngles = boxAngles - results.keys
         shapes = shapes.map { old ->
             val made = results[old.id]
             if (made == null) {
@@ -5467,6 +5505,7 @@ class Editor {
         }
         val at = shapes.indexOfFirst { it.id in selectedIds }
         val rest = shapes.filter { it.id !in selectedIds }
+        boxAngles = boxAngles - selectedIds.toSet()
         shapes = rest.take(at) + created + rest.drop(at)
         selectedIds = if (type == BoolOp.Split) emptyList() else created.map { it.id }
         multiSelect = false
@@ -5488,6 +5527,7 @@ class Editor {
     private fun replaceSelection(made: List<Shape>) {
         val at = shapes.indexOfFirst { it.id in selectedIds }
         val rest = shapes.filter { it.id !in selectedIds }
+        boxAngles = boxAngles - selectedIds.toSet() - made.map { it.id }.toSet()
         shapes = rest.take(at) + made + rest.drop(at)
         selectedIds = made.map { it.id }
         multiSelect = false

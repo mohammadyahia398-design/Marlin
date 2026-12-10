@@ -226,6 +226,7 @@ fun projectToJson(
     guides: List<RulerGuide> = emptyList(),
     layers: List<Layer> = emptyList(),
     boxAngles: Map<Long, Float> = emptyMap(),
+    viewAngle: Float = 0f,
 ): String {
     val root = JSONObject().put("format", FORMAT).put("version", VERSION).put("shapes", shapesToJsonArray(shapes))
     if (boards != DEFAULT_BOARDS) root.put("boards", boardsToJson(boards))
@@ -239,6 +240,7 @@ fun projectToJson(
         for ((id, deg) in turned) o.put(id.toString(), r3(deg))
         root.put("boxAngles", o)
     }
+    if (viewAngle.isFinite() && Math.abs(viewAngle) >= 0.01f) root.put("viewAngle", r3(viewAngle))
     return root.toString()
 }
 
@@ -255,6 +257,16 @@ fun boxAnglesFromProject(text: String): Map<Long, Float> {
         return out
     } catch (e: Exception) {
         return emptyMap()
+    }
+}
+
+/** The view angle saved in a project text, in degrees; zero when there is none. */
+fun viewAngleFromProject(text: String): Float {
+    return try {
+        val deg = JSONObject(text).optDouble("viewAngle", 0.0).toFloat()
+        if (deg.isFinite()) deg else 0f
+    } catch (e: Exception) {
+        0f
     }
 }
 

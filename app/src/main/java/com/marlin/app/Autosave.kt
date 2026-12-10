@@ -44,11 +44,12 @@ private fun writeAutosave(
     guides: List<RulerGuide>,
     layers: List<Layer>,
     boxAngles: Map<Long, Float>,
+    viewAngle: Float = 0f,
 ) {
     try {
         val real = ProjectStore.file(ctx, id)
         val temp = File(real.parentFile, "$id.json.tmp")
-        temp.writeText(projectToJson(shapes, boards, symbols, guides, layers, boxAngles))
+        temp.writeText(projectToJson(shapes, boards, symbols, guides, layers, boxAngles, viewAngle))
         temp.renameTo(real)
     } catch (e: Exception) {
         // The next change tries again.
@@ -64,7 +65,7 @@ fun Autosave(editor: Editor, reference: Reference, projectId: String) {
     DisposableEffect(editor) {
         onDispose {
             // Leaving the project (back to the list) saves at once instead of waiting for the pause.
-            if (ready[0]) writeAutosave(ctx, projectId, editor.shapes, editor.boards, editor.symbols, editor.rulerGuides, editor.layers, editor.boxAnglesSaved)
+            if (ready[0]) writeAutosave(ctx, projectId, editor.shapes, editor.boards, editor.symbols, editor.rulerGuides, editor.layers, editor.boxAnglesSaved, editor.viewAngle)
         }
     }
     LaunchedEffect(editor) {
@@ -72,11 +73,12 @@ fun Autosave(editor: Editor, reference: Reference, projectId: String) {
         if (saved != null) {
             editor.restoreBoards(saved.second)
             editor.restoreSymbols(saved.third)
-            val savedAngles = withContext(Dispatchers.IO) {
+            val (savedAngles, savedView) = withContext(Dispatchers.IO) {
                 try {
-                    boxAnglesFromProject(ProjectStore.file(ctx, projectId).readText())
+                    val text = ProjectStore.file(ctx, projectId).readText()
+                    boxAnglesFromProject(text) to viewAngleFromProject(text)
                 } catch (e: Exception) {
-                    emptyMap<Long, Float>()
+                    emptyMap<Long, Float>() to 0f
                 }
             }
             val (savedLayers, savedGuides) = withContext(Dispatchers.IO) {
@@ -91,14 +93,16 @@ fun Autosave(editor: Editor, reference: Reference, projectId: String) {
             editor.restore(saved.first)
             editor.loadGuides(savedGuides)
             editor.loadBoxAngles(savedAngles)
+            editor.loadViewAngle(savedView)
         }
         ready[0] = true
-        snapshotFlow { Triple(editor.shapes, editor.boards, editor.symbols) to Triple(editor.rulerGuides, editor.layers, editor.boxAnglesSaved) }.collectLatest { (all, extra) ->
+        snapshotFlow { Triple(editor.shapes, editor.boards, editor.symbols) to Triple(editor.rulerGuides, editor.layers, editor.boxAnglesSaved to editor.viewAngle) }.collectLatest { (all, extra) ->
             val (shapes, boards, symbols) = all
-            val (guides, layers, angles) = extra
+            val (guides, layers, turns) = extra
+            val (angles, view) = turns
             // Waits for a drag to pause instead of writing on every movement.
             delay(500)
-            withContext(Dispatchers.IO) { writeAutosave(ctx, projectId, shapes, boards, symbols, guides, layers, angles) }
+            withContext(Dispatchers.IO) { writeAutosave(ctx, projectId, shapes, boards, symbols, guides, layers, angles, view) }
         }
     }
     LaunchedEffect(reference) {

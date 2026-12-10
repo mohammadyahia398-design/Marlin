@@ -111,7 +111,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null) {
-            val bytes = projectToJson(editor.shapes, editor.boards, editor.symbols, editor.rulerGuides, editor.layers, editor.boxAnglesSaved).toByteArray(Charsets.UTF_8)
+            val bytes = projectToJson(editor.shapes, editor.boards, editor.symbols, editor.rulerGuides, editor.layers, editor.boxAnglesSaved, editor.viewAngle).toByteArray(Charsets.UTF_8)
             val resolver = context.contentResolver
             thread {
                 val msg = try {
@@ -135,6 +135,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 var openedGuides = emptyList<RulerGuide>()
                 var openedLayers = emptyList<Layer>()
                 var openedAngles = emptyMap<Long, Float>()
+                var openedView = 0f
                 val loaded = try {
                     val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                     if (bytes != null && bytes.size <= 20_000_000) {
@@ -142,6 +143,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         openedGuides = guidesFromProject(text)
                         openedLayers = layersFromProject(text)
                         openedAngles = boxAnglesFromProject(text)
+                        openedView = viewAngleFromProject(text)
                         projectFromJson(text)?.let { Triple(it, boardsFromProject(text), symbolsFromProject(text)) }
                     } else {
                         null
@@ -159,6 +161,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         editor.loadGuides(openedGuides)
                         editor.loadProject(loaded.first)
                         editor.loadBoxAngles(openedAngles)
+                        editor.loadViewAngle(openedView)
                         flash("تم فتح المشروع (يمكنك التراجع)")
                     }
                 }
@@ -271,6 +274,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
     }
     remember { UiPrefs.load(context) }
+    remember(editor) { editor.restoreToolSizes(UiPrefs.gapSize, UiPrefs.lpWidth) }
+    LaunchedEffect(editor, editor.gapSize, editor.lpWidth) { UiPrefs.keepToolSizes(context, editor.gapSize, editor.lpWidth) }
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }

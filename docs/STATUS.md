@@ -1,6 +1,14 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-10 (الدفعة 0.149)
+آخر تحديث: 2026-12-10 (الدفعة 0.150)
+
+## الدفعة 0.150 (استقرار: زوايا التراجع وزاوية العرض وحفظ الإعدادات؛ فوق 0.149 المرفوعة، بناء #160)
+- versionName صار 0.150. لم يُجرَّب البناء
+- `Editor.kt`: التراجع والإعادة يرجعان زاوية المربع مع كل خطوة (`historyAngles` و`futureAngles` و`anglesFor`) بدل تصفيرها
+- «دمج» و«طرح» وبقية Pathfinder و«إزالة المخفي» و«دمج بنفس اللون» و«مسار مركب» وعمليات «مسار» و«تأثير» (`replaceSelected`): الشكل الناتج يبدأ بزاوية صفر
+- زاوية العرض تُحفظ مع المشروع (`viewAngle` في `projectToJson` و`viewAngleFromProject`)، في ملف المشروع والحفظ التلقائي، وترجع عند الفتح (`Editor.loadViewAngle`، تنتظر قياس اللوحة إن لزم)
+- `UiPrefs.kt`: حجم «سدّ الفجوات» وسماكة حد Live Paint (`keepToolSizes` و`Editor.restoreToolSizes`) واسم ملف التصدير وحجم PNG الحر (`keepExport`) تبقى بعد إغلاق التطبيق
+- الملفات: `Editor.kt` و`Project.kt` و`Autosave.kt` و`MainActivity.kt` و`UiPrefs.kt` و`ExportDialog.kt` و`app/build.gradle.kts` و`docs`
 
 ## الدفعة 0.149 (أرقام dp في رسم اللوحة والأيقونات والأدلة من `Dimens`، وصف الطبقة أضيق؛ فوق 0.148 المرفوعة، بناء #159)
 - versionName صار 0.149. لم يُجرَّب البناء
