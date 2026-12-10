@@ -69,7 +69,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 // Gives up height first, so the color circles under it stay on screen.
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .glass(RoundedCornerShape(24.dp))
+                .glass(RoundedCornerShape(Dimens.pad24))
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = Dimens.pad4),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -165,7 +165,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
 
 /** The width of a tool column: a button plus the glass padding. */
 @Composable
-private fun railWidth() = 40.dp
+private fun railWidth() = Dimens.touch
 
 @Composable
 private fun ActionColumn(editor: Editor, hasSel: Boolean) {
@@ -184,9 +184,9 @@ private fun ActionColumn(editor: Editor, hasSel: Boolean) {
     Searchable("", moves)
     Column(
         Modifier
-            .padding(top = if (LocalCompact.current) 46.dp else 50.dp)
+            .padding(top = if (LocalCompact.current) Dimens.railTopCompact else Dimens.railTop)
             .width(Dimens.touch)
-            .glass(RoundedCornerShape(20.dp))
+            .glass(RoundedCornerShape(Dimens.radiusBar))
             .verticalScroll(rememberScrollState())
             .padding(vertical = Dimens.pad4),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -240,7 +240,7 @@ private fun RailGroup(
 
 @Composable
 private fun RailButton(icon: Int, label: String, selected: Boolean, more: Boolean = false, onClick: () -> Unit) {
-    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more, iconSize = 17.dp)
+    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more, iconSize = Dimens.iconInline)
 }
 
 /** Keeps its content composed, but when not [shown] it takes no room and is neither drawn nor touchable. */

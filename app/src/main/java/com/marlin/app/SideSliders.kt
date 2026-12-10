@@ -47,12 +47,12 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
     val showWidth = editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil
     val first = editor.selectedShapes.firstOrNull()
     if (!showWidth && first == null) return
-    val track = if (LocalCompact.current) 84.dp else 116.dp
+    val track = if (LocalCompact.current) Dimens.sliderTrackCompact else Dimens.sliderTrack
     var live by remember { mutableStateOf<Float?>(null) }
     OnDark {
         Column(
             modifier
-                .glass(RoundedCornerShape(24.dp))
+                .glass(RoundedCornerShape(Dimens.pad24))
                 .padding(horizontal = Dimens.pad2, vertical = Dimens.pad8),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
@@ -128,9 +128,9 @@ private fun VSlider(
                 val pad = SLIDER_PAD.dp.toPx()
                 val bottom = size.height - pad
                 val y = bottom - (size.height - 2f * pad) * t.coerceIn(0f, 1f)
-                drawLine(Color(0x66FFFFFF), Offset(cx, pad), Offset(cx, bottom), 4.dp.toPx(), StrokeCap.Round)
-                drawLine(Color.White, Offset(cx, y), Offset(cx, bottom), 4.dp.toPx(), StrokeCap.Round)
-                drawCircle(Color.White, 8.dp.toPx(), Offset(cx, y))
+                drawLine(Color(0x66FFFFFF), Offset(cx, pad), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
+                drawLine(Color.White, Offset(cx, y), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
+                drawCircle(Color.White, Dimens.pad8.toPx(), Offset(cx, y))
             }
         }
         Text(name, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)

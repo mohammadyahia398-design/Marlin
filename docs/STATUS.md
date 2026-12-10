@@ -1,6 +1,13 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-10 (الدفعة 0.146)
+آخر تحديث: 2026-12-10 (الدفعة 0.147)
+
+## الدفعة 0.147 (أرقام dp الباقية في شاشة المشاريع والألوان والشريط الجانبي من `Dimens`؛ فوق 0.146 المرفوعة، بناء #157)
+- versionName صار 0.147. لم يُجرَّب البناء
+- `Dimens` جديد: `radiusCard` (22) و`radiusTile` (14) و`thumbBig` (64) و`contentMax` (640) و`pickerSize` (220) و`railTop` (50) و`railTopCompact` (46) و`sliderTrack` (116) و`sliderTrackCompact` (84) و`hairline` (1)
+- `Projects.kt` و`ColorPicker.kt` و`ToolRail.kt` و`SideSliders.kt` و`ColorDialog.kt`: لا أرقام dp يدوية؛ فاصل 20 صار pad16، وأيقونتا 18 و24 في شاشة المشاريع صارتا iconInline وiconLarge، ودائرة القطارة الداخلية 10
+- الملفات: `Dimens.kt` و`Projects.kt` و`ColorPicker.kt` و`ToolRail.kt` و`SideSliders.kt` و`ColorDialog.kt` و`app/build.gradle.kts` و`docs`
+- مؤجل: `CanvasArea.kt` (رسم المقابض والتحديد) و`SoftUi.kt` و`IconButtons.kt` و`Soft.kt` و`Guides.kt` و`Glass.kt`
 
 ## الدفعة 0.146 (مقابض الزوايا مثلثات بزاوية الشكل نفسها؛ فوق 0.145 المرفوعة، بناء #156)
 - versionName صار 0.146. لم يُجرَّب البناء

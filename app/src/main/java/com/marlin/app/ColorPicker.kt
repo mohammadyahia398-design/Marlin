@@ -74,8 +74,8 @@ private fun hueAt(g: PickerGeo, p: Offset): Float {
 }
 
 private fun DrawScope.marker(p: Offset) {
-    drawCircle(Color.Black.copy(alpha = 0.55f), 11.dp.toPx(), p, style = Stroke(1.dp.toPx()))
-    drawCircle(Color.White, 9.dp.toPx(), p, style = Stroke(2.dp.toPx()))
+    drawCircle(Color.Black.copy(alpha = 0.55f), Dimens.pad12.toPx(), p, style = Stroke(Dimens.hairline.toPx()))
+    drawCircle(Color.White, (Dimens.pad12 - Dimens.pad2).toPx(), p, style = Stroke(Dimens.pad2.toPx()))
 }
 
 private fun hueColors(): List<Color> = List(7) { Color.hsv(it * 60f, 1f, 1f) }
@@ -146,7 +146,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                     Modifier
                         .weight(1f)
                         .height(Dimens.touch)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(Dimens.radiusChip))
                         .background(if (on) Soft.accent else Brush.linearGradient(listOf(Soft.tint, Soft.tint)))
                         .clickable { kind = i },
                     contentAlignment = Alignment.Center,
@@ -158,13 +158,13 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
         Box(Modifier.fillMaxWidth().padding(vertical = Dimens.pad8), contentAlignment = Alignment.Center) {
             Canvas(
                 Modifier
-                    .size(220.dp)
+                    .size(Dimens.pickerSize)
                     .pointerInput(kind) {
-                        val g = PickerGeo(size.width.toFloat(), 24.dp.toPx())
+                        val g = PickerGeo(size.width.toFloat(), Dimens.pad24.toPx())
                         detectTapGestures { p -> touch(p, g, regionOf(p, g)) }
                     }
                     .pointerInput(kind) {
-                        val g = PickerGeo(size.width.toFloat(), 24.dp.toPx())
+                        val g = PickerGeo(size.width.toFloat(), Dimens.pad24.toPx())
                         var region = 1
                         detectDragGestures(
                             onDragStart = { p ->
@@ -178,7 +178,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         )
                     },
             ) {
-                val ring = 24.dp.toPx()
+                val ring = Dimens.pad24.toPx()
                 val g = PickerGeo(size.width, ring)
                 when (kind) {
                     0 -> {
@@ -227,7 +227,7 @@ private fun BarSlider(t: Float, colors: List<Color>, onChange: (Float) -> Unit) 
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(32.dp)
+            .height(Dimens.thumb)
             .pointerInput(Unit) {
                 detectTapGestures { p -> change((p.x / size.width).coerceIn(0f, 1f)) }
             }
@@ -238,7 +238,7 @@ private fun BarSlider(t: Float, colors: List<Color>, onChange: (Float) -> Unit) 
                 }
             },
     ) {
-        val bar = 12.dp.toPx()
+        val bar = Dimens.pad12.toPx()
         val top = (size.height - bar) / 2f
         drawRoundRect(
             Brush.horizontalGradient(colors),

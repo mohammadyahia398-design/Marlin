@@ -37,6 +37,20 @@ object Dimens {
     val panelWidthPhone: Dp = 290.dp
     val radiusChip: Dp = 18.dp
 
+    /** Cards and tiles of the projects screen, the colour picker's square, the tool rail's top gap and the side slider's track. */
+    val radiusCard: Dp = 22.dp
+    val radiusTile: Dp = 14.dp
+    val thumbBig: Dp = 64.dp
+    val contentMax: Dp = 640.dp
+    val pickerSize: Dp = 220.dp
+    val railTop: Dp = 50.dp
+    val railTopCompact: Dp = 46.dp
+    val sliderTrack: Dp = 116.dp
+    val sliderTrackCompact: Dp = 84.dp
+
+    /** The thinnest line. */
+    val hairline: Dp = 1.dp
+
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp
 

@@ -186,20 +186,20 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
             .padding(horizontal = Dimens.pad16),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().weight(1f)) {
-            Spacer(Modifier.height(20.dp))
+        Column(Modifier.widthIn(max = Dimens.contentMax).fillMaxWidth().weight(1f)) {
+            Spacer(Modifier.height(Dimens.pad16))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("مشاريعي", color = Soft.ink, fontSize = Dimens.textHead, modifier = Modifier.weight(1f))
                 SoftButton(onClick = { creating = true }, primary = true) {
                     androidx.compose.material3.Icon(
                         androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_plus),
                         null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(Dimens.iconInline),
                     )
                     Text("  مشروع جديد")
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Dimens.pad16))
             if (projects.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -222,7 +222,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                             onDelete = { deleting = p },
                         )
                     }
-                    item { Spacer(Modifier.height(24.dp)) }
+                    item { Spacer(Modifier.height(Dimens.pad24)) }
                 }
             }
         }
@@ -275,17 +275,17 @@ private fun ProjectCard(p: ProjectInfo, onOpen: () -> Unit, onRename: () -> Unit
     val thumb by produceState<ImageBitmap?>(null, p.id, p.modified) {
         value = withContext(Dispatchers.Default) { ProjectStore.thumbnail(ctx, p.id, p.modified)?.asImageBitmap() }
     }
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(Dimens.radiusCard)
     Row(
         Modifier
             .fillMaxWidth()
-            .floating(shape, 8.dp)
+            .floating(shape, Dimens.pad8)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
             .padding(start = Dimens.pad12, end = Dimens.pad8, top = Dimens.pad12, bottom = Dimens.pad12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(Color.White),
+            Modifier.size(Dimens.thumbBig).clip(RoundedCornerShape(Dimens.radiusTile)).background(Color.White),
             contentAlignment = Alignment.Center,
         ) {
             val img = thumb
@@ -296,14 +296,14 @@ private fun ProjectCard(p: ProjectInfo, onOpen: () -> Unit, onRename: () -> Unit
                     androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_image),
                     null,
                     tint = Soft.ink.copy(alpha = 0.25f),
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(Dimens.iconLarge),
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Dimens.pad12))
         Column(Modifier.weight(1f)) {
             Text(p.name, color = Soft.ink, fontSize = Dimens.textTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Dimens.pad4))
             Text(
                 if (p.started) dateText(p.modified) else "فارغ · " + dateText(p.modified),
                 color = Soft.ink.copy(alpha = 0.55f),

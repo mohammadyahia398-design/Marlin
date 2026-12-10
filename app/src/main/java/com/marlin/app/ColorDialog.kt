@@ -92,10 +92,10 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         Modifier
                             .fillMaxWidth()
                             .padding(vertical = Dimens.pad8)
-                            .height(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .height(Dimens.thumb)
+                            .clip(RoundedCornerShape(Dimens.pad8))
                             .background(if (mode == 2) Brush.radialGradient(*stops) else Brush.horizontalGradient(*stops))
-                            .border(1.dp, Color.Gray, RoundedCornerShape(8.dp)),
+                            .border(Dimens.hairline, Color.Gray, RoundedCornerShape(Dimens.pad8)),
                     )
                 }
                 ColorPicker(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
@@ -134,7 +134,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                                     .size(Dimens.touch)
                                     .clip(SquircleShape())
                                     .background(Color(c))
-                                    .border(1.dp, Color.Gray, SquircleShape())
+                                    .border(Dimens.hairline, Color.Gray, SquircleShape())
                                     .clickable { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
                             )
                         }
@@ -153,7 +153,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                                 .size(Dimens.touch)
                                 .clip(SquircleShape())
                                 .background(Color(c))
-                                .border(1.dp, Color.Gray, SquircleShape())
+                                .border(Dimens.hairline, Color.Gray, SquircleShape())
                                 .clickable { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
                         )
                     }
