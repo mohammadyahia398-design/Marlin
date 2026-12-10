@@ -214,42 +214,33 @@ private val MAIN_TABS = listOf(
     "ألوان" to LucideR.drawable.lucide_ic_palette,
 )
 
-/** The bottom bar that never changes: search and four tabs; every tab keeps its buttons composed so the command search finds them. */
+/** The bottom bar that never changes: one row of search, four tabs and the open tab's buttons; every tab keeps its buttons composed so the command search finds them. */
 @Composable
 fun MainBar(editor: Editor, open: (String) -> Unit, actions: FileActions) {
     var tab by remember { mutableStateOf(0) }
     val context = LocalContext.current
-    Column {
-        ActionRow {
-            IconTap(iconOf("بحث"), "بحث", onClick = { open("search") }, outlined = true)
-            MAIN_TABS.forEachIndexed { i, (name, icon) ->
-                IconTap(icon, name, onClick = { tab = i }, active = tab == i, outlined = tab != i)
+    // One row: search, the four tabs, then the buttons of the open tab (the others stay composed but take no room).
+    ActionRow {
+        IconTap(iconOf("بحث"), "بحث", onClick = { open("search") }, outlined = true)
+        MAIN_TABS.forEachIndexed { i, (name, icon) ->
+            IconTap(icon, name, onClick = { tab = i }, active = tab == i, outlined = tab != i)
+        }
+        Row(Modifier.dockKept(tab == 0), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
+            MenuButton("ملف", true, fileEntries(editor, open, actions))
+            MenuButton("رمز", true, symbolEntries(editor, open))
+        }
+        Row(Modifier.dockKept(tab == 1), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
+            MenuButton("عرض", true, viewEntries(editor, open))
+            MenuButton("نافذة", true, windowEntries(editor, context, open))
+        }
+        Row(Modifier.dockKept(tab == 2)) {
+            ActionButton("طبقات", true) {
+                editor.selectTool(Tool.Select)
+                open("layers")
             }
         }
-        Column(Modifier.dockKept(tab == 0)) {
-            ActionRow {
-                MenuButton("ملف", true, fileEntries(editor, open, actions))
-                MenuButton("رمز", true, symbolEntries(editor, open))
-            }
-        }
-        Column(Modifier.dockKept(tab == 1)) {
-            ActionRow {
-                MenuButton("عرض", true, viewEntries(editor, open))
-                MenuButton("نافذة", true, windowEntries(editor, context, open))
-            }
-        }
-        Column(Modifier.dockKept(tab == 2)) {
-            ActionRow {
-                ActionButton("طبقات", true) {
-                    editor.selectTool(Tool.Select)
-                    open("layers")
-                }
-            }
-        }
-        Column(Modifier.dockKept(tab == 3)) {
-            ActionRow {
-                ActionButton("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }
-            }
+        Row(Modifier.dockKept(tab == 3)) {
+            ActionButton("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }
         }
     }
 }

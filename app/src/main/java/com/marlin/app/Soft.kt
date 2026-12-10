@@ -46,8 +46,8 @@ object Soft {
     val tint = Color(0x121B1730)
     val glow = Color(0x401B1730)
     val danger = Color(0xFFD64557)
-    val accentA = Color(0xFF6C5CE7)
-    val accentB = Color(0xFF9B7CFF)
+    val accentA = Color(0xFF334155)
+    val accentB = Color(0xFF64748B)
     val accent = Brush.linearGradient(listOf(accentA, accentB))
 }
 

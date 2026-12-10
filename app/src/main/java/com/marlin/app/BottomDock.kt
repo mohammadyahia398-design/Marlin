@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.R as LucideR
 
-private enum class Drawer { None, Commands, Menu }
+private enum class Drawer { None, Menu }
 
 /**
  * Keeps the content composed (so the command search still finds its buttons) but, when not [shown],
@@ -40,7 +40,7 @@ internal fun Modifier.dockKept(shown: Boolean): Modifier = layout { measurable, 
 
 /**
  * Everything at the bottom of the canvas, stacked so nothing overlaps: the glass bars, the opened
- * drawer, then the round buttons. The two fixed rows of old live in the drawer.
+ * drawer, then the round buttons. The menu drawer holds the main bar and, with select or points, the commands.
  */
 @Composable
 fun BottomDock(
@@ -60,7 +60,8 @@ fun BottomDock(
     } else {
         editor.tool == Tool.Point && editor.pointMulti
     }
-    val context = drawer != Drawer.Menu && (!optional || busy || drawer == Drawer.Commands)
+    // «القائمة» also opens the selection commands, so there is no separate «أوامر» button.
+    val context = if (drawer == Drawer.Menu) optional else (!optional || busy)
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         MultiSelectBar(editor)
         PointBar(editor)
@@ -78,11 +79,6 @@ fun BottomDock(
                 }
             }
             Box(Modifier.weight(1f))
-            if (optional) {
-                DockRound(LucideR.drawable.lucide_ic_list_checks, "أوامر", drawer == Drawer.Commands) {
-                    drawer = if (drawer == Drawer.Commands) Drawer.None else Drawer.Commands
-                }
-            }
             ColorDockButton(editor, open)
             DockRound(LucideR.drawable.lucide_ic_grip, "القائمة", drawer == Drawer.Menu) {
                 drawer = if (drawer == Drawer.Menu) Drawer.None else Drawer.Menu
