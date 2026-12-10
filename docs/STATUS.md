@@ -1,6 +1,14 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-10 (الدفعة 0.147)
+آخر تحديث: 2026-12-10 (الدفعة 0.148)
+
+## الدفعة 0.148 (أرقام dp في المكوّنات المشتركة من `Dimens`؛ فوق 0.147 المرفوعة، بناء #158)
+- versionName صار 0.148. لم يُجرَّب البناء
+- `Dimens` جديد: `rim` (1.5) و`radiusDialog` (28) و`dialogMax` (420) و`popupMax` (280) و`popupMaxHeight` (520) و`menuWidth` (220) و`elevation` (10) و`elevationMenu` (14) و`elevationDialog` (18) و`fieldTall` (56) و`topRoomy` (336)
+- من `Dimens` الآن: `SoftUi.kt` و`Soft.kt` و`IconButtons.kt` و`Glass.kt` و`CornerPanel.kt` و`ColorDock.kt` و`AppearanceDialog.kt` و`TopBar.kt` و`ToolsMenu.kt`. فرق صغير: خط حقل `CornerPanel` صار textBody (14) بدل 16، ونصف قطر حد حقل `AppearanceDialog` صار 12 بدل 10
+- باقٍ عمدًا: رسم أيقونة الزاوية في `IconButtons.kt` (7 و6 و2.5) وسمك علامة الاختيار 2.4 في `SoftUi.kt` وأرقام الرسم في `Guides.kt`
+- الملفات: `Dimens.kt` و`SoftUi.kt` و`Soft.kt` و`IconButtons.kt` و`Glass.kt` و`CornerPanel.kt` و`ColorDock.kt` و`AppearanceDialog.kt` و`TopBar.kt` و`ToolsMenu.kt` و`app/build.gradle.kts` و`docs`
+- مؤجل: `CanvasArea.kt` (49 رقمًا، رسم المقابض والتحديد)
 
 ## الدفعة 0.147 (أرقام dp الباقية في شاشة المشاريع والألوان والشريط الجانبي من `Dimens`؛ فوق 0.146 المرفوعة، بناء #157)
 - versionName صار 0.147. لم يُجرَّب البناء

@@ -26,7 +26,7 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
         else -> first.color
     }
     OnDark {
-        Box(Modifier.glass(CircleShape, elevation = 12.dp).padding(Dimens.pad2)) {
+        Box(Modifier.glass(CircleShape, elevation = Dimens.pad12).padding(Dimens.pad2)) {
             Box(
                 Modifier.size(Dimens.touch).clickable(enabled = first != null) { open("color") },
                 contentAlignment = Alignment.Center,
@@ -35,16 +35,16 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
                     val r = size.minDimension / 2f
                     val edge = Color(0x99FFFFFF)
                     if (fill == null) {
-                        drawCircle(edge, r, style = Stroke(1.5.dp.toPx()))
+                        drawCircle(edge, r, style = Stroke(Dimens.rim.toPx()))
                         drawLine(
                             Color(0xFFD9534F),
                             Offset(size.width * 0.2f, size.height * 0.8f),
                             Offset(size.width * 0.8f, size.height * 0.2f),
-                            2.dp.toPx(),
+                            Dimens.pad2.toPx(),
                         )
                     } else {
                         drawCircle(Color(fill), r)
-                        drawCircle(edge, r, style = Stroke(1.dp.toPx()))
+                        drawCircle(edge, r, style = Stroke(Dimens.hairline.toPx()))
                     }
                 }
             }

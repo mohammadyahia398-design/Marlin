@@ -56,7 +56,7 @@ fun Modifier.backdropSource(back: Backdrop, color: Color): Modifier =
 
 /** A frosted capsule: the blurred canvas under a translucent fill, a faint edge and a soft shadow. */
 @Composable
-fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = 10.dp): Modifier {
+fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.elevation): Modifier {
     val back = LocalBackdrop.current
     val blurred = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
@@ -67,7 +67,7 @@ fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = 10.dp): M
         .drawBehind {
             if (back != null) {
                 back.touch()
-                val radius = 22.dp.toPx()
+                val radius = Dimens.radiusCard.toPx()
                 blurred.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
                 blurred.record {
                     translate(back.origin.x - position.x, back.origin.y - position.y) { drawLayer(back.layer) }
@@ -76,7 +76,7 @@ fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = 10.dp): M
             }
         }
         .background(fill, shape)
-        .border(1.dp, if (dark) Color(0x33FFFFFF) else Color(0x99FFFFFF), shape)
+        .border(Dimens.hairline, if (dark) Color(0x33FFFFFF) else Color(0x99FFFFFF), shape)
 }
 
 /** A thin divider between groups of buttons inside a glass bar. */
@@ -85,8 +85,8 @@ fun GlassDivider(dark: Boolean) {
     Box(
         Modifier
             .padding(horizontal = Dimens.pad4)
-            .width(1.dp)
-            .height(20.dp)
+            .width(Dimens.hairline)
+            .height(Dimens.icon)
             .background(if (dark) Color(0x33FFFFFF) else Color(0x241B1730)),
     )
 }

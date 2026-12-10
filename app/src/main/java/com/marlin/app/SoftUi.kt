@@ -87,7 +87,7 @@ fun SoftDialog(
             label = "dialog-grow",
         )
         val fade by animateFloatAsState(if (shown) 1f else 0f, spring(stiffness = Spring.StiffnessMedium), label = "dialog-fade")
-        val shape = RoundedCornerShape(28.dp)
+        val shape = RoundedCornerShape(Dimens.radiusDialog)
         Box(
             Modifier
                 .fillMaxSize()
@@ -97,14 +97,14 @@ fun SoftDialog(
         ) {
             Column(
                 modifier
-                    .widthIn(max = 420.dp)
+                    .widthIn(max = Dimens.dialogMax)
                     .fillMaxWidth()
                     .graphicsLayer {
                         scaleX = grow
                         scaleY = grow
                         alpha = fade
                     }
-                    .floating(shape, 18.dp)
+                    .floating(shape, Dimens.elevationDialog)
                     .clip(shape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .padding(horizontal = Dimens.pad16, vertical = Dimens.pad16),
@@ -151,7 +151,7 @@ fun SoftButton(
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "soft-button",
     )
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(Dimens.radiusChip)
     val fill: Brush = if (primary) {
         if (enabled) Soft.accent else SolidColor(Soft.accentA.copy(alpha = 0.3f))
     } else {
@@ -167,7 +167,7 @@ fun SoftButton(
             }
             .then(
                 if (primary && enabled) {
-                    Modifier.shadow(8.dp, shape, clip = false, ambientColor = Soft.accentA, spotColor = Soft.accentA)
+                    Modifier.shadow(Dimens.pad8, shape, clip = false, ambientColor = Soft.accentA, spotColor = Soft.accentA)
                 } else {
                     Modifier
                 },
@@ -199,7 +199,7 @@ fun SoftField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(Dimens.radiusRow)
     val ring = when {
         isError -> Soft.danger
         focused -> Soft.accentA
@@ -227,7 +227,7 @@ fun SoftField(
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = Dimens.touch)
                         .background(Soft.tint, shape)
-                        .border(1.5.dp, ring, shape)
+                        .border(Dimens.rim, ring, shape)
                         .padding(horizontal = Dimens.pad12, vertical = Dimens.pad12),
                 ) { inner() }
             },
@@ -257,7 +257,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
                 if (checked) {
                     Modifier.background(Soft.accent, shape)
                 } else {
-                    Modifier.background(Soft.tint, shape).border(1.5.dp, Soft.ink.copy(alpha = 0.3f), shape)
+                    Modifier.background(Soft.tint, shape).border(Dimens.rim, Soft.ink.copy(alpha = 0.3f), shape)
                 },
             )
             .then(
@@ -297,7 +297,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
     Box(
         modifier
             .size(Dimens.iconLarge)
-            .border(2.dp, if (selected) Soft.accentA else Soft.ink.copy(alpha = 0.3f), CircleShape)
+            .border(Dimens.pad2, if (selected) Soft.accentA else Soft.ink.copy(alpha = 0.3f), CircleShape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(interactionSource = source, indication = null) { onClick() }
@@ -309,7 +309,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
     ) {
         Box(
             Modifier
-                .size(12.dp)
+                .size(Dimens.pad12)
                 .graphicsLayer {
                     scaleX = dot
                     scaleY = dot
@@ -329,7 +329,7 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "soft-chip",
     )
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(Dimens.radiusRow)
     val fill: Brush = if (selected) Soft.accent else SolidColor(Soft.tint)
     Box(
         modifier
@@ -352,10 +352,10 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
 @Composable
 fun SoftSurface(
     modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(20.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(Dimens.radiusBar),
     content: @Composable () -> Unit,
 ) {
-    Box(modifier.floating(shape, 10.dp).clip(shape)) {
+    Box(modifier.floating(shape, Dimens.elevation).clip(shape)) {
         CompositionLocalProvider(LocalContentColor provides Soft.ink) { content() }
     }
 }

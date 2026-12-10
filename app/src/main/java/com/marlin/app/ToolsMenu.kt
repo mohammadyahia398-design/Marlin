@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 /** The section left open, kept while the app is open. */
 private var openSection by mutableStateOf<String?>(null)
 
-private val MenuWidth = 220.dp
+private val MenuWidth = Dimens.menuWidth
 
 /** A section as the menu shows it; [need] says what is missing when its commands cannot run yet. */
 private class Section(val title: String, val entries: List<MenuEntry>, val need: String? = null)
@@ -92,7 +92,7 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
                 Modifier
                     .width(MenuWidth)
                     .heightIn(min = Dimens.touch)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(Dimens.radiusTile))
                     .then(if (unfolded) Modifier.background(Soft.tint) else Modifier)
                     .clickable { openSection = if (unfolded) null else section.title }
                     .padding(horizontal = Dimens.pad8),
@@ -122,7 +122,7 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
 private fun ToolRow(entry: MenuEntry, onClose: () -> Unit) {
     val active = entry.label.startsWith("✓ ")
     val tint = if (active) Color.White else Soft.ink.copy(alpha = if (entry.enabled) 1f else 0.35f)
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(Dimens.radiusTile)
     Row(
         Modifier
             .width(MenuWidth)

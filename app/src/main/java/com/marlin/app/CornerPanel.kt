@@ -66,7 +66,7 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
     val focus = LocalFocusManager.current
     val group = editor.cornerGroup()
     Box(Modifier.fillMaxSize().padding(top = top), contentAlignment = Alignment.TopCenter) {
-        SoftSurface(shape = RoundedCornerShape(20.dp), modifier = Modifier.onSizeChanged { onHeight(it.height) }) {
+        SoftSurface(shape = RoundedCornerShape(Dimens.radiusBar), modifier = Modifier.onSizeChanged { onHeight(it.height) }) {
             Column(Modifier.padding(Dimens.pad8), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {
                     for (k in CornerKind.entries) {
@@ -79,15 +79,15 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
                         value = text,
                         onValueChange = { text = it },
                         singleLine = true,
-                        textStyle = TextStyle(fontSize = 16.sp, color = Color(0xFF1F2937), textAlign = TextAlign.Center),
+                        textStyle = TextStyle(fontSize = Dimens.textBody, color = Color(0xFF1F2937), textAlign = TextAlign.Center),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = {
                             parseRadius(text)?.let { editor.setCornerRadius(index, it) }
                             focus.clearFocus()
                         }),
                         modifier = Modifier
-                            .width(64.dp)
-                            .border(1.dp, Color(0xFFD1D5DB), RoundedCornerShape(8.dp))
+                            .width(Dimens.thumbBig)
+                            .border(Dimens.hairline, Color(0xFFD1D5DB), RoundedCornerShape(Dimens.pad8))
                             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
                     )
                     IconTap(iconOf("زيادة"), "زيادة", { editor.nudgeCornerRadius(index, CORNER_STEP) })

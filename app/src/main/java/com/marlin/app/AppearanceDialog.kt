@@ -179,7 +179,7 @@ private fun Card(title: String, onDelete: () -> Unit, content: @Composable () ->
         Modifier
             .fillMaxWidth()
             .padding(vertical = Dimens.pad4)
-            .border(1.dp, Color(0xFFD1D5DB), RoundedCornerShape(10.dp))
+            .border(Dimens.hairline, Color(0xFFD1D5DB), RoundedCornerShape(Dimens.radiusThumb))
             .padding(Dimens.pad8),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -267,14 +267,14 @@ private fun PatternFields(row: FillRow) {
 private fun PatternPreview(fill: FillLayer?) {
     val f = fill ?: return
     val p = f.pattern ?: return
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(Dimens.pad8)
     Canvas(
         Modifier
             .fillMaxWidth()
             .padding(top = Dimens.pad8)
-            .height(56.dp)
+            .height(Dimens.fieldTall)
             .clip(shape)
-            .border(1.dp, Color(0xFFD1D5DB), shape),
+            .border(Dimens.hairline, Color(0xFFD1D5DB), shape),
     ) {
         drawRect(Color(0xFFF3F4F6))
         drawRect(patternBrush(RectF(0f, 0f, size.width, size.height), f.color, p))

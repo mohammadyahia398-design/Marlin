@@ -86,7 +86,7 @@ fun IconTap(
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "press",
     )
-    val shape: Shape = if (icon != null) SquircleShape(4.0) else RoundedCornerShape(18.dp)
+    val shape: Shape = if (icon != null) SquircleShape(4.0) else RoundedCornerShape(Dimens.radiusChip)
     val fill: Brush = when {
         active -> Soft.accent
         outlined -> SolidColor(if (onDark) Color(0x1FFFFFFF) else Soft.tint)
@@ -104,7 +104,7 @@ fun IconTap(
             }
             .then(
                 if (active) {
-                    Modifier.shadow(8.dp, shape, clip = false, ambientColor = Soft.accentA, spotColor = Soft.accentA)
+                    Modifier.shadow(Dimens.pad8, shape, clip = false, ambientColor = Soft.accentA, spotColor = Soft.accentA)
                 } else {
                     Modifier
                 },
@@ -124,7 +124,7 @@ fun IconTap(
                         quadraticTo(x, y, x, y - bend)
                         lineTo(x, y - arm)
                     }
-                    drawPath(corner, ink.copy(alpha = ink.alpha * 0.6f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(corner, ink.copy(alpha = ink.alpha * 0.6f), style = Stroke(Dimens.pad2.toPx(), cap = StrokeCap.Round))
                 }
             }
             // Always clickable, so a disabled button can still tell its name.

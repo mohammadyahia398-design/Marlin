@@ -50,6 +50,20 @@ object Dimens {
 
     /** The thinnest line. */
     val hairline: Dp = 1.dp
+    /** The rim of a ring or a round button. */
+    val rim: Dp = 1.5.dp
+
+    /** Dialogs and menus: corner radius, widest width, tallest height; shadow heights; the tall field; the width where the top bar turns roomy. */
+    val radiusDialog: Dp = 28.dp
+    val dialogMax: Dp = 420.dp
+    val popupMax: Dp = 280.dp
+    val popupMaxHeight: Dp = 520.dp
+    val menuWidth: Dp = 220.dp
+    val elevation: Dp = 10.dp
+    val elevationMenu: Dp = 14.dp
+    val elevationDialog: Dp = 18.dp
+    val fieldTall: Dp = 56.dp
+    val topRoomy: Dp = 336.dp
 
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp

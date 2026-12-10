@@ -72,7 +72,7 @@ class SquircleShape(private val power: Double = 4.0) : Shape {
 }
 
 /** A floating soft surface: a light fill and a wide, faint shadow. */
-fun Modifier.floating(shape: Shape, elevation: Dp = 10.dp): Modifier =
+fun Modifier.floating(shape: Shape, elevation: Dp = Dimens.elevation): Modifier =
     this.shadow(elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
         .background(Soft.surface, shape)
 
@@ -106,12 +106,12 @@ fun SoftMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, conten
         // The menu is a light surface even when its button sits on a dark bar.
         CompositionLocalProvider(LocalOnDark provides false) {
             Box(Modifier.padding(Dimens.pad12)) {
-                val shape = RoundedCornerShape(24.dp)
+                val shape = RoundedCornerShape(Dimens.pad24)
                 Column(
                     Modifier
-                        .widthIn(max = 280.dp)
-                        .heightIn(max = 520.dp)
-                        .floating(shape, 14.dp)
+                        .widthIn(max = Dimens.popupMax)
+                        .heightIn(max = Dimens.popupMaxHeight)
+                        .floating(shape, Dimens.elevationMenu)
                         .clip(shape)
                         .verticalScroll(rememberScrollState())
                         .padding(Dimens.pad8),
