@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -90,13 +91,14 @@ fun IconTap(
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "press",
     )
-    val shape: Shape = if (icon != null) SquircleShape(4.0) else RoundedCornerShape(Dimens.radiusChip)
+    // The chosen button wears a soft round disc, never the accent color.
+    val shape: Shape = if (icon != null) (if (active) CircleShape else SquircleShape(4.0)) else RoundedCornerShape(Dimens.radiusChip)
     val fill: Brush = when {
-        active -> Soft.accent
+        active -> SolidColor(if (onDark) Palette.white20 else Soft.ink.copy(alpha = Dimens.activeInk))
         outlined -> SolidColor(if (onDark) Palette.white12 else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
-    val base = if (active) Color.White else tint ?: if (onDark) Color.White else Soft.ink
+    val base = tint ?: if (onDark) Color.White else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.32f)
     val minSide = Dimens.touch
     Box(
@@ -106,13 +108,6 @@ fun IconTap(
                 scaleX = scale
                 scaleY = scale
             }
-            .then(
-                if (active) {
-                    Modifier.shadow(Dimens.pad8, shape, clip = false, ambientColor = Soft.accentA, spotColor = Soft.accentA)
-                } else {
-                    Modifier
-                },
-            )
             .background(fill, shape)
             .drawWithContent {
                 drawContent()

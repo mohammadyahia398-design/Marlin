@@ -11,12 +11,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** A floating bar for multi-select: shows while something is selected, or while the mode is on. */
+/** A floating bar for multi-select: shows only while the mode is on (it is switched on from «تحديد»). */
 @Composable
 fun MultiSelectBar(editor: Editor, modifier: Modifier = Modifier) {
     if (editor.tool != Tool.Select || editor.pick.mode != PickMode.Off || editor.eyedropperOn) return
     val n = editor.selectedIds.size
-    if (!editor.multiSelect && n == 0) return
+    if (!editor.multiSelect) return
     val shape = RoundedCornerShape(Dimens.radiusPanel)
     Row(
         modifier.padding(bottom = Dimens.pad8).glass(shape, dark = true, elevation = Dimens.elevationBar).padding(horizontal = Dimens.pad4, vertical = Dimens.pad2),

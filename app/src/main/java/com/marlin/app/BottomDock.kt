@@ -77,16 +77,7 @@ fun BottomDock(
                     IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
                 }
             }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                OnDark {
-                    Box(
-                        Modifier.glass(RoundedCornerShape(50), elevation = Dimens.elevationBar).padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(toolTitle(editor), color = Color.White, fontSize = Dimens.textBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
+            Box(Modifier.weight(1f))
             if (optional) {
                 DockRound(LucideR.drawable.lucide_ic_list_checks, "أوامر", drawer == Drawer.Commands) {
                     drawer = if (drawer == Drawer.Commands) Drawer.None else Drawer.Commands

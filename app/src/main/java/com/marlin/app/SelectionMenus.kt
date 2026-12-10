@@ -38,6 +38,10 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
         MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling),
         MenuEntry("قيم", editor.selectedIds.isNotEmpty()) { open("transform") }.withIcon(LucideR.drawable.lucide_ic_scaling),
     )
+    // Free turn and free scale lived in the column that is gone; here they stay in reach.
+    turn.add(MenuEntry(if (editor.spin == SpinMode.Rotate) "✓ تدوير حر" else "تدوير حر", editor.selectedIds.isNotEmpty()) { editor.toggleSpin(SpinMode.Rotate) })
+    turn.add(MenuEntry("تدوير 90", editor.selectedIds.isNotEmpty()) { editor.rotateSelected(90f) })
+    turn.add(MenuEntry(if (editor.spin == SpinMode.Scale) "✓ قياس" else "قياس", editor.selectedIds.isNotEmpty()) { editor.toggleSpin(SpinMode.Scale) })
     val cornered = editor.single
     turn.add(MenuEntry(if (editor.cornerHandlesShown) "✓ مقابض الزوايا" else "مقابض الزوايا", cornered != null && cornered.kind != ShapeKind.Line) { editor.toggleCornerHandles() })
     if (editor.single?.kind == ShapeKind.Line) {
@@ -49,6 +53,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
     }
     return listOf(
         ToolGroup("تحديد", listOf(
+                MenuEntry(if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد") { editor.toggleMultiSelect() }.withIcon(iconOf("تحديد متعدد") ?: LucideR.drawable.lucide_ic_square_dashed_mouse_pointer),
                 MenuEntry("تحديد الكل", editor.shapes.isNotEmpty()) { editor.selectAll() }.withIcon(LucideR.drawable.lucide_ic_square_dashed_mouse_pointer),
                 MenuEntry("إلغاء التحديد", sel.isNotEmpty()) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_x),
                 MenuEntry("عكس التحديد", editor.shapes.isNotEmpty()) { editor.invertSelection() }.withIcon(LucideR.drawable.lucide_ic_arrow_left_right),

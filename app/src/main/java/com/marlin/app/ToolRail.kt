@@ -48,14 +48,13 @@ private enum class RailIcon(val res: Int) {
 private class RailTool(val tool: Tool, val label: String, val active: () -> Boolean = { true }, val pick: () -> Unit)
 
 /**
- * Two floating columns on the left of the canvas: six tool groups and quick actions. A tap on a group
+ * One floating column on the left of the canvas: six tool groups. A tap on a group
  * brings back its last tool; a long press on a group with the small corner opens all its tools.
  */
 @Composable
 fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Unit) {
     fun plain(t: Tool, label: String) = RailTool(t, label) { editor.selectTool(t) }
     fun brush(label: String, mode: BrushMode) = RailTool(Tool.Pencil, label, { editor.brush.mode == mode }) { editor.useBrush(mode) }
-    val hasSel = editor.selectedIds.isNotEmpty()
     OnDark {
         Row(
             modifier.padding(start = Dimens.pad2),
@@ -158,10 +157,6 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
             )
         }
         }
-        // The second column starts level with the tools, below the «+»; it shows only when it has work.
-        if (hasSel || editor.canPaste) {
-            ActionColumn(editor, hasSel)
-        }
         }
     }
 }
@@ -169,49 +164,6 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
 /** The width of a tool column: a button plus the glass padding. */
 @Composable
 private fun railWidth() = Dimens.touch
-
-@Composable
-private fun ActionColumn(editor: Editor, hasSel: Boolean) {
-    var moveOpen by remember { mutableStateOf(false) }
-    val turning = editor.spin == SpinMode.Rotate
-    val scaling = editor.spin == SpinMode.Scale
-    // Turn, scale, flip and scissors share one button, so the column stays short.
-    val moves = listOf(
-        MenuEntry(if (turning) "✓ تدوير حر" else "تدوير حر", hasSel) { editor.toggleSpin(SpinMode.Rotate) },
-        MenuEntry("تدوير 90", hasSel) { editor.rotateSelected(90f) },
-        MenuEntry(if (scaling) "✓ قياس" else "قياس", hasSel) { editor.toggleSpin(SpinMode.Scale) },
-        MenuEntry("قلب أفقي", hasSel) { editor.flipSelected(true) },
-        MenuEntry("قلب عمودي", hasSel) { editor.flipSelected(false) },
-        MenuEntry("مقص") { editor.useBrush(BrushMode.Scissors) },
-    )
-    Searchable("", moves)
-    Column(
-        Modifier
-            .padding(top = if (LocalCompact.current) Dimens.railTopCompact else Dimens.railTop)
-            .width(Dimens.touch)
-            .glass(RoundedCornerShape(Dimens.radiusBar))
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = Dimens.pad4),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Dimens.pad2),
-    ) {
-        RailAction(LucideR.drawable.lucide_ic_file_input, "لصق", editor.canPaste) { editor.pasteClip() }
-        RailAction(LucideR.drawable.lucide_ic_copy, "نسخ", hasSel) { editor.copySelected() }
-        RailAction(LucideR.drawable.lucide_ic_copy_check, "تكرار", hasSel) { editor.duplicateSelected() }
-        Box {
-            IconTap(
-                LucideR.drawable.lucide_ic_refresh_cw, "تحويل", onClick = { moveOpen = true },
-                modifier = Modifier.fillMaxWidth(), active = turning || scaling, more = true,
-            )
-            MenuItems(moveOpen, moves, beside = true) { moveOpen = false }
-        }
-    }
-}
-
-@Composable
-private fun RailAction(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
-    IconTap(icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), enabled = enabled)
-}
 
 @Composable
 private fun RailGroup(

@@ -50,21 +50,21 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
         OnDark {
         Column {
             Row {
-                Shortcut("تكرار", LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
-                Shortcut("حذف") { editor.deleteSelected() }
-                Shortcut("قلب أفقي") { editor.flipSelected(true) }
-                Shortcut("قلب عمودي") { editor.flipSelected(false) }
+                Shortcut("تكرار", "تكرار", LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
+                Shortcut("حذف", "حذف") { editor.deleteSelected() }
+                Shortcut("قلب أفقي", "أفقي") { editor.flipSelected(true) }
+                Shortcut("قلب عمودي", "عمودي") { editor.flipSelected(false) }
             }
             Row {
-                Shortcut("تدوير +90°", LucideR.drawable.lucide_ic_rotate_cw_square) { editor.rotateSelected(90f) }
-                Shortcut("تدوير -90°", LucideR.drawable.lucide_ic_rotate_ccw_square) { editor.rotateSelected(-90f) }
-                Shortcut("للمقدمة") { editor.bringToFront() }
-                Shortcut("للخلف") { editor.sendToBack() }
+                Shortcut("تدوير +90°", "+90°", LucideR.drawable.lucide_ic_rotate_cw_square) { editor.rotateSelected(90f) }
+                Shortcut("تدوير -90°", "-90°", LucideR.drawable.lucide_ic_rotate_ccw_square) { editor.rotateSelected(-90f) }
+                Shortcut("للمقدمة", "للأمام") { editor.bringToFront() }
+                Shortcut("للخلف", "للخلف") { editor.sendToBack() }
             }
             if (editor.selectedIds.size >= 2) {
                 Row {
-                    Shortcut("تجميع") { editor.groupSelected() }
-                    Shortcut("فك التجميع") { editor.ungroupSelected() }
+                    Shortcut("تجميع", "تجميع") { editor.groupSelected() }
+                    Shortcut("فك التجميع", "فك") { editor.ungroupSelected() }
                 }
             }
         }
@@ -73,6 +73,6 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
 }
 
 @Composable
-private fun Shortcut(label: String, icon: Int? = iconOf(label), onClick: () -> Unit) {
-    IconTap(icon, label, onClick = onClick)
+private fun Shortcut(label: String, short: String, icon: Int? = iconOf(label), onClick: () -> Unit) {
+    IconTap(icon, label, onClick = onClick, value = short)
 }

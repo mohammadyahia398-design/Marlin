@@ -93,6 +93,9 @@ object Dimens {
     const val dimMs: Int = 150
     const val tapMs: Long = 350L
     const val landMs: Long = 200L
+
+    /** Opacity of the disc behind a chosen button on a light surface. */
+    val activeInk: Float = 0.14f
     val canvasInset: Dp = 108.dp
 
     /** Icon drawing: the corner icon (edge, arm, bend), the check mark's width, and the ruler's text and tick. */

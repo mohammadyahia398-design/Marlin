@@ -163,8 +163,6 @@ private val SHOWN_GROUPS = listOf("نمط", "تحويل", "ترتيب")
 @Composable
 private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
     ActionRow {
-        // The button lives in the floating multi-select bar; here it stays searchable.
-        Searchable("", listOf(MenuEntry("تحديد متعدد", true) { editor.toggleMultiSelect() }))
         val sel = editor.selectedShapes
         val groups = selectionGroups(editor, open)
         // With nothing selected only the selection menu is offered, and the way out of a group.

@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Three dark capsules over the canvas: back; the main tools, the layers panel and the color;
+ * Three dark capsules over the canvas: back; the layers panel;
  * then the wrench (every command, in sections) and «…» (project name, clipboard, delete, order, help).
  */
 @Composable
@@ -55,8 +55,6 @@ fun TopBar(
     )
     OnDark {
         BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = if (LocalCompact.current) Dimens.pad2 else Dimens.pad4)) {
-            // A very narrow screen drops «قلم»; it stays in «رسم» on the left.
-            val roomy = maxWidth >= Dimens.topRoomy
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -66,23 +64,10 @@ fun TopBar(
                     IconTap(LucideR.drawable.lucide_ic_chevron_left, "رجوع", onClick = onBack)
                 }
                 Capsule {
-                    IconTap(iconOf("تحديد"), "تحديد", active = editor.tool == Tool.Select, onClick = { editor.selectTool(Tool.Select) })
-                    if (roomy) {
-                        IconTap(iconOf("قلم"), "قلم", active = editor.tool == Tool.Pen && !editor.curvature, onClick = { editor.usePen(false) })
-                    }
-                    IconTap(
-                        iconOf("قلم حر"),
-                        "قلم حر",
-                        active = editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil,
-                        onClick = { editor.useBrush(BrushMode.Pencil) },
-                    )
                     IconTap(LucideR.drawable.lucide_ic_layers, "اللوحة", active = panelOpen, onClick = {
                         editor.selectTool(Tool.Select)
                         open("layers")
                     })
-                    ColorDot(editor.selectedShapes.firstOrNull()?.color) {
-                        if (editor.selectedIds.isEmpty()) editor.message = "حدّد شكلًا لتغيير لونه" else open("color")
-                    }
                 }
                 Capsule {
                     Box {
@@ -123,23 +108,4 @@ private fun Capsule(content: @Composable RowScope.() -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
-}
-
-/** The color of the first selected shape; an empty ring when nothing is selected. */
-@Composable
-private fun ColorDot(color: Long?, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(Dimens.touch)
-            .clip(CircleShape)
-            .clickable(onClickLabel = "لون", onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(Dimens.iconLarge)
-                .background(if (color != null) Color(color) else Color.Transparent, CircleShape)
-                .border(Dimens.rim, Palette.white80, CircleShape),
-        )
-    }
 }
