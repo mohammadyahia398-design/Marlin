@@ -2184,7 +2184,7 @@ class Editor {
         brush.size = BRUSH_SIZES[(BRUSH_SIZES.indexOf(brush.size) + 1) % BRUSH_SIZES.size]
     }
 
-    fun brushSizeLabel(): String = BRUSH_SIZE_LABELS.getOrElse(BRUSH_SIZES.indexOf(brush.size)) { "" }
+    fun brushSizeLabel(): String = BRUSH_SIZE_LABELS.getOrElse(BRUSH_SIZES.indexOf(brush.size)) { Math.round(brush.size).toString() }
 
     /** The selected shapes, or every touchable shape when nothing is selected. */
     private fun brushTargets(): List<Shape> {
@@ -3141,6 +3141,22 @@ class Editor {
         }
         eyedropperOn = true
         message = "المس الشكل أو الصورة المرجعية لنسخ المظهر أو اللون"
+    }
+
+    /**
+     * A press held on the canvas is an eyedropper: with a selection it copies the look of the shape
+     * at [p] onto it; with none it makes that shape's color the one new shapes get.
+     */
+    fun holdEyedrop(p: Offset, tolPx: Float) {
+        val src = hitTest(p, tolPx)
+        val ref = if (src == null) referenceSampler?.invoke(p) else null
+        if (src == null && ref == null) return
+        if (selectedIds.isNotEmpty()) {
+            eyedropperPick(p, tolPx)
+            return
+        }
+        UiPrefs.keepShapeColor(src?.color ?: ref ?: return)
+        message = "لون الأشكال الجديدة"
     }
 
     /** Gives the selected shapes the look (color, gradient, borders, shadows, mixing) of the shape at [p]. */

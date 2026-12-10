@@ -29,10 +29,12 @@ object UiPrefs {
     var exportCustom = ""
         private set
     private var loaded = false
+    private var app: Context? = null
 
     fun load(ctx: Context) {
         if (loaded) return
         loaded = true
+        app = ctx.applicationContext
         val p = ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
         railOn = p.getBoolean("rail", true)
         slidersOn = p.getBoolean("sliders", true)
@@ -41,6 +43,13 @@ object UiPrefs {
         lpWidth = p.getFloat("lpWidth", 4f)
         exportName = p.getString("exportName", "Marlin-logo") ?: "Marlin-logo"
         exportCustom = p.getString("exportCustom", "") ?: ""
+        NewShapeColor.value = p.getLong("shapeColor", SHAPE_COLOR_INITIAL)
+    }
+
+    /** The color new shapes get, kept for the next session. */
+    fun keepShapeColor(color: Long) {
+        NewShapeColor.value = color
+        app?.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)?.edit()?.putLong("shapeColor", color)?.apply()
     }
 
     fun keepToolSizes(ctx: Context, gap: Float, edge: Float) {

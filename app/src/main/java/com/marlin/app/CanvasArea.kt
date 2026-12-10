@@ -276,11 +276,16 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var multi = false
                     var dragged = false
                     var cornerLong = false
+                    var held = false
                     var lastMs = down.uptimeMillis
                     do {
                         // A held corner handle changes the corner's cut; the wait counts from the touch.
                         val wait = viewConfiguration.longPressTimeoutMillis - (lastMs - down.uptimeMillis)
+                        val holdable = editor.tool == Tool.Select && !held && !dragged && !multi &&
+                            (mode == Gesture.Pan || mode == Gesture.Move || mode == Gesture.Marquee)
                         val first = if (mode == Gesture.CornerHandle && !dragged && !cornerLong) {
+                            withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
+                        } else if (holdable) {
                             withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
                         } else {
                             awaitPointerEvent()
@@ -288,8 +293,14 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         val event = if (first != null) {
                             first
                         } else {
-                            cornerLong = true
-                            editor.cycleKindAt(corner)
+                            if (holdable) {
+                                // Held still on the canvas: the eyedropper, and the touch ends there.
+                                held = true
+                                editor.holdEyedrop(startWorld, hitTolerance)
+                            } else {
+                                cornerLong = true
+                                editor.cycleKindAt(corner)
+                            }
                             awaitPointerEvent()
                         }
                         lastMs = event.changes.first().uptimeMillis
@@ -308,6 +319,8 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 event.calculateCentroid(),
                             )
                             if (editor.twoFingerRotate) editor.turnView(event.calculateRotation(), event.calculateCentroid())
+                            event.changes.forEach { it.consume() }
+                        } else if (held) {
                             event.changes.forEach { it.consume() }
                         } else if (!multi) {
                             val ch = event.changes.first()
@@ -365,7 +378,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     } while (event.changes.any { it.pressed })
 
                     if (mode == Gesture.FreeXform) editor.endFreeTransform()
-                    if (!multi) {
+                    if (!multi && !held) {
                         if (mode == Gesture.Draw) {
                             editor.endDraw(Dimens.hitEnd.toPx(), hitTolerance)
                         } else if (mode == Gesture.Pen) {

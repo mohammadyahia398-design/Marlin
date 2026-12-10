@@ -600,7 +600,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     first = Shape(0L, ShapeKind.Square, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset.Zero),
                     onOk = { color, _ ->
                         dialog = null
-                        NewShapeColor.value = color
+                        UiPrefs.keepShapeColor(color)
                         editor.message = "لون الأشكال الجديدة"
                     },
                     onCancel = { dialog = null },

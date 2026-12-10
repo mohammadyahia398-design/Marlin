@@ -38,15 +38,21 @@ private fun widthOf(t: Float): Float = 1f + 199f * t * t
 
 private fun tOfWidth(w: Float): Float = Math.sqrt(((w - 1f) / 199f).coerceIn(0f, 1f).toDouble()).toFloat()
 
+/** Brush size 4 – 100: finer steps at the small end. */
+private fun brushOf(t: Float): Float = 4f + 96f * t * t
+
+private fun tOfBrush(s: Float): Float = Math.sqrt(((s - 4f) / 96f).coerceIn(0f, 1f).toDouble()).toFloat()
+
 /**
- * A slim glass column at the right edge with two vertical sliders: «السُمك» for the free pencil and
- * «الشفافية» for the selected shapes. Each shows only when it has work.
+ * A slim glass column at the right edge with vertical sliders: «السُمك» for the free pencil, «الحجم»
+ * for the other brushes and «الشفافية» for the selected shapes. Each shows only when it has work.
  */
 @Composable
 fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
     val showWidth = editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil
+    val showBrush = editor.tool == Tool.Pencil && editor.brush.mode != BrushMode.Pencil && editor.brush.mode != BrushMode.Scissors
     val first = editor.selectedShapes.firstOrNull()
-    if (!showWidth && first == null) return
+    if (!showWidth && !showBrush && first == null) return
     val track = if (LocalCompact.current) Dimens.sliderTrackCompact else Dimens.sliderTrack
     var live by remember { mutableStateOf<Float?>(null) }
     OnDark {
@@ -64,6 +70,16 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
                     t = tOfWidth(editor.pencilWidth),
                     height = track,
                     onChange = { editor.changePencil(widthOf(it), editor.pencilSmooth) },
+                    onDone = {},
+                )
+            }
+            if (showBrush) {
+                VSlider(
+                    name = "الحجم",
+                    shown = Math.round(editor.brush.size).toString(),
+                    t = tOfBrush(editor.brush.size),
+                    height = track,
+                    onChange = { editor.brush.size = brushOf(it) },
                     onDone = {},
                 )
             }
