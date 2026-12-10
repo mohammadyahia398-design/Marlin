@@ -113,9 +113,9 @@ fun IconTap(
             .drawWithContent {
                 drawContent()
                 if (more) {
-                    val edge = 7.dp.toPx()
-                    val arm = 6.dp.toPx()
-                    val bend = 2.5f.dp.toPx()
+                    val edge = Dimens.iconCornerEdge.toPx()
+                    val arm = Dimens.iconCornerArm.toPx()
+                    val bend = Dimens.iconCornerBend.toPx()
                     val x = size.width - edge
                     val y = size.height - edge
                     val corner = Path().apply {

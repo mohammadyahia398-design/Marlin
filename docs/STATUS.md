@@ -1,6 +1,15 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-10 (الدفعة 0.148)
+آخر تحديث: 2026-12-10 (الدفعة 0.149)
+
+## الدفعة 0.149 (أرقام dp في رسم اللوحة والأيقونات والأدلة من `Dimens`، وصف الطبقة أضيق؛ فوق 0.148 المرفوعة، بناء #159)
+- versionName صار 0.149. لم يُجرَّب البناء
+- `Dimens` جديد: سماكات `strokeMid` (2) و`strokeBold` (3) و`strokeSelect` (1.8)؛ نقاط `markDot` (4) و`markDotMid` (5) و`markDotBig` (6) و`markDotLarge` (7)؛ شرطات `dashLong` (8) و`dashMid` (6) و`dashShort` (4)؛ لمس `hitHandle` (28) و`hitPoint` (22) و`hitCorner` (20) و`hitBoard` (18) و`hitTolerance` (16) و`hitSnap` (12) و`hitGuide` (10) و`hitEnd` (8) و`dragSlop` (6) و`canvasInset` (108)؛ رسم الأيقونات `iconCornerEdge` (7) و`iconCornerArm` (6) و`iconCornerBend` (2.5) و`iconCheck` (2.4) و`rulerText` (9) و`rulerTick` (5)
+- `CanvasArea.kt` و`Guides.kt` و`IconButtons.kt` و`SoftUi.kt` وطرف الإسقاط في `LayersPanel.kt` كلها من `Dimens` بالقيم نفسها (المظهر لا يتغير)
+- `LayersPanel.kt`: المسافة بين أزرار صف الطبقة وصف المجموعة وصف الشكل pad2 بدل pad4، وخانة نسبة الطبقة بعرض touchNarrow (32) بدل 40، ليتسع الاسم
+- شاشة المشاريع: فُحصت، لا أرقام يدوية فيها
+- الملفات: `Dimens.kt` و`CanvasArea.kt` و`Guides.kt` و`IconButtons.kt` و`SoftUi.kt` و`LayersPanel.kt` و`app/build.gradle.kts` و`docs`
+- باقٍ: لا شيء من أرقام dp في هذه الملفات
 
 ## الدفعة 0.148 (أرقام dp في المكوّنات المشتركة من `Dimens`؛ فوق 0.147 المرفوعة، بناء #158)
 - versionName صار 0.148. لم يُجرَّب البناء

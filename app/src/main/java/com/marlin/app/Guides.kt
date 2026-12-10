@@ -105,7 +105,7 @@ internal fun DrawScope.drawRulers(editor: Editor) {
     val s = editor.scale
     val o = editor.offset
     val t = RULER_DP.dp.toPx()
-    val hair = 1.dp.toPx()
+    val hair = Dimens.hairline.toPx()
     val lineColor = if (editor.guidesLocked) GuideLocked else GuideLine
     for (g in editor.rulerGuides) {
         if (g.vertical) {
@@ -128,11 +128,11 @@ internal fun DrawScope.drawRulers(editor: Editor) {
     val minor = step / div
     val paint = android.graphics.Paint().apply {
         color = RulerInk
-        textSize = 9.dp.toPx()
+        textSize = Dimens.rulerText.toPx()
         isAntiAlias = true
     }
     val c = drawContext.canvas.nativeCanvas
-    val tick = 5.dp.toPx()
+    val tick = Dimens.rulerTick.toPx()
 
     // Top ruler: x positions.
     var i = ceil(((0f - o.x) / s - ox) / minor).toInt()
@@ -142,7 +142,7 @@ internal fun DrawScope.drawRulers(editor: Editor) {
         if (x >= t) {
             val major = i % div == 0
             drawLine(RulerEdge, Offset(x, t - (if (major) t * 0.6f else tick)), Offset(x, t), strokeWidth = hair)
-            if (major) c.drawText((i * minor).roundToInt().toString(), x + 2.dp.toPx(), t * 0.5f, paint)
+            if (major) c.drawText((i * minor).roundToInt().toString(), x + Dimens.pad2.toPx(), t * 0.5f, paint)
         }
         i++
     }
@@ -156,7 +156,7 @@ internal fun DrawScope.drawRulers(editor: Editor) {
             drawLine(RulerEdge, Offset(t - (if (major) t * 0.6f else tick), y), Offset(t, y), strokeWidth = hair)
             if (major) {
                 val px = t * 0.5f
-                val py = y - 2.dp.toPx()
+                val py = y - Dimens.pad2.toPx()
                 c.save()
                 c.rotate(-90f, px, py)
                 c.drawText((i * minor).roundToInt().toString(), px, py, paint)

@@ -65,6 +65,38 @@ object Dimens {
     val fieldTall: Dp = 56.dp
     val topRoomy: Dp = 336.dp
 
+    /** Canvas marks: line widths, dot radii and dash lengths drawn over the artboard (before dividing by the zoom). */
+    val strokeMid: Dp = 2.dp
+    val strokeBold: Dp = 3.dp
+    val strokeSelect: Dp = 1.8.dp
+    val markDot: Dp = 4.dp
+    val markDotMid: Dp = 5.dp
+    val markDotBig: Dp = 6.dp
+    val markDotLarge: Dp = 7.dp
+    val dashLong: Dp = 8.dp
+    val dashMid: Dp = 6.dp
+    val dashShort: Dp = 4.dp
+
+    /** Canvas touch: hit radii of handles, points, corners, guides, the board grid and the end of a stroke; the drag slop; the view inset. */
+    val hitHandle: Dp = 28.dp
+    val hitPoint: Dp = 22.dp
+    val hitCorner: Dp = 20.dp
+    val hitBoard: Dp = 18.dp
+    val hitTolerance: Dp = 16.dp
+    val hitSnap: Dp = 12.dp
+    val hitGuide: Dp = 10.dp
+    val hitEnd: Dp = 8.dp
+    val dragSlop: Dp = 6.dp
+    val canvasInset: Dp = 108.dp
+
+    /** Icon drawing: the corner icon (edge, arm, bend), the check mark's width, and the ruler's text and tick. */
+    val iconCornerEdge: Dp = 7.dp
+    val iconCornerArm: Dp = 6.dp
+    val iconCornerBend: Dp = 2.5.dp
+    val iconCheck: Dp = 2.4.dp
+    val rulerText: Dp = 9.dp
+    val rulerTick: Dp = 5.dp
+
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp
 

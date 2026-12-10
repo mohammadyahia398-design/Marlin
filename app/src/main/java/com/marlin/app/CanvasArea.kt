@@ -48,7 +48,7 @@ private val GuideColor = Color(0xFFDB2777)
 @Composable
 fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifier) {
     // Room the floating tool columns take on the left; «fit» keeps the board beside them.
-    val inset = with(LocalDensity.current) { 108.dp.toPx() }
+    val inset = with(LocalDensity.current) { Dimens.canvasInset.toPx() }
     // Bigger handles on a wide screen (tablet): drawn larger and easier to grab.
     val touch = if (LocalConfiguration.current.screenWidthDp >= 600) 1.4f else 1f
     Canvas(
@@ -60,10 +60,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val startWorld = editor.toWorld(down.position)
-                    val handleRadius = 28.dp.toPx() * touch
-                    val hitTolerance = 16.dp.toPx()
-                    val snapRadius = 12.dp.toPx()
-                    val dragSlop = 6.dp.toPx()
+                    val handleRadius = Dimens.hitHandle.toPx() * touch
+                    val hitTolerance = Dimens.hitTolerance.toPx()
+                    val snapRadius = Dimens.hitSnap.toPx()
+                    val dragSlop = Dimens.dragSlop.toPx()
                     if (editor.tool == Tool.Select && editor.pick.mode != PickMode.Off) {
                         pickGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
@@ -79,7 +79,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             return@awaitEachGesture
                         }
                         if (editor.tool == Tool.Select) {
-                            val g = editor.guideAt(startWorld, 10.dp.toPx())
+                            val g = editor.guideAt(startWorld, Dimens.hitGuide.toPx())
                             if (g != null && editor.hitTest(startWorld, hitTolerance) == null) {
                                 guideMoveGesture(editor, down, g, ruler)
                                 return@awaitEachGesture
@@ -87,7 +87,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         }
                     }
                     if (editor.tool == Tool.Board) {
-                        boardGesture(editor, down, dragSlop, 18.dp.toPx())
+                        boardGesture(editor, down, dragSlop, Dimens.hitBoard.toPx())
                         return@awaitEachGesture
                     }
                     if (editor.tool == Tool.Squares) {
@@ -128,7 +128,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var hitId: Long? = null
                     var wasSelected = false
                     var corner = 0
-                    val pointRadius = 22.dp.toPx() * touch
+                    val pointRadius = Dimens.hitPoint.toPx() * touch
                     var anchorRef: AnchorRef? = null
                     var handleOut = true
                     var segHit: SegHit? = null
@@ -136,7 +136,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var pointHad = false
                     var ftHit: FtHandle? = null
                     val rotatePx = Dimens.pad24.toPx()
-                    val cornerHitPx = 20.dp.toPx() * touch
+                    val cornerHitPx = Dimens.hitCorner.toPx() * touch
                     val cornerInsetPx = CORNER_INSET_DP.dp.toPx()
 
                     if (editor.tool == Tool.Select && editor.spin != SpinMode.Off && editor.selectedIds.isNotEmpty()) {
@@ -304,7 +304,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     if (mode == Gesture.FreeXform) editor.endFreeTransform()
                     if (!multi) {
                         if (mode == Gesture.Draw) {
-                            editor.endDraw(8.dp.toPx(), hitTolerance)
+                            editor.endDraw(Dimens.hitEnd.toPx(), hitTolerance)
                         } else if (mode == Gesture.Pen) {
                             editor.penUp()
                         } else if (mode == Gesture.Marquee && dragged) {
@@ -363,7 +363,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             if (editor.golden != GoldenMode.Off) drawGolden(editor.golden, s)
 
             // Zero keeps the paint; Outline view draws every shape as a hairline of this width.
-            val hair = if (editor.outlineOn) 1.dp.toPx() / s else 0f
+            val hair = if (editor.outlineOn) Dimens.hairline.toPx() / s else 0f
             val build = editor.build
             val gridShown = editor.previewExtra.isNotEmpty()
             // Layer masks, taken from the shapes as drawn now so they follow a drag.
@@ -375,11 +375,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 if (!shape.hidden && (build == null || shape.id !in build.sources)) {
                     if (shape.id in maskIds) {
                         // A mask is not painted; a dashed line shows where it is.
-                        val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx() / s, 6.dp.toPx() / s))
-                        drawPath(shape.path.asComposePath(), Color.Gray, style = Stroke(width = 1.5.dp.toPx() / s, pathEffect = dash))
+                        val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(Dimens.dashLong.toPx() / s, Dimens.dashMid.toPx() / s))
+                        drawPath(shape.path.asComposePath(), Color.Gray, style = Stroke(width = Dimens.rim.toPx() / s, pathEffect = dash))
                     } else {
                         if (hair == 0f && shape.layer in editor.outlineLayers) {
-                            drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, 1.dp.toPx() / s)
+                            drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, Dimens.hairline.toPx() / s)
                         } else {
                             clipped(editor.clipsFor(shape.layer, masks)) {
                                 drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, hair, editor.layerAlpha(shape.layer))
@@ -404,11 +404,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 val line = Path()
                 line.moveTo(blade[0].x, blade[0].y)
                 for (i in 1 until blade.size) line.lineTo(blade[i].x, blade[i].y)
-                drawPath(line, GuideColor, style = Stroke(width = 2.dp.toPx() / s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(line, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
             editor.gradLine?.let { (a, b) ->
-                drawLine(GuideColor, a, b, strokeWidth = 2.dp.toPx() / s, cap = StrokeCap.Round)
-                drawCircle(GuideColor, 4.dp.toPx() / s, a)
+                drawLine(GuideColor, a, b, strokeWidth = Dimens.strokeMid.toPx() / s, cap = StrokeCap.Round)
+                drawCircle(GuideColor, Dimens.markDot.toPx() / s, a)
             }
 
             if (editor.tool == Tool.Slice) {
@@ -418,16 +418,16 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val topLeft = Offset(sl.left, sl.top)
                     val box = Size(sl.width, sl.height)
                     drawRect(GuideColor.copy(alpha = if (picked) 0.25f else 0.1f), topLeft, box)
-                    drawRect(GuideColor, topLeft, box, style = Stroke(width = (if (picked) 3.dp else 2.dp).toPx() / s))
+                    drawRect(GuideColor, topLeft, box, style = Stroke(width = (if (picked) Dimens.strokeBold else Dimens.strokeMid).toPx() / s))
                 }
             }
 
             if (editor.tool == Tool.Measure) {
                 editor.measureLine?.let { (a, b) ->
-                    drawLine(GuideColor, a, b, strokeWidth = 2.dp.toPx() / s)
+                    drawLine(GuideColor, a, b, strokeWidth = Dimens.strokeMid.toPx() / s)
                     for (p in listOf(a, b)) {
-                        drawCircle(Color.White, radius = 5.dp.toPx() / s, center = p)
-                        drawCircle(GuideColor, radius = 5.dp.toPx() / s, center = p, style = Stroke(width = 2.dp.toPx() / s))
+                        drawCircle(Color.White, radius = Dimens.markDotMid.toPx() / s, center = p)
+                        drawCircle(GuideColor, radius = Dimens.markDotMid.toPx() / s, center = p, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                     }
                 }
             }
@@ -437,24 +437,24 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 val hi = if (g.to.isNaN()) ARTBOARD else g.to
                 val p0 = if (g.vertical) Offset(g.at, lo) else Offset(lo, g.at)
                 val p1 = if (g.vertical) Offset(g.at, hi) else Offset(hi, g.at)
-                drawLine(GuideColor, p0, p1, strokeWidth = 1.dp.toPx() / s)
+                drawLine(GuideColor, p0, p1, strokeWidth = Dimens.hairline.toPx() / s)
             }
             for (m in editor.gaps) {
-                val tick = 5.dp.toPx() / s
+                val tick = Dimens.markDotMid.toPx() / s
                 val a = if (m.x) Offset(m.u0, m.c) else Offset(m.c, m.u0)
                 val b = if (m.x) Offset(m.u1, m.c) else Offset(m.c, m.u1)
                 val t = if (m.x) Offset(0f, tick) else Offset(tick, 0f)
-                drawLine(GuideColor, a, b, strokeWidth = 1.dp.toPx() / s)
-                drawLine(GuideColor, a - t, a + t, strokeWidth = 1.dp.toPx() / s)
-                drawLine(GuideColor, b - t, b + t, strokeWidth = 1.dp.toPx() / s)
+                drawLine(GuideColor, a, b, strokeWidth = Dimens.hairline.toPx() / s)
+                drawLine(GuideColor, a - t, a + t, strokeWidth = Dimens.hairline.toPx() / s)
+                drawLine(GuideColor, b - t, b + t, strokeWidth = Dimens.hairline.toPx() / s)
             }
 
             editor.selectedShapes.forEachIndexed { i, sel ->
                 // Orange marks the first selection (the base for subtraction).
                 val mark = if (i == 0 && editor.selectedIds.size > 1) BaseColor else SelectColor
-                drawPath(sel.path.asComposePath(), mark, style = Stroke(width = 2.dp.toPx() / s))
+                drawPath(sel.path.asComposePath(), mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
             }
-            editor.key?.let { drawPath(it.path.asComposePath(), KeyColor, style = Stroke(width = 3.dp.toPx() / s)) }
+            editor.key?.let { drawPath(it.path.asComposePath(), KeyColor, style = Stroke(width = Dimens.strokeBold.toPx() / s)) }
             if (editor.tool == Tool.Point) {
                 val sel = editor.activeAnchor
                 val many = editor.chosenPoints
@@ -464,9 +464,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         if (chosen) {
                             for ((has, h) in listOf(a.hasIn to a.hIn, a.hasOut to a.hOut)) {
                                 if (!has) continue
-                                drawLine(SelectColor, a.p, h, strokeWidth = 1.5.dp.toPx() / s)
-                                drawCircle(Color.White, radius = 6.dp.toPx() * touch / s, center = h)
-                                drawCircle(SnapColor, radius = 6.dp.toPx() * touch / s, center = h, style = Stroke(width = 2.dp.toPx() / s))
+                                drawLine(SelectColor, a.p, h, strokeWidth = Dimens.rim.toPx() / s)
+                                drawCircle(Color.White, radius = Dimens.markDotBig.toPx() * touch / s, center = h)
+                                drawCircle(SnapColor, radius = Dimens.markDotBig.toPx() * touch / s, center = h, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                             }
                         }
                         val r = Dimens.pad8.toPx() * touch / s
@@ -550,17 +550,17 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawPath(
                     loop,
                     SelectColor,
-                    style = Stroke(width = 2.dp.toPx() / s, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    style = Stroke(width = Dimens.strokeMid.toPx() / s, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
             editor.pick.marquee?.let { (a, b) ->
                 val tl = Offset(minOf(a.x, b.x), minOf(a.y, b.y))
                 val sz = Size(kotlin.math.abs(a.x - b.x), kotlin.math.abs(a.y - b.y))
                 drawRect(SelectColor.copy(alpha = 0.12f), topLeft = tl, size = sz)
-                drawRect(SelectColor, topLeft = tl, size = sz, style = Stroke(width = 1.5.dp.toPx() / s))
+                drawRect(SelectColor, topLeft = tl, size = sz, style = Stroke(width = Dimens.rim.toPx() / s))
             }
             editor.snapMark?.let {
-                drawCircle(SnapColor, radius = 7.dp.toPx() / s, center = it, style = Stroke(width = 2.dp.toPx() / s))
+                drawCircle(SnapColor, radius = Dimens.markDotLarge.toPx() / s, center = it, style = Stroke(width = Dimens.strokeMid.toPx() / s))
             }
         }
         if (editor.rulersOn && editor.viewAngle == 0f) drawRulers(editor)
@@ -584,14 +584,14 @@ private fun DrawScope.drawConstructionGrid(step: Float, s: Float) {
     val last = (ARTBOARD / step).toInt()
     for (i in 0..last) {
         val v = i * step
-        drawLine(color, Offset(v, 0f), Offset(v, ARTBOARD), strokeWidth = 1.dp.toPx() / s)
-        drawLine(color, Offset(0f, v), Offset(ARTBOARD, v), strokeWidth = 1.dp.toPx() / s)
+        drawLine(color, Offset(v, 0f), Offset(v, ARTBOARD), strokeWidth = Dimens.hairline.toPx() / s)
+        drawLine(color, Offset(0f, v), Offset(ARTBOARD, v), strokeWidth = Dimens.hairline.toPx() / s)
     }
 }
 
 private fun DrawScope.drawGolden(mode: GoldenMode, s: Float) {
     val color = Color(0x88D97706)
-    val width = 1.dp.toPx() / s
+    val width = Dimens.hairline.toPx() / s
     if (mode.lines) {
         for (v in GoldenLines) {
             drawLine(color, Offset(v, 0f), Offset(v, ARTBOARD), strokeWidth = width)
@@ -617,9 +617,9 @@ private fun DrawScope.drawRegions(
     for (r in state.regions) {
         val path = r.shape.path.asComposePath()
         if (r.isGap) drawPath(path, Color(0x2238BDF8)) else drawShape(r.shape, brushOf(r.shape), 1f)
-        drawPath(path, BoardBorder, style = Stroke(width = 1.5.dp.toPx() / s))
+        drawPath(path, BoardBorder, style = Stroke(width = Dimens.rim.toPx() / s))
     }
-    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx() / s, 4.dp.toPx() / s))
+    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(Dimens.dashMid.toPx() / s, Dimens.dashShort.toPx() / s))
     val hit = state.regions.filter { it.id in stroke }
     // Live preview of the result: merge shows the union, paint the new color, delete a faded dashed piece.
     if (mode == BuildMode.Merge && union != null && hit.size >= 2) {
@@ -627,7 +627,7 @@ private fun DrawScope.drawRegions(
         val fill = Color(color ?: base.color)
         val path = union.asComposePath()
         drawPath(path, fill)
-        drawPath(path, mark, style = Stroke(width = 2.dp.toPx() / s))
+        drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
         return
     }
     for (r in hit) {
@@ -637,7 +637,7 @@ private fun DrawScope.drawRegions(
             mode == BuildMode.Delete -> drawPath(path, Color.White.copy(alpha = 0.6f))
             else -> drawPath(path, mark.copy(alpha = 0.4f))
         }
-        drawPath(path, mark, style = Stroke(width = 2.dp.toPx() / s, pathEffect = if (mode == BuildMode.Delete) dash else null))
+        drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s, pathEffect = if (mode == BuildMode.Delete) dash else null))
     }
 }
 
@@ -859,7 +859,7 @@ private fun DrawScope.drawSquares(grid: SquareGrid, filled: Set<Int>, s: Float) 
     for (i in filled) {
         drawRect(SelectColor.copy(alpha = 0.65f), topLeft = grid.corner(i % grid.cols, i / grid.cols), size = side)
     }
-    val width = 1.dp.toPx() / s
+    val width = Dimens.hairline.toPx() / s
     for (x in 0..grid.cols) drawLine(BoardBorder, grid.corner(x, 0), grid.corner(x, grid.rows), strokeWidth = width)
     for (y in 0..grid.rows) drawLine(BoardBorder, grid.corner(0, y), grid.corner(grid.cols, y), strokeWidth = width)
 }
@@ -981,7 +981,7 @@ private fun DrawScope.drawGrid(step: Float, s: Float) {
     val last = (ARTBOARD / step).toInt()
     val dots = ArrayList<Offset>((last + 1) * (last + 1))
     for (i in 0..last) for (j in 0..last) dots.add(Offset(i * step, j * step))
-    drawPoints(dots, PointMode.Points, BoardBorder, strokeWidth = 4.dp.toPx() / s, cap = StrokeCap.Round)
+    drawPoints(dots, PointMode.Points, BoardBorder, strokeWidth = Dimens.markDot.toPx() / s, cap = StrokeCap.Round)
 }
 
 private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
@@ -989,12 +989,12 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
     if (pts.isEmpty()) return
     val open = boardContour(pts, editor.boardBulges, false, 0f)
     val path = contoursToPath(listOf(open), android.graphics.Path.FillType.WINDING)
-    drawPath(path.asComposePath(), SelectColor, style = Stroke(width = 3.dp.toPx() / s))
+    drawPath(path.asComposePath(), SelectColor, style = Stroke(width = Dimens.strokeBold.toPx() / s))
     if (pts.size >= 3) {
         // Faint preview of the closing segment; it can be bent too.
         val closing = boardContour(listOf(pts.last(), pts.first()), listOf(editor.boardClosing), false, 0f)
         val c = contoursToPath(listOf(closing), android.graphics.Path.FillType.WINDING)
-        drawPath(c.asComposePath(), SelectColor.copy(alpha = 0.35f), style = Stroke(width = 2.dp.toPx() / s))
+        drawPath(c.asComposePath(), SelectColor.copy(alpha = 0.35f), style = Stroke(width = Dimens.strokeMid.toPx() / s))
     }
     pts.forEachIndexed { i, p ->
         val first = i == 0
@@ -1090,18 +1090,18 @@ private fun DrawScope.drawAnchorBox(fill: Color, r: Float, center: Offset, s: Fl
     val corner = Offset(center.x - half, center.y - half)
     val box = Size(half * 2f, half * 2f)
     drawRect(fill, topLeft = corner, size = box)
-    drawRect(SelectColor, topLeft = corner, size = box, style = Stroke(width = 1.8.dp.toPx() / s))
+    drawRect(SelectColor, topLeft = corner, size = box, style = Stroke(width = Dimens.strokeSelect.toPx() / s))
 }
 
 private fun DrawScope.drawPenDraft(list: List<Anchor>, s: Float, handles: Boolean = true) {
     if (list.isEmpty()) return
     val path = contoursToPath(listOf(Contour(list, false)), android.graphics.Path.FillType.WINDING)
-    drawPath(path.asComposePath(), SelectColor, style = Stroke(width = 2.dp.toPx() / s))
+    drawPath(path.asComposePath(), SelectColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
     val last = list.last()
     for ((has, h) in listOf(last.hasIn to last.hIn, last.hasOut to last.hOut)) {
         if (!has || !handles) continue
-        drawLine(SelectColor, last.p, h, strokeWidth = 1.5.dp.toPx() / s)
-        drawCircle(SnapColor, radius = 5.dp.toPx() / s, center = h)
+        drawLine(SelectColor, last.p, h, strokeWidth = Dimens.rim.toPx() / s)
+        drawCircle(SnapColor, radius = Dimens.markDotMid.toPx() / s, center = h)
     }
     list.forEachIndexed { i, a ->
         val first = i == 0

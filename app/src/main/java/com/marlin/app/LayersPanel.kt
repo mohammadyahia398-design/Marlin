@@ -582,11 +582,11 @@ private fun lpDropShape(editor: Editor, rows: List<LpRow>, from: Int, raw: Int, 
 }
 
 private fun Modifier.lpMark(mark: Int): Modifier = if (mark == 0) this else drawBehind {
-    val t = 3.dp.toPx()
+    val t = Dimens.strokeBold.toPx()
     when (mark) {
         1 -> drawRect(LpOrange, Offset(0f, 0f), Size(size.width, t))
         2 -> drawRect(LpOrange, Offset(0f, size.height - t), Size(size.width, t))
-        else -> drawRoundRect(LpOrange, style = Stroke(2.dp.toPx()), cornerRadius = CornerRadius(16.dp.toPx()))
+        else -> drawRoundRect(LpOrange, style = Stroke(Dimens.strokeMid.toPx()), cornerRadius = CornerRadius(Dimens.radiusRow.toPx()))
     }
 }
 
@@ -620,7 +620,7 @@ private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
     Box {
         Box(
             Modifier
-                .size(Dimens.touch)
+                .size(Dimens.touchNarrow, Dimens.touch)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menu = true },
             contentAlignment = Alignment.Center,
         ) {
@@ -744,7 +744,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             ) { editor.chooseLayer(layer.id) }
             .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad2),
     ) {
         LpIcon(
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
@@ -878,7 +878,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             ) { editor.selectGroup(row.id) }
             .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad2),
     ) {
         LpIcon(
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
@@ -981,7 +981,7 @@ private fun LpShapeRow(
             ) { editor.selectLayer(s.id) }
             .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad2),
     ) {
         Box(Modifier.alpha(if (s.hidden) 0.4f else 1f)) { LpThumb(s) }
         if (editor.layers.any { it.mask == s.id }) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع", tint = ink, modifier = Modifier.size(Dimens.iconSmall))
