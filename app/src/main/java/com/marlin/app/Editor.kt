@@ -6058,6 +6058,90 @@ class Editor {
     }
 
     /** Logo grid: touching circles, each smaller by the ratio, with guide lines, in its own locked layer (hide it before export). */
+    /** The circle or line «أرقام الشكل» edits: the single selection; null means a new one from the tool. */
+    val exactTarget: Shape?
+        get() = single?.takeIf { it.touchable && (it.kind == ShapeKind.Circle || it.kind == ShapeKind.Line) }
+
+    /** What «أرقام الشكل» works on now, or null when it is off. */
+    val exactKind: ShapeKind?
+        get() = exactTarget?.kind ?: when (tool) {
+            Tool.Circle -> ShapeKind.Circle
+            Tool.Line -> ShapeKind.Line
+            else -> null
+        }
+
+    /** Circle: center X, Y and radius. Line: start X, Y, length and angle in degrees. */
+    fun exactInitial(): List<Float> {
+        val t = exactTarget
+        val base = t ?: exactNew() ?: return emptyList()
+        val d = base.b - base.a
+        return if (base.kind == ShapeKind.Circle) {
+            listOf(base.a.x, base.a.y, d.getDistance())
+        } else {
+            listOf(base.a.x, base.a.y, d.getDistance(), Math.toDegrees(kotlin.math.atan2(d.y, d.x).toDouble()).toFloat())
+        }
+    }
+
+    /** A new circle or line for the current tool, in the middle of the active board. */
+    private fun exactNew(): Shape? {
+        val kind = exactKind ?: return null
+        val board = boards.getOrNull(activeBoard)?.rect ?: boards[0].rect
+        val c = Offset(board.centerX(), board.centerY())
+        val r = min(board.width(), board.height()) * 0.15f
+        return if (kind == ShapeKind.Circle) {
+            Shape(0L, kind, c, c + Offset(r, 0f))
+        } else {
+            Shape(0L, kind, c - Offset(r, 0f), c + Offset(r, 0f))
+        }
+    }
+
+    private fun exactShape(base: Shape, v: List<Float>): Shape? {
+        val start = Offset(v.getOrNull(0) ?: return null, v.getOrNull(1) ?: return null)
+        val len = v.getOrNull(2) ?: return null
+        if (len < 0.5f || len > 100_000f) return null
+        if (base.kind == ShapeKind.Circle) {
+            val d = base.b - base.a
+            val n = d.getDistance()
+            val dir = if (n > 0f) d / n else Offset(1f, 0f)
+            return base.copy(a = start, b = start + dir * len)
+        }
+        val rad = Math.toRadians((v.getOrNull(3) ?: return null).toDouble())
+        return base.copy(a = start, b = start + Offset(cos(rad).toFloat(), sin(rad).toFloat()) * len)
+    }
+
+    fun previewExact(v: List<Float>?) {
+        val t = exactTarget
+        val made = v?.let { values -> (t ?: exactNew())?.let { exactShape(it, values) } }
+        if (t != null) {
+            if (made == null) clearPreview() else preview = mapOf(t.id to made)
+        } else {
+            previewExtra = listOfNotNull(made)
+        }
+    }
+
+    /** Sets the selected circle or line from numbers, or draws a new one with the tool. */
+    fun applyExact(v: List<Float>) {
+        clearPreview()
+        if (previewExtra.isNotEmpty()) previewExtra = emptyList()
+        val t = exactTarget
+        val made = (t ?: exactNew())?.let { exactShape(it, v) }
+        if (made == null) {
+            message = "قيم غير صالحة: الطول أو نصف القطر 0.5 فأكثر"
+            return
+        }
+        if (t != null) {
+            remember()
+            shapes = shapes.map { if (it.id == t.id) made else it }
+        } else {
+            addShape(made.copy(id = nextId))
+        }
+    }
+
+    fun cancelExact() {
+        clearPreview()
+        if (previewExtra.isNotEmpty()) previewExtra = emptyList()
+    }
+
     fun logoGrid(v: List<Float>) {
         val n = v[0].toInt()
         val r0 = v[1]

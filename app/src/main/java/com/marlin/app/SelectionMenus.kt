@@ -37,6 +37,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
         MenuEntry("قلب عمودي") { editor.flipSelected(false) }.withIcon(LucideR.drawable.lucide_ic_flip_vertical),
         MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling),
         MenuEntry("قيم", editor.selectedIds.isNotEmpty()) { open("transform") }.withIcon(LucideR.drawable.lucide_ic_scaling),
+        MenuEntry("أرقام الشكل", editor.exactKind != null) { open("exact") }.withIcon(LucideR.drawable.lucide_ic_hash),
     )
     // Free turn and free scale lived in the column that is gone; here they stay in reach.
     turn.add(MenuEntry(if (editor.spin == SpinMode.Rotate) "✓ تدوير حر" else "تدوير حر", editor.selectedIds.isNotEmpty()) { editor.toggleSpin(SpinMode.Rotate) })

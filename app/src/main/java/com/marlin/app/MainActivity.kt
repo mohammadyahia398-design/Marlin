@@ -774,6 +774,23 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             },
             onCancel = { dialog = null },
         )
+        "exact" -> editor.exactKind?.let { kind ->
+            val circle = kind == ShapeKind.Circle
+            NumberDialog(
+                title = if (circle) "أرقام الدائرة" else "أرقام الخط",
+                labels = if (circle) listOf("المركز X", "المركز Y", "نصف القطر") else listOf("البداية X", "البداية Y", "الطول", "الزاوية (درجة)"),
+                initial = editor.exactInitial().map { fmt(it) },
+                onOk = { v ->
+                    dialog = null
+                    editor.applyExact(v)
+                },
+                onCancel = {
+                    dialog = null
+                    editor.cancelExact()
+                },
+                onChange = { v -> editor.previewExact(v) },
+            )
+        }
         "logoGrid" -> NumberDialog(
             title = "شبكة الشعار",
             labels = listOf("عدد الدوائر (2 – 12)", "نصف القطر الأكبر", "النسبة (1.1 – 3)", "زاوية المحور (درجة)"),
