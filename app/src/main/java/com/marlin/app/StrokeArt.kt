@@ -17,7 +17,6 @@ const val WIDTH_FIELDS = 5
 const val ARROW_FIELDS = 4
 
 private const val NOTCH = 0.7f
-private const val MAX_PIECES = 300
 
 /** Width at t in 0..1: 1 lens (swells to [maxW] between the end widths), 2 linear, 3 waves. */
 private fun widthAt(type: Int, t: Float, maxW: Float, s: Float, e: Float, waves: Float): Float {
@@ -177,50 +176,6 @@ fun arrowParts(s: Shape, v: List<Float>, newId: () -> Long): List<Shape>? {
     return out
 }
 
-private fun opOf(a: APath, b: APath, type: APath.Op): APath? {
-    val r = APath()
-    return if (r.op(a, b, type)) r else null
-}
-
-private fun solid(p: APath): Boolean {
-    if (p.isEmpty) return false
-    val r = boundsOf(p)
-    return r.width() > 0.5f && r.height() > 0.5f
-}
-
-/**
- * Splits filled shapes (back to front) into the regions their outlines make. Each region keeps the
- * paint of the front-most shape over it. Null when it would make too many regions.
- */
-fun livePaintRegions(ordered: List<Shape>, newId: () -> Long): List<Shape>? {
-    var pieces = ArrayList<Pair<APath, Shape>>()
-    for (s in ordered) {
-        val sp = APath(s.path)
-        val next = ArrayList<Pair<APath, Shape>>()
-        for ((p, src) in pieces) {
-            opOf(p, sp, APath.Op.INTERSECT)?.takeIf { solid(it) }?.let { next.add(it to s) }
-            opOf(p, sp, APath.Op.DIFFERENCE)?.takeIf { solid(it) }?.let { next.add(it to src) }
-            if (next.size > MAX_PIECES * 2) return null
-        }
-        var rest: APath? = sp
-        for ((p, _) in pieces) {
-            val r = rest ?: break
-            rest = opOf(r, p, APath.Op.DIFFERENCE)
-        }
-        rest?.takeIf { solid(it) }?.let { next.add(it to s) }
-        pieces = next
-    }
-    val out = ArrayList<Shape>()
-    for ((p, src) in pieces) {
-        val parts = separate(p).ifEmpty { listOf(p) }
-        for (q in parts) {
-            if (!solid(q)) continue
-            out.add(customShape(newId(), q, PaintStyle.Fill, src.color, src.gradient))
-            if (out.size > MAX_PIECES) return null
-        }
-    }
-    return out
-}
 
 @Composable
 fun WidthDialog(editor: Editor, onClose: () -> Unit) {

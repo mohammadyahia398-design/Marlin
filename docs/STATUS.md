@@ -1,6 +1,13 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-10 (الدفعة 0.144)
+آخر تحديث: 2026-12-10 (الدفعة 0.145)
+
+## الدفعة 0.145 (حذف الكود غير المستعمل وبقية dp في لوحة الطبقات؛ فوق 0.144 المرفوعة، بناء #155)
+- versionName صار 0.145. لم يُجرَّب البناء
+- حُذف: `Editor.cycleStyle` (لا استعمال)، و`livePaintRegions` القديمة في `StrokeArt.kt` مع `opOf` و`solid` و`MAX_PIECES` (لا يستعملها غيرها)، ووسيط `context` من `fileEntries` و`sections` (و`val context` في `ToolsMenu`)
+- `Dimens`: `radiusPanel` (26) و`panelWidth` (300) و`panelWidthPhone` (290) و`radiusChip` (18)؛ `LayersPanel.kt` يستعملها مع pad4 وpad8 بدل أرقام dp
+- الملفات: `StrokeArt.kt` و`Editor.kt` و`Bars.kt` و`ToolsMenu.kt` و`Dimens.kt` و`LayersPanel.kt` و`app/build.gradle.kts` و`docs`
+- يدويًا: احذف `LayersDialog.kt` (فارغ)
 
 ## الدفعة 0.144 (حفظ زاوية المربع، وصف الطبقة أوسع للاسم، وتنظيف dp في اللوحات؛ فوق 0.143 المرفوعة، بناء #154)
 - versionName صار 0.144. لم يُجرَّب البناء

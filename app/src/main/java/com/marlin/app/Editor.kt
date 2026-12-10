@@ -4767,15 +4767,6 @@ class Editor {
         shapes = withBorderWidth(base, selectedIds.toSet(), width.coerceIn(0.5f, 200f))
     }
 
-    fun cycleStyle() {
-        val targets = selectedShapes.filter { it.kind != ShapeKind.Line }
-        val first = targets.firstOrNull() ?: return
-        remember()
-        val next = PaintStyle.entries[(first.style.ordinal + 1) % PaintStyle.entries.size]
-        val ids = targets.map { it.id }
-        shapes = shapes.map { if (it.id in ids) it.copy(style = next, appearance = null) else it }
-    }
-
 
     // ---- offset, outline, simplify, cut, polygon, order ----
 

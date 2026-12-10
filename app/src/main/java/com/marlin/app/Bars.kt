@@ -471,7 +471,7 @@ fun symbolEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> = lis
         MenuEntry("رسم بياني") { open("chart") }.withIcon(LucideR.drawable.lucide_ic_chart_column),
     )
 
-fun fileEntries(editor: Editor, context: Context, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
+fun fileEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
     val visible = editor.visibleShapes.isNotEmpty()
     val file = mutableListOf(
         MenuEntry("المشاريع", onClick = actions.onProjects),
@@ -517,7 +517,7 @@ fun MainBar(editor: Editor, open: (String) -> Unit, actions: FileActions) {
         }
         Column(Modifier.dockKept(tab == 0)) {
             ActionRow {
-                MenuButton("ملف", true, fileEntries(editor, context, open, actions))
+                MenuButton("ملف", true, fileEntries(editor, open, actions))
                 MenuButton("رمز", true, symbolEntries(editor, open))
             }
         }

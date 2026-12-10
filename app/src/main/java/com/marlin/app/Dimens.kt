@@ -31,6 +31,12 @@ object Dimens {
     val radiusRow: Dp = 16.dp
     val radiusThumb: Dp = 12.dp
 
+    /** The layers panel: its corner radius, its width on a wide screen and its widest on a phone, and the radius of a chip. */
+    val radiusPanel: Dp = 26.dp
+    val panelWidth: Dp = 300.dp
+    val panelWidthPhone: Dp = 290.dp
+    val radiusChip: Dp = 18.dp
+
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp
 

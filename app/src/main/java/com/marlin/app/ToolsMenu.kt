@@ -44,7 +44,7 @@ private fun MenuEntry.gated(ok: Boolean, before: () -> Unit): MenuEntry {
     }.also { it.icon = inner.icon }
 }
 
-private fun sections(editor: Editor, open: (String) -> Unit, context: android.content.Context, files: FileActions): List<Section> {
+private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions): List<Section> {
     val count = editor.selectedIds.size
     // The selection's modes show their options only with «تحديد» in hand.
     val toSelect = { if (editor.tool != Tool.Select) editor.selectTool(Tool.Select) }
@@ -77,17 +77,16 @@ private fun sections(editor: Editor, open: (String) -> Unit, context: android.co
     return onSelection + listOf(
         Section("عرض", zoom + viewEntries(editor, open)),
         Section("رمز", symbolEntries(editor, open)),
-        Section("ملف", fileEntries(editor, context, open, files)),
+        Section("ملف", fileEntries(editor, open, files)),
     )
 }
 
 /** The wrench: search, then every command group as a section; one section is open at a time. */
 @Composable
 fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: FileActions, onClose: () -> Unit) {
-    val context = LocalContext.current
     SoftMenu(shown, onClose) {
         ToolRow(MenuEntry("بحث") { open("search") }, onClose)
-        for (section in sections(editor, open, context, files)) {
+        for (section in sections(editor, open, files)) {
             val unfolded = openSection == section.title
             Row(
                 Modifier

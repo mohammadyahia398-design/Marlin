@@ -196,7 +196,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
     var searching by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(LpFilter()) }
     val body: @Composable (Modifier) -> Unit = { frame ->
-        SoftSurface(frame, shape = RoundedCornerShape(26.dp)) {
+        SoftSurface(frame, shape = RoundedCornerShape(Dimens.radiusPanel)) {
             Column(Modifier.fillMaxSize().background(Soft.surface).padding(Dimens.pad8)) {
                 // The layers tab carries the title and the close button in its own header line.
                 if (tab != PanelTab.Layers) {
@@ -204,7 +204,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                         Text(tab.label, color = Soft.ink, fontSize = Dimens.textBody, modifier = Modifier.padding(start = Dimens.pad8).weight(1f))
                         LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, Soft.ink, onClick = onClose)
                     }
-                    Box(Modifier.height(4.dp))
+                    Box(Modifier.height(Dimens.pad4))
                 }
                 when (tab) {
                     PanelTab.Layers -> {
@@ -247,11 +247,11 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
             enter = expandHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
             exit = shrinkHorizontally(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
         ) {
-            body(Modifier.padding(Dimens.pad8).width(300.dp).fillMaxHeight())
+            body(Modifier.padding(Dimens.pad8).width(Dimens.panelWidth).fillMaxHeight())
         }
     } else {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            val w = if (maxWidth * 0.8f < 290.dp) maxWidth * 0.8f else 290.dp
+            val w = if (maxWidth * 0.8f < Dimens.panelWidthPhone) maxWidth * 0.8f else Dimens.panelWidthPhone
             AnimatedVisibility(
                 visible = visible,
                 enter = slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
@@ -754,7 +754,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             onFold,
         )
         LpGroupThumb(editor.layerTreeShapes(layer.id), Dimens.thumbSmall)
-        if (layer.color != 0) Box(Modifier.size(8.dp).background(Color(layer.color), RoundedCornerShape(4.dp)))
+        if (layer.color != 0) Box(Modifier.size(Dimens.pad8).background(Color(layer.color), RoundedCornerShape(Dimens.pad4)))
         val masked = editor.activeMasks()[layer.id] != null
         if (masked) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع قص", tint = ink, modifier = Modifier.size(Dimens.iconSmall))
         Text(
@@ -1065,7 +1065,7 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
                 scaleX = scale
                 scaleY = scale
             }
-            .background(Soft.tint, RoundedCornerShape(18.dp))
+            .background(Soft.tint, RoundedCornerShape(Dimens.radiusChip))
             .clickable(interactionSource = source, indication = null) { if (enabled) onClick() }
             .padding(horizontal = Dimens.pad12),
         verticalAlignment = Alignment.CenterVertically,
