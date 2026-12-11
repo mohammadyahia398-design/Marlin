@@ -4,10 +4,18 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -38,4 +46,84 @@ fun BuilderSwatches(editor: Editor) {
                 .clickable { editor.chooseBuildColor(if (chosen) null else c) },
         )
     }
+}
+
+/** A small heading inside the builder options. */
+@Composable
+private fun OptionTitle(text: String) {
+    Text(text, color = Soft.ink, fontSize = Dimens.textBody)
+}
+
+/**
+ * «خيارات البنّاء»: every builder option in one window (gap closing, straight stroke, instant apply,
+ * the source of the merge color, open filled paths, and how the piece under the finger is marked).
+ * They are kept on the device.
+ */
+@Composable
+fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit) {
+    val ctx = LocalContext.current.applicationContext
+    SoftDialog(
+        onDismissRequest = onClose,
+        confirmButton = { SoftButton(onClick = onClose) { Text("تم") } },
+        title = { Text("خيارات البنّاء", color = Soft.ink) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                OptionTitle("سدّ الفجوات")
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    for ((name, v) in GAP_PRESETS) {
+                        SoftChip(selected = editor.gapSize == v, onClick = { editor.pickGapPreset(v) }, label = { Text(name) })
+                    }
+                    val custom = editor.gapSize > 0f && GAP_PRESETS.none { it.second == editor.gapSize }
+                    SoftChip(
+                        selected = custom,
+                        onClick = onGaps,
+                        label = { Text(if (editor.gapSize > 0f) "مخصص: ${fmt(editor.gapSize)}" else "مخصص") },
+                    )
+                }
+                OptionTitle("السحب")
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    SoftChip(selected = editor.buildStraight, onClick = { editor.toggleBuildStraight() }, label = { Text("خط مستقيم") })
+                    SoftChip(selected = editor.buildInstant, onClick = { editor.toggleBuildInstant() }, label = { Text("تطبيق فوري") })
+                }
+                OptionTitle("لون الدمج")
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    SoftChip(selected = editor.buildMergeSwatch, onClick = { if (!editor.buildMergeSwatch) editor.toggleBuildMergeSwatch() }, label = { Text("من الحوامل") })
+                    SoftChip(selected = !editor.buildMergeSwatch, onClick = { if (editor.buildMergeSwatch) editor.toggleBuildMergeSwatch() }, label = { Text("من الرسم") })
+                }
+                OptionTitle("المسار المفتوح المملوء")
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    SoftChip(selected = editor.buildOpenClosed, onClick = { if (!editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text("يُعدّ مغلقًا") })
+                    SoftChip(selected = !editor.buildOpenClosed, onClick = { if (editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text("يُعدّ خطًا") })
+                }
+                OptionTitle("الإبراز")
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    for (m in BuildMark.entries) {
+                        SoftChip(selected = editor.buildMark == m, onClick = { editor.chooseBuildMark(m) }, label = { Text(m.label) })
+                    }
+                }
+                OptionTitle("لون الإبراز")
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SoftChip(selected = editor.buildMarkColor == null, onClick = { editor.chooseBuildMarkColor(null) }, label = { Text("تلقائي") })
+                    for (c in builderPalette(ctx)) {
+                        val chosen = editor.buildMarkColor == c
+                        Box(
+                            Modifier
+                                .size(Dimens.touch)
+                                .background(Color(c), CircleShape)
+                                .border(
+                                    if (chosen) Dimens.ringBold else Dimens.hairline,
+                                    if (chosen) Palette.pink else Palette.gray400,
+                                    CircleShape,
+                                )
+                                .clickable { editor.chooseBuildMarkColor(c) },
+                        )
+                    }
+                }
+            }
+        },
+    )
 }

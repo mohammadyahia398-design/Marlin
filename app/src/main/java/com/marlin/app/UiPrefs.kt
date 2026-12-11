@@ -36,6 +36,14 @@ object UiPrefs {
         private set
     var buildInstant = false
         private set
+
+    /** More builder options: an open filled path counts as closed, how the piece under the finger is marked, and the mark's color (null = automatic). */
+    var buildOpenClosed = true
+        private set
+    var buildMark = BuildMark.Shade
+        private set
+    var buildMarkColor: Long? = null
+        private set
     private var loaded = false
     private var app: Context? = null
 
@@ -54,6 +62,9 @@ object UiPrefs {
         buildStraight = p.getBoolean("buildStraight", false)
         buildSwatch = p.getBoolean("buildSwatch", true)
         buildInstant = p.getBoolean("buildInstant", false)
+        buildOpenClosed = p.getBoolean("buildOpenClosed", true)
+        buildMark = BuildMark.entries.firstOrNull { it.name == p.getString("buildMark", "") } ?: BuildMark.Shade
+        buildMarkColor = if (p.contains("buildMarkColor")) p.getLong("buildMarkColor", 0L) else null
         NewShapeColor.value = p.getLong("shapeColor", SHAPE_COLOR_INITIAL)
     }
 
@@ -73,16 +84,32 @@ object UiPrefs {
             .apply()
     }
 
-    fun keepBuilder(ctx: Context, straight: Boolean, swatch: Boolean, instant: Boolean) {
-        if (straight == buildStraight && swatch == buildSwatch && instant == buildInstant) return
+    fun keepBuilder(
+        ctx: Context,
+        straight: Boolean,
+        swatch: Boolean,
+        instant: Boolean,
+        openClosed: Boolean,
+        mark: BuildMark,
+        markColor: Long?,
+    ) {
+        if (straight == buildStraight && swatch == buildSwatch && instant == buildInstant &&
+            openClosed == buildOpenClosed && mark == buildMark && markColor == buildMarkColor
+        ) return
         buildStraight = straight
         buildSwatch = swatch
         buildInstant = instant
-        ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
+        buildOpenClosed = openClosed
+        buildMark = mark
+        buildMarkColor = markColor
+        val edit = ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("buildStraight", straight)
             .putBoolean("buildSwatch", swatch)
             .putBoolean("buildInstant", instant)
-            .apply()
+            .putBoolean("buildOpenClosed", openClosed)
+            .putString("buildMark", mark.name)
+        if (markColor == null) edit.remove("buildMarkColor") else edit.putLong("buildMarkColor", markColor)
+        edit.apply()
     }
 
     fun keepExport(ctx: Context, name: String, custom: String) {

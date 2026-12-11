@@ -282,9 +282,20 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     remember { UiPrefs.load(context) }
     remember(editor) { editor.restoreToolSizes(UiPrefs.gapSize, UiPrefs.lpWidth) }
     LaunchedEffect(editor, editor.gapSize, editor.lpWidth) { UiPrefs.keepToolSizes(context, editor.gapSize, editor.lpWidth) }
-    remember(editor) { editor.restoreBuilder(UiPrefs.buildStraight, UiPrefs.buildSwatch, UiPrefs.buildInstant) }
-    LaunchedEffect(editor, editor.buildStraight, editor.buildMergeSwatch, editor.buildInstant) {
-        UiPrefs.keepBuilder(context, editor.buildStraight, editor.buildMergeSwatch, editor.buildInstant)
+    remember(editor) {
+        editor.restoreBuilder(
+            UiPrefs.buildStraight, UiPrefs.buildSwatch, UiPrefs.buildInstant,
+            UiPrefs.buildOpenClosed, UiPrefs.buildMark, UiPrefs.buildMarkColor,
+        )
+    }
+    LaunchedEffect(
+        editor, editor.buildStraight, editor.buildMergeSwatch, editor.buildInstant,
+        editor.buildOpenClosed, editor.buildMark, editor.buildMarkColor,
+    ) {
+        UiPrefs.keepBuilder(
+            context, editor.buildStraight, editor.buildMergeSwatch, editor.buildInstant,
+            editor.buildOpenClosed, editor.buildMark, editor.buildMarkColor,
+        )
     }
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     var viewBar by remember { mutableStateOf(false) }
@@ -367,9 +378,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                             if (editor.slices.isEmpty()) "اسحب على اللوحة لرسم شريحة. كل شريحة تُصدَّر صورة PNG مستقلة. إصبعان للتكبير" else "المس شريحة لتحديدها، أو اسحب لرسم أخرى، ثم «تصدير الشرائح»"
                         editor.tool == Tool.Squares -> "المس أو اسحب لتعبئة المربعات، ثم «تم». إصبعان للتكبير"
                         editor.tool == Tool.Builder -> when (editor.buildActing) {
-                            BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. ضغطة طويلة ثم سحب: حذف مؤقت. ثم «تم»"
-                            BuildMode.Delete -> if (editor.buildHeld) "حذف مؤقت: اسحب فوق الأجزاء، والرفع يعيد الوضع السابق" else "المس أو اسحب فوق الأجزاء لحذفها"
-                            BuildMode.Paint -> "اختر لونًا ثم المس الأجزاء"
+                            BuildMode.Merge -> "اسحب فوق الأجزاء أو حواف الخطوط لدمجها، أو المس جزءًا أو حافة لفصله. ضغطة طويلة ثم سحب: حذف مؤقت. ثم «تم»"
+                            BuildMode.Delete -> if (editor.buildHeld) "حذف مؤقت: اسحب فوق الأجزاء أو الحواف، والرفع يعيد الوضع السابق" else "المس أو اسحب فوق الأجزاء والحواف لحذفها، أو المس الحد بين جزأين لإزالته"
+                            BuildMode.Paint -> "اختر لونًا ثم المس الأجزاء (تلوين الملء) أو الحواف (تلوين الحد)"
                         }
                         editor.tool == Tool.Point && editor.pointMulti && editor.single != null ->
                             "المس النقاط لتحديدها، واسحب إحداها لتحريكها معًا"
@@ -868,6 +879,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onChange = { v -> editor.previewBorderWidth(v?.getOrNull(0)) },
             )
         }
+        "builderopts" -> BuilderOptionsDialog(editor, onClose = { dialog = null }, onGaps = { dialog = "gaps" })
         "gaps" -> NumberDialog(
             title = "سدّ الفجوات",
             labels = listOf("أكبر فتحة تُسدّ (0 = إيقاف، حتى ${GAP_SIZE_MAX.toInt()})"),

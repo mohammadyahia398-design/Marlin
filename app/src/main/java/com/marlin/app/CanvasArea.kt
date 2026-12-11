@@ -454,7 +454,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             for (orig in editor.shapes) {
                 if (gridShown && orig.id in editor.selectedIds) continue
                 val shape = editor.preview[orig.id] ?: orig
-                if (!shape.hidden && (build == null || shape.id !in build.sources)) {
+                if (!shape.hidden && (build == null || (shape.id !in build.sources && shape.id !in build.walls))) {
                     if (shape.id in maskIds) {
                         // A mask is not painted; a dashed line shows where it is.
                         val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(Dimens.dashLong.toPx() / s, Dimens.dashMid.toPx() / s))
@@ -479,6 +479,8 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawRegions(
                     build, editor.buildStroke, editor.buildActing, editor.buildPreview, editor.buildInk, s,
                     editor.buildHover, editor.buildAt,
+                    edgeStroke = editor.buildEdgeStroke, hoverEdge = editor.buildHoverEdge, hoverBorder = editor.buildHoverBorder,
+                    markStyle = editor.buildMark, markTint = editor.buildMarkColor,
                 )
             }
             editor.lpPreview?.let { lp ->
@@ -750,12 +752,24 @@ private fun DrawScope.drawRegions(
     s: Float,
     hover: Int? = null,
     finger: Offset? = null,
+    edgeStroke: List<Int> = emptyList(),
+    hoverEdge: Int? = null,
+    hoverBorder: List<Int> = emptyList(),
+    markStyle: BuildMark = BuildMark.Shade,
+    markTint: Long? = null,
 ) {
-    val mark = if (mode == BuildMode.Delete) Palette.red else SelectColor
+    val mark = markTint?.let { Color(it) } ?: if (mode == BuildMode.Delete) Palette.red else SelectColor
     for (r in state.regions) {
         val path = r.shape.path.asComposePath()
         if (r.isGap) drawPath(path, Palette.skyFaint) else drawShape(r.shape, brushOf(r.shape), 1f)
         drawPath(path, BoardBorder, style = Stroke(width = Dimens.rim.toPx() / s))
+    }
+    // The lines, cut at their crossings: a dot shows where one edge ends and the next begins.
+    for (e in state.edges) {
+        drawShape(e.shape, brushOf(e.shape), 1f)
+        for (end in listOf(e.pts.first(), e.pts.last())) {
+            drawCircle(BoardBorder, radius = Dimens.markDot.toPx() / s, center = end)
+        }
     }
     val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(Dimens.dashMid.toPx() / s, Dimens.dashShort.toPx() / s))
     val hit = state.regions.filter { it.id in stroke }
@@ -765,8 +779,9 @@ private fun DrawScope.drawRegions(
         val fill = Color(color ?: base.color)
         val path = union.asComposePath()
         drawPath(path, fill)
-        drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
-        builderMarks(state, mode, color, s, hover, finger, mark)
+        markPath(path, markStyle, mark, s, null)
+        edgeMarks(state, edgeStroke, mode, color, s, mark, markStyle, hoverEdge)
+        builderMarks(state, mode, color, s, hover, finger, mark, markStyle, hoverBorder)
         return
     }
     for (r in hit) {
@@ -774,14 +789,56 @@ private fun DrawScope.drawRegions(
         when {
             mode == BuildMode.Paint && color != null -> drawPath(path, Color(color))
             mode == BuildMode.Delete -> drawPath(path, Color.White.copy(alpha = 0.6f))
-            else -> drawPath(path, mark.copy(alpha = 0.4f))
+            else -> {}
         }
-        drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s, pathEffect = if (mode == BuildMode.Delete) dash else null))
+        markPath(path, markStyle, mark, s, if (mode == BuildMode.Delete) dash else null)
     }
-    builderMarks(state, mode, color, s, hover, finger, mark)
+    edgeMarks(state, edgeStroke, mode, color, s, mark, markStyle, hoverEdge)
+    builderMarks(state, mode, color, s, hover, finger, mark, markStyle, hoverBorder)
 }
 
-/** The piece under the finger framed, and the stroke's color in a circle above the finger. */
+/** A piece marked: shaded (a veil of the mark color) or bordered (its outline), as the builder options say. */
+private fun DrawScope.markPath(
+    path: androidx.compose.ui.graphics.Path,
+    style: BuildMark,
+    mark: Color,
+    s: Float,
+    dash: androidx.compose.ui.graphics.PathEffect?,
+) {
+    if (style == BuildMark.Shade) {
+        drawPath(path, mark.copy(alpha = 0.4f))
+    } else {
+        drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s, pathEffect = dash))
+    }
+}
+
+/** The line edges of the stroke and the one under the finger, marked; a painted edge shows its new color. */
+private fun DrawScope.edgeMarks(
+    state: BuildState,
+    stroke: List<Int>,
+    mode: BuildMode,
+    color: Long?,
+    s: Float,
+    mark: Color,
+    style: BuildMark,
+    hover: Int?,
+) {
+    val ids = if (hover != null && hover !in stroke) stroke + hover else stroke
+    for (e in state.edges.filter { it.id in ids }) {
+        val path = e.path.asComposePath()
+        if (mode == BuildMode.Paint && color != null && e.id in stroke) {
+            drawPath(path, Color(color), style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
+        }
+        if (style == BuildMark.Shade) {
+            drawPath(path, mark.copy(alpha = 0.4f), style = Stroke(width = Dimens.strokeMid.toPx() * 4f / s))
+        } else {
+            drawPath(path, Color.White, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
+            drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+        }
+    }
+}
+
+/** The piece under the finger marked (and the border a tap would remove), and the stroke's color in a circle above the finger. */
 private fun DrawScope.builderMarks(
     state: BuildState,
     mode: BuildMode,
@@ -790,12 +847,28 @@ private fun DrawScope.builderMarks(
     hover: Int?,
     finger: Offset?,
     mark: Color,
+    style: BuildMark,
+    border: List<Int>,
 ) {
     val under = hover?.let { id -> state.regions.firstOrNull { it.id == id } }
-    if (under != null) {
+    if (under != null && border.isEmpty()) {
         val path = under.shape.path.asComposePath()
-        drawPath(path, Color.White, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
-        drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+        if (style == BuildMark.Shade) {
+            drawPath(path, mark.copy(alpha = 0.25f))
+        } else {
+            drawPath(path, Color.White, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
+            drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+        }
+    }
+    // A tap here removes the border shared by these two pieces.
+    for (r in state.regions.filter { it.id in border }) {
+        val path = r.shape.path.asComposePath()
+        if (style == BuildMark.Shade) {
+            drawPath(path, mark.copy(alpha = 0.25f))
+        } else {
+            drawPath(path, Color.White, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
+            drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+        }
     }
     if (finger == null || color == null || mode == BuildMode.Delete) return
     val at = finger + Offset(0f, -Dimens.thumbBig.toPx() / s)
@@ -816,8 +889,11 @@ private suspend fun AwaitPointerEventScope.builderGesture(
 ) {
     val start = editor.toWorld(down.position)
     var last = start
-    editor.buildPoint(start)
-    val onPiece = editor.buildTouch(last)
+    val edgeTol = Dimens.hitGuide.toPx()
+    val borderTol = Dimens.hitEnd.toPx()
+    // 2 = on a line edge, 1 = on a piece, 0 = on nothing (a rectangle follows).
+    val grab = editor.buildBegin(start, edgeTol, borderTol)
+    val onPiece = grab != 0
     var multi = false
     var dragged = false
     var lifted = false
@@ -825,7 +901,13 @@ private suspend fun AwaitPointerEventScope.builderGesture(
         val now = editor.toWorld(pos)
         editor.buildPoint(now)
         if (onPiece) {
-            if (editor.buildStraight) editor.buildLine(start, now) else editor.buildDrag(last, now)
+            if (grab == 2) {
+                if (editor.buildStraight) editor.buildEdgeLine(start, now, edgeTol) else editor.buildEdgeDrag(last, now, edgeTol)
+            } else if (editor.buildStraight) {
+                editor.buildLine(start, now)
+            } else {
+                editor.buildDrag(last, now)
+            }
             last = now
         } else {
             editor.pick.marquee = start to now
@@ -876,9 +958,18 @@ private suspend fun AwaitPointerEventScope.builderGesture(
     }
     val box = editor.pick.marquee
     editor.pick.marquee = null
+    val border = editor.buildHoverBorder
     editor.buildPoint(null)
     if (multi) return
-    if (!onPiece && box != null) editor.buildRect(box.first, box.second) else editor.buildRelease()
+    // A plain tap in delete mode on the border shared by two pieces removes that border.
+    val tapOnBorder = grab == 1 && !dragged && early != null && border.size >= 2 && editor.buildMode == BuildMode.Delete
+    if (tapOnBorder) {
+        editor.buildBorderDelete(border)
+    } else if (!onPiece && box != null) {
+        editor.buildRect(box.first, box.second)
+    } else {
+        editor.buildRelease()
+    }
 }
 
 /** Measure: a drag lays the distance line, two fingers zoom and keep the previous one. */

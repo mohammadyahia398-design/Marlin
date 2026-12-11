@@ -143,7 +143,10 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     plain(Tool.LivePaint, "سطل Live Paint"),
                     plain(Tool.Gradient, "تدرج"),
                 ),
+                listOf(MenuEntry("خيارات البنّاء") { open("builderopts") }),
                 shown = "بناء" !in UiPrefs.hiddenQuick,
+                // A second tap on the builder in use opens its options; a long press opens the group.
+                secondTap = { open("builderopts") },
             )
             RailGroup(
                 editor, RailIcon.Measure, "قياس",
@@ -175,6 +178,8 @@ private fun RailGroup(
     /** Titles with the labels under them; when given, the menu is a side panel of folding sections. */
     sections: List<Pair<String, List<String>>> = emptyList(),
     shown: Boolean = true,
+    /** What a second tap does while the group's tool in use is the builder; null opens the group's menu. */
+    secondTap: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val current = tools.firstOrNull { it.tool == editor.tool && it.active() }
@@ -195,7 +200,7 @@ private fun RailGroup(
             onLongClick = if (many) ({ expanded = true }) else null,
         ) {
             // A second tap on the group in use opens its tools; the first one only picks.
-            if (many && current != null) expanded = true else pick.pick()
+            if (secondTap != null && current?.tool == Tool.Builder) secondTap() else if (many && current != null) expanded = true else pick.pick()
         }
         if (sections.isEmpty()) {
             MenuItems(expanded, entries + extra, beside = true) { expanded = false }

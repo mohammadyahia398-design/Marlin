@@ -67,6 +67,8 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
                 more(if (editor.buildMergeSwatch) "لون الدمج: الحوامل" else "لون الدمج: الرسم") { editor.toggleBuildMergeSwatch() }
                 more(if (editor.buildStraight) "✓ خط مستقيم" else "خط مستقيم") { editor.toggleBuildStraight() }
                 more(if (editor.buildInstant) "✓ تطبيق فوري" else "تطبيق فوري") { editor.toggleBuildInstant() }
+                more(if (editor.buildOpenClosed) "✓ المسار المفتوح المملوء مغلق" else "المسار المفتوح المملوء مغلق") { editor.toggleBuildOpenClosed() }
+                more("خيارات البنّاء") { open("builderopts") }
                 add("تم", pinned = true) { editor.finishBuild() }
                 add("إلغاء", pinned = true) { editor.cancelBuild() }
             }

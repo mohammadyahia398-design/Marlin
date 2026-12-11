@@ -195,6 +195,28 @@ class Editor {
     var buildInstant by mutableStateOf(false)
         private set
 
+    /** The line edge under the finger, marked before anything is applied. */
+    var buildHoverEdge by mutableStateOf<Int?>(null)
+        private set
+
+    /** The two pieces whose shared border a tap in delete mode would remove. */
+    var buildHoverBorder by mutableStateOf<List<Int>>(emptyList())
+        private set
+
+    /** Line edges under the current finger stroke, in touch order. */
+    var buildEdgeStroke by mutableStateOf(listOf<Int>())
+        private set
+
+    /** An open path with a fill counts as closed (a piece); off, it counts as a line. */
+    var buildOpenClosed by mutableStateOf(true)
+        private set
+
+    /** How the piece or edge under the finger is marked, and in which color (null = automatic). */
+    var buildMark by mutableStateOf(BuildMark.Shade)
+        private set
+    var buildMarkColor by mutableStateOf<Long?>(null)
+        private set
+
     /** The color the stroke gives: none for a merge that keeps the drawing's color. */
     val buildInk: Long? get() = if (buildActing == BuildMode.Merge && !buildMergeSwatch) null else buildColor
 
@@ -2444,6 +2466,7 @@ class Editor {
         buildPast = emptyList()
         buildSaved = emptyList()
         buildStroke = emptyList()
+        buildEdgeStroke = emptyList()
         buildHeld = false
         buildMode = BuildMode.Merge
         selectedIds = emptyList()
@@ -2455,14 +2478,16 @@ class Editor {
     /** Lines in the builder: they cut the pieces but stay lines. */
     private var buildWalls = listOf<Long>()
 
-    /** A line or an open path with no fill: a wall for the builder, not a piece. */
-    private fun isWall(s: Shape): Boolean =
-        !s.isFilled() && (s.kind == ShapeKind.Line || pathToContours(s.path).all { !it.closed })
+    /** A line or an open path with no fill (or with one, when [buildOpenClosed] is off): a wall for the builder, not a piece. */
+    private fun isWall(s: Shape): Boolean {
+        val open = s.kind == ShapeKind.Line || pathToContours(s.path).all { !it.closed }
+        return open && (!s.isFilled() || !buildOpenClosed)
+    }
 
     /** Starts the builder on the shapes [ids] (the open session's ones and its lines) with gap size [gap]. */
     private fun builderStart(ids: Set<Long>, gap: Float): BuildState? {
         val list = shapes.filter { it.id in ids || it.id in buildWalls }
-        val walls = list.filter { it.id in buildWalls }.map { it.path }
+        val walls = list.filter { it.id in buildWalls }
         return try {
             startBuild(list.filter { it.id !in buildWalls }, buildColor ?: SHAPE_COLOR, gap, walls)
         } catch (e: Exception) {
@@ -2517,6 +2542,7 @@ class Editor {
         buildPast = emptyList()
         buildSaved = emptyList()
         buildStroke = emptyList()
+        buildEdgeStroke = emptyList()
         message = null
     }
 
@@ -2549,17 +2575,122 @@ class Editor {
         message = null
     }
 
+    /** An open filled path as a piece (on) or as a line (off); while the session is untouched it is started again with it. */
+    fun toggleBuildOpenClosed() {
+        val state = build
+        if (state == null) {
+            buildOpenClosed = !buildOpenClosed
+            message = null
+            return
+        }
+        if (state.changed) {
+            message = "اضغط «تم» أو «إلغاء» قبل تغيير هذا الخيار"
+            return
+        }
+        val ids = state.sources + buildWalls
+        val oldWalls = buildWalls
+        buildOpenClosed = !buildOpenClosed
+        buildWalls = shapes.filter { it.id in ids && isWall(it) }.map { it.id }
+        val next = builderStart(ids, gapSize)
+        if (next == null) {
+            buildOpenClosed = !buildOpenClosed
+            buildWalls = oldWalls
+            message = "تعذّر تحليل الأشكال بهذا الخيار"
+            return
+        }
+        build = next
+        buildPast = emptyList()
+        buildSaved = emptyList()
+        buildStroke = emptyList()
+        buildEdgeStroke = emptyList()
+        message = null
+    }
+
+    fun chooseBuildMark(m: BuildMark) {
+        buildMark = m
+        message = null
+    }
+
+    fun chooseBuildMarkColor(c: Long?) {
+        buildMarkColor = c
+        message = null
+    }
+
     /** Brings back the builder options kept on the device. */
-    fun restoreBuilder(straight: Boolean, swatch: Boolean, instant: Boolean) {
+    fun restoreBuilder(
+        straight: Boolean,
+        swatch: Boolean,
+        instant: Boolean,
+        openClosed: Boolean,
+        mark: BuildMark,
+        markColor: Long?,
+    ) {
         buildStraight = straight
         buildMergeSwatch = swatch
         buildInstant = instant
+        buildOpenClosed = openClosed
+        buildMark = mark
+        buildMarkColor = markColor
+    }
+
+    /**
+     * The finger lands at [p] (world). Returns 2 on a line edge (an edge stroke begins), 1 on a piece
+     * (a piece stroke begins), 0 on nothing. In delete mode the two pieces sharing the border under
+     * the finger are kept in [buildHoverBorder] for a tap. The tolerances are in screen pixels.
+     */
+    fun buildBegin(p: Offset, edgeTol: Float, borderTol: Float): Int {
+        val state = build ?: return 0
+        buildAt = p
+        val edge = state.edgeAt(p, edgeTol / scale)
+        if (edge != null) {
+            buildEdgeStroke = listOf(edge.id)
+            buildHoverEdge = edge.id
+            buildHover = null
+            buildHoverBorder = emptyList()
+            return 2
+        }
+        val on = buildTouch(p)
+        buildHoverEdge = null
+        buildHoverBorder = if (buildMode == BuildMode.Delete) state.borderAt(p, borderTol / scale) else emptyList()
+        buildHover = state.regionAt(p)?.id
+        return if (on) 1 else 0
     }
 
     /** The finger at [p] (world), or lifted (null): frames the piece under it. */
     fun buildPoint(p: Offset?) {
         buildAt = p
-        buildHover = if (p == null) null else build?.regionAt(p)?.id
+        if (p == null) {
+            buildHover = null
+            buildHoverEdge = null
+            buildHoverBorder = emptyList()
+            return
+        }
+        buildHover = if (buildEdgeStroke.isNotEmpty()) null else build?.regionAt(p)?.id
+    }
+
+    /** The edges the finger passes over from [from] to [to] join the edge stroke. */
+    fun buildEdgeDrag(from: Offset, to: Offset, tol: Float) {
+        val state = build ?: return
+        for (q in strokeSamples(from, to, 4f / scale)) {
+            val e = state.edgeAt(q, tol / scale) ?: continue
+            if (e.id !in buildEdgeStroke) {
+                buildEdgeStroke = buildEdgeStroke + e.id
+                buildHoverEdge = e.id
+            }
+        }
+    }
+
+    /** A straight edge stroke from [a] to [b]: the edges on the line, in order. */
+    fun buildEdgeLine(a: Offset, b: Offset, tol: Float) {
+        val state = build ?: return
+        val ids = ArrayList<Int>()
+        for (q in listOf(a) + strokeSamples(a, b, 4f / scale)) {
+            val e = state.edgeAt(q, tol / scale) ?: continue
+            if (e.id !in ids) ids.add(e.id)
+        }
+        if (ids.isEmpty() || ids == buildEdgeStroke) return
+        buildEdgeStroke = ids
+        buildHoverEdge = ids.last()
     }
 
     /** A long press: the stroke deletes until the finger lifts. */
@@ -2589,6 +2720,7 @@ class Editor {
     /** Adds the piece under [p] to the stroke; false when there is none there. */
     fun buildTouch(p: Offset): Boolean {
         val state = build ?: return false
+        buildHoverBorder = emptyList()
         val r = state.regionAt(p) ?: return false
         if (r.id !in buildStroke) {
             buildStroke = buildStroke + r.id
@@ -2615,6 +2747,8 @@ class Editor {
 
     fun buildCancelStroke() {
         buildStroke = emptyList()
+        buildEdgeStroke = emptyList()
+        buildHoverBorder = emptyList()
         buildPreview = null
         buildHeld = false
     }
@@ -2625,18 +2759,42 @@ class Editor {
         val color = buildInk
         buildHeld = false
         val ids = buildStroke
+        val edgeIds = buildEdgeStroke
         buildStroke = emptyList()
+        buildEdgeStroke = emptyList()
+        buildHoverBorder = emptyList()
         buildPreview = null
-        if (ids.isEmpty()) return
+        if (ids.isEmpty() && edgeIds.isEmpty()) return
         if (mode == BuildMode.Paint && color == null) {
             message = "اختر لونًا من الدوائر أولًا"
             return
         }
-        val next = state.apply(ids, mode, color)
+        val next = if (edgeIds.isNotEmpty()) state.applyEdges(edgeIds, mode, color) else state.apply(ids, mode, color)
         if (next == null) {
             message = "تعذّر الدمج، جرّب أجزاء أقل"
             return
         }
+        buildStep(state, next)
+    }
+
+    /** A tap in delete mode on the border shared by the pieces [ids]: the border goes and they become one piece. */
+    fun buildBorderDelete(ids: List<Int>) {
+        val state = build ?: return
+        buildStroke = emptyList()
+        buildEdgeStroke = emptyList()
+        buildHoverBorder = emptyList()
+        buildPreview = null
+        buildHeld = false
+        val next = state.apply(ids, BuildMode.Merge, null)
+        if (next == null) {
+            message = "تعذّر إزالة الحد، جرّب أجزاء أقل"
+            return
+        }
+        buildStep(state, next)
+    }
+
+    /** Takes the session from [state] to [next] as one step (written into the drawing at once when instant). */
+    private fun buildStep(state: BuildState, next: BuildState) {
         if (buildInstant && next.changed) {
             val past = buildPast
             val saved = buildSaved
@@ -2667,8 +2825,9 @@ class Editor {
         nextId += made.size
         shapes = list
         val alive = shapes.map { it.id }.toSet()
-        buildWalls = buildWalls.filter { it in alive }
-        val ids = state.sources.filter { it in alive }.toSet() + made
+        val ids = (state.sources + state.walls).filter { it in alive }.toSet() + made
+        // Lines set free by the step are walls of the next one too.
+        buildWalls = shapes.filter { it.id in ids && isWall(it) }.map { it.id }
         val next = if (ids.isEmpty()) null else builderStart(ids, gapSize)
         if (next == null) {
             cancelBuild()
@@ -2685,9 +2844,12 @@ class Editor {
         buildPast = emptyList()
         buildSaved = emptyList()
         buildStroke = emptyList()
+        buildEdgeStroke = emptyList()
         buildHeld = false
         buildAt = null
         buildHover = null
+        buildHoverEdge = null
+        buildHoverBorder = emptyList()
         buildPreview = null
         buildTrial = null
         if (tool == Tool.Builder) tool = Tool.Select
