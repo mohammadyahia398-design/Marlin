@@ -512,7 +512,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawPath(path, SelectColor.copy(alpha = 0.3f))
                 drawPath(path, SelectColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
             }
-            if (editor.tool == Tool.Board) drawGrid(editor.gridStep, s)
+            if (editor.tool == Tool.Board) drawGrid(editor.gridKind, editor.gridStep, editor.gridAngle, s)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
             editor.draft?.let { drawShape(it, brushOf(it), 0.6f, hair) }
             val blade = editor.knifeStroke
@@ -1361,11 +1361,8 @@ private suspend fun AwaitPointerEventScope.boardGesture(
     if (!multi && !dragged) editor.boardTap(editor.toWorld(down.position))
 }
 
-private fun DrawScope.drawGrid(step: Float, s: Float) {
-    val last = (ARTBOARD / step).toInt()
-    val dots = ArrayList<Offset>((last + 1) * (last + 1))
-    for (i in 0..last) for (j in 0..last) dots.add(Offset(i * step, j * step))
-    drawPoints(dots, PointMode.Points, BoardBorder, strokeWidth = Dimens.markDot.toPx() / s, cap = StrokeCap.Round)
+private fun DrawScope.drawGrid(kind: GridKind, step: Float, angle: Float, s: Float) {
+    drawPoints(gridDots(kind, step, angle), PointMode.Points, BoardBorder, strokeWidth = Dimens.markDot.toPx() / s, cap = StrokeCap.Round)
 }
 
 private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {

@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -169,5 +171,70 @@ fun RenameDialog(
         },
         confirmButton = { SoftButton(onClick = { onOk(text) }) { Text("موافق") } },
         dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+    )
+}
+
+/** The dot grid of «بورد»: its shape, the distance between dots and the angle it is turned by. */
+@Composable
+fun GridDialog(editor: Editor, onClose: () -> Unit) {
+    var kind by remember { mutableStateOf(editor.gridKind) }
+    val texts = remember { mutableStateListOf(fmt(editor.gridStep), fmt(editor.gridAngle)) }
+    var bad by remember { mutableStateOf(false) }
+    SoftDialog(
+        onDismissRequest = onClose,
+        title = { Text("شبكة النقاط", fontSize = Dimens.textTitle) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("النوع", color = Soft.inkNow, fontSize = Dimens.textRead)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                    modifier = Modifier.padding(vertical = Dimens.pad4),
+                ) {
+                    for (k in GridKind.entries) {
+                        SoftChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) })
+                    }
+                }
+                SoftField(
+                    value = texts[0],
+                    onValueChange = {
+                        texts[0] = it
+                        bad = false
+                    },
+                    label = { Text("المسافة بين النقاط (20 – 250)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                )
+                SoftField(
+                    value = texts[1],
+                    onValueChange = {
+                        texts[1] = it
+                        bad = false
+                    },
+                    label = { Text("الزاوية (-180 – 180)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                )
+                if (bad) {
+                    Text("أدخل أرقامًا صحيحة", color = Soft.danger, fontSize = Dimens.textRead)
+                }
+            }
+        },
+        confirmButton = {
+            SoftButton(
+                onClick = {
+                    val step = parseNumber(texts[0])
+                    val angle = parseNumber(texts[1])
+                    if (step == null || angle == null) {
+                        bad = true
+                    } else {
+                        onClose()
+                        editor.changeGrid(kind, step, angle)
+                    }
+                },
+            ) { Text("موافق") }
+        },
+        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
     )
 }

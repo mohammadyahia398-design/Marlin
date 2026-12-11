@@ -287,6 +287,10 @@ class Editor {
         private set
     var gridStep by mutableFloatStateOf(50f)
         private set
+    var gridKind by mutableStateOf(GridKind.Square)
+        private set
+    var gridAngle by mutableFloatStateOf(0f)
+        private set
 
     private var history by mutableStateOf(listOf<List<Shape>>())
     private var future by mutableStateOf(listOf<List<Shape>>())
@@ -3487,20 +3491,32 @@ class Editor {
 
     // ---- dot grid ----
 
-    fun changeGridStep(v: Float) {
-        if (v < 20f || v > 250f) {
+    fun changeGrid(kind: GridKind, step: Float, angle: Float) {
+        if (step < 20f || step > 250f) {
             message = "المسافة بين النقاط من 20 إلى 250"
             return
         }
-        gridStep = v
+        if (!angle.isFinite() || angle < -180f || angle > 180f) {
+            message = "الزاوية من -180 إلى 180"
+            return
+        }
+        gridKind = kind
+        gridStep = step
+        gridAngle = angle
         message = null
+    }
+
+    /** Puts back the grid shape kept on the device. */
+    fun restoreGrid(kind: GridKind, angle: Float) {
+        gridKind = kind
+        if (angle.isFinite() && angle >= -180f && angle <= 180f) gridAngle = angle
     }
 
     /** A tap adds the nearest dot; tapping the first dot again closes the shape. */
     fun boardTap(p: Offset) {
         if (selectedIds.isNotEmpty()) selectedIds = emptyList()
         message = null
-        val q = gridDot(p, gridStep)
+        val q = gridDot(p, gridStep, gridKind, gridAngle)
         val first = boardPoints.firstOrNull()
         if (first == null) {
             boardPoints = listOf(q)

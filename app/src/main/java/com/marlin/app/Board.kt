@@ -7,6 +7,7 @@ import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -19,11 +20,86 @@ import kotlin.math.tan
 
 val QUARTER_BULGE: Float = tan(PI / 8).toFloat()
 
+/** The shapes the dot grid can take. «سداسية»: dots at the corners of hexagons, [step] is a side. */
+enum class GridKind(val label: String) { Square("مربعة"), Triangle("مثلثية"), Hex("سداسية") }
+
+private val BOARD_CENTER = Offset(ARTBOARD / 2f, ARTBOARD / 2f)
+private const val TRI_ROW = 0.8660254f
+private const val EDGE_EPS = 0.01f
+
+/** A grid of rows, laid flat and then turned by [angle] degrees around the artboard's centre. */
+private class Lattice(val kind: GridKind, val step: Float, angle: Float) {
+    private val cs = cos(Math.toRadians(angle.toDouble())).toFloat()
+    private val sn = sin(Math.toRadians(angle.toDouble())).toFloat()
+    val rowH = if (kind == GridKind.Square) step else step * TRI_ROW
+    val shear = if (kind == GridKind.Square) 0f else step / 2f
+
+    fun has(i: Int, j: Int): Boolean = kind != GridKind.Hex || Math.floorMod(i - j, 3) != 0
+
+    fun flat(i: Int, j: Int): Offset = Offset(i * step + j * shear, j * rowH)
+
+    fun place(q: Offset): Offset {
+        val d = q - BOARD_CENTER
+        return BOARD_CENTER + Offset(d.x * cs - d.y * sn, d.x * sn + d.y * cs)
+    }
+
+    fun unplace(p: Offset): Offset {
+        val d = p - BOARD_CENTER
+        return BOARD_CENTER + Offset(d.x * cs + d.y * sn, -d.x * sn + d.y * cs)
+    }
+}
+
+private fun onBoard(p: Offset): Boolean =
+    p.x >= -EDGE_EPS && p.y >= -EDGE_EPS && p.x <= ARTBOARD + EDGE_EPS && p.y <= ARTBOARD + EDGE_EPS
+
+private var dotsKey: Triple<GridKind, Float, Float>? = null
+private var dotsList: List<Offset> = emptyList()
+
+/** Every dot of the grid that lies on the artboard (kept until the grid changes). */
+fun gridDots(kind: GridKind, step: Float, angle: Float): List<Offset> {
+    val key = Triple(kind, step, angle)
+    if (key == dotsKey) return dotsList
+    val g = Lattice(kind, step, angle)
+    val low = -ARTBOARD * 0.25f
+    val high = ARTBOARD * 1.25f
+    val out = ArrayList<Offset>()
+    for (j in floor(low / g.rowH).toInt()..ceil(high / g.rowH).toInt()) {
+        val from = floor((low - j * g.shear) / step).toInt()
+        val to = ceil((high - j * g.shear) / step).toInt()
+        for (i in from..to) {
+            if (!g.has(i, j)) continue
+            val dot = g.place(g.flat(i, j))
+            if (onBoard(dot)) out.add(dot)
+        }
+    }
+    dotsKey = key
+    dotsList = out
+    return out
+}
+
 /** The grid dot nearest to [p], kept on the artboard. */
-fun gridDot(p: Offset, step: Float): Offset {
-    val last = (ARTBOARD / step).toInt()
-    fun one(v: Float): Float = (v / step).roundToInt().coerceIn(0, last) * step
-    return Offset(one(p.x), one(p.y))
+fun gridDot(p: Offset, step: Float, kind: GridKind, angle: Float): Offset {
+    val g = Lattice(kind, step, angle)
+    val inside = Offset(p.x.coerceIn(0f, ARTBOARD), p.y.coerceIn(0f, ARTBOARD))
+    val q = g.unplace(inside)
+    val j0 = (q.y / g.rowH).roundToInt()
+    var best: Offset? = null
+    var bestD = Float.MAX_VALUE
+    for (j in j0 - 2..j0 + 2) {
+        val i0 = ((q.x - j * g.shear) / step).roundToInt()
+        for (i in i0 - 2..i0 + 2) {
+            if (!g.has(i, j)) continue
+            val flat = g.flat(i, j)
+            val dot = g.place(flat)
+            if (!onBoard(dot)) continue
+            val d = (flat - q).getDistanceSquared()
+            if (d < bestD) {
+                bestD = d
+                best = dot
+            }
+        }
+    }
+    return best ?: inside
 }
 
 /** Unit normal of the chord a-b; positive bulges lean this way. */

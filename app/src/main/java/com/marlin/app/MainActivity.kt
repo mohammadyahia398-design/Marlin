@@ -297,6 +297,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             editor.buildOpenClosed, editor.buildMark, editor.buildMarkColor,
         )
     }
+    remember(editor) { editor.restoreGrid(UiPrefs.gridKind, UiPrefs.gridAngle) }
+    LaunchedEffect(editor, editor.gridKind, editor.gridAngle) { UiPrefs.keepGrid(context, editor.gridKind, editor.gridAngle) }
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
@@ -577,16 +579,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             },
             onCancel = { dialog = null },
         )
-        "grid" -> NumberDialog(
-            title = "شبكة النقاط",
-            labels = listOf("المسافة بين النقاط (20 – 250)"),
-            initial = listOf(fmt(editor.gridStep)),
-            onOk = { v ->
-                dialog = null
-                editor.changeGridStep(v[0])
-            },
-            onCancel = { dialog = null },
-        )
+        "grid" -> GridDialog(editor) { dialog = null }
         "color" -> {
             val first = editor.selectedShapes.firstOrNull()
             if (first != null) {

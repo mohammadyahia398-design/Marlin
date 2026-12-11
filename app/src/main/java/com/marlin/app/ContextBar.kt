@@ -137,7 +137,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             add("إغلاق", n >= 3) { editor.finishBoard(true) }
             add("إلغاء", n >= 1) { editor.cancelBoard() }
             add(if (editor.soloPick) "✓ كل شكل وحده" else "كل شكل وحده") { editor.toggleSoloPick() }
-            add("المسافة: ${fmt(editor.gridStep)}", n == 0) { open("grid") }
+            add("الشبكة: ${editor.gridKind.label}", n == 0) { open("grid") }
         }
         else -> SelectionBar(editor, open)
     }

@@ -48,6 +48,12 @@ object UiPrefs {
         private set
     var buildMarkColor: Long? = null
         private set
+
+    /** The dot grid of «بورد»: its shape and the angle it is turned by. */
+    var gridKind = GridKind.Square
+        private set
+    var gridAngle = 0f
+        private set
     private var loaded = false
     private var app: Context? = null
 
@@ -71,6 +77,18 @@ object UiPrefs {
         buildMark = BuildMark.entries.firstOrNull { it.name == p.getString("buildMark", "") } ?: BuildMark.Shade
         buildMarkColor = if (p.contains("buildMarkColor")) p.getLong("buildMarkColor", 0L) else null
         NewShapeColor.value = p.getLong("shapeColor", SHAPE_COLOR_INITIAL)
+        gridKind = GridKind.entries.firstOrNull { it.name == p.getString("gridKind", "") } ?: GridKind.Square
+        gridAngle = p.getFloat("gridAngle", 0f)
+    }
+
+    fun keepGrid(ctx: Context, kind: GridKind, angle: Float) {
+        if (kind == gridKind && angle == gridAngle) return
+        gridKind = kind
+        gridAngle = angle
+        ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
+            .putString("gridKind", kind.name)
+            .putFloat("gridAngle", angle)
+            .apply()
     }
 
     /** The color new shapes get, kept for the next session. */
