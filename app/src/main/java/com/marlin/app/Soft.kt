@@ -76,7 +76,7 @@ fun Modifier.floating(shape: Shape, elevation: Dp = Dimens.elevation): Modifier 
     this.shadow(elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
         .background(Soft.surface, shape)
 
-private class MenuPlacer(private val gap: Int, private val beside: Boolean) : PopupPositionProvider {
+internal class MenuPlacer(private val gap: Int, private val beside: Boolean) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -94,30 +94,3 @@ private class MenuPlacer(private val gap: Int, private val beside: Boolean) : Po
     }
 }
 
-/** A soft panel that opens above its button, or beside it when [beside] is true. */
-@Composable
-fun SoftMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    if (!open) return
-    Popup(
-        popupPositionProvider = MenuPlacer(8, beside),
-        onDismissRequest = onClose,
-        properties = PopupProperties(focusable = true),
-    ) {
-        // The menu is a light surface even when its button sits on a dark bar.
-        CompositionLocalProvider(LocalOnDark provides false) {
-            Box(Modifier.padding(Dimens.pad8)) {
-                val shape = RoundedCornerShape(Dimens.pad16)
-                Column(
-                    Modifier
-                        .widthIn(max = Dimens.popupMax)
-                        .heightIn(max = Dimens.popupMaxHeight)
-                        .floating(shape, Dimens.elevation)
-                        .clip(shape)
-                        .verticalScroll(rememberScrollState())
-                        .padding(Dimens.pad8),
-                    content = content,
-                )
-            }
-        }
-    }
-}

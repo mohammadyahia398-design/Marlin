@@ -175,7 +175,7 @@ private fun RailGroup(
     name: String,
     tools: List<RailTool>,
     extra: List<MenuEntry> = emptyList(),
-    /** Titles with the labels under them; when given, the menu is a side panel of folding sections. */
+    /** Titles with the labels under them; when given, the menu shows them as tabs. */
     sections: List<Pair<String, List<String>>> = emptyList(),
     shown: Boolean = true,
     /** What a second tap does while the group's tool in use is the builder; null opens the group's menu. */
@@ -202,11 +202,7 @@ private fun RailGroup(
             // A second tap on the group in use opens its tools; the first one only picks.
             if (secondTap != null && current?.tool == Tool.Builder) secondTap() else if (many && current != null) expanded = true else pick.pick()
         }
-        if (sections.isEmpty()) {
-            MenuItems(expanded, entries + extra, beside = true) { expanded = false }
-        } else {
-            SectionMenu(expanded, name, sections, entries + extra) { expanded = false }
-        }
+        PopMenu(expanded, entries + extra, beside = true, sections = sections, menu = name) { expanded = false }
     }
 }
 

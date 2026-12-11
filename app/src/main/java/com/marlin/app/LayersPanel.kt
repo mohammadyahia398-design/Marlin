@@ -314,7 +314,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
         }
         Box {
             LpIcon(LucideR.drawable.lucide_ic_plus, Dimens.iconLarge, Soft.ink) { menu = true }
-            MenuItems(
+            PopMenu(
                 menu,
                 listOf(
                     MenuEntry("طبقة جديدة") { editor.addLayer() }.withIcon(LucideR.drawable.lucide_ic_layers),
@@ -341,7 +341,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
             )
             Box {
                 LpIcon(LucideR.drawable.lucide_ic_list_checks, Dimens.iconLarge, if (filter.ticks) Soft.accentA else Soft.ink) { fmenu = true }
-                MenuItems(
+                PopMenu(
                     fmenu,
                     listOf(
                         MenuEntry((if (filter.hidden) "✓ " else "") + "مخفي") { onSearch(true, filter.copy(hidden = !filter.hidden)) },
@@ -624,7 +624,7 @@ private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color, showFul
         ) {
             Text(if (values.size == 1) "${values[0]}%" else "—", color = tint, fontSize = Dimens.textValue, maxLines = 1)
         }
-        MenuItems(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setOpacityOf(free, p.toFloat()) } }) { menu = false }
+        PopMenu(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setOpacityOf(free, p.toFloat()) } }) { menu = false }
     }
 }
 
@@ -641,7 +641,7 @@ private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
         ) {
             Text("${Math.round(layer.opacity * 100f)}%", color = tint, fontSize = Dimens.textValue, maxLines = 1)
         }
-        MenuItems(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setLayerOpacity(layer.id, p.toInt()) } }) { menu = false }
+        PopMenu(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setLayerOpacity(layer.id, p.toInt()) } }) { menu = false }
     }
 }
 
@@ -795,13 +795,13 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
         ) { editor.toggleLayerHidden(layer.id) }
         // The grip drags the layer (onto another layer row to nest it). Long press opens the menu.
         LpGrip(drag, ink) {
-            MenuItems(
+            PopMenu(
                 colorMenu,
                 LAYER_COLORS.map { (name, c) ->
                     MenuEntry((if (layer.color == c) "✓ " else "") + name) { editor.setLayerColor(layer.id, c) }
                 },
             ) { colorMenu = false }
-            MenuItems(
+            PopMenu(
                 menu,
                 listOf(
                     MenuEntry("تسمية") { renaming = true },
@@ -930,7 +930,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         ) { editor.toggleGroupHidden(row.id) }
         // The grip drags the whole group. Long press opens the menu.
         LpGrip(drag, ink) {
-            MenuItems(
+            PopMenu(
                 menu,
                 listOf(
                     MenuEntry("تسمية") { renaming = true },
@@ -1038,7 +1038,7 @@ private fun LpShapeRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(Dimens.iconSmall))
-            MenuItems(
+            PopMenu(
                 menu,
                 listOf(
                     MenuEntry("تسمية") { renaming = true },

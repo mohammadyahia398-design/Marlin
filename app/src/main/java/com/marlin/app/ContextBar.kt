@@ -203,7 +203,7 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
             Searchable("", entries)
             Box {
                 IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { open = true }, outlined = true)
-                MenuItems(open, entries) { open = false }
+                PopMenu(open, entries) { open = false }
             }
         }
     }
@@ -251,11 +251,12 @@ private fun MoreMenu(groups: List<ToolGroup>) {
     for (g in groups) Searchable(g.title, if (g.entries.none { it.enabled }) emptyList() else g.entries)
     Box {
         IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { open = true }, outlined = true)
-        SectionMenu(
+        PopMenu(
             open,
-            "المزيد",
-            groups.map { g -> g.title to g.entries.map { plainName(it.label) } },
             groups.flatMap { it.entries },
+            beside = true,
+            sections = groups.map { g -> g.title to g.entries.map { plainName(it.label) } },
+            menu = "المزيد",
         ) { open = false }
     }
 }

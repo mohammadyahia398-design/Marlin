@@ -30,8 +30,6 @@ import kotlin.math.roundToInt
 /** The section left open, kept while the app is open. */
 private var openSection by mutableStateOf<String?>(null)
 
-private val MenuWidth = Dimens.menuWidth
-
 /** A section as the menu shows it; [need] says what is missing when its commands cannot run yet. */
 private class Section(val title: String, val entries: List<MenuEntry>, val need: String? = null)
 
@@ -81,73 +79,16 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions)
     )
 }
 
-/** The wrench: search, then every command group as a section; one section is open at a time. */
+/** The wrench: search, then every command group as a tab; the tab left open is shown again. */
 @Composable
 fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: FileActions, onClose: () -> Unit) {
-    SoftMenu(shown, onClose) {
-        ToolRow(MenuEntry("بحث") { open("search") }, onClose)
-        for (section in sections(editor, open, files)) {
-            val unfolded = openSection == section.title
-            Row(
-                Modifier
-                    .width(MenuWidth)
-                    .heightIn(min = Dimens.touch)
-                    .clip(RoundedCornerShape(Dimens.radius))
-                    .then(if (unfolded) Modifier.background(Soft.tint) else Modifier)
-                    .clickable { openSection = if (unfolded) null else section.title }
-                    .padding(horizontal = Dimens.pad8),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
-            ) {
-                EntryIcon(iconOf(section.title), Soft.ink)
-                Text(section.title, color = Soft.ink, fontSize = Dimens.textBody, modifier = Modifier.weight(1f))
-                Icon(
-                    painterResource(if (unfolded) LucideR.drawable.lucide_ic_chevron_down else LucideR.drawable.lucide_ic_chevron_left),
-                    contentDescription = if (unfolded) "مفتوح" else "مطوي",
-                    tint = Soft.ink.copy(alpha = 0.5f),
-                    modifier = Modifier.size(Dimens.iconSmall),
-                )
-            }
-            if (!unfolded) continue
-            if (section.need != null) {
-                Text(section.need, color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad4))
-            }
-            for (entry in section.entries) ToolRow(entry, onClose)
-        }
-    }
-}
-
-/** One command: its icon and name; a switched-on one is filled with the accent. */
-@Composable
-private fun ToolRow(entry: MenuEntry, onClose: () -> Unit) {
-    val active = entry.label.startsWith("✓ ")
-    val tint = Soft.ink.copy(alpha = if (entry.enabled) 1f else 0.35f)
-    val shape = RoundedCornerShape(Dimens.radius)
-    Row(
-        Modifier
-            .width(MenuWidth)
-            .heightIn(min = Dimens.touch)
-            .clip(shape)
-            .then(if (active) Modifier.background(Palette.activeDisc(false), shape) else Modifier)
-            .clickable(enabled = entry.enabled) {
-                onClose()
-                entry.onClick()
-            }
-            .padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
-    ) {
-        EntryIcon(iconOf(entry.label) ?: entry.icon, tint)
-        Text(entry.label.removePrefix("✓ "), color = tint, fontSize = Dimens.textBody, maxLines = 2)
-    }
-}
-
-/** The icon, or its empty place so the names stay in one line. */
-@Composable
-private fun EntryIcon(icon: Int?, tint: Color) {
-    if (icon != null) {
-        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(Dimens.icon))
-    } else {
-        Spacer(Modifier.size(Dimens.icon))
+    PopMenu(shown, onClose) {
+        PopRow(MenuEntry("بحث") { open("search") }, onClose)
+        Spacer(Modifier.size(Dimens.pad8))
+        val all = sections(editor, open, files)
+        val section = all.firstOrNull { it.title == openSection } ?: all.first()
+        PopTabs(all.map { it.title }, section.title) { openSection = it }
+        if (section.need != null) PopNote(section.need)
+        for (entry in section.entries) PopRow(entry, onClose)
     }
 }

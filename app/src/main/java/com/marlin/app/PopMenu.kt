@@ -1,0 +1,142 @@
+package com.marlin.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+
+/** The tab each menu showed last, by menu name; kept while the app is open. */
+private val LastTab = mutableStateMapOf<String, String>()
+
+/**
+ * The one popup of the app: a dark glass panel above its button, or beside it when [beside] is
+ * true. Its icons and text are white; it scrolls when taller than the screen allows.
+ */
+@Composable
+fun PopMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    if (!open) return
+    Popup(
+        popupPositionProvider = MenuPlacer(8, beside),
+        onDismissRequest = onClose,
+        properties = PopupProperties(focusable = true),
+    ) {
+        OnDark {
+            Box(Modifier.padding(Dimens.pad8)) {
+                val shape = RoundedCornerShape(Dimens.pad16)
+                Column(
+                    Modifier
+                        .widthIn(max = Dimens.popupMax)
+                        .heightIn(max = Dimens.popupMaxHeight)
+                        .shadow(Dimens.elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
+                        .background(Palette.glassDark, shape)
+                        .clip(shape)
+                        .verticalScroll(rememberScrollState())
+                        .padding(Dimens.pad8),
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The entries as rows, an icon and a name each. With [sections], their titles become a row of
+ * tabs on top and only the chosen one's rows show; [menu] names the menu so its tab is remembered.
+ */
+@Composable
+fun PopMenu(
+    open: Boolean,
+    entries: List<MenuEntry>,
+    beside: Boolean = false,
+    sections: List<Pair<String, List<String>>> = emptyList(),
+    menu: String = "",
+    onClose: () -> Unit,
+) {
+    PopMenu(open, onClose, beside) {
+        if (sections.isEmpty()) {
+            for (e in entries) PopRow(e, onClose)
+        } else {
+            val titles = sections.map { it.first }
+            val tab = LastTab[menu]?.takeIf { it in titles } ?: titles.first()
+            PopTabs(titles, tab) { LastTab[menu] = it }
+            for (label in sections.first { it.first == tab }.second) {
+                val e = entries.firstOrNull { plainName(it.label) == label } ?: continue
+                PopRow(e, onClose)
+            }
+        }
+    }
+}
+
+/** The tabs of a menu: one icon each in a sideways row; the chosen one wears the disc. */
+@Composable
+fun PopTabs(titles: List<String>, chosen: String, onPick: (String) -> Unit) {
+    ScrollRow(Modifier.width(Dimens.menuWidth), gap = Dimens.pad4) {
+        for (t in titles) IconTap(iconOf(t), t, onClick = { onPick(t) }, active = t == chosen)
+    }
+    Spacer(Modifier.size(Dimens.pad8))
+}
+
+/** One command of a menu: its icon (or its empty place) and its name; a switched-on one wears the disc. */
+@Composable
+fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
+    val active = entry.label.startsWith("✓ ")
+    val tint = Color.White.copy(alpha = if (entry.enabled) 1f else 0.35f)
+    val shape = RoundedCornerShape(Dimens.radius)
+    Row(
+        Modifier
+            .width(Dimens.menuWidth)
+            .heightIn(min = Dimens.touch)
+            .clip(shape)
+            .then(if (active) Modifier.background(Palette.activeDisc(true), shape) else Modifier)
+            .clickable(enabled = entry.enabled) {
+                onClose()
+                entry.onClick()
+            }
+            .padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+    ) {
+        val icon = iconOf(entry.label) ?: entry.icon
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(Dimens.icon))
+        } else {
+            Spacer(Modifier.size(Dimens.icon))
+        }
+        Text(entry.label.removePrefix("✓ "), color = tint, fontSize = Dimens.textBody, maxLines = 2)
+    }
+}
+
+/** A note inside a menu, as what a section needs before its commands can run. */
+@Composable
+fun PopNote(text: String) {
+    Text(
+        text,
+        color = Color.White.copy(alpha = 0.6f),
+        fontSize = Dimens.textRead,
+        modifier = Modifier.width(Dimens.menuWidth).padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
+    )
+}

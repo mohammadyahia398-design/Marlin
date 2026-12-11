@@ -397,7 +397,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                     for (c in catalogs) {
                         Box {
                             CatalogChip(c.name, current == c.id, { selected = c.id }, { catalogMenu = c.id })
-                            MenuItems(
+                            PopMenu(
                                 catalogMenu == c.id,
                                 listOf(
                                     MenuEntry("إعادة تسمية") { renamingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_pencil),
@@ -628,7 +628,7 @@ private fun ProjectCard(
             Text(p.name, color = Soft.ink, fontSize = Dimens.textBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(dateText(p.modified), color = Soft.ink.copy(alpha = 0.55f), fontSize = Dimens.textRead, maxLines = 1)
         }
-        MenuItems(
+        PopMenu(
             menu,
             listOf(
                 MenuEntry("إعادة تسمية") { onRename() }.withIcon(LucideR.drawable.lucide_ic_pencil),

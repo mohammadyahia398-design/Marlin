@@ -77,7 +77,7 @@ fun TopBar(
                     }
                     Box {
                         IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { moreOpen = true })
-                        MenuItems(
+                        PopMenu(
                             moreOpen,
                             listOf(
                                 MenuEntry("اسم المشروع: $projectName") { onRename() },

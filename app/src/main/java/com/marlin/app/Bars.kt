@@ -38,44 +38,13 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     }
 }
 
-/** The entries as a grid of icons in a soft panel; an entry without an icon keeps a written row. */
-@Composable
-fun MenuItems(open: Boolean, entries: List<MenuEntry>, beside: Boolean = false, onClose: () -> Unit) {
-    SoftMenu(open, onClose, beside) {
-        // Written rows break the grid, the icons between them go four to a line.
-        val lines = mutableListOf<MutableList<MenuEntry>>()
-        for (e in entries) {
-            val last = lines.lastOrNull()
-            val joins = (iconOf(e.label) ?: e.icon) != null && last != null && last.size < 4 &&
-                (iconOf(last[0].label) ?: last[0].icon) != null
-            if (joins) last?.add(e) else lines.add(mutableListOf(e))
-        }
-        for (line in lines) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
-                for (e in line) {
-                    IconTap(
-                        iconOf(e.label) ?: e.icon,
-                        e.label.removePrefix("✓ "),
-                        onClick = {
-                            onClose()
-                            e.onClick()
-                        },
-                        enabled = e.enabled,
-                        active = e.label.startsWith("✓ "),
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 internal fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry>) {
     var open by remember { mutableStateOf(false) }
     Searchable(label, if (enabled) entries else emptyList())
     Box {
         IconTap(iconOf(label), label, onClick = { open = true }, enabled = enabled, outlined = true, more = true)
-        MenuItems(open && enabled, entries) { open = false }
+        PopMenu(open && enabled, entries) { open = false }
     }
 }
 

@@ -58,7 +58,7 @@ fun PointBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifi
             IconTap(LucideR.drawable.lucide_ic_eraser, "ممحاة المسار", onClick = { editor.useBrush(BrushMode.PathEraser) }, dark = true)
             Box {
                 IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { more = true }, dark = true)
-                MenuItems(more, entries) { more = false }
+                PopMenu(more, entries) { more = false }
             }
             GlassDivider(true)
             IconTap(iconOf("حذف الشكل"), "حذف الشكل", onClick = { editor.deleteSelected() }, enabled = editor.selectedIds.isNotEmpty(), dark = true)

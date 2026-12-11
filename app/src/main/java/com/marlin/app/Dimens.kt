@@ -111,9 +111,8 @@ object Dimens {
     val edgeGapTopCompact: Dp = 44.dp
     val edgeGapBottomCompact: Dp = 46.dp
 
-    /** The command search list's height and a side section menu's width. */
+    /** The command search list's height. */
     val searchListHeight: Dp = 260.dp
-    val sectionMenuWidth: Dp = 184.dp
 
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp

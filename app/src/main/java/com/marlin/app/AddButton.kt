@@ -32,6 +32,6 @@ fun AddButton(open: (String) -> Unit) {
                 IconTap(LucideR.drawable.lucide_ic_plus, "إضافة", onClick = { menu = true })
             }
         }
-        MenuItems(menu, addShapeEntries(open)) { menu = false }
+        PopMenu(menu, addShapeEntries(open)) { menu = false }
     }
 }
