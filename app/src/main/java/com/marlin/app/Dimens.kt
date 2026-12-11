@@ -88,6 +88,11 @@ object Dimens {
     val hitEnd: Dp = 8.dp
     val dragSlop: Dp = 6.dp
 
+    /** The loupe over a dragged point: its side, how far it floats above the finger, and how much it magnifies. */
+    val loupeSize: Dp = 96.dp
+    val loupeLift: Dp = 72.dp
+    const val loupeZoom: Float = 2f
+
     /** Bars dim to this while a finger drags on the canvas (fade time in ms); a tap with 2 or 3 fingers lasts at most [tapMs] and lands within [landMs]. */
     val barDim: Float = 0.3f
     const val dimMs: Int = 150

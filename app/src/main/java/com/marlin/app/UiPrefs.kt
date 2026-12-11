@@ -19,6 +19,10 @@ object UiPrefs {
     var hiddenQuick by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    /** A loupe floats above the finger while it drags a point, a handle or the pen. */
+    var loupeOn by mutableStateOf(true)
+        private set
+
     /** Remembered between sessions: builder gap size, Live Paint edge width, export file name and free PNG size. */
     var gapSize = 0f
         private set
@@ -54,6 +58,7 @@ object UiPrefs {
         val p = ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
         railOn = p.getBoolean("rail", true)
         slidersOn = p.getBoolean("sliders", true)
+        loupeOn = p.getBoolean("loupe", true)
         hiddenQuick = (p.getString("hiddenGroups", "") ?: "").split("|").filter { it in QUICK_TOOLS }.toSet()
         gapSize = p.getFloat("gap", 0f)
         lpWidth = p.getFloat("lpWidth", 4f)
@@ -125,6 +130,7 @@ object UiPrefs {
         ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("rail", railOn)
             .putBoolean("sliders", slidersOn)
+            .putBoolean("loupe", loupeOn)
             .putString("hiddenGroups", hiddenQuick.joinToString("|"))
             .apply()
     }
@@ -136,6 +142,11 @@ object UiPrefs {
 
     fun toggleSliders(ctx: Context) {
         slidersOn = !slidersOn
+        save(ctx)
+    }
+
+    fun toggleLoupe(ctx: Context) {
+        loupeOn = !loupeOn
         save(ctx)
     }
 

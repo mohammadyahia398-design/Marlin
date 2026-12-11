@@ -3,7 +3,9 @@ package com.marlin.app
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.magnifier
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -39,6 +41,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 private enum class Gesture { Pan, Move, Resize, Draw, Corner, CornerHandle, PAnchor, PHandle, PSegment, Pen, FreeXform, Spin, Marquee }
@@ -50,6 +53,7 @@ private val KeyColor = Palette.red
 private val BoardBorder = Palette.gray400
 private val GuideColor = Palette.pink
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifier) {
     // Room the floating tool columns take on the left; «fit» keeps the board beside them.
@@ -59,6 +63,22 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
     val scope = rememberCoroutineScope()
     Canvas(
         modifier = modifier
+            .magnifier(
+                sourceCenter = { if (UiPrefs.loupeOn) editor.loupeAt ?: Offset.Unspecified else Offset.Unspecified },
+                magnifierCenter = {
+                    val at = editor.loupeAt
+                    if (at == null) {
+                        Offset.Unspecified
+                    } else {
+                        // Above the finger; below it when there is no room above.
+                        val lift = Dimens.loupeLift.toPx()
+                        Offset(at.x, if (at.y - lift < Dimens.loupeSize.toPx() / 2f) at.y + lift else at.y - lift)
+                    }
+                },
+                zoom = Dimens.loupeZoom,
+                size = DpSize(Dimens.loupeSize, Dimens.loupeSize),
+                cornerRadius = Dimens.loupeSize / 2,
+            )
             .clipToBounds()
             .background(Palette.canvasBack)
             .onSizeChanged { editor.leftInset = inset; editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
@@ -245,13 +265,15 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         }
                     } else if (editor.tool == Tool.Point) {
                         val hh = if (editor.pointMulti) null else editor.pointHandleAt(startWorld, pointRadius)
-                        if (hh != null) {
+                        val an0 = editor.pointAnchorAt(startWorld, pointRadius)
+                        // The nearer of a handle and a point is grabbed.
+                        if (hh != null && (an0 == null || editor.handleBeatsAnchor(hh, an0, startWorld))) {
                             mode = Gesture.PHandle
                             handleOut = hh.out
                             anchorRef = editor.activeAnchor
                             grab = hh.at - startWorld
                         } else {
-                            val an = editor.pointAnchorAt(startWorld, pointRadius)
+                            val an = an0
                             if (an != null) {
                                 mode = Gesture.PAnchor
                                 anchorRef = an
@@ -273,6 +295,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         editor.beginDraw(editor.tool, startWorld, snapRadius)
                     }
 
+                    if (mode == Gesture.PAnchor || mode == Gesture.PHandle || mode == Gesture.Pen) editor.loupeAt = down.position
                     var multi = false
                     var dragged = false
                     var cornerLong = false
@@ -331,6 +354,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         } else if (!multi) {
                             val ch = event.changes.first()
                             val travel = ch.position - down.position
+                            if (mode == Gesture.PAnchor || mode == Gesture.PHandle || mode == Gesture.Pen) editor.loupeAt = ch.position
                             var started = false
                             if (!dragged && travel.getDistance() > dragSlop) {
                                 dragged = true

@@ -1217,6 +1217,16 @@ class Editor {
     /** Height in px of the bottom bar over the canvas: the turn handle keeps clear of it. */
     var bottomInset by mutableFloatStateOf(0f)
 
+    /** Where the finger is (canvas pixels) while it drags a point, a handle or the pen; the loupe floats above it. Null otherwise. */
+    var loupeAt by mutableStateOf<Offset?>(null)
+
+    /** True when the handle [h] is at least as near to [p] as the anchor [a]: the nearer of the two is the one grabbed. */
+    fun handleBeatsAnchor(h: HandleHit, a: AnchorRef, p: Offset): Boolean {
+        val s = single ?: return true
+        val anchor = s.nodes.getOrNull(a.c)?.anchors?.getOrNull(a.i) ?: return true
+        return (h.at - p).getDistance() <= (anchor.p - p).getDistance()
+    }
+
     /** True while a finger drags on the canvas (a stroke, a move, a pan); the bars fade meanwhile. */
     private var draggingState by mutableStateOf(false)
     var dragging: Boolean
@@ -3950,6 +3960,7 @@ class Editor {
     }
 
     fun endGesture() {
+        loupeAt = null
         snapMark = null
         guides = emptyList()
         gaps = emptyList()
