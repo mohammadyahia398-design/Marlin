@@ -56,15 +56,13 @@ fun BottomDock(
     val optional = editor.tool == Tool.Select || editor.tool == Tool.Point
     // A mode that is switched off from those options keeps them in sight too.
     val busy = if (editor.tool == Tool.Select) {
-        editor.pick.mode != PickMode.Off || editor.eyedropperOn || editor.scope.isNotEmpty()
+        editor.pick.mode != PickMode.Off || editor.eyedropperOn || editor.scope.isNotEmpty() || editor.multiSelect
     } else {
-        editor.tool == Tool.Point && editor.pointMulti
+        editor.tool == Tool.Point && (editor.pointMulti || editor.single != null)
     }
     // «القائمة» also opens the selection commands, so there is no separate «أوامر» button.
     val context = if (drawer == Drawer.Menu) optional else (!optional || busy)
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        MultiSelectBar(editor)
-        PointBar(editor, open)
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         Column(Modifier.dockKept(drawer == Drawer.Menu)) { mainBar() }
         Row(
@@ -74,8 +72,8 @@ fun BottomDock(
         ) {
             OnDark {
                 Row(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
-                    IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
-                    IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
+                    IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo, big = true)
+                    IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo, big = true)
                 }
             }
             Box(Modifier.weight(1f))
@@ -97,7 +95,7 @@ fun BottomDock(
 private fun DockRound(icon: Int, name: String, active: Boolean, onClick: () -> Unit) {
     OnDark {
         Box(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
-            IconTap(icon, name, onClick = onClick, active = active)
+            IconTap(icon, name, onClick = onClick, active = active, big = true)
         }
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.composables.icons.lucide.R as LucideR
 
 /** Options of the current tool, or of the selection. */
 @Composable
@@ -34,23 +35,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             add("زوايا حادة", editor.single?.corners?.isNotEmpty() == true) { editor.sharpenCorners() }
             shapeActions(editor)
         }
-        Tool.Point -> ActionBar {
-            val a = editor.activeAnchorData
-            add(if (editor.pointMulti) "✓ عدة نقاط" else "عدة نقاط") { editor.togglePointMulti() }
-            if (editor.pointMulti) {
-                val count = editor.chosenPoints.size
-                add("كل النقاط", editor.single != null) { editor.chooseAllPoints() }
-                add("إلغاء التحديد", count > 0) { editor.clearPoints() }
-                add("حذف النقاط ($count)", count > 0) { editor.deleteChosenPoints() }
-                add("دمج نقطتين", count == 2) { editor.joinChosenPoints() }
-            }
-            add(editor.convertLabel, editor.canConvert) { editor.toggleSmooth() }
-            add("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() }
-            add("حذف نقطة", a != null) { editor.deleteSelectedPoint() }
-            add("إغلاق المسار", a != null) { editor.closeActivePath() }
-            add("مقص", a != null) { editor.cutAtPoint() }
-            shapeActions(editor)
-        }
+        Tool.Point -> PointContext(editor, open)
         Tool.Builder -> {
             ActionRow { BuilderSwatches(editor) }
             val palette = builderPalette(LocalContext.current.applicationContext)
@@ -209,37 +194,102 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
     }
 }
 
-/** The selection menus that stay in sight; the others go under «⋯». */
-private val SHOWN_GROUPS = listOf("نمط", "تحويل", "ترتيب")
-
 @Composable
 private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
     ActionRow {
         val sel = editor.selectedShapes
         val groups = selectionGroups(editor, open)
+        // Multi-select: its own row, while the mode is on.
+        if (editor.multiSelect && editor.pick.mode == PickMode.Off && !editor.eyedropperOn) {
+            val n = sel.size
+            IconTap(
+                iconOf("تحديد متعدد"), "تحديد متعدد", onClick = { editor.toggleMultiSelect() },
+                active = true, value = if (n > 0) "$n" else null,
+            )
+            IconTap(iconOf("تحديد الكل"), "تحديد الكل", onClick = { editor.selectAll() }, enabled = editor.shapes.isNotEmpty(), outlined = true)
+            IconTap(iconOf("إلغاء التحديد"), "إلغاء التحديد", onClick = { editor.clearSelection() }, enabled = n > 0, outlined = true)
+            IconTap(
+                iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() },
+                enabled = n > 0, outlined = true, tint = Soft.danger.copy(alpha = 0.75f),
+            )
+            Searchable("", listOf(MenuEntry("حذف", n > 0) { editor.deleteSelected() }))
+            MoreMenu(selectionMore(groups, sel.size))
+            return@ActionRow
+        }
         // With nothing selected only the selection menu is offered, and the way out of a group.
         if (sel.isEmpty()) {
             if (editor.scope.isNotEmpty()) ActionButton("خروج من المجموعة", true) { editor.exitGroup() }
             MenuButton(groups[0].title, true, groups[0].entries)
             return@ActionRow
         }
-        // With a selection, «خروج من المجموعة» is in «ترتيب».
-        for (g in groups.filter { it.title in SHOWN_GROUPS }) {
-            MenuButton(g.title, true, g.entries)
-        }
-        MoreMenu(groups.filter { it.title !in SHOWN_GROUPS }.map { g ->
-            // «دمج» needs two shapes, as its button did.
-            if (g.title == "دمج" && sel.size < 2) {
-                ToolGroup(g.title, g.entries.map { e -> MenuEntry(e.label, false, e.onClick).also { it.icon = e.icon } })
-            } else {
-                g
-            }
-        })
+        // The four shortcuts; every menu waits under «⋯».
+        IconTap(iconOf("نسخ الشكل"), "نسخ الشكل", onClick = { editor.duplicateSelected() }, outlined = true)
+        IconTap(iconOf("قلب أفقي"), "قلب أفقي", onClick = { editor.flipSelected(true) }, outlined = true)
+        IconTap(iconOf("تدوير 90"), "تدوير 90", onClick = { editor.rotateSelected(90f) }, outlined = true)
         Searchable("", listOf(MenuEntry("حذف", true) { editor.deleteSelected() }))
         IconTap(
             iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() },
             outlined = true, tint = Soft.danger.copy(alpha = 0.75f),
         )
+        MoreMenu(selectionMore(groups, sel.size))
+    }
+}
+
+/** «دمج» needs two shapes, as its button did. */
+private fun selectionMore(groups: List<ToolGroup>, count: Int): List<ToolGroup> = groups.map { g ->
+    if (g.title == "دمج" && count < 2) {
+        ToolGroup(g.title, g.entries.map { e -> MenuEntry(e.label, false, e.onClick).also { it.icon = e.icon } })
+    } else {
+        g
+    }
+}
+
+/** The point tool: five buttons in sight, the rest under «⋯». */
+@Composable
+private fun PointContext(editor: Editor, open: (String) -> Unit) {
+    val a = editor.activeAnchorData
+    val can = editor.canConvert
+    val count = editor.chosenPoints.size
+    var more by remember { mutableStateOf(false) }
+    val rest = ArrayList<MenuEntry>()
+    rest.add(MenuEntry("مقص", a != null) { editor.cutAtPoint() })
+    rest.add(MenuEntry("إغلاق المسار", a != null) { editor.closeActivePath() })
+    rest.add(MenuEntry("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() })
+    rest.add(MenuEntry("ممحاة المسار") { editor.useBrush(BrushMode.PathEraser) }.withIcon(LucideR.drawable.lucide_ic_eraser))
+    rest.add(MenuEntry("أرقام العقد", a != null) { open("nodes") })
+    rest.add(MenuEntry("مساواة المقابض", can) { editor.equalizeHandles() })
+    rest.add(MenuEntry("حذف مع حفظ الشكل", can) { editor.deleteKeepingShape() })
+    rest.add(MenuEntry("إضافة نقاط", can) { editor.addPointsBetween() })
+    if (editor.pointMulti) {
+        rest.add(MenuEntry("كل النقاط", editor.single != null) { editor.chooseAllPoints() })
+        rest.add(MenuEntry("إلغاء التحديد", count > 0) { editor.clearPoints() })
+        rest.add(MenuEntry("دمج نقطتين", count == 2) { editor.joinChosenPoints() })
+    }
+    val any = editor.selectedIds.isNotEmpty()
+    rest.add(MenuEntry("نسخ الشكل", any) { editor.duplicateSelected() })
+    rest.add(MenuEntry("حذف الشكل", any) { editor.deleteSelected() })
+    ActionRow {
+        val smooth = a?.smooth == true
+        val convert = if (smooth) "نقطة حادة" else "نقطة ناعمة"
+        val addName = "إضافة نقطة"
+        Searchable("نقاط", rest + listOf(
+            MenuEntry(addName, a != null) { editor.addPointAfterActive() },
+            MenuEntry(convert, a != null) { editor.toggleSmooth() },
+            MenuEntry("حذف نقطة", a != null) { editor.deleteSelectedPoint() },
+            MenuEntry(if (editor.pointMulti) "✓ عدة نقاط" else "عدة نقاط") { editor.togglePointMulti() },
+        ))
+        IconTap(iconOf(addName), addName, onClick = { editor.addPointAfterActive() }, enabled = a != null, outlined = true)
+        IconTap(iconOf(convert), convert, onClick = { editor.toggleSmooth() }, enabled = a != null, outlined = true)
+        if (editor.pointMulti) {
+            IconTap(iconOf("حذف النقاط"), "حذف النقاط", onClick = { editor.deleteChosenPoints() }, enabled = count > 0, value = "$count", outlined = true)
+        } else {
+            IconTap(iconOf("حذف نقطة"), "حذف نقطة", onClick = { editor.deleteSelectedPoint() }, enabled = a != null, outlined = true)
+        }
+        IconTap(iconOf("عدة نقاط"), "عدة نقاط", onClick = { editor.togglePointMulti() }, active = editor.pointMulti, outlined = true)
+        Box {
+            IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { more = true }, outlined = true)
+            PopMenu(more, rest) { more = false }
+        }
     }
 }
 
