@@ -2068,6 +2068,153 @@ class Editor {
         applyContours(s, cs)
     }
 
+    // ---- node numbers, equal handles, delete keeping the shape, add points ----
+
+    /** X, Y, then length and angle (degrees) of the in handle and of the out handle of the active point. */
+    fun nodeInitial(): List<Float> {
+        val a = activeAnchorData ?: return emptyList()
+        val din = a.hIn - a.p
+        val dout = a.hOut - a.p
+        fun deg(d: Offset) = Math.toDegrees(kotlin.math.atan2(d.y, d.x).toDouble()).toFloat()
+        return listOf(
+            a.p.x, a.p.y,
+            if (a.hasIn) din.getDistance() else 0f, if (a.hasIn) deg(din) else 0f,
+            if (a.hasOut) dout.getDistance() else 0f, if (a.hasOut) deg(dout) else 0f,
+        )
+    }
+
+    private fun nodeContours(s: Shape, ref: AnchorRef, v: List<Float>): List<Contour>? {
+        if (v.size < 6 || v.any { !it.isFinite() }) return null
+        if (v[2] < 0f || v[4] < 0f || v[2] > 100_000f || v[4] > 100_000f) return null
+        val c = s.nodes.getOrNull(ref.c) ?: return null
+        if (ref.i !in c.anchors.indices) return null
+        val p = Offset(v[0], v[1])
+        fun handle(len: Float, deg: Float): Offset {
+            if (len < 0.5f) return p
+            val r = Math.toRadians(deg.toDouble())
+            return p + Offset(cos(r).toFloat(), sin(r).toFloat()) * len
+        }
+        val raw = Anchor(p, handle(v[2], v[3]), handle(v[4], v[5]), false)
+        val a = markSmooth(listOf(raw)).first()
+        return s.nodes.toMutableList().also { it[ref.c] = c.replace(ref.i, a) }
+    }
+
+    private fun nodeShape(s0: Shape, cs: List<Contour>): Shape =
+        customShape(s0.id, contoursToPath(cs, s0.sharpPath.fillType), s0.style, s0.color, s0.gradient, s0.appearance).copy(groups = s0.groups)
+
+    fun previewNodes(v: List<Float>?) {
+        val s = single ?: return
+        val ref = activeAnchor ?: return
+        val cs = v?.let { nodeContours(s, ref, it) }
+        if (cs == null) clearPreview() else preview = mapOf(s.id to nodeShape(s, cs))
+    }
+
+    fun applyNodes(v: List<Float>) {
+        clearPreview()
+        val s = single ?: return
+        val ref = activeAnchor ?: return
+        val cs = nodeContours(s, ref, v)
+        if (cs == null) {
+            message = "قيم غير صالحة: طول المقبض 0 فأكثر"
+            return
+        }
+        remember()
+        applyContours(s, cs)
+    }
+
+    fun cancelNodes() {
+        clearPreview()
+    }
+
+    /** Both handles of the chosen (or active) points get one length and opposite directions. */
+    fun equalizeHandles() {
+        val s = single ?: return
+        val refs = convertTargets()
+        if (refs.isEmpty()) {
+            message = "اختر نقطة أولًا"
+            return
+        }
+        val cs = s.nodes.toMutableList()
+        var done = 0
+        for (ref in refs) {
+            val c = cs[ref.c]
+            val e = c.anchors[ref.i].equalized() ?: continue
+            cs[ref.c] = c.replace(ref.i, e)
+            done++
+        }
+        if (done == 0) {
+            message = "المساواة تحتاج مقبضين في النقطة"
+            return
+        }
+        remember()
+        applyContours(s, cs)
+        message = "تمت مساواة مقابض $done نقطة"
+    }
+
+    /** Deletes the chosen (or active) points; the curve is refitted across each gap so the shape stays. */
+    fun deleteKeepingShape() {
+        val s = single ?: return
+        val refs = convertTargets()
+        if (refs.isEmpty()) {
+            message = "اختر نقطة أولًا"
+            return
+        }
+        val cs = s.nodes.toMutableList()
+        var done = 0
+        for (ci in cs.indices) {
+            val gone = refs.filter { it.c == ci }.map { it.i }.toSet()
+            if (gone.isEmpty()) continue
+            val r = cs[ci].withoutKeepingShape(gone)
+            if (r == null) {
+                message = "لا يمكن حذف المزيد من النقاط"
+                return
+            }
+            cs[ci] = r
+            done += gone.size
+        }
+        remember()
+        applyContours(s, cs)
+        pointSel = null
+        pointSet = emptySet()
+        message = "حُذفت $done نقطة مع حفظ الشكل"
+    }
+
+    /** One chosen point: a point after it; several: a point in the middle of each segment between two neighbouring chosen points. */
+    fun addPointsBetween() {
+        val s = single ?: return
+        val refs = convertTargets()
+        if (refs.isEmpty()) {
+            message = "اختر نقطة أولًا"
+            return
+        }
+        val cs = s.nodes.toMutableList()
+        var added = 0
+        for (ci in cs.indices) {
+            val idx = refs.filter { it.c == ci }.map { it.i }.toSet()
+            if (idx.isEmpty()) continue
+            val c0 = cs[ci]
+            val n = c0.anchors.size
+            val segs = (0 until c0.segmentCount)
+                .filter { sg -> if (idx.size == 1) sg in idx else sg in idx && (sg + 1) % n in idx }
+                .sortedDescending()
+            var c = c0
+            for (sg in segs) {
+                c = c.inserted(sg, 0.5f).first
+                added++
+            }
+            cs[ci] = c
+        }
+        if (added == 0) {
+            message = "اختر نقطتين متجاورتين"
+            return
+        }
+        remember()
+        applyContours(s, cs)
+        pointSel = null
+        pointSet = emptySet()
+        message = "أُضيفت $added نقطة"
+    }
+
     // ---- pen ----
 
     /** يختار «قلم» (curved=false) أو «انحناء» (curved=true). */

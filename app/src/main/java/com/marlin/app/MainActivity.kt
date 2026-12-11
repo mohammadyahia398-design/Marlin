@@ -806,6 +806,22 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onChange = { v -> editor.previewExact(v) },
             )
         }
+        "nodes" -> editor.activeAnchorData?.let {
+            NumberDialog(
+                title = "أرقام النقطة",
+                labels = listOf("X", "Y", "طول المقبض الداخلي", "زاوية المقبض الداخلي (درجة)", "طول المقبض الخارجي", "زاوية المقبض الخارجي (درجة)"),
+                initial = editor.nodeInitial().map { fmt(it) },
+                onOk = { v ->
+                    dialog = null
+                    editor.applyNodes(v)
+                },
+                onCancel = {
+                    dialog = null
+                    editor.cancelNodes()
+                },
+                onChange = { v -> editor.previewNodes(v) },
+            )
+        }
         "logoGrid" -> NumberDialog(
             title = "شبكة الشعار",
             labels = listOf("عدد الدوائر (2 – 12)", "نصف القطر الأكبر", "النسبة (1.1 – 3)", "زاوية المحور (درجة)"),

@@ -64,7 +64,7 @@ fun BottomDock(
     val context = if (drawer == Drawer.Menu) optional else (!optional || busy)
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         MultiSelectBar(editor)
-        PointBar(editor)
+        PointBar(editor, open)
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         Column(Modifier.dockKept(drawer == Drawer.Menu)) { mainBar() }
         Row(

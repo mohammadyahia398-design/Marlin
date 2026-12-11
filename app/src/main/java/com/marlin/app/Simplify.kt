@@ -205,3 +205,16 @@ fun fitStroke(points: List<Offset>, tol: Float): Contour? {
     if (pieces.isEmpty()) return null
     return piecesToContour(pieces, false)
 }
+
+/** One cubic across [d] (a stretch of outline sampled in order) with end tangents t1 and t2 pointing inward. */
+fun fitSingleCubic(d: List<Offset>, t1: Offset, t2: Offset): Bezier {
+    val a = unitO(t1)
+    val b = unitO(t2)
+    var u = chordParams(d)
+    var best = generate(d, u, a, b)
+    repeat(3) {
+        u = reparam(d, u, best)
+        best = generate(d, u, a, b)
+    }
+    return best
+}
