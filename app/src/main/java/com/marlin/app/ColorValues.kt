@@ -109,7 +109,7 @@ fun ColorValues(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                     Modifier
                         .weight(1f)
                         .height(Dimens.touch)
-                        .clip(RoundedCornerShape(Dimens.radiusChip))
+                        .clip(RoundedCornerShape(Dimens.radius))
                         .background(if (on) Soft.accent else Brush.linearGradient(listOf(Soft.tint, Soft.tint)))
                         .clickable { sys = i },
                     contentAlignment = Alignment.Center,

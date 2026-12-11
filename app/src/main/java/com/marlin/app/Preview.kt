@@ -54,9 +54,9 @@ fun PreviewDialog(shapes: List<Shape>, onClose: () -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .padding(vertical = Dimens.pad8)
-                            .clip(RoundedCornerShape(Dimens.radiusThumb))
+                            .clip(RoundedCornerShape(Dimens.radius))
                             .background(back)
-                            .padding(Dimens.pad12),
+                            .padding(Dimens.pad8),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

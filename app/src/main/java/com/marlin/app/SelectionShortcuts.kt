@@ -29,7 +29,7 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
             val pts = corners.map { editor.toScreen(it) }
             val boxTop = pts.minOf { it.y }
             val boxBottom = pts.maxOf { it.y }
-            val gap = Dimens.pad24.roundToPx()
+            val gap = Dimens.pad16.roundToPx()
             // The turn handle sits off the bottom right corner, so the bar starts below it.
             val below = (Dimens.touchBig + Dimens.pad8).roundToPx()
             // The free band: below the top bar, above the dock, right of the tool columns.
@@ -45,7 +45,7 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
             layout(w, h) {
                 bar.place(x.coerceIn(minX, maxX), y.coerceIn(minY, maxY))
             }
-        }.glass(RoundedCornerShape(Dimens.radiusBar)),
+        }.glass(RoundedCornerShape(Dimens.radius)),
     ) {
         OnDark {
         Column {

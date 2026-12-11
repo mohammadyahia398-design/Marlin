@@ -155,7 +155,7 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                         Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(Dimens.thumbSmall).background(Color(0xFF000000L or from), RoundedCornerShape(Dimens.radiusSwatch)))
+                        Box(Modifier.size(Dimens.thumbSmall).background(Color(0xFF000000L or from), RoundedCornerShape(Dimens.radius)))
                         Spacer(Modifier.width(Dimens.pad8))
                         Text(hexOf(from), fontSize = Dimens.textBody)
                         Spacer(Modifier.width(Dimens.pad8))

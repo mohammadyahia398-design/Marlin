@@ -73,7 +73,7 @@ fun BottomDock(
             horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
             OnDark {
-                Row(Modifier.glass(CircleShape, elevation = Dimens.elevationBar).padding(Dimens.pad2)) {
+                Row(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
                     IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo)
                     IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo)
                 }
@@ -96,7 +96,7 @@ fun BottomDock(
 @Composable
 private fun DockRound(icon: Int, name: String, active: Boolean, onClick: () -> Unit) {
     OnDark {
-        Box(Modifier.glass(CircleShape, elevation = Dimens.elevationBar).padding(Dimens.pad2)) {
+        Box(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
             IconTap(icon, name, onClick = onClick, active = active)
         }
     }

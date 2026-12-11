@@ -315,7 +315,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Palette.canvasBack))
                 DimensionLabel(editor, left = railW, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
-                SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { Dimens.pad12.roundToPx() }, top = topH, bottom = dockH)
+                SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { Dimens.pad8.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 // Under the top bar by its measured height, not by a guessed number.
                 val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapTopCompact else Dimens.edgeGap
@@ -437,8 +437,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         .align(Alignment.TopCenter)
                         // While the corner panel is open the message sits under it, not over it.
                         .padding(start = Dimens.pad8, end = Dimens.pad8, top = underTop, bottom = Dimens.pad8)
-                        .glass(RoundedCornerShape(Dimens.radiusChip), elevation = Dimens.elevationLow)
-                        .padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
+                        .glass(RoundedCornerShape(Dimens.radius), elevation = Dimens.elevation)
+                        .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
                     fontSize = Dimens.textRead,
                 )
             }

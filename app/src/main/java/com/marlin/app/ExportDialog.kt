@@ -56,7 +56,7 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
                 CheckRow("PDF (متجه، صفحة لكل لوحة)", pdf) { pdf = it }
                 CheckRow("EPS (متجه، ألوان مسطحة بلا تدرج)", eps) { eps = it }
                 CheckRow("AI (بصيغة PDF، يفتحه Illustrator)", ai) { ai = it }
-                Text("صور (العرض بالبكسل)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad2))
+                Text("صور (العرض بالبكسل)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
                 CheckRow("PNG", png) { png = it }
                 CheckRow("JPG (خلفية بيضاء)", jpg) { jpg = it }
                 CheckRow("WebP", webp) { webp = it }
@@ -74,13 +74,13 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad4),
                 )
-                Text("قوالب جاهزة (مربعة)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad2))
+                Text("قوالب جاهزة (مربعة)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
                 for (t in Template.entries) {
                     CheckRow(t.label, t in templates) { on ->
                         if (on) templates.add(t) else templates.remove(t)
                     }
                 }
-                Text("الخيارات", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad2))
+                Text("الخيارات", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
                 SoftField(
                     value = name,
                     onValueChange = { name = it.take(80) },
@@ -129,7 +129,7 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
         Modifier
             .fillMaxWidth()
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
-            .padding(vertical = Dimens.pad2),
+            .padding(vertical = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SoftCheckbox(checked = checked, onCheckedChange = null)

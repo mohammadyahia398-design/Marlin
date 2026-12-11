@@ -318,7 +318,7 @@ private fun NewBoardDialog(onPick: (Float, Float) -> Unit, onCancel: () -> Unit)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CatalogChip(label: String, selected: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
-    val shape = RoundedCornerShape(Dimens.radiusChip)
+    val shape = RoundedCornerShape(Dimens.radius)
     Box(
         Modifier
             .clip(shape)
@@ -420,9 +420,9 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.pad12),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                         verticalArrangement = Arrangement.spacedBy(Dimens.pad16),
-                        contentPadding = PaddingValues(bottom = Dimens.touchBig + Dimens.pad24 + Dimens.pad24),
+                        contentPadding = PaddingValues(bottom = Dimens.touchBig + Dimens.pad16 + Dimens.pad16),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(shown, key = { it.id }) { p ->
@@ -446,12 +446,12 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
         SoftButton(
             onClick = { sizing = true },
             primary = true,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Dimens.pad24),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Dimens.pad16),
         ) {
             androidx.compose.material3.Icon(
                 androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_plus),
                 null,
-                modifier = Modifier.size(Dimens.iconInline),
+                modifier = Modifier.size(Dimens.iconSmall),
             )
             Text("  لوحة جديدة")
         }
@@ -607,8 +607,8 @@ private fun ProjectCard(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(0.8f)
-                    .floating(RoundedCornerShape(Dimens.radiusTile), Dimens.pad4)
-                    .clip(RoundedCornerShape(Dimens.radiusTile))
+                    .floating(RoundedCornerShape(Dimens.radius), Dimens.pad4)
+                    .clip(RoundedCornerShape(Dimens.radius))
                     .background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {

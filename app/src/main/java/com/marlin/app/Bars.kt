@@ -50,7 +50,7 @@ fun MenuItems(open: Boolean, entries: List<MenuEntry>, beside: Boolean = false, 
             if (joins) last?.add(e) else lines.add(mutableListOf(e))
         }
         for (line in lines) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.gapTight)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                 for (e in line) {
                     IconTap(
                         iconOf(e.label) ?: e.icon,
@@ -88,9 +88,9 @@ internal fun ActionRow(content: @Composable RowScope.() -> Unit) {
         FlowRow(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.pad4, vertical = if (compact) Dimens.pad2 else Dimens.pad4)
+                .padding(horizontal = Dimens.pad4, vertical = if (compact) Dimens.pad4 else Dimens.pad4)
                 .glass(shape)
-                .padding(horizontal = Dimens.pad4, vertical = if (compact) Dimens.pad2 else Dimens.pad4),
+                .padding(horizontal = Dimens.pad4, vertical = if (compact) Dimens.pad4 else Dimens.pad4),
             horizontalArrangement = Arrangement.spacedBy(Dimens.pad4, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(Dimens.pad4),
         ) { content() }

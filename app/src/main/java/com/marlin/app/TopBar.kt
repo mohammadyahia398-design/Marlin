@@ -55,7 +55,7 @@ fun TopBar(
         ),
     )
     OnDark {
-        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = if (LocalCompact.current) Dimens.pad2 else Dimens.pad4)) {
+        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = if (LocalCompact.current) Dimens.pad4 else Dimens.pad4)) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -106,7 +106,7 @@ fun TopBar(
 @Composable
 private fun Capsule(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.glass(RoundedCornerShape(Dimens.pad24)).padding(Dimens.pad2),
+        Modifier.glass(RoundedCornerShape(Dimens.pad16)).padding(Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

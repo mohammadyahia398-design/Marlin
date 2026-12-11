@@ -90,7 +90,7 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0.05f) }
                 rows.forEachIndexed { i, r ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                         for (k in FxKind.entries) {
                             SoftButton(onClick = { rows[i] = r.copy(kind = k) }) {
                                 Text(if (r.kind == k) "✓ ${k.label}" else k.label, fontSize = Dimens.textRead)

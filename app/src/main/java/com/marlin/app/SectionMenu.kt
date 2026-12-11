@@ -44,7 +44,7 @@ fun SectionMenu(
                 Modifier
                     .width(PanelWidth)
                     .height(Dimens.touch)
-                    .clip(RoundedCornerShape(Dimens.radiusThumb))
+                    .clip(RoundedCornerShape(Dimens.radius))
                     .clickable { Folded[key] = !folded }
                     .padding(horizontal = Dimens.pad8),
                 verticalAlignment = Alignment.CenterVertically,
@@ -63,13 +63,13 @@ fun SectionMenu(
                 val e = entries.firstOrNull { plainName(it.label) == label } ?: continue
                 val active = e.label.startsWith("✓ ")
                 val tint = Soft.ink.copy(alpha = if (e.enabled) 1f else 0.35f)
-                val shape = RoundedCornerShape(Dimens.radiusTile)
+                val shape = RoundedCornerShape(Dimens.radius)
                 Row(
                     Modifier
                         .width(PanelWidth)
                         .height(Dimens.touch)
                         .clip(shape)
-                        .then(if (active) Modifier.background(Soft.ink.copy(alpha = Dimens.activeInk), shape) else Modifier)
+                        .then(if (active) Modifier.background(Palette.activeDisc(false), shape) else Modifier)
                         .clickable(enabled = e.enabled) {
                             onClose()
                             e.onClick()

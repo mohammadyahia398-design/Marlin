@@ -122,14 +122,14 @@ fun LockupDialog(editor: Editor, onClose: () -> Unit) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0.05f) }
                 Text("الأكبر شعار، والباقي نص", fontSize = Dimens.textRead)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                     for (l in LockupLayout.entries) {
                         SoftButton(onClick = { layout = l }) {
                             Text(if (layout == l) "✓ ${l.label}" else l.label, fontSize = Dimens.textRead)
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                     for (g in LockupGap.entries) {
                         SoftButton(onClick = { gap = g }) {
                             Text(if (gap == g) "✓ ${g.label}" else g.label, fontSize = Dimens.textRead)

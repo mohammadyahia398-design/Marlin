@@ -48,7 +48,7 @@ private enum class Gesture { Pan, Move, Resize, Draw, Corner, CornerHandle, PAnc
 
 private val BaseColor = Palette.orange
 private val SnapColor = Palette.pink
-private val SelectColor = Color(0xFF2563EB)
+private val SelectColor = Palette.blue
 private val KeyColor = Palette.red
 private val BoardBorder = Palette.gray400
 private val GuideColor = Palette.pink
@@ -218,7 +218,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var penClosed = false
                     var pointHad = false
                     var ftHit: FtHandle? = null
-                    val rotatePx = Dimens.pad24.toPx()
+                    val rotatePx = Dimens.pad16.toPx()
                     val cornerHitPx = Dimens.hitCorner.toPx() * touch
                     val cornerInsetPx = CORNER_INSET_DP.dp.toPx()
 
@@ -624,17 +624,17 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 val picked = editor.activeCorner
                 editor.single?.cornerList?.forEachIndexed { i, it ->
                     drawCircle(if (i == picked) SnapColor else Color.White, radius = Dimens.pad8.toPx() * touch / s, center = it.at)
-                    drawCircle(SnapColor, radius = Dimens.pad8.toPx() * touch / s, center = it.at, style = Stroke(width = Dimens.pad2.toPx() * 1.5f / s))
+                    drawCircle(SnapColor, radius = Dimens.pad8.toPx() * touch / s, center = it.at, style = Stroke(width = Dimens.pad4.toPx() * 1.5f / s))
                 }
             } else if (editor.tool == Tool.Pencil) {
                 // The stroke itself is drawn below.
             } else if (editor.transformBox() != null) {
-                drawFreeTransform(editor, s, Dimens.pad24.toPx(), touch)
+                drawFreeTransform(editor, s, Dimens.pad16.toPx(), touch)
             } else {
                 editor.single?.let { sel ->
-                    val r = Dimens.pad12.toPx() * touch / s
+                    val r = Dimens.pad8.toPx() * touch / s
                     drawCircle(Color.White, radius = r, center = sel.b)
-                    drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = Dimens.pad2.toPx() * 1.5f / s))
+                    drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = Dimens.pad4.toPx() * 1.5f / s))
                 }
             }
             if (editor.tool == Tool.Select) {
@@ -644,12 +644,12 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 // Soft wedge handles in the box's Canva style: white triangle, colored rim, soft shadow.
                 // The tip points at the shape's corner and the opening is the corner's own angle.
                 val shade = Palette.shade
-                val lift = Dimens.pad2.toPx() / s
-                val rim = Dimens.pad2.toPx() * 1.125f / s
+                val lift = Dimens.pad4.toPx() / s
+                val rim = Dimens.pad4.toPx() * 1.125f / s
                 val round = Stroke(width = rim, join = StrokeJoin.Round)
                 for (h in editor.cornerHandlesFor(CORNER_INSET_DP.dp.toPx())) {
                     val on = h.index == active || h.index in group
-                    val r = (if (on) Dimens.pad12 else Dimens.pad8).toPx() * touch / s
+                    val r = (if (on) Dimens.pad8 else Dimens.pad8).toPx() * touch / s
                     val wedge = cornerWedgePath(h, r * 2.6f)
                     drawPath(cornerWedgePath(h, r * 2.6f, Offset(0f, lift)), shade)
                     if (h.index in off) {

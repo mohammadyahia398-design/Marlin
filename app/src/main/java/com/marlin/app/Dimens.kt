@@ -13,33 +13,27 @@ object Dimens {
     /** A big touch side: a bar button that must be easy to hit. */
     val touchBig: Dp = 48.dp
 
-    /** Icon sizes: small (chevrons), inline, standard, and panel header. */
+    /** Icon sizes, three only: small (chevrons, inline), standard, and large (panel header). */
     val iconSmall: Dp = 16.dp
-    val iconInline: Dp = 17.dp
     val icon: Dp = 20.dp
-    val iconLarge: Dp = 22.dp
+    val iconLarge: Dp = 24.dp
 
-    /** Corner radius of a floating bar (the shortcuts bar). */
-    val radiusBar: Dp = 20.dp
+    /** The one corner radius of bars, rows, chips, cards, tiles, thumbnails and swatches. Panels and dialogs keep their own. */
+    val radius: Dp = 16.dp
 
     /** A narrow touch width for the small toggles of a layer row (their height stays [touch]). */
     val touchNarrow: Dp = 32.dp
 
-    /** Thumbnails of the layer rows (standard and small) and the corner radii of rows and thumbnails. */
+    /** Thumbnails of the layer rows (standard and small). */
     val thumb: Dp = 32.dp
     val thumbSmall: Dp = 28.dp
-    val radiusRow: Dp = 16.dp
-    val radiusThumb: Dp = 12.dp
 
-    /** The layers panel: its corner radius, its width on a wide screen and its widest on a phone, and the radius of a chip. */
+    /** The layers panel: its corner radius, its width on a wide screen and its widest on a phone. */
     val radiusPanel: Dp = 26.dp
     val panelWidth: Dp = 300.dp
     val panelWidthPhone: Dp = 290.dp
-    val radiusChip: Dp = 18.dp
 
-    /** Cards and tiles of the projects screen, the colour picker's square, the tool rail's top gap and the side slider's track. */
-    val radiusCard: Dp = 22.dp
-    val radiusTile: Dp = 14.dp
+    /** Cards of the projects screen, the colour picker's square, the tool rail's top gap and the side slider's track. */
     val thumbBig: Dp = 64.dp
     val contentMax: Dp = 640.dp
     val pickerSize: Dp = 220.dp
@@ -53,15 +47,13 @@ object Dimens {
     /** The rim of a ring or a round button. */
     val rim: Dp = 1.5.dp
 
-    /** Dialogs and menus: corner radius, widest width, tallest height; shadow heights; the tall field; the width where the top bar turns roomy. */
+    /** Dialogs and menus: corner radius, widest width, tallest height; the one shadow height; the tall field; the width where the top bar turns roomy. */
     val radiusDialog: Dp = 28.dp
     val dialogMax: Dp = 420.dp
     val popupMax: Dp = 280.dp
     val popupMaxHeight: Dp = 520.dp
     val menuWidth: Dp = 220.dp
-    val elevation: Dp = 10.dp
-    val elevationMenu: Dp = 14.dp
-    val elevationDialog: Dp = 18.dp
+    val elevation: Dp = 12.dp
     val fieldTall: Dp = 56.dp
     val topRoomy: Dp = 336.dp
 
@@ -111,11 +103,8 @@ object Dimens {
     val rulerText: Dp = 9.dp
     val rulerTick: Dp = 5.dp
 
-    /** Floating bars: shadow height of a bar and of a small chip, the bold ring of a chosen swatch, a swatch's corner. */
-    val elevationBar: Dp = 12.dp
-    val elevationLow: Dp = 6.dp
+    /** The bold ring of a chosen swatch. */
     val ringBold: Dp = 4.dp
-    val radiusSwatch: Dp = 6.dp
 
     /** Gaps of the side columns from the top bar and the dock before they are measured (roomy, compact top, compact bottom). */
     val edgeGap: Dp = 50.dp
@@ -129,18 +118,10 @@ object Dimens {
     /** Height of a layer row. */
     val layerRow: Dp = 48.dp
 
-    /** Gaps: tight (between icon buttons), normal (between rows), wide (between groups). */
-    val gapTight: Dp = 2.dp
-    val gap: Dp = 4.dp
-    val gapWide: Dp = 8.dp
-
-    /** The spacing scale: every padding and gap is one of these six. */
-    val pad2: Dp = 2.dp
+    /** The spacing scale: every padding and gap is one of these three. */
     val pad4: Dp = 4.dp
     val pad8: Dp = 8.dp
-    val pad12: Dp = 12.dp
     val pad16: Dp = 16.dp
-    val pad24: Dp = 24.dp
 
     /** The text scale: values, small text, body, titles and headings. */
     val textValue: TextUnit = 10.sp

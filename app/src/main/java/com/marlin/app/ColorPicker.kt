@@ -74,8 +74,8 @@ private fun hueAt(g: PickerGeo, p: Offset): Float {
 }
 
 private fun DrawScope.marker(p: Offset) {
-    drawCircle(Color.Black.copy(alpha = 0.55f), Dimens.pad12.toPx(), p, style = Stroke(Dimens.hairline.toPx()))
-    drawCircle(Color.White, (Dimens.pad12 - Dimens.pad2).toPx(), p, style = Stroke(Dimens.pad2.toPx()))
+    drawCircle(Color.Black.copy(alpha = 0.55f), Dimens.pad8.toPx(), p, style = Stroke(Dimens.hairline.toPx()))
+    drawCircle(Color.White, (Dimens.pad8 - Dimens.pad4).toPx(), p, style = Stroke(Dimens.pad4.toPx()))
 }
 
 private fun hueColors(): List<Color> = List(7) { Color.hsv(it * 60f, 1f, 1f) }
@@ -146,7 +146,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                     Modifier
                         .weight(1f)
                         .height(Dimens.touch)
-                        .clip(RoundedCornerShape(Dimens.radiusChip))
+                        .clip(RoundedCornerShape(Dimens.radius))
                         .background(if (on) Soft.accent else Brush.linearGradient(listOf(Soft.tint, Soft.tint)))
                         .clickable { kind = i },
                     contentAlignment = Alignment.Center,
@@ -160,11 +160,11 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                 Modifier
                     .size(Dimens.pickerSize)
                     .pointerInput(kind) {
-                        val g = PickerGeo(size.width.toFloat(), Dimens.pad24.toPx())
+                        val g = PickerGeo(size.width.toFloat(), Dimens.pad16.toPx())
                         detectTapGestures { p -> touch(p, g, regionOf(p, g)) }
                     }
                     .pointerInput(kind) {
-                        val g = PickerGeo(size.width.toFloat(), Dimens.pad24.toPx())
+                        val g = PickerGeo(size.width.toFloat(), Dimens.pad16.toPx())
                         var region = 1
                         detectDragGestures(
                             onDragStart = { p ->
@@ -178,7 +178,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         )
                     },
             ) {
-                val ring = Dimens.pad24.toPx()
+                val ring = Dimens.pad16.toPx()
                 val g = PickerGeo(size.width, ring)
                 when (kind) {
                     0 -> {
@@ -238,7 +238,7 @@ private fun BarSlider(t: Float, colors: List<Color>, onChange: (Float) -> Unit) 
                 }
             },
     ) {
-        val bar = Dimens.pad12.toPx()
+        val bar = Dimens.pad8.toPx()
         val top = (size.height - bar) / 2f
         drawRoundRect(
             Brush.horizontalGradient(colors),

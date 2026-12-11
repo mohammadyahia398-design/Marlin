@@ -60,9 +60,9 @@ fun TransformDialog(editor: Editor, onClose: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                         for (y in listOf(0f, 0.5f, 1f)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                                 for (x in listOf(0f, 0.5f, 1f)) {
                                     SoftChip(
                                         selected = fx == x && fy == y,
@@ -77,7 +77,7 @@ fun TransformDialog(editor: Editor, onClose: () -> Unit) {
                             }
                         }
                     }
-                    Column(Modifier.padding(start = Dimens.pad12)) {
+                    Column(Modifier.padding(start = Dimens.pad8)) {
                         Text("النقطة المرجعية", fontSize = Dimens.textRead)
                         SoftChip(
                             selected = absolute,

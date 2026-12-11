@@ -41,6 +41,9 @@ object Palette {
     val white80 = Color(0xCCFFFFFF)
     val inkTrack = Color(0x241B1730)
 
+    /** The one disc behind a chosen button: translucent white on dark glass, faint ink on light. */
+    fun activeDisc(onDark: Boolean): Color = if (onDark) white20 else Soft.ink.copy(alpha = Dimens.activeInk)
+
     /** The layers panel's warm accent and its light back. */
     val layerOrange = Color(0xFFF09A38)
     val layerPeach = Color(0xFFFBE8C8)

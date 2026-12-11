@@ -43,7 +43,7 @@ fun PointBar(editor: Editor, open: (String) -> Unit, modifier: Modifier = Modifi
         Searchable("نقاط", entries)
         val shape = RoundedCornerShape(Dimens.radiusPanel)
         Row(
-            Modifier.padding(bottom = Dimens.pad8).glass(shape, dark = true, elevation = Dimens.elevationBar).padding(horizontal = Dimens.pad4, vertical = Dimens.pad2),
+            Modifier.padding(bottom = Dimens.pad8).glass(shape, dark = true, elevation = Dimens.elevation).padding(horizontal = Dimens.pad4, vertical = Dimens.pad4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTap(iconOf("إضافة نقطة"), "إضافة نقطة", onClick = { editor.addPointAfterActive() }, enabled = a != null, dark = true)

@@ -174,7 +174,7 @@ internal fun DrawScope.drawRulers(editor: Editor) {
         if (p.x < t) continue
         val major = i % div == 0
         drawLine(RulerEdge, Offset(p.x, t - (if (major) t * 0.6f else tick)), Offset(p.x, t), strokeWidth = hair)
-        if (major) c.drawText(v.roundToInt().toString(), p.x + Dimens.pad2.toPx(), t * 0.5f, paint)
+        if (major) c.drawText(v.roundToInt().toString(), p.x + Dimens.pad4.toPx(), t * 0.5f, paint)
     }
     // Left ruler, labels turned to read upward.
     for ((p, v, i) in rulerTicks(editor, Offset(t, 0f), Offset(t, size.height), !topX, if (topX) oy else ox, minor)) {
@@ -183,7 +183,7 @@ internal fun DrawScope.drawRulers(editor: Editor) {
         drawLine(RulerEdge, Offset(t - (if (major) t * 0.6f else tick), p.y), Offset(t, p.y), strokeWidth = hair)
         if (major) {
             val px = t * 0.5f
-            val py = p.y - Dimens.pad2.toPx()
+            val py = p.y - Dimens.pad4.toPx()
             c.save()
             c.rotate(-90f, px, py)
             c.drawText(v.roundToInt().toString(), px, py, paint)
@@ -199,7 +199,7 @@ internal fun DrawScope.drawRulers(editor: Editor) {
     val pad = Dimens.pad4.toPx()
     val wText = paint.measureText(label)
     val x = (at.x + Dimens.pad16.toPx()).coerceAtMost(size.width - wText - pad * 2f)
-    val y = (at.y - Dimens.pad24.toPx()).coerceAtLeast(t + pad)
+    val y = (at.y - Dimens.pad16.toPx()).coerceAtLeast(t + pad)
     drawRect(RulerBg, topLeft = Offset(x, y), size = Size(wText + pad * 2f, paint.textSize + pad * 2f))
     c.drawText(label, x + pad, y + pad + paint.textSize * 0.85f, paint)
 }

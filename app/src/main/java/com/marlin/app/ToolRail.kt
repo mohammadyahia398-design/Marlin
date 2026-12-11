@@ -57,8 +57,8 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     fun brush(label: String, mode: BrushMode) = RailTool(Tool.Pencil, label, { editor.brush.mode == mode }) { editor.useBrush(mode) }
     OnDark {
         Row(
-            modifier.padding(start = Dimens.pad2),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.pad2),
+            modifier.padding(start = Dimens.pad4),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
             verticalAlignment = Alignment.Top,
         ) {
         Column(
@@ -72,11 +72,11 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 // Gives up height first, so the color circles under it stay on screen.
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .glass(RoundedCornerShape(Dimens.pad24))
+                .glass(RoundedCornerShape(Dimens.pad16))
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = Dimens.pad4),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Dimens.pad2),
+            verticalArrangement = Arrangement.spacedBy(Dimens.pad4),
         ) {
             RailGroup(
                 editor, RailIcon.Select, "تحديد",
@@ -221,7 +221,7 @@ private fun RailButton(
 ) {
     IconTap(
         icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more,
-        iconSize = Dimens.iconInline, onLongClick = onLongClick,
+        iconSize = Dimens.iconSmall, onLongClick = onLongClick,
     )
 }
 

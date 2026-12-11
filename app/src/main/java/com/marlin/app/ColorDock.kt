@@ -26,7 +26,7 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
         else -> first.color
     }
     OnDark {
-        Box(Modifier.glass(CircleShape, elevation = Dimens.pad12).padding(Dimens.pad2)) {
+        Box(Modifier.glass(CircleShape, elevation = Dimens.pad8).padding(Dimens.pad4)) {
             Box(
                 Modifier.size(Dimens.touch).clickable { open("color") },
                 contentAlignment = Alignment.Center,
@@ -40,7 +40,7 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
                             Palette.coral,
                             Offset(size.width * 0.2f, size.height * 0.8f),
                             Offset(size.width * 0.8f, size.height * 0.2f),
-                            Dimens.pad2.toPx(),
+                            Dimens.pad4.toPx(),
                         )
                     } else {
                         drawCircle(Color(fill), r)

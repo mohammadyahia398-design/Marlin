@@ -92,7 +92,7 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
                 Modifier
                     .width(MenuWidth)
                     .heightIn(min = Dimens.touch)
-                    .clip(RoundedCornerShape(Dimens.radiusTile))
+                    .clip(RoundedCornerShape(Dimens.radius))
                     .then(if (unfolded) Modifier.background(Soft.tint) else Modifier)
                     .clickable { openSection = if (unfolded) null else section.title }
                     .padding(horizontal = Dimens.pad8),
@@ -122,13 +122,13 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
 private fun ToolRow(entry: MenuEntry, onClose: () -> Unit) {
     val active = entry.label.startsWith("✓ ")
     val tint = Soft.ink.copy(alpha = if (entry.enabled) 1f else 0.35f)
-    val shape = RoundedCornerShape(Dimens.radiusTile)
+    val shape = RoundedCornerShape(Dimens.radius)
     Row(
         Modifier
             .width(MenuWidth)
             .heightIn(min = Dimens.touch)
             .clip(shape)
-            .then(if (active) Modifier.background(Soft.ink.copy(alpha = Dimens.activeInk), shape) else Modifier)
+            .then(if (active) Modifier.background(Palette.activeDisc(false), shape) else Modifier)
             .clickable(enabled = entry.enabled) {
                 onClose()
                 entry.onClick()

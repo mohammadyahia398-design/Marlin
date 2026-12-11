@@ -52,7 +52,7 @@ fun DimensionLabel(editor: Editor, left: Int, top: Int, bottom: Int, modifier: M
     }
     val density = LocalDensity.current
     val pad = with(density) { Dimens.pad8.roundToPx() }
-    val gap = with(density) { Dimens.pad12.roundToPx() }
+    val gap = with(density) { Dimens.pad8.roundToPx() }
     val corners = (
         turned ?: listOf(
             Offset(box.left, box.top),

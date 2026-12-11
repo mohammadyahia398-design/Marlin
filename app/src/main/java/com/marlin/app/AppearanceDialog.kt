@@ -179,7 +179,7 @@ private fun Card(title: String, onDelete: () -> Unit, content: @Composable () ->
         Modifier
             .fillMaxWidth()
             .padding(vertical = Dimens.pad4)
-            .border(Dimens.hairline, Palette.gray300, RoundedCornerShape(Dimens.radiusThumb))
+            .border(Dimens.hairline, Palette.gray300, RoundedCornerShape(Dimens.radius))
             .padding(Dimens.pad8),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

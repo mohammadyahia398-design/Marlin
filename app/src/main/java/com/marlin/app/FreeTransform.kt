@@ -172,14 +172,14 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
     val rotWorld = rotatePx / s
     val rotTop = editor.rotTop(rotatePx)
     val v = if (rotTop) -1f else 1f
-    val thin = Dimens.pad2.toPx() * 0.75f / s
+    val thin = Dimens.pad4.toPx() * 0.75f / s
     // A very light shadow: the white handles stay visible over a white artboard.
     val shade = Palette.shade.copy(alpha = Palette.shade.alpha * 0.5f)
-    val lift = Dimens.pad2.toPx() / s
+    val lift = Dimens.pad4.toPx() / s
     // The shadow falls straight down on the screen, whatever the box is turned to.
     val drop = turnPoint(Offset(0f, lift), -angle)
     val corner = Dimens.pad8.toPx() * 0.7f * touch / s
-    val longHalf = Dimens.pad12.toPx() * 0.7f * touch / s
+    val longHalf = Dimens.pad8.toPx() * 0.7f * touch / s
     val shortHalf = Dimens.pad4.toPx() * 0.7f * touch / s
     rotate(angle, Offset.Zero) {
         drawRect(FtColor, Offset(b.left, b.top), Size(b.width(), b.height()), style = Stroke(width = thin))
@@ -216,7 +216,7 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
                         p.lineTo(c.x - leg - rad + shift.x, c.y + shift.y)
                         return p
                     }
-                    val line = Dimens.pad2.toPx() * 1.25f * touch / s
+                    val line = Dimens.pad4.toPx() * 1.25f * touch / s
                     drawPath(bracket(drop), shade, style = Stroke(width = line + lift, cap = StrokeCap.Round, join = StrokeJoin.Round))
                     drawPath(bracket(Offset.Zero), Color.White, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }

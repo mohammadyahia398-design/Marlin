@@ -92,9 +92,9 @@ fun IconTap(
         label = "press",
     )
     // The chosen button wears a soft round disc, never the accent color.
-    val shape: Shape = if (icon != null) (if (active) CircleShape else SquircleShape(4.0)) else RoundedCornerShape(Dimens.radiusChip)
+    val shape: Shape = if (icon != null) (if (active) CircleShape else SquircleShape(4.0)) else RoundedCornerShape(Dimens.radius)
     val fill: Brush = when {
-        active -> SolidColor(if (onDark) Palette.white20 else Soft.ink.copy(alpha = Dimens.activeInk))
+        active -> SolidColor(Palette.activeDisc(onDark))
         outlined -> SolidColor(if (onDark) Palette.white12 else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
@@ -123,7 +123,7 @@ fun IconTap(
                         quadraticTo(x, y, x, y - bend)
                         lineTo(x, y - arm)
                     }
-                    drawPath(corner, ink.copy(alpha = ink.alpha * 0.6f), style = Stroke(Dimens.pad2.toPx(), cap = StrokeCap.Round))
+                    drawPath(corner, ink.copy(alpha = ink.alpha * 0.6f), style = Stroke(Dimens.pad4.toPx(), cap = StrokeCap.Round))
                 }
             }
             // Always clickable, so a disabled button can still tell its name.
@@ -145,7 +145,7 @@ fun IconTap(
             val lift = with(LocalDensity.current) { Dimens.touch.roundToPx() }
             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -lift)) {
                 Box(Modifier.background(Soft.ink, RoundedCornerShape(50))) {
-                    Text(name, color = Color.White, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad12, vertical = Dimens.pad8))
+                    Text(name, color = Color.White, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad8))
                 }
             }
             LaunchedEffect(Unit) {

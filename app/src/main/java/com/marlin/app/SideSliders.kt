@@ -58,8 +58,8 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
     OnDark {
         Column(
             modifier
-                .glass(RoundedCornerShape(Dimens.pad24))
-                .padding(horizontal = Dimens.pad2, vertical = Dimens.pad8),
+                .glass(RoundedCornerShape(Dimens.pad16))
+                .padding(horizontal = Dimens.pad4, vertical = Dimens.pad8),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
@@ -114,7 +114,7 @@ private fun VSlider(
 ) {
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.pad2)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
         Text(shown, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)
         Box(
             Modifier

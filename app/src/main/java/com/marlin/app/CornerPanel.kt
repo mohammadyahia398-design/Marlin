@@ -66,7 +66,7 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
     val focus = LocalFocusManager.current
     val group = editor.cornerGroup()
     Box(Modifier.fillMaxSize().padding(top = top), contentAlignment = Alignment.TopCenter) {
-        SoftSurface(shape = RoundedCornerShape(Dimens.radiusBar), modifier = Modifier.onSizeChanged { onHeight(it.height) }) {
+        SoftSurface(shape = RoundedCornerShape(Dimens.radius), modifier = Modifier.onSizeChanged { onHeight(it.height) }) {
             Column(Modifier.padding(Dimens.pad8), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {
                     for (k in CornerKind.entries) {
