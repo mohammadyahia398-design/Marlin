@@ -28,6 +28,14 @@ object UiPrefs {
         private set
     var exportCustom = ""
         private set
+
+    /** Builder options: straight stroke, merge color from the swatches, instant apply. */
+    var buildStraight = false
+        private set
+    var buildSwatch = true
+        private set
+    var buildInstant = false
+        private set
     private var loaded = false
     private var app: Context? = null
 
@@ -43,6 +51,9 @@ object UiPrefs {
         lpWidth = p.getFloat("lpWidth", 4f)
         exportName = p.getString("exportName", "Marlin-logo") ?: "Marlin-logo"
         exportCustom = p.getString("exportCustom", "") ?: ""
+        buildStraight = p.getBoolean("buildStraight", false)
+        buildSwatch = p.getBoolean("buildSwatch", true)
+        buildInstant = p.getBoolean("buildInstant", false)
         NewShapeColor.value = p.getLong("shapeColor", SHAPE_COLOR_INITIAL)
     }
 
@@ -59,6 +70,18 @@ object UiPrefs {
         ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
             .putFloat("gap", gap)
             .putFloat("lpWidth", edge)
+            .apply()
+    }
+
+    fun keepBuilder(ctx: Context, straight: Boolean, swatch: Boolean, instant: Boolean) {
+        if (straight == buildStraight && swatch == buildSwatch && instant == buildInstant) return
+        buildStraight = straight
+        buildSwatch = swatch
+        buildInstant = instant
+        ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("buildStraight", straight)
+            .putBoolean("buildSwatch", swatch)
+            .putBoolean("buildInstant", instant)
             .apply()
     }
 

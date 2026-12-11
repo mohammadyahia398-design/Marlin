@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,12 +17,14 @@ private val BuilderColors = longArrayOf(
     0xFF1F2937, 0xFFFFFFFF, 0xFFDC2626, 0xFFF59E0B, 0xFF16A34A, 0xFF0D9488, 0xFF2563EB, 0xFF7C3AED,
 )
 
+/** The builder's colors: the fixed ones, then the saved ones. */
+fun builderPalette(ctx: Context): List<Long> = BuilderColors.toList() + Swatches.load(ctx).filter { it !in BuilderColors }
+
 /** Color circles of the builder (the saved colors follow the fixed ones); tapping the chosen one again goes back to automatic. */
 @Composable
 fun BuilderSwatches(editor: Editor) {
     val ctx = LocalContext.current.applicationContext
-    val saved = Swatches.load(ctx).filter { it !in BuilderColors }
-    for (c in BuilderColors.toList() + saved) {
+    for (c in builderPalette(ctx)) {
         val chosen = editor.buildColor == c
         Box(
             Modifier

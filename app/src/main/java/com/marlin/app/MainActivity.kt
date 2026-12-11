@@ -282,6 +282,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     remember { UiPrefs.load(context) }
     remember(editor) { editor.restoreToolSizes(UiPrefs.gapSize, UiPrefs.lpWidth) }
     LaunchedEffect(editor, editor.gapSize, editor.lpWidth) { UiPrefs.keepToolSizes(context, editor.gapSize, editor.lpWidth) }
+    remember(editor) { editor.restoreBuilder(UiPrefs.buildStraight, UiPrefs.buildSwatch, UiPrefs.buildInstant) }
+    LaunchedEffect(editor, editor.buildStraight, editor.buildMergeSwatch, editor.buildInstant) {
+        UiPrefs.keepBuilder(context, editor.buildStraight, editor.buildMergeSwatch, editor.buildInstant)
+    }
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
@@ -362,9 +366,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         editor.tool == Tool.Slice ->
                             if (editor.slices.isEmpty()) "اسحب على اللوحة لرسم شريحة. كل شريحة تُصدَّر صورة PNG مستقلة. إصبعان للتكبير" else "المس شريحة لتحديدها، أو اسحب لرسم أخرى، ثم «تصدير الشرائح»"
                         editor.tool == Tool.Squares -> "المس أو اسحب لتعبئة المربعات، ثم «تم». إصبعان للتكبير"
-                        editor.tool == Tool.Builder -> when (editor.buildMode) {
-                            BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. «سدّ الفجوات» يغلق الفتحات الصغيرة. ثم «تم»"
-                            BuildMode.Delete -> "المس أو اسحب فوق الأجزاء لحذفها"
+                        editor.tool == Tool.Builder -> when (editor.buildActing) {
+                            BuildMode.Merge -> "اسحب فوق الأجزاء لدمجها، أو المس جزءًا لفصله. ضغطة طويلة ثم سحب: حذف مؤقت. ثم «تم»"
+                            BuildMode.Delete -> if (editor.buildHeld) "حذف مؤقت: اسحب فوق الأجزاء، والرفع يعيد الوضع السابق" else "المس أو اسحب فوق الأجزاء لحذفها"
                             BuildMode.Paint -> "اختر لونًا ثم المس الأجزاء"
                         }
                         editor.tool == Tool.Point && editor.pointMulti && editor.single != null ->

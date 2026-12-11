@@ -168,6 +168,39 @@ class Editor {
     var buildColor by mutableStateOf<Long?>(null)
         private set
 
+    /** A long press turned the stroke into a passing delete; lifting the finger goes back to [buildMode]. */
+    var buildHeld by mutableStateOf(false)
+        private set
+
+    /** What the stroke under the finger does now. */
+    val buildActing: BuildMode get() = if (buildHeld) BuildMode.Delete else buildMode
+
+    /** Where the finger is (world), for the color circle beside it; null when no finger is down. */
+    var buildAt by mutableStateOf<Offset?>(null)
+        private set
+
+    /** The piece under the finger, framed before anything is applied. */
+    var buildHover by mutableStateOf<Int?>(null)
+        private set
+
+    /** A stroke takes the pieces on a straight line from where it began. */
+    var buildStraight by mutableStateOf(false)
+        private set
+
+    /** A merge takes the chosen swatch color (true) or the color of the drawing (false). */
+    var buildMergeSwatch by mutableStateOf(true)
+        private set
+
+    /** Every stroke is written into the drawing at once, without «تم». */
+    var buildInstant by mutableStateOf(false)
+        private set
+
+    /** The color the stroke gives: none for a merge that keeps the drawing's color. */
+    val buildInk: Long? get() = if (buildActing == BuildMode.Merge && !buildMergeSwatch) null else buildColor
+
+    /** Beside [buildPast]: whether that step also wrote into the drawing (instant apply). */
+    private var buildSaved = listOf<Boolean>()
+
     /** Openings up to this wide count as closed in the builder; 0 = off. */
     var gapSize by mutableFloatStateOf(0f)
         private set
@@ -620,7 +653,10 @@ class Editor {
         }
         if (build != null) {
             val before = buildPast.lastOrNull() ?: return
+            val wrote = buildSaved.lastOrNull() == true
             buildPast = buildPast.dropLast(1)
+            buildSaved = buildSaved.dropLast(1)
+            if (wrote) undoShapes()
             build = before
             message = null
             return
@@ -647,6 +683,17 @@ class Editor {
         selectedIds = emptyList()
         boxAngles = anglesFor(last, lastAngles)
         message = null
+    }
+
+    /** Takes the drawing one step back without a redo step (an instant builder stroke). */
+    private fun undoShapes() {
+        val last = history.lastOrNull() ?: return
+        val lastAngles = historyAngles.lastOrNull()
+        history = history.dropLast(1)
+        historyAngles = historyAngles.dropLast(1)
+        shapes = last
+        selectedIds = emptyList()
+        boxAngles = anglesFor(last, lastAngles)
     }
 
     fun redo() {
@@ -2395,7 +2442,9 @@ class Editor {
         }
         build = state
         buildPast = emptyList()
+        buildSaved = emptyList()
         buildStroke = emptyList()
+        buildHeld = false
         buildMode = BuildMode.Merge
         selectedIds = emptyList()
         multiSelect = false
@@ -2466,6 +2515,7 @@ class Editor {
         gapSize = v
         build = next
         buildPast = emptyList()
+        buildSaved = emptyList()
         buildStroke = emptyList()
         message = null
     }
@@ -2475,13 +2525,74 @@ class Editor {
         message = null
     }
 
+    /** Steps through [palette] by [step]; from automatic the first step lands on an end. */
+    fun cycleBuildColor(palette: List<Long>, step: Int) {
+        if (palette.isEmpty()) return
+        val i = buildColor?.let { palette.indexOf(it) } ?: -1
+        val n = palette.size
+        val next = if (i < 0) (if (step > 0) 0 else n - 1) else ((i + step) % n + n) % n
+        chooseBuildColor(palette[next])
+    }
+
+    fun toggleBuildStraight() {
+        buildStraight = !buildStraight
+        message = null
+    }
+
+    fun toggleBuildMergeSwatch() {
+        buildMergeSwatch = !buildMergeSwatch
+        message = null
+    }
+
+    fun toggleBuildInstant() {
+        buildInstant = !buildInstant
+        message = null
+    }
+
+    /** Brings back the builder options kept on the device. */
+    fun restoreBuilder(straight: Boolean, swatch: Boolean, instant: Boolean) {
+        buildStraight = straight
+        buildMergeSwatch = swatch
+        buildInstant = instant
+    }
+
+    /** The finger at [p] (world), or lifted (null): frames the piece under it. */
+    fun buildPoint(p: Offset?) {
+        buildAt = p
+        buildHover = if (p == null) null else build?.regionAt(p)?.id
+    }
+
+    /** A long press: the stroke deletes until the finger lifts. */
+    fun buildHold(on: Boolean) {
+        buildHeld = on
+        buildPreview = null
+        message = null
+    }
+
+    /** A straight stroke from [a] to [b]: the pieces on the line, in order. */
+    fun buildLine(a: Offset, b: Offset) {
+        val state = build ?: return
+        val ids = ArrayList<Int>()
+        for (q in listOf(a) + strokeSamples(a, b, 4f / scale)) {
+            val r = state.regionAt(q) ?: continue
+            if (r.id !in ids) ids.add(r.id)
+        }
+        if (ids == buildStroke) return
+        var acc: android.graphics.Path? = null
+        if (buildActing == BuildMode.Merge) {
+            for (k in 2..ids.size) acc = state.previewGrow(acc, ids.take(k)) ?: break
+        }
+        buildStroke = ids
+        buildPreview = acc
+    }
+
     /** Adds the piece under [p] to the stroke; false when there is none there. */
     fun buildTouch(p: Offset): Boolean {
         val state = build ?: return false
         val r = state.regionAt(p) ?: return false
         if (r.id !in buildStroke) {
             buildStroke = buildStroke + r.id
-            buildPreview = if (buildMode == BuildMode.Merge) state.previewGrow(buildPreview, buildStroke) else null
+            buildPreview = if (buildActing == BuildMode.Merge) state.previewGrow(buildPreview, buildStroke) else null
         }
         return true
     }
@@ -2505,32 +2616,78 @@ class Editor {
     fun buildCancelStroke() {
         buildStroke = emptyList()
         buildPreview = null
+        buildHeld = false
     }
 
     fun buildRelease() {
         val state = build ?: return
+        val mode = buildActing
+        val color = buildInk
+        buildHeld = false
         val ids = buildStroke
         buildStroke = emptyList()
         buildPreview = null
         if (ids.isEmpty()) return
-        if (buildMode == BuildMode.Paint && buildColor == null) {
+        if (mode == BuildMode.Paint && color == null) {
             message = "اختر لونًا من الدوائر أولًا"
             return
         }
-        val next = state.apply(ids, buildMode, buildColor)
+        val next = state.apply(ids, mode, color)
         if (next == null) {
             message = "تعذّر الدمج، جرّب أجزاء أقل"
             return
         }
+        if (buildInstant && next.changed) {
+            val past = buildPast
+            val saved = buildSaved
+            message = null
+            if (!buildCommit(next)) {
+                message = "تعذّر تطبيق النتيجة، لم يتغير الرسم"
+                return
+            }
+            if (build != null) {
+                buildPast = (past + state).takeLast(50)
+                buildSaved = (saved + true).takeLast(50)
+            }
+            return
+        }
         buildPast = (buildPast + state).takeLast(50)
+        buildSaved = (buildSaved + false).takeLast(50)
         build = next
         message = null
+    }
+
+    /**
+     * Instant apply: writes [state] into the drawing as one undo step and goes on in the same session
+     * (same mode) over what came out. False when the result cannot be written.
+     */
+    private fun buildCommit(state: BuildState): Boolean {
+        val (list, made) = state.finish(shapes, nextId) ?: return false
+        remember()
+        nextId += made.size
+        shapes = list
+        val alive = shapes.map { it.id }.toSet()
+        buildWalls = buildWalls.filter { it in alive }
+        val ids = state.sources.filter { it in alive }.toSet() + made
+        val next = if (ids.isEmpty()) null else builderStart(ids, gapSize)
+        if (next == null) {
+            cancelBuild()
+            selectedIds = made
+            message = "انتهت جلسة البنّاء: لا أجزاء باقية"
+            return true
+        }
+        build = next
+        return true
     }
 
     fun cancelBuild() {
         build = null
         buildPast = emptyList()
+        buildSaved = emptyList()
         buildStroke = emptyList()
+        buildHeld = false
+        buildAt = null
+        buildHover = null
         buildPreview = null
         buildTrial = null
         if (tool == Tool.Builder) tool = Tool.Select

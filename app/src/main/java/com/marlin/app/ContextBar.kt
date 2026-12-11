@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 
 /** Options of the current tool, or of the selection. */
 @Composable
@@ -52,6 +53,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
         }
         Tool.Builder -> {
             ActionRow { BuilderSwatches(editor) }
+            val palette = builderPalette(LocalContext.current.applicationContext)
             ActionBar(9) {
                 for (m in BuildMode.entries) {
                     add(if (editor.buildMode == m) "✓ ${m.label}" else m.label) { editor.chooseBuildMode(m) }
@@ -60,6 +62,11 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
                     add(if (editor.gapSize == v) "✓ فجوات: $name" else "فجوات: $name") { editor.pickGapPreset(v) }
                 }
                 more(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات") { open("gaps") }
+                more("اللون السابق") { editor.cycleBuildColor(palette, -1) }
+                more("اللون التالي") { editor.cycleBuildColor(palette, 1) }
+                more(if (editor.buildMergeSwatch) "لون الدمج: الحوامل" else "لون الدمج: الرسم") { editor.toggleBuildMergeSwatch() }
+                more(if (editor.buildStraight) "✓ خط مستقيم" else "خط مستقيم") { editor.toggleBuildStraight() }
+                more(if (editor.buildInstant) "✓ تطبيق فوري" else "تطبيق فوري") { editor.toggleBuildInstant() }
                 add("تم", pinned = true) { editor.finishBuild() }
                 add("إلغاء", pinned = true) { editor.cancelBuild() }
             }

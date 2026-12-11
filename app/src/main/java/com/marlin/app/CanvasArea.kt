@@ -476,7 +476,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             if (trial != null) {
                 drawRegions(trial, emptyList(), editor.buildMode, null, null, s)
             } else if (build != null) {
-                drawRegions(build, editor.buildStroke, editor.buildMode, editor.buildPreview, editor.buildColor, s)
+                drawRegions(
+                    build, editor.buildStroke, editor.buildActing, editor.buildPreview, editor.buildInk, s,
+                    editor.buildHover, editor.buildAt,
+                )
             }
             editor.lpPreview?.let { lp ->
                 val path = lp.asComposePath()
@@ -745,6 +748,8 @@ private fun DrawScope.drawRegions(
     union: android.graphics.Path?,
     color: Long?,
     s: Float,
+    hover: Int? = null,
+    finger: Offset? = null,
 ) {
     val mark = if (mode == BuildMode.Delete) Palette.red else SelectColor
     for (r in state.regions) {
@@ -761,6 +766,7 @@ private fun DrawScope.drawRegions(
         val path = union.asComposePath()
         drawPath(path, fill)
         drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+        builderMarks(state, mode, color, s, hover, finger, mark)
         return
     }
     for (r in hit) {
@@ -772,9 +778,37 @@ private fun DrawScope.drawRegions(
         }
         drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s, pathEffect = if (mode == BuildMode.Delete) dash else null))
     }
+    builderMarks(state, mode, color, s, hover, finger, mark)
 }
 
-/** Builder: a finger that starts on a piece strokes over pieces, elsewhere it pans; two fingers zoom. */
+/** The piece under the finger framed, and the stroke's color in a circle above the finger. */
+private fun DrawScope.builderMarks(
+    state: BuildState,
+    mode: BuildMode,
+    color: Long?,
+    s: Float,
+    hover: Int?,
+    finger: Offset?,
+    mark: Color,
+) {
+    val under = hover?.let { id -> state.regions.firstOrNull { it.id == id } }
+    if (under != null) {
+        val path = under.shape.path.asComposePath()
+        drawPath(path, Color.White, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
+        drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+    }
+    if (finger == null || color == null || mode == BuildMode.Delete) return
+    val at = finger + Offset(0f, -Dimens.thumbBig.toPx() / s)
+    val r = Dimens.thumbSmall.toPx() / 2f / s
+    drawCircle(Color(color), radius = r, center = at)
+    drawCircle(Color.White, radius = r, center = at, style = Stroke(width = Dimens.rim.toPx() * 2f / s))
+    drawCircle(BoardBorder, radius = r + Dimens.rim.toPx() / s, center = at, style = Stroke(width = Dimens.hairline.toPx() / s))
+}
+
+/**
+ * Builder: a finger that starts on a piece strokes over pieces, elsewhere it draws a rectangle; two
+ * fingers zoom. A press held still first turns the stroke into a delete until the finger lifts.
+ */
 private suspend fun AwaitPointerEventScope.builderGesture(
     editor: Editor,
     down: PointerInputChange,
@@ -782,10 +816,50 @@ private suspend fun AwaitPointerEventScope.builderGesture(
 ) {
     val start = editor.toWorld(down.position)
     var last = start
+    editor.buildPoint(start)
     val onPiece = editor.buildTouch(last)
     var multi = false
     var dragged = false
-    while (true) {
+    var lifted = false
+    fun step(pos: Offset) {
+        val now = editor.toWorld(pos)
+        editor.buildPoint(now)
+        if (onPiece) {
+            if (editor.buildStraight) editor.buildLine(start, now) else editor.buildDrag(last, now)
+            last = now
+        } else {
+            editor.pick.marquee = start to now
+        }
+    }
+    val early: Press? = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        var result: Press? = null
+        while (result == null) {
+            val event = awaitPointerEvent()
+            val pressed = event.changes.count { it.pressed }
+            val travel = event.changes.first().position - down.position
+            event.changes.forEach { it.consume() }
+            result = when {
+                pressed >= 2 -> Press.Multi
+                pressed == 0 -> Press.Tap
+                travel.getDistance() > slop -> Press.Drag
+                else -> null
+            }
+        }
+        result
+    }
+    when (early) {
+        null -> editor.buildHold(true)
+        Press.Tap -> lifted = true
+        Press.Multi -> {
+            multi = true
+            editor.buildCancelStroke()
+        }
+        Press.Drag -> {
+            dragged = true
+            step(currentEvent.changes.first().position)
+        }
+    }
+    while (!lifted) {
         val event = awaitPointerEvent()
         val pressed = event.changes.count { it.pressed }
         if (pressed >= 2) {
@@ -794,24 +868,15 @@ private suspend fun AwaitPointerEventScope.builderGesture(
             editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
         } else if (!multi && pressed == 1) {
             val ch = event.changes.first()
-            val total = ch.position - down.position
-            if (!dragged && total.getDistance() > slop) dragged = true
-            if (dragged) {
-                if (onPiece) {
-                    val now = editor.toWorld(ch.position)
-                    editor.buildDrag(last, now)
-                    last = now
-                } else {
-                    // Off the pieces a drag draws a rectangle; two fingers move the view.
-                    editor.pick.marquee = start to editor.toWorld(ch.position)
-                }
-            }
+            if (!dragged && (ch.position - down.position).getDistance() > slop) dragged = true
+            if (dragged) step(ch.position) else editor.buildPoint(editor.toWorld(ch.position))
         }
         event.changes.forEach { it.consume() }
         if (pressed == 0) break
     }
     val box = editor.pick.marquee
     editor.pick.marquee = null
+    editor.buildPoint(null)
     if (multi) return
     if (!onPiece && box != null) editor.buildRect(box.first, box.second) else editor.buildRelease()
 }
