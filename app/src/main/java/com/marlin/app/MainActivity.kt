@@ -308,12 +308,12 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Soft.cream)
+            .background(Palette.canvasBack)
             .systemBarsPadding(),
     ) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Soft.cream))
+                CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Palette.canvasBack))
                 DimensionLabel(editor, left = railW, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
                 SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { Dimens.pad12.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.

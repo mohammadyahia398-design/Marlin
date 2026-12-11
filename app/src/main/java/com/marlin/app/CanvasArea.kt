@@ -60,7 +60,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
     Canvas(
         modifier = modifier
             .clipToBounds()
-            .background(Soft.cream)
+            .background(Palette.canvasBack)
             .onSizeChanged { editor.leftInset = inset; editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
             .pointerInput(Unit) {
                 // Watches every touch without consuming it: the bars fade while a finger moves, and a
