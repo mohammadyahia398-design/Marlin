@@ -37,7 +37,6 @@ object Dimens {
     val thumbBig: Dp = 64.dp
     val contentMax: Dp = 640.dp
     val pickerSize: Dp = 220.dp
-    val railTop: Dp = 50.dp
     val railTopCompact: Dp = 46.dp
     val sliderTrack: Dp = 116.dp
     val sliderTrackCompact: Dp = 84.dp
@@ -47,7 +46,7 @@ object Dimens {
     /** The rim of a ring or a round button. */
     val rim: Dp = 1.5.dp
 
-    /** Dialogs and menus: corner radius, widest width, tallest height; the one shadow height; the tall field; the width where the top bar turns roomy. */
+    /** Dialogs and menus: corner radius, widest width, tallest height; the one shadow height; the tall field. */
     val radiusDialog: Dp = 28.dp
     val dialogMax: Dp = 420.dp
     val popupMax: Dp = 280.dp
@@ -55,7 +54,6 @@ object Dimens {
     val menuWidth: Dp = 220.dp
     val elevation: Dp = 12.dp
     val fieldTall: Dp = 56.dp
-    val topRoomy: Dp = 336.dp
 
     /** Canvas marks: line widths, dot radii and dash lengths drawn over the artboard (before dividing by the zoom). */
     val strokeMid: Dp = 2.dp

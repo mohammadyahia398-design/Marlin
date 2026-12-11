@@ -99,36 +99,3 @@ private fun DockRound(icon: Int, name: String, active: Boolean, onClick: () -> U
         }
     }
 }
-
-/** The name of the tool in use, as the side rail writes it. */
-private fun toolTitle(editor: Editor): String = when (editor.tool) {
-    Tool.Select -> "تحديد"
-    Tool.Circle -> "دائرة"
-    Tool.Square -> "مربع"
-    Tool.Line -> "خط"
-    Tool.Corner -> "زوايا"
-    Tool.Point -> "نقاط"
-    Tool.Pen -> if (editor.curvature) "انحناء" else "قلم"
-    Tool.Board -> "بورد"
-    Tool.Builder -> "بنّاء"
-    Tool.Squares -> "مربعات"
-    Tool.Knife -> "سكين"
-    Tool.Measure -> "قياس المسافة"
-    Tool.Gradient -> "تدرج"
-    Tool.LivePaint -> "سطل Live Paint"
-    Tool.Slice -> "شرائح"
-    Tool.Pencil -> when (editor.brush.mode) {
-        BrushMode.Pencil -> "قلم حر"
-        BrushMode.Blob -> "فرشاة الكتلة"
-        BrushMode.Eraser -> "ممحاة"
-        BrushMode.PathEraser -> "ممحاة المسار"
-        BrushMode.Scissors -> "مقص"
-        BrushMode.Scallop -> "تقشير"
-        BrushMode.Crystallize -> "تبلور"
-        BrushMode.Wrinkle -> "تجعيد"
-        BrushMode.Warp -> "دفع"
-        BrushMode.Twirl -> "دوّامة"
-        BrushMode.Pucker -> "تقعير"
-        BrushMode.Bloat -> "انتفاخ"
-    }
-}

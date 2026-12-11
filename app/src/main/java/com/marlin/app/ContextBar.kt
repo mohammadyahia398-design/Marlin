@@ -222,16 +222,11 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
             MenuButton(groups[0].title, true, groups[0].entries)
             return@ActionRow
         }
-        // The four shortcuts; every menu waits under «⋯».
-        IconTap(iconOf("نسخ الشكل"), "نسخ الشكل", onClick = { editor.duplicateSelected() }, outlined = true)
-        IconTap(iconOf("قلب أفقي"), "قلب أفقي", onClick = { editor.flipSelected(true) }, outlined = true)
-        IconTap(iconOf("تدوير 90"), "تدوير 90", onClick = { editor.rotateSelected(90f) }, outlined = true)
+        // Style, transform and order stay in sight; the rest waits under «⋯». The four quick actions float under the selection.
+        val shown = listOf("نمط", "تحويل", "ترتيب")
+        for (g in selectionMore(groups, sel.size)) if (g.title in shown) MenuButton(g.title, true, g.entries)
         Searchable("", listOf(MenuEntry("حذف", true) { editor.deleteSelected() }))
-        IconTap(
-            iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() },
-            outlined = true, tint = Soft.danger.copy(alpha = 0.75f),
-        )
-        MoreMenu(selectionMore(groups, sel.size))
+        MoreMenu(selectionMore(groups, sel.size), shown)
     }
 }
 
@@ -293,12 +288,12 @@ private fun PointContext(editor: Editor, open: (String) -> Unit) {
     }
 }
 
-/** «⋯»: the other selection menus as folding sections, so every command stays two taps away. */
+/** «⋯»: the selection menus as folding sections, so every command stays two taps away; the [shown] ones are already searchable from their own button. */
 @Composable
-private fun MoreMenu(groups: List<ToolGroup>) {
+private fun MoreMenu(groups: List<ToolGroup>, shown: List<String> = emptyList()) {
     var open by remember { mutableStateOf(false) }
     // A menu that cannot work now (as «دمج» with one shape) offers nothing to the search, as its button did.
-    for (g in groups) Searchable(g.title, if (g.entries.none { it.enabled }) emptyList() else g.entries)
+    for (g in groups) if (g.title !in shown) Searchable(g.title, if (g.entries.none { it.enabled }) emptyList() else g.entries)
     Box {
         IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { open = true }, outlined = true)
         PopMenu(

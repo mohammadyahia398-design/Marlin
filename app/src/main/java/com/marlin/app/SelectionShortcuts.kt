@@ -1,10 +1,13 @@
 package com.marlin.app
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -48,31 +51,31 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
         }.glass(RoundedCornerShape(Dimens.radius)),
     ) {
         OnDark {
-        Column {
+            var more by remember { mutableStateOf(false) }
+            val many = editor.selectedIds.size >= 2
+            val rest = listOf(
+                MenuEntry("قلب عمودي") { editor.flipSelected(false) },
+                MenuEntry("تدوير -90°") { editor.rotateSelected(-90f) }.withIcon(LucideR.drawable.lucide_ic_rotate_ccw_square),
+                MenuEntry("للأمام") { editor.bringToFront() },
+                MenuEntry("للخلف") { editor.sendToBack() },
+                MenuEntry("تجميع", many) { editor.groupSelected() },
+                MenuEntry("فك التجميع", many) { editor.ungroupSelected() },
+            )
             Row {
-                Shortcut("تكرار", "تكرار", LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
-                Shortcut("حذف", "حذف") { editor.deleteSelected() }
-                Shortcut("قلب أفقي", "أفقي") { editor.flipSelected(true) }
-                Shortcut("قلب عمودي", "عمودي") { editor.flipSelected(false) }
-            }
-            Row {
-                Shortcut("تدوير +90°", "+90°", LucideR.drawable.lucide_ic_rotate_cw_square) { editor.rotateSelected(90f) }
-                Shortcut("تدوير -90°", "-90°", LucideR.drawable.lucide_ic_rotate_ccw_square) { editor.rotateSelected(-90f) }
-                Shortcut("للمقدمة", "للأمام") { editor.bringToFront() }
-                Shortcut("للخلف", "للخلف") { editor.sendToBack() }
-            }
-            if (editor.selectedIds.size >= 2) {
-                Row {
-                    Shortcut("تجميع", "تجميع") { editor.groupSelected() }
-                    Shortcut("فك التجميع", "فك") { editor.ungroupSelected() }
+                Shortcut("تكرار", LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
+                Shortcut("حذف", tint = Soft.danger.copy(alpha = 0.75f)) { editor.deleteSelected() }
+                Shortcut("قلب أفقي") { editor.flipSelected(true) }
+                Shortcut("تدوير +90°", LucideR.drawable.lucide_ic_rotate_cw_square) { editor.rotateSelected(90f) }
+                Box {
+                    IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { more = true })
+                    PopMenu(more, rest) { more = false }
                 }
             }
-        }
         }
     }
 }
 
 @Composable
-private fun Shortcut(label: String, short: String, icon: Int? = iconOf(label), onClick: () -> Unit) {
-    IconTap(icon, label, onClick = onClick, value = short)
+private fun Shortcut(label: String, icon: Int? = iconOf(label), tint: Color? = null, onClick: () -> Unit) {
+    IconTap(icon, label, onClick = onClick, tint = tint)
 }

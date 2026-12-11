@@ -26,8 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Three dark capsules over the canvas: back; the layers panel;
- * then the wrench (every command, in sections) and «…» (project name, clipboard, delete, order, help).
+ * One slim dark capsule over the canvas: back, the layers panel,
+ * the wrench (every command, in sections) and «…» (project name, clipboard, delete, order, help).
  */
 @Composable
 fun TopBar(
@@ -58,19 +58,15 @@ fun TopBar(
         BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = if (LocalCompact.current) Dimens.pad4 else Dimens.pad4)) {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Capsule {
                     IconTap(LucideR.drawable.lucide_ic_chevron_left, "رجوع", onClick = onBack)
-                }
-                Capsule {
                     IconTap(LucideR.drawable.lucide_ic_layers, "اللوحة", active = panelOpen, onClick = {
                         editor.selectTool(Tool.Select)
                         open("layers")
                     })
-                }
-                Capsule {
                     Box {
                         IconTap(R.drawable.ic_marlin_wrench, "أدوات", onClick = { toolsOpen = true })
                         ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
@@ -102,7 +98,7 @@ fun TopBar(
     }
 }
 
-/** One dark rounded group of the top bar. */
+/** The one dark rounded group of the top bar. */
 @Composable
 private fun Capsule(content: @Composable RowScope.() -> Unit) {
     Row(
