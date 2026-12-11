@@ -120,7 +120,6 @@ class FileActions(
     val onPdf: () -> Unit,
     val onSvg: () -> Unit,
     val onBrushSvg: () -> Unit,
-    val onTemplates: () -> Unit,
     val onProjects: () -> Unit,
     val onRemoveImage: () -> Unit,
 )
@@ -145,7 +144,7 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
         view.add(MenuEntry("مسافة الشبكة: ${fmt(editor.guideStep)}") { open("guideGrid") })
     }
     view.add(MenuEntry(editor.golden.label) { editor.cycleGolden() })
-    view.add(MenuEntry("شبكة الشعار…") { open("logoGrid") })
+    view.add(MenuEntry("شبكة الشعار…") { open("logoGrid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3))
     view.add(MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() })
     if (editor.rulersOn) {
         view.add(MenuEntry(if (editor.guidesLocked) "✓ قفل الأدلة" else "قفل الأدلة") { editor.toggleGuidesLock() })
@@ -172,9 +171,9 @@ fun windowEntries(editor: Editor, context: Context, open: (String) -> Unit): Lis
     MenuEntry("الطبقات") {
         editor.selectTool(Tool.Select)
         open("layers")
-    },
-    MenuEntry("تخصيص الشريط") { open("railCustom") },
-    MenuEntry("إعادة الواجهة") { UiPrefs.reset(context) },
+    }.withIcon(LucideR.drawable.lucide_ic_layers),
+    MenuEntry("تخصيص الشريط") { open("railCustom") }.withIcon(LucideR.drawable.lucide_ic_settings_2),
+    MenuEntry("إعادة الواجهة") { UiPrefs.reset(context) }.withIcon(LucideR.drawable.lucide_ic_refresh_cw),
 )
 
 fun symbolEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> = listOf(
@@ -195,10 +194,9 @@ fun fileEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): L
         MenuEntry("مشاركة", visible) { open("share") },
         MenuEntry("معاينة", visible) { open("preview") },
         MenuEntry("صورة مرجعية", onClick = actions.onImage),
-        MenuEntry("صورة مرجعية من PDF", onClick = actions.onPdf),
+        MenuEntry("صورة مرجعية من PDF", onClick = actions.onPdf).withIcon(LucideR.drawable.lucide_ic_file_input),
         MenuEntry("استيراد SVG", onClick = actions.onSvg),
-        MenuEntry("قوالب من Google", onClick = actions.onTemplates),
-        MenuEntry("استيراد SVG من رابط") { open("svgUrl") },
+        MenuEntry("استيراد SVG من رابط") { open("svgUrl") }.withIcon(LucideR.drawable.lucide_ic_link),
         MenuEntry("فرشاة من ملف SVG", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(LucideR.drawable.lucide_ic_brush),
     )
     if (actions.hasImage) {

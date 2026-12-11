@@ -332,17 +332,6 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onPdf = { pdfLauncher.launch(arrayOf("application/pdf")) },
                     onSvg = { svgLauncher.launch(arrayOf("*/*")) },
                     onBrushSvg = { brushSvgLauncher.launch(arrayOf("*/*")) },
-                    onTemplates = {
-                        try {
-                            val q = android.net.Uri.encode("mockup template svg free download")
-                            context.startActivity(
-                                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=$q"))
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        } catch (e: Exception) {
-                            flash("تعذّر فتح المتصفح")
-                        }
-                    },
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )

@@ -143,7 +143,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     plain(Tool.LivePaint, "سطل Live Paint"),
                     plain(Tool.Gradient, "تدرج"),
                 ),
-                listOf(MenuEntry("خيارات البنّاء") { open("builderopts") }),
+                listOf(MenuEntry("خيارات البنّاء") { open("builderopts") }.withIcon(LucideR.drawable.lucide_ic_sliders_horizontal)),
                 shown = "بناء" !in UiPrefs.hiddenQuick,
                 // A second tap on the builder in use opens its options; a long press opens the group.
                 secondTap = { open("builderopts") },

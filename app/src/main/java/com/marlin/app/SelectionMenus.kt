@@ -79,7 +79,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("قص بخط", lines == 1) { editor.cutByLine() },
                 MenuEntry("قناع القص") { editor.clipSelected() },
                 MenuEntry("قناع الشفافية") { editor.makeOpacityMask() },
-                MenuEntry("تحرير القناع", sel.size == 1 && sel[0].mask != null) { editor.maskEditBegin() },
+                MenuEntry("تحرير القناع", sel.size == 1 && sel[0].mask != null) { editor.maskEditBegin() }.withIcon(LucideR.drawable.lucide_ic_venetian_mask),
                 MenuEntry("إطلاق قناع الشفافية", sel.any { it.mask != null }) { editor.releaseOpacityMask() },
                 MenuEntry("عكس قناع الشفافية", sel.any { it.mask != null }) { editor.editOpacityMask(true) },
                 MenuEntry("قناع الشفافية: تبديل القص", sel.any { it.mask != null }) { editor.editOpacityMask(false) },
