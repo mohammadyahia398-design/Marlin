@@ -221,7 +221,7 @@ private fun RailButton(
 ) {
     IconTap(
         icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more,
-        iconSize = Dimens.iconSmall, onLongClick = onLongClick,
+        onLongClick = onLongClick,
     )
 }
 

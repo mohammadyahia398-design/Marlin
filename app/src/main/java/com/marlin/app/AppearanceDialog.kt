@@ -7,7 +7,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -204,11 +203,7 @@ private fun Field(label: String, value: String, error: Boolean, onChange: (Strin
 
 @Composable
 private fun Choices(labels: List<String>, chosen: Int, onPick: (Int) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
-        verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
-    ) {
+    ScrollRow(Modifier.fillMaxWidth()) {
         labels.forEachIndexed { i, label ->
             SoftChip(selected = chosen == i, onClick = { onPick(i) }, label = { Text(label) })
         }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,22 +62,14 @@ fun harmonyOf(base: Long, rule: Int): List<Long> {
 fun HarmonyRow(base: Long?, onPick: (Long) -> Unit, onSaveAll: (List<Long>) -> Unit) {
     var rule by remember { mutableIntStateOf(0) }
     Text("تناغم الألوان", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
-    FlowRow(
-        Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
-        verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
-    ) {
+    ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
         HarmonyRules.forEachIndexed { i, (label, _) ->
             SoftChip(selected = rule == i, onClick = { rule = i }, label = { Text(label) })
         }
     }
     if (base != null) {
         val colors = harmonyOf(base, rule)
-        FlowRow(
-            Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
-            verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
-        ) {
+        ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
             for (c in colors) {
                 Box(
                     Modifier

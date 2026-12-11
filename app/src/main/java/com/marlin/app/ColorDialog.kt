@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -142,11 +141,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                 }
                 val current = if (editing == 1 && mode != 0) c2 else c1
                 Text("ألواني", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
-                ) {
+                ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
                     for (c in saved) {
                         Box(
                             Modifier

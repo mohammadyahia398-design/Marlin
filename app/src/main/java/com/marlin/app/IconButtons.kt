@@ -60,7 +60,7 @@ fun OnDark(content: @Composable () -> Unit) {
 /**
  * A button that shows only its icon; a long press shows [name]. [value] stays readable under the
  * icon (a size or a distance). Without an icon the name is written instead. It springs when
- * pressed, and the active one glows in the accent gradient.
+ * pressed, and the active one wears a soft disc. Two sizes only, chosen by [big].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -76,7 +76,8 @@ fun IconTap(
     dark: Boolean = false,
     /** The button opens further options: a small rounded corner is drawn inside it, taking no room. */
     more: Boolean = false,
-    iconSize: Dp = Dimens.icon,
+    /** The two sizes: false = [Dimens.touch] with [Dimens.icon], true = [Dimens.touchBig] with [Dimens.iconLarge]. */
+    big: Boolean = false,
     /** When given, a long press runs it (opens a tool group) instead of showing the name. */
     onLongClick: (() -> Unit)? = null,
     /** Replaces the white or ink color of the icon, as the faint red of «حذف». */
@@ -100,7 +101,8 @@ fun IconTap(
     }
     val base = tint ?: if (onDark) Color.White else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.32f)
-    val minSide = Dimens.touch
+    val minSide = if (big) Dimens.touchBig else Dimens.touch
+    val iconSize = if (big) Dimens.iconLarge else Dimens.icon
     Box(
         modifier
             .defaultMinSize(minWidth = minSide, minHeight = minSide)

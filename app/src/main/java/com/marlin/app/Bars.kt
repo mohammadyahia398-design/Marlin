@@ -2,8 +2,8 @@ package com.marlin.app
 
 import android.content.Context
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
 
@@ -78,22 +79,41 @@ internal fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry
     }
 }
 
-/** Every button stays in sight: what does not fit on the line goes to the next one. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The one row of a bar: a single line that scrolls sideways when its buttons do not fit. */
 @Composable
 internal fun ActionRow(content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(Dimens.radiusPanel)
-    val compact = LocalCompact.current
     OnDark {
-        FlowRow(
+        ScrollRow(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.pad4, vertical = if (compact) Dimens.pad4 else Dimens.pad4)
+                .padding(Dimens.pad4)
                 .glass(shape)
-                .padding(horizontal = Dimens.pad4, vertical = if (compact) Dimens.pad4 else Dimens.pad4),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.pad4, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(Dimens.pad4),
+                .padding(Dimens.pad4),
+            gap = Dimens.pad4,
+            align = Alignment.Center,
         ) { content() }
+    }
+}
+
+/**
+ * The one horizontal row of the app (bars, chips, swatches): it never wraps to a second line; what
+ * does not fit scrolls sideways. When everything fits it sits at [align].
+ */
+@Composable
+fun ScrollRow(
+    modifier: Modifier = Modifier,
+    gap: Dp = Dimens.pad8,
+    align: Alignment = Alignment.CenterStart,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Box(modifier, contentAlignment = align) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
     }
 }
 
