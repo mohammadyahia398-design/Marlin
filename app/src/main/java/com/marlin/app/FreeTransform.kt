@@ -28,6 +28,20 @@ enum class SpinMode { Off, Rotate, Scale }
 /** A transform from a drag, and whether it scales evenly or only turns. */
 class FtResult(val m: Matrix, val uniform: Boolean, val rotating: Boolean, val deg: Float = 0f)
 
+/**
+ * True when [p] (box frame) lies just outside a corner of [b]: farther than [inner] from it, no
+ * farther than [outer], and outside the box. Ported from VectorCraft's in_rotate_zone: a press
+ * there turns the selection about its center.
+ */
+fun inRotateZone(b: RectF, p: Offset, inner: Float, outer: Float): Boolean {
+    if (b.contains(p.x, p.y)) return false
+    for (c in listOf(Offset(b.left, b.top), Offset(b.right, b.top), Offset(b.right, b.bottom), Offset(b.left, b.bottom))) {
+        val d = (p - c).getDistance()
+        if (d > inner && d <= outer) return true
+    }
+    return false
+}
+
 /** [p] turned by [deg] degrees about the origin (the box frame of a turned shape). */
 fun turnPoint(p: Offset, deg: Float): Offset {
     val r = Math.toRadians(deg.toDouble())
@@ -68,12 +82,12 @@ private fun safeScale(v: Float): Float {
  * opposite corner, edges stretch one way from the opposite edge (or lean it when [shear]), and
  * the rotation handle turns about the center. [ratio] keeps the proportions and snaps turns to 15 degrees.
  */
-fun freeTransformMatrix(b: RectF, h: FtHandle, p: Offset, shear: Boolean, ratio: Boolean, rotWorld: Float, turned: Float = 0f, rotTop: Boolean = false): FtResult? {
+fun freeTransformMatrix(b: RectF, h: FtHandle, p: Offset, shear: Boolean, ratio: Boolean, rotWorld: Float, turned: Float = 0f, rotTop: Boolean = false, grab: Offset? = null): FtResult? {
     val cx = b.centerX()
     val cy = b.centerY()
     val m = Matrix()
     if (h == FtHandle.Rot) {
-        val start = ftPoint(b, h, rotWorld, rotTop)
+        val start = grab ?: ftPoint(b, h, rotWorld, rotTop)
         var deg = Math.toDegrees((atan2(p.y - cy, p.x - cx) - atan2(start.y - cy, start.x - cx)).toDouble()).toFloat()
         if (ratio) deg = (((turned + deg) / 15f).roundToInt() * 15f) - turned
         m.setRotate(deg, cx, cy)

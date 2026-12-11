@@ -1,6 +1,8 @@
 package com.marlin.app
 
+import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.PathMeasure
 import androidx.compose.ui.geometry.Offset
 import android.graphics.Path as APath
 
@@ -28,6 +30,54 @@ fun offsetPath(src: APath, delta: Float, miter: Boolean): APath? {
     if (delta == 0f) return APath(src)
     val band = ring(src, 2f * kotlin.math.abs(delta), miter)
     val out = combine2(src, band, if (delta > 0f) APath.Op.UNION else APath.Op.DIFFERENCE) ?: return null
+    return if (isSliver(out)) null else out
+}
+
+/** True when every contour of [src] is closed (VectorCraft's is_closed). */
+private fun allClosed(src: APath): Boolean {
+    val pm = PathMeasure(src, false)
+    var any = false
+    do {
+        if (pm.length <= 0f) continue
+        any = true
+        if (!pm.isClosed) return false
+    } while (pm.nextContour())
+    return any
+}
+
+/**
+ * The area border [bd] paints along [src] as one clean filled path, ported from VectorCraft's
+ * outline_region: the line with its width, caps, joins and dashes, kept inside or outside a
+ * closed path for Inside or Outside (drawn twice as wide, then cut by the path).
+ */
+fun borderLayerOutline(src: APath, bd: BorderLayer): APath? {
+    if (!(bd.width > 0f) || bd.width.isInfinite() || bd.position == PaintStyle.Fill || src.isEmpty) return null
+    val closed = allClosed(src)
+    val aligned = bd.position != PaintStyle.Center && closed
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = if (aligned) bd.width * 2f else bd.width
+    paint.strokeCap = when (bd.cap) {
+        CapKind.Butt -> Paint.Cap.BUTT
+        CapKind.Round -> Paint.Cap.ROUND
+        CapKind.Square -> Paint.Cap.SQUARE
+    }
+    paint.strokeJoin = when (bd.join) {
+        JoinKind.Round -> Paint.Join.ROUND
+        JoinKind.Miter -> Paint.Join.MITER
+        JoinKind.Bevel -> Paint.Join.BEVEL
+    }
+    paint.strokeMiter = MITER_LIMIT
+    if (bd.dashed) paint.pathEffect = DashPathEffect(floatArrayOf(bd.dash, bd.gap), 0f)
+    val raw = APath()
+    paint.getFillPath(src, raw)
+    // Dashes and joins overlap: one union makes a single clean region (VectorCraft's stroke_region).
+    val region = combine2(raw, APath(), APath.Op.UNION) ?: raw
+    val out = when {
+        !aligned -> region
+        bd.position == PaintStyle.Inside -> combine2(region, src, APath.Op.INTERSECT)
+        else -> combine2(region, src, APath.Op.DIFFERENCE)
+    } ?: return null
     return if (isSliver(out)) null else out
 }
 

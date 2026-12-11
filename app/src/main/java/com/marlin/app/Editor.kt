@@ -1113,10 +1113,15 @@ class Editor {
 
     fun transformHandlePoint(h: FtHandle, rotatePx: Float): Offset? {
         val b = transformBox() ?: return null
+        rotGrab?.let { if (h == FtHandle.Rot) return turnPoint(it, boxAngle) }
         return turnPoint(ftPoint(b, h, rotatePx / scale, rotTop(rotatePx)), boxAngle)
     }
 
+    /** Where (box frame) a press in the rotate zone outside a corner took hold; null for the turn handle itself. */
+    private var rotGrab: Offset? = null
+
     fun hitTransformHandle(p: Offset, radiusPx: Float, rotatePx: Float): FtHandle? {
+        rotGrab = null
         val b = transformBox() ?: return null
         val r = radiusPx / scale
         val at = boxAngle
@@ -1132,6 +1137,10 @@ class Editor {
                 best = h
                 bestD = d
             }
+        }
+        if (best == null && inRotateZone(b, q, r, (radiusPx + rotatePx) / scale)) {
+            rotGrab = q
+            return FtHandle.Rot
         }
         return best
     }
@@ -1162,6 +1171,7 @@ class Editor {
 
     fun endFreeTransform() {
         rotTopLock = null
+        rotGrab = null
     }
 
     fun beginFreeTransform(h: FtHandle, rotatePx: Float) {
@@ -1171,12 +1181,15 @@ class Editor {
         ftBox = transformBox() ?: selectionBounds()
         ftAngle = if (transformBox() != null) boxAngle else 0f
         ftHandle = h
+        ftGrab = if (h == FtHandle.Rot) rotGrab else null
     }
+
+    private var ftGrab: Offset? = null
 
     fun applyFreeTransform(world: Offset, rotatePx: Float) {
         val b = ftBox ?: return
         val a = ftAngle
-        val r0 = freeTransformMatrix(b, ftHandle, turnPoint(world, -a), transformShear, transformRatio, rotatePx / scale, a, rotTop(rotatePx)) ?: return
+        val r0 = freeTransformMatrix(b, ftHandle, turnPoint(world, -a), transformShear, transformRatio, rotatePx / scale, a, rotTop(rotatePx), ftGrab) ?: return
         val r = if (a == 0f) r0 else FtResult(turnedMatrix(r0.m, a), r0.uniform, r0.rotating, r0.deg)
         shapes = ftStart.map { if (it.id in selectedIds) ftShape(it, r) else it }
         if (r.rotating) {
@@ -5449,15 +5462,57 @@ class Editor {
     }
 
     fun outlineSelected() {
-        val n = replaceSelected { s ->
+        val made = LinkedHashMap<Long, List<Shape>>()
+        for (s in selectedShapes) outlinedParts(s)?.let { made[s.id] = it }
+        if (made.isEmpty()) {
+            message = "اختر خطًا أو شكلًا له حد (حد داخلي أو وسط أو خارجي)"
+            return
+        }
+        remember()
+        // A new outline starts with a level box.
+        boxAngles = boxAngles - made.keys
+        shapes = shapes.flatMap { old -> made[old.id] ?: listOf(old) }
+        val ids = made.values.flatten().map { it.id }
+        selectedIds = selectedIds.filter { it !in made.keys } + ids
+        message = if (ids.size == made.size) "صار الحد شكلًا مستقلًا" else "صارت المظاهر " + ids.size + " أشكال في مجموعة"
+    }
+
+    /**
+     * [s] with every border made a filled shape, as VectorCraft's Outline Stroke does: one shape
+     * for a plain line or border; with several fills and borders, the fills stay one shape at the
+     * back and each border becomes its own shape above it, all in one new group. Null when [s]
+     * paints no border.
+     */
+    private fun outlinedParts(s: Shape): List<Shape>? {
+        fun carry(x: Shape) = x.copy(
+            mix = s.mix, mask = s.mask, layer = s.layer, name = s.name, hidden = s.hidden,
+            locked = s.locked, groups = s.groups, shadows = s.shadows,
+        )
+        val ap = s.appearance
+        if (ap == null || ap.borders.isEmpty()) {
             // A plain line is already a filled capsule: it becomes a free shape; with a border, the border does.
             val out = if (s.kind == ShapeKind.Line && s.style == PaintStyle.Fill) s.path else borderOutline(s.path, s.style)
-            out?.let {
-                customShape(s.id, it, PaintStyle.Fill, s.color, s.gradient)
-                    .copy(mix = s.mix, mask = s.mask, layer = s.layer, name = s.name, hidden = s.hidden, locked = s.locked)
-            }
+            return out?.let { listOf(carry(customShape(s.id, it, PaintStyle.Fill, s.color, s.gradient))) }
         }
-        message = if (n == 0) "اختر خطًا أو شكلًا له حد (حد داخلي أو وسط أو خارجي)" else "صار الحد شكلًا مستقلًا"
+        val parts = ArrayList<Shape>()
+        if (ap.fills.isNotEmpty()) {
+            val f = ap.fills.first()
+            val fill = if (ap.fills.size == 1 && f.pattern == null) {
+                customShape(s.id, s.path, PaintStyle.Fill, f.color, f.gradient)
+            } else {
+                customShape(s.id, s.path, PaintStyle.Fill, f.color, f.gradient, Appearance(ap.fills, emptyList()))
+            }
+            parts += carry(fill)
+        }
+        for (bd in ap.borders) {
+            val out = borderLayerOutline(s.path, bd) ?: continue
+            val id = if (parts.isEmpty()) s.id else nextId++
+            parts += carry(customShape(id, out, PaintStyle.Fill, bd.color, bd.gradient))
+        }
+        if (parts.isEmpty() || parts.size == 1 && ap.fills.isNotEmpty()) return null
+        if (parts.size == 1) return parts
+        val ref = GroupRef(newGroupId(), "حد محوّل")
+        return parts.map { it.copy(groups = it.groups + ref) }
     }
 
     fun simplifySelected(tol: Float) {
