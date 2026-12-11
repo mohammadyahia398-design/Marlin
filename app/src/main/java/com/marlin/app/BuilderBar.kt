@@ -51,7 +51,7 @@ fun BuilderSwatches(editor: Editor) {
 /** A small heading inside the builder options. */
 @Composable
 private fun OptionTitle(text: String) {
-    Text(text, color = Soft.ink, fontSize = Dimens.textBody)
+    Text(text, color = Soft.inkNow, fontSize = Dimens.textBody)
 }
 
 /**
@@ -65,7 +65,7 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
     SoftDialog(
         onDismissRequest = onClose,
         confirmButton = { SoftButton(onClick = onClose) { Text("تم") } },
-        title = { Text("خيارات البنّاء", color = Soft.ink) },
+        title = { Text("خيارات البنّاء", color = Soft.inkNow) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                 OptionTitle("سدّ الفجوات")

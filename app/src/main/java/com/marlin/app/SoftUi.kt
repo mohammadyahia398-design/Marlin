@@ -11,12 +11,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -56,12 +58,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import android.view.Gravity
+import android.view.WindowManager
 
 /** True inside a dialog's confirm slot: its buttons take the accent fill. */
 val LocalSoftPrimary = compositionLocalOf { false }
 
+/** True inside a dialog's sheet: the soft parts turn light on dark. */
+val LocalSoftDark = compositionLocalOf { false }
+
 /**
- * Marlin's own dialog: a floating squircle card that springs in, with no Material surface.
+ * Marlin's own dialog: a dark sheet that rises from the bottom, so the canvas above it stays in view.
  * Same slots as the platform dialog, so a call site only changes its name.
  */
 @Composable
@@ -78,39 +85,47 @@ fun SoftDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0.32f) }
+        SideEffect {
+            window?.setDimAmount(Dimens.sheetDim)
+            window?.setGravity(Gravity.BOTTOM)
+            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
         var shown by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { shown = true }
-        val grow by animateFloatAsState(
-            if (shown) 1f else 0.9f,
-            spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow),
-            label = "dialog-grow",
+        val rise by animateFloatAsState(
+            if (shown) 1f else 0f,
+            spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+            label = "sheet-rise",
         )
-        val fade by animateFloatAsState(if (shown) 1f else 0f, spring(stiffness = Spring.StiffnessMedium), label = "dialog-fade")
-        val shape = RoundedCornerShape(Dimens.radiusDialog)
-        Box(
+        val shape = RoundedCornerShape(topStart = Dimens.radiusDialog, topEnd = Dimens.radiusDialog)
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismissRequest() }
-                .padding(Dimens.pad16),
-            contentAlignment = Alignment.Center,
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismissRequest() },
+            contentAlignment = Alignment.BottomCenter,
         ) {
+            val most = maxHeight * Dimens.sheetHeight
             Column(
                 modifier
                     .widthIn(max = Dimens.dialogMax)
                     .fillMaxWidth()
+                    .heightIn(max = most)
                     .graphicsLayer {
-                        scaleX = grow
-                        scaleY = grow
-                        alpha = fade
+                        translationY = (1f - rise) * size.height
+                        alpha = rise.coerceIn(0f, 1f)
                     }
-                    .floating(shape, Dimens.elevation)
                     .clip(shape)
+                    .background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                    .padding(horizontal = Dimens.pad16, vertical = Dimens.pad16),
+                    .padding(start = Dimens.pad16, end = Dimens.pad16, bottom = Dimens.pad16),
             ) {
+                // The grip: a short pale bar on top, so the sheet reads as one that rose from below.
+                Box(Modifier.fillMaxWidth().padding(vertical = Dimens.pad8), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(width = Dimens.touch, height = Dimens.pad4).background(Palette.white40, CircleShape))
+                }
                 CompositionLocalProvider(
-                    LocalContentColor provides Soft.ink,
+                    LocalSoftDark provides true,
+                    LocalContentColor provides Color.White,
                     LocalTextStyle provides TextStyle(fontSize = Dimens.textBody),
                 ) {
                     if (title != null) {
@@ -152,12 +167,19 @@ fun SoftButton(
         label = "soft-button",
     )
     val shape = RoundedCornerShape(Dimens.radius)
-    val fill: Brush = if (primary) {
-        if (enabled) Soft.accent else SolidColor(Soft.accentA.copy(alpha = 0.3f))
-    } else {
-        SolidColor(Soft.tint)
+    val dark = LocalSoftDark.current
+    val fill: Brush = when {
+        dark && primary -> SolidColor(if (enabled) Color.White else Palette.white20)
+        dark -> SolidColor(Palette.white12)
+        primary -> if (enabled) Soft.accent else SolidColor(Soft.accentA.copy(alpha = 0.3f))
+        else -> SolidColor(Soft.tint)
     }
-    val base = if (primary) Color.White else Soft.accentA
+    val base = when {
+        dark && primary -> Soft.ink
+        dark -> Color.White
+        primary -> Color.White
+        else -> Soft.accentA
+    }
     val ink = if (enabled) base else base.copy(alpha = 0.4f)
     Row(
         modifier
@@ -166,7 +188,7 @@ fun SoftButton(
                 scaleY = scale
             }
             .then(
-                if (primary && enabled) {
+                if (primary && enabled && !dark) {
                     Modifier.shadow(Dimens.pad8, shape, clip = false, ambientColor = Soft.accentA, spotColor = Soft.accentA)
                 } else {
                     Modifier
@@ -200,15 +222,18 @@ fun SoftField(
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(Dimens.radius)
+    val dark = LocalSoftDark.current
+    val ink = Soft.inkNow
+    val fill = Soft.tintNow
     val ring = when {
         isError -> Soft.danger
-        focused -> Soft.accentA
+        focused -> if (dark) Palette.white60 else Soft.accentA
         else -> Color.Transparent
     }
     Column(modifier) {
         if (label != null) {
             CompositionLocalProvider(
-                LocalContentColor provides Soft.ink.copy(alpha = 0.6f),
+                LocalContentColor provides ink.copy(alpha = 0.6f),
                 LocalTextStyle provides TextStyle(fontSize = Dimens.textRead),
             ) { Box(Modifier.padding(start = Dimens.pad8, bottom = Dimens.pad4)) { label() } }
         }
@@ -218,15 +243,15 @@ fun SoftField(
             singleLine = singleLine,
             maxLines = maxLines,
             keyboardOptions = keyboardOptions,
-            textStyle = TextStyle(color = Soft.ink, fontSize = Dimens.textBody),
-            cursorBrush = SolidColor(Soft.accentA),
+            textStyle = TextStyle(color = ink, fontSize = Dimens.textBody),
+            cursorBrush = SolidColor(if (dark) Color.White else Soft.accentA),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = Dimens.touch)
-                        .background(Soft.tint, shape)
+                        .background(fill, shape)
                         .border(Dimens.rim, ring, shape)
                         .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
                 ) { inner() }
@@ -245,6 +270,9 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
     )
     val source = remember { MutableInteractionSource() }
     val shape = SquircleShape(4.0)
+    val dark = LocalSoftDark.current
+    val ink = Soft.inkNow
+    val fillOff = Soft.tintNow
     Box(
         modifier
             .padding(Dimens.pad8)
@@ -254,10 +282,10 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
                 scaleY = 0.9f + 0.1f * fill
             }
             .then(
-                if (checked) {
-                    Modifier.background(Soft.accent, shape)
-                } else {
-                    Modifier.background(Soft.tint, shape).border(Dimens.rim, Soft.ink.copy(alpha = 0.3f), shape)
+                when {
+                    checked && dark -> Modifier.background(Color.White, shape)
+                    checked -> Modifier.background(Soft.accent, shape)
+                    else -> Modifier.background(fillOff, shape).border(Dimens.rim, ink.copy(alpha = 0.3f), shape)
                 },
             )
             .then(
@@ -277,7 +305,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
                 tick.lineTo(size.width * 0.74f, size.height * 0.34f)
                 drawPath(
                     tick,
-                    Color.White.copy(alpha = fill),
+                    (if (dark) Soft.ink else Color.White).copy(alpha = fill),
                     style = Stroke(width = Dimens.iconCheck.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
@@ -294,10 +322,12 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
         label = "soft-radio",
     )
     val source = remember { MutableInteractionSource() }
+    val dark = LocalSoftDark.current
+    val on = if (dark) Color.White else Soft.accentA
     Box(
         modifier
             .size(Dimens.iconLarge)
-            .border(Dimens.pad4, if (selected) Soft.accentA else Soft.ink.copy(alpha = 0.3f), CircleShape)
+            .border(Dimens.pad4, if (selected) on else Soft.inkNow.copy(alpha = 0.3f), CircleShape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(interactionSource = source, indication = null) { onClick() }
@@ -314,7 +344,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
                     scaleX = dot
                     scaleY = dot
                 }
-                .background(Soft.accent, CircleShape),
+                .then(if (dark) Modifier.background(Color.White, CircleShape) else Modifier.background(Soft.accent, CircleShape)),
         )
     }
 }
@@ -330,7 +360,17 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
         label = "soft-chip",
     )
     val shape = RoundedCornerShape(Dimens.radius)
-    val fill: Brush = if (selected) Soft.accent else SolidColor(Soft.tint)
+    val dark = LocalSoftDark.current
+    val fill: Brush = when {
+        selected && dark -> SolidColor(Color.White)
+        selected -> Soft.accent
+        else -> SolidColor(Soft.tintNow)
+    }
+    val ink = when {
+        selected && dark -> Soft.ink
+        selected -> Color.White
+        else -> Soft.inkNow
+    }
     Box(
         modifier
             .graphicsLayer {
@@ -342,7 +382,7 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
     ) {
         CompositionLocalProvider(
-            LocalContentColor provides if (selected) Color.White else Soft.ink,
+            LocalContentColor provides ink,
             LocalTextStyle provides TextStyle(fontSize = Dimens.textBody),
         ) { label() }
     }

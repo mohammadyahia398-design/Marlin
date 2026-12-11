@@ -494,7 +494,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
         SoftDialog(
             onDismissRequest = { deletingCatalog = null },
             title = { Text("حذف الكتالوج", fontSize = Dimens.textTitle) },
-            text = { Text("سيُحذف «${c.name}» وتبقى لوحاته في «الكل».", color = Soft.ink, fontSize = Dimens.textBody) },
+            text = { Text("سيُحذف «${c.name}» وتبقى لوحاته في «الكل».", color = Soft.inkNow, fontSize = Dimens.textBody) },
             confirmButton = {
                 SoftButton(onClick = {
                     deletingCatalog = null
@@ -531,7 +531,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                         ) { Text(c.name) }
                     }
                     if (catalogs.isEmpty()) {
-                        Text("أنشئ كتالوجًا أولًا بزر «+ كتالوج».", color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textBody)
+                        Text("أنشئ كتالوجًا أولًا بزر «+ كتالوج».", color = Soft.inkNow.copy(alpha = 0.6f), fontSize = Dimens.textBody)
                     }
                 }
             },
@@ -543,7 +543,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
         SoftDialog(
             onDismissRequest = { settings = false },
             title = { Text("الإعدادات", fontSize = Dimens.textTitle) },
-            text = { Text("الإصدار $versionName", color = Soft.ink, fontSize = Dimens.textBody) },
+            text = { Text("الإصدار $versionName", color = Soft.inkNow, fontSize = Dimens.textBody) },
             confirmButton = { SoftButton(onClick = { settings = false }) { Text("إغلاق") } },
         )
     }
@@ -563,7 +563,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
         SoftDialog(
             onDismissRequest = { deleting = null },
             title = { Text("حذف المشروع", fontSize = Dimens.textTitle) },
-            text = { Text("سيُحذف «${p.name}» نهائيًا ولا يمكن استرجاعه.", color = Soft.ink, fontSize = Dimens.textBody) },
+            text = { Text("سيُحذف «${p.name}» نهائيًا ولا يمكن استرجاعه.", color = Soft.inkNow, fontSize = Dimens.textBody) },
             confirmButton = {
                 SoftButton(onClick = {
                     deleting = null

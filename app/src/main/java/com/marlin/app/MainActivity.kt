@@ -442,13 +442,13 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "help" -> SoftDialog(
             onDismissRequest = { dialog = null },
             confirmButton = { SoftButton(onClick = { dialog = null }) { Text("تم") } },
-            title = { Text("مساعدة", color = Soft.ink) },
+            title = { Text("مساعدة", color = Soft.inkNow) },
             text = {
                 Column {
-                    Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.ink, fontSize = Dimens.textBody)
-                    Text("• إصبعان للتكبير والتحريك، و«أدوات» (المفتاح) ثم «عرض» للتكبير الدقيق", color = Soft.ink, fontSize = Dimens.textBody)
-                    Text("• قص ونسخ ولصق من «المزيد» أعلى اللوحة", color = Soft.ink, fontSize = Dimens.textBody)
-                    Text("• «القائمة» ثم «بحث» يجد أي أمر", color = Soft.ink, fontSize = Dimens.textBody)
+                    Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.inkNow, fontSize = Dimens.textBody)
+                    Text("• إصبعان للتكبير والتحريك، و«أدوات» (المفتاح) ثم «عرض» للتكبير الدقيق", color = Soft.inkNow, fontSize = Dimens.textBody)
+                    Text("• قص ونسخ ولصق من «المزيد» أعلى اللوحة", color = Soft.inkNow, fontSize = Dimens.textBody)
+                    Text("• «القائمة» ثم «بحث» يجد أي أمر", color = Soft.inkNow, fontSize = Dimens.textBody)
                 }
             },
         )
@@ -697,10 +697,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "railCustom" -> SoftDialog(
             onDismissRequest = { dialog = null },
             confirmButton = { SoftButton(onClick = { dialog = null }) { Text("تم") } },
-            title = { Text("تخصيص الشريط", color = Soft.ink) },
+            title = { Text("تخصيص الشريط", color = Soft.inkNow) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                    Text("المس زرًا لإظهاره أو إخفائه", color = Soft.ink, fontSize = Dimens.textBody)
+                    Text("المس زرًا لإظهاره أو إخفائه", color = Soft.inkNow, fontSize = Dimens.textBody)
                     for (name in QUICK_TOOLS) {
                         SoftChip(selected = name !in UiPrefs.hiddenQuick, onClick = { UiPrefs.toggleQuick(context, name) }, label = { Text(name) })
                     }
@@ -719,7 +719,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "share" -> SoftDialog(
             onDismissRequest = { dialog = null },
             confirmButton = { SoftButton(onClick = { dialog = null }) { Text("إلغاء") } },
-            title = { Text("مشاركة", color = Soft.ink) },
+            title = { Text("مشاركة", color = Soft.inkNow) },
             text = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     for ((label, fmt) in listOf("PNG" to "png", "SVG" to "svg", "PDF" to "pdf")) {

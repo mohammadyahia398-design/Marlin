@@ -91,6 +91,11 @@ object Dimens {
 
     /** Opacity of the disc behind a chosen button on a light surface. */
     val activeInk: Float = 0.14f
+
+    /** The bottom sheet of every dialog: how much it dims the canvas, its most height (part of the screen), its fill's opacity. */
+    val sheetDim: Float = 0.12f
+    val sheetHeight: Float = 0.6f
+    val sheetAlpha: Float = 0.96f
     val canvasInset: Dp = 108.dp
 
     /** Icon drawing: the corner icon (edge, arm, bend), the check mark's width, and the ruler's text and tick. */

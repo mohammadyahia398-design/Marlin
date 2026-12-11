@@ -147,11 +147,11 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         .weight(1f)
                         .height(Dimens.touch)
                         .clip(RoundedCornerShape(Dimens.radius))
-                        .background(if (on) Soft.accent else Brush.linearGradient(listOf(Soft.tint, Soft.tint)))
+                        .background(if (on) Soft.accent else Brush.linearGradient(listOf(Soft.tintNow, Soft.tintNow)))
                         .clickable { kind = i },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, fontSize = Dimens.textBody, color = if (on) Color.White else Soft.ink)
+                    Text(label, fontSize = Dimens.textBody, color = if (on) Color.White else Soft.inkNow)
                 }
             }
         }

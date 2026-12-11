@@ -1,6 +1,14 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-11 (PATCH 0.183-ب م3-ب)
+آخر تحديث: 2026-12-11 (PATCH 0.184 م4-أ)
+
+## PATCH 0.184 (منهجية الواجهة م4-أ: النوافذ لوحة سفلية داكنة؛ فوق 0.183-ب، آخر بناء ناجح #201)
+- versionName "0.184.$build". لم يُجرَّب البناء
+- `SoftDialog` (SoftUi.kt): ملتصقة بالأسفل (عرض حتى `Dimens.dialogMax`)، زوايا علوية فقط، مقبض أعلاها، تنزلق من الأسفل، ظل `Dimens.sheetDim` (0.12)، أعلى ارتفاع `Dimens.sheetHeight` (0.6 من الشاشة) والمحتوى يتمرر، لوحة المفاتيح تدفعها (ADJUST_RESIZE)
+- لونها `Palette.glassDark` بشفافية `Dimens.sheetAlpha`، نص أبيض. `LocalSoftDark` جديد: SoftButton وSoftField وSoftCheckbox وSoftRadio وSoftChip تنقلب فاتحة على الداكن (المؤكَّد قرص أبيض)
+- `Soft.inkNow` و`Soft.tintNow`: أبيض داخل اللوحة، وSoft.ink خارجها؛ استُعملا في نصوص النوافذ (MainActivity وProjects وBuilderBar وColorPicker وColorValues)
+- يُحتمل: نوافذ فيها ألوان فاتحة صريحة أخرى تبدو باهتة على الداكن؛ أرسل لقطة
+- م4-ب التالية: حقول الأرقام منزلق + نقرة للكتابة
 
 ## PATCH 0.183-ب (منهجية الواجهة م3-ب: شريط علوي رفيع واختصارات تحديد؛ فوق 0.183، آخر بناء ناجح #200)
 - versionName يبقى 0.183. لم يُجرَّب البناء

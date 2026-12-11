@@ -49,6 +49,10 @@ object Soft {
     val accentA = Color(0xFF334155)
     val accentB = Color(0xFF64748B)
     val accent = Brush.linearGradient(listOf(accentA, accentB))
+
+    /** Text and tint that follow the dialog: white on the dark sheet, ink elsewhere. */
+    val inkNow: Color @Composable get() = if (LocalSoftDark.current) Color.White else ink
+    val tintNow: Color @Composable get() = if (LocalSoftDark.current) Palette.white12 else tint
 }
 
 /** A superellipse: smoother than a rounded rectangle, with no point where the curve starts. */
