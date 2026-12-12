@@ -100,8 +100,14 @@ private fun outlineAt(paint: Paint, s: String, x: Float, y: Float): APath? {
     return if (p.isEmpty) null else cleaned(p)
 }
 
-/** A laid piece: where it starts, and which joined chain it belongs to (no space opens inside one). */
-private class TextPiece(val path: APath, val left: Float, val chain: Int)
+/** A laid piece: where it starts, which joined chain it belongs to, and which word. */
+private class TextPiece(val path: APath, val left: Float, val chain: Int, val word: Int)
+
+/** Arabic kashida: the stroke that lengthens a join. */
+private const val TATWEEL = "\u0640"
+
+/** How far a kashida reaches into its two letters, as a part of the text size. */
+private const val KASHIDA_OVERLAP = 0.03f
 
 /** One directional run starting at [x]; adds its outlines and returns its width. */
 private fun layRun(
@@ -110,7 +116,7 @@ private fun layRun(
     rtl: Boolean,
     x: Float,
     y: Float,
-    letters: Boolean,
+    split: Boolean,
     out: MutableList<TextPiece>,
 ): Float {
     val n = run.length
@@ -128,7 +134,7 @@ private fun layRun(
         var j = i
         while (j < n && !run[j].isWhitespace()) j++
         val word = run.substring(i, j)
-        if (letters && canSplit(word)) {
+        if (split && canSplit(word)) {
             val cl = clustersOf(word)
             cl.forEachIndexed { k, c ->
                 val before = k > 0 && joinsAfter(cl[k - 1].last) && joinsBefore(c.first)
@@ -139,11 +145,11 @@ private fun layRun(
                 val left = leftOf(i + c.start, i + c.end)
                 // A joined letter stays in the chain of the one before it.
                 val chain = if (before) out.lastOrNull()?.chain ?: 0 else (out.lastOrNull()?.chain ?: -1) + 1
-                outlineAt(paint, piece, left, y)?.let { out.add(TextPiece(it, left, chain)) }
+                outlineAt(paint, piece, left, y)?.let { out.add(TextPiece(it, left, chain, (x.toBits() * 31) + i)) }
             }
         } else {
             val left = leftOf(i, j)
-            outlineAt(paint, word, left, y)?.let { out.add(TextPiece(it, left, (out.lastOrNull()?.chain ?: -1) + 1)) }
+            outlineAt(paint, word, left, y)?.let { out.add(TextPiece(it, left, (out.lastOrNull()?.chain ?: -1) + 1, (x.toBits() * 31) + i)) }
         }
         i = j
     }
@@ -165,24 +171,53 @@ private fun layLineRaw(
     Bidi.reorderVisually(levels, 0, order, 0, count)
     val out = ArrayList<TextPiece>()
     var x = 0f
+    // Spacing works between letters, so a word is split for it even when it stays one shape.
+    val split = letters || tracking != 0f
     for (o in order) {
         val r = o as Int
         val run = line.substring(bidi.getRunStart(r), bidi.getRunLimit(r))
-        x += layRun(paint, run, levels[r].toInt() % 2 == 1, x, y, letters, out)
+        x += layRun(paint, run, levels[r].toInt() % 2 == 1, x, y, split, out)
     }
-    // Spacing opens between chains, counted from left to right as they are seen.
+    // Spacing opens between letters, counted from left to right as they are seen. Inside a joined
+    // chain it opens only when a kashida can fill it, so the word never comes apart.
     var shift = 0f
     if (tracking != 0f) {
+        val bar = if (tracking > 0f) outlineAt(paint, TATWEEL, 0f, y) else null
+        val over = paint.textSize * KASHIDA_OVERLAP
         var last: Int? = null
         val m = Matrix()
         for (p in out.sortedBy { it.left }) {
-            if (last != null && p.chain != last) shift += tracking
+            val joined = p.chain == last
+            val open = last != null && (!joined || bar != null)
+            if (open) shift += tracking
             last = p.chain
             m.setTranslate(shift, 0f)
             p.path.transform(m)
+            if (joined && bar != null) {
+                val from = boundsOf(bar)
+                val to = RectF(p.left + shift - tracking - over, from.top, p.left + shift + over, from.bottom)
+                val kashida = APath(bar)
+                m.setRectToRect(from, to, Matrix.ScaleToFit.FILL)
+                kashida.transform(m)
+                val both = safeOp(p.path, kashida, APath.Op.UNION)
+                if (both != null) p.path.set(both) else p.path.addPath(kashida)
+            }
         }
     }
-    return out.map { it.path } to x + shift
+    val shapes = if (letters) {
+        out.map { it.path }
+    } else {
+        out.groupBy { it.word }.values.map { parts ->
+            if (parts.size == 1) {
+                parts[0].path
+            } else {
+                val whole = APath()
+                parts.forEach { whole.addPath(it.path) }
+                cleaned(whole)
+            }
+        }
+    }
+    return shapes to x + shift
 }
 
 private fun layLine(paint: Paint, line: String, y: Float, letters: Boolean, tracking: Float): List<APath> {
