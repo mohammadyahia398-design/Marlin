@@ -89,7 +89,7 @@ fun IconTap(
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed) 0.86f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        pressSpring(),
         label = "press",
     )
     // The chosen button wears a soft round disc, never the accent color.

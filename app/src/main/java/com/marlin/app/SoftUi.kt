@@ -111,7 +111,7 @@ fun SoftDialog(
         LaunchedEffect(Unit) { shown = true }
         val rise by animateFloatAsState(
             if (shown) 1f else 0f,
-            spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+            enterSpring(),
             label = "sheet-rise",
         )
         val shape = RoundedCornerShape(topStart = Dimens.radiusDialog, topEnd = Dimens.radiusDialog)
@@ -180,7 +180,7 @@ fun SoftButton(
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed && enabled) 0.93f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        pressSpring(),
         label = "soft-button",
     )
     val shape = RoundedCornerShape(Dimens.radius)
@@ -411,7 +411,7 @@ fun SoftNumberField(
 fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
     val fill by animateFloatAsState(
         if (checked) 1f else 0f,
-        spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+        pressSpring(),
         label = "soft-check",
     )
     val source = remember { MutableInteractionSource() }
@@ -464,7 +464,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
 fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val dot by animateFloatAsState(
         if (selected) 1f else 0f,
-        spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        pressSpring(),
         label = "soft-radio",
     )
     val source = remember { MutableInteractionSource() }
@@ -502,7 +502,7 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        pressSpring(),
         label = "soft-chip",
     )
     val shape = RoundedCornerShape(Dimens.radius)

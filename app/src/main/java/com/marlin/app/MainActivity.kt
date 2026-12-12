@@ -8,6 +8,11 @@ import android.os.Looper
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -302,6 +307,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
+    // Hidden: the bars fade away and leave the canvas alone; a tap on it, or Back, brings them back.
+    var hidden by remember { mutableStateOf(false) }
+    BackHandler(hidden) { hidden = false }
     DisposableEffect(full) {
         setFullscreen(context, full)
         onDispose { if (full) setFullscreen(context, false) }
@@ -314,18 +322,42 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             .systemBarsPadding(),
     ) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .pointerInput(hidden) {
+                        if (!hidden) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val slop = Dimens.dragSlop.toPx()
+                            var tap = true
+                            while (true) {
+                                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                if (ev.changes.size > 1) tap = false
+                                val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                if ((c.position - down.position).getDistance() > slop) tap = false
+                                if (c.changedToUpIgnoreConsumed()) {
+                                    if (tap) hidden = false
+                                    break
+                                }
+                                if (!c.pressed) break
+                            }
+                        }
+                    },
+            ) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Palette.canvasBack))
                 DimensionLabel(editor, left = railW, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
-                SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { Dimens.pad8.roundToPx() }, top = topH, bottom = dockH)
+                if (!hidden) SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { Dimens.pad8.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 // Under the top bar by its measured height, not by a guessed number.
                 val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapTopCompact else Dimens.edgeGap
                 val bottomGap = if (dockH > 0) (with(LocalDensity.current) { dockH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapBottomCompact else Dimens.edgeGap
                 // The bars fade while a finger drags on the canvas; they still take touches.
-                val barAlpha by animateFloatAsState(if (editor.dragging) Dimens.barDim else 1f, tween(Dimens.dimMs), label = "barDim")
-                if (UiPrefs.railOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
-                if (UiPrefs.slidersOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).alpha(barAlpha).padding(end = Dimens.pad4, top = topGap, bottom = bottomGap))
+                val barAlpha by animateFloatAsState(if (hidden) 0f else if (editor.dragging) Dimens.barDim else 1f, tween(Dimens.dimMs), label = "barDim")
+                val barsOn = !hidden || barAlpha > 0.01f
+                if (UiPrefs.railOn && barsOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
+                if (UiPrefs.slidersOn && barsOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).alpha(barAlpha).padding(end = Dimens.pad4, top = topGap, bottom = bottomGap))
                 val files = FileActions(
                     hasImage = reference.image != null,
                     onSave = { saveLauncher.launch("Marlin-project.json") },
@@ -337,10 +369,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
-                BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }) {
+                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }) {
                     MainBar(editor, { dialog = it }, files)
                 }
-                TopBar(
+                if (barsOn) TopBar(
                     editor,
                     projectName = projectName,
                     panelOpen = panel,
@@ -348,6 +380,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onRename = { dialog = "renameProject" },
                     open = { dialog = it },
                     files = files,
+                    onHide = { hidden = true },
                     modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height },
                 )
                 CornerPanel(editor, top = topGap) { cornerH = it }

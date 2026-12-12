@@ -39,6 +39,7 @@ fun TopBar(
     open: (String) -> Unit,
     files: FileActions,
     modifier: Modifier = Modifier,
+    onHide: () -> Unit = {},
 ) {
     val hasSel = editor.selectedIds.isNotEmpty()
     var toolsOpen by remember { mutableStateOf(false) }
@@ -67,6 +68,7 @@ fun TopBar(
                         editor.selectTool(Tool.Select)
                         open("layers")
                     })
+                    IconTap(LucideR.drawable.lucide_ic_eye_off, "إخفاء", onClick = onHide)
                     Box {
                         IconTap(R.drawable.ic_marlin_wrench, "أدوات", onClick = { toolsOpen = true })
                         ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }

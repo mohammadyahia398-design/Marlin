@@ -244,8 +244,8 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
         // Beside the canvas, not over it: the canvas gives up its width while the panel is open.
         AnimatedVisibility(
             visible = visible,
-            enter = expandHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
-            exit = shrinkHorizontally(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
+            enter = expandHorizontally(enterSpring()) + fadeIn(),
+            exit = shrinkHorizontally(exitSpring()) + fadeOut(),
         ) {
             body(Modifier.padding(Dimens.pad8).width(Dimens.panelWidth).fillMaxHeight())
         }
@@ -254,8 +254,8 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
             val w = if (maxWidth * 0.8f < Dimens.panelWidthPhone) maxWidth * 0.8f else Dimens.panelWidthPhone
             AnimatedVisibility(
                 visible = visible,
-                enter = slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
-                exit = slideOutHorizontally(spring(stiffness = Spring.StiffnessMedium)) { it } + fadeOut(),
+                enter = slideInHorizontally(enterSpring()) { it } + fadeIn(),
+                exit = slideOutHorizontally(exitSpring()) { it } + fadeOut(),
             ) {
                 body(Modifier.padding(Dimens.pad8).width(w).fillMaxHeight(0.92f))
             }
@@ -269,7 +269,7 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed) 0.82f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        pressSpring(),
         label = "lpPress",
     )
     Box(
@@ -1068,7 +1068,7 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed) 0.96f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        pressSpring(),
         label = "lpAction",
     )
     val ink = if (enabled) Soft.ink else Soft.ink.copy(alpha = 0.35f)
