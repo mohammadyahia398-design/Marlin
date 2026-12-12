@@ -733,6 +733,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "shadow" -> if (editor.selectedIds.isNotEmpty()) ShadowDialog(editor) { dialog = null }
         "mix" -> if (editor.selectedIds.isNotEmpty()) MixDialog(editor) { dialog = null }
         "warp" -> if (editor.selectedIds.isNotEmpty()) WarpDialog(editor) { dialog = null }
+        "createoutline" -> if (editor.selectedIds.isNotEmpty()) CreateOutlineDialog(editor) { dialog = null }
         "backoutline" -> if (editor.selectedIds.isNotEmpty()) BackOutlineDialog(editor) { dialog = null }
         "cutshadow" -> if (editor.selectedIds.isNotEmpty()) CutShadowDialog(editor) { dialog = null }
         "weld" -> if (editor.selectedIds.isNotEmpty()) WeldDialog(editor) { dialog = null }

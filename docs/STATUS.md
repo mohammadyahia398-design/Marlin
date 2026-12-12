@@ -1,6 +1,14 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.210)
+آخر تحديث: 2026-12-12 (PATCH 0.211)
+
+## PATCH 0.211 («إنشاء حد» بمعاينة حية؛ فوق 0.210)
+- versionName "0.211.$build". لم يُجرَّب البناء (0.210 لم تُؤكَّد خضراء)
+- جديد: `Outline.kt` (`CreateOutlineDialog`): سماكة، سدّ فجوات، زوايا مستديرة/حادة، ومعاينة حية للحد
+- `Editor.kt`: `createdOutline` و`previewCreatedOutline` و`addCreatedOutline` (الحد شكل مستقل خلف المحدد، خطوة تراجع واحدة)
+- `SelectionMenus.kt`: زر «إنشاء حد»؛ `MainActivity.kt`: `"createoutline"`
+- لم يُنفَّذ: حد لصورة PNG (PATCH 0.212: تتبع الشفافية ثم الحد)
+- حدود: لم تُجرَّب على الجهاز
 
 ## PATCH 0.210 (U7 الدفعة 1: نصوص BuilderBar إلى strings.xml؛ فوق 0.209 الأخضر #237)
 - versionName "0.210.$build". لم يُجرَّب البناء

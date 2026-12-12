@@ -6355,6 +6355,48 @@ class Editor {
         addBehind(grown, 0xFFF09A38, "حد خارجي")
     }
 
+    /** The silhouette sealed by [gap] and its outline grown by [width]; null when it cannot be done. */
+    private fun createdOutline(body: APath, v: List<Float>): Pair<APath, APath>? {
+        val width = v[0].coerceIn(1f, 100f)
+        val gap = v[1].coerceIn(0f, 50f)
+        val miter = v[2] >= 0.5f
+        var sealed = body
+        if (gap > 0f) {
+            sealed = offsetPath(body, gap / 2f, miter)?.let { offsetPath(it, -gap / 2f, miter) } ?: return null
+        }
+        val grown = offsetPath(sealed, width, miter) ?: return null
+        return sealed to grown
+    }
+
+    /** Shows the outline band while «إنشاء حد» is open; null (a field is not a number) shows nothing. */
+    fun previewCreatedOutline(v: List<Float>?) {
+        if (v == null || v.size < 3) {
+            clearGridPreview()
+            return
+        }
+        val made = try {
+            val body = selectionSilhouette()
+            val pair = if (body == null) null else createdOutline(body, v)
+            if (pair == null) null else safeOp(pair.second, pair.first, APath.Op.DIFFERENCE)
+        } catch (e: Exception) {
+            null
+        }
+        previewExtra = if (made == null || made.isEmpty) emptyList() else listOf(customShape(-1L, made, PaintStyle.Fill, 0xFFF09A38))
+    }
+
+    /** «إنشاء حد»: the outline becomes its own shape right behind the selection. */
+    fun addCreatedOutline(v: List<Float>) {
+        clearGridPreview()
+        if (v.size < 3) return
+        val body = selectionSilhouette() ?: return
+        val pair = createdOutline(body, v)
+        if (pair == null) {
+            message = "تعذّر الحد: جرّب سماكة أصغر"
+            return
+        }
+        addBehind(pair.second, 0xFFF09A38, "حد")
+    }
+
     fun addCutShadow(distance: Float, angle: Float) {
         val body = selectionSilhouette() ?: return
         val rad = Math.toRadians(angle.toDouble())

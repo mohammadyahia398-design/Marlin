@@ -111,6 +111,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("التواء") { open("twist") }.withIcon(LucideR.drawable.lucide_ic_tornado),
                 MenuEntry("مغلف (Envelope)") { open("envelope") }.withIcon(LucideR.drawable.lucide_ic_vector_square),
                 MenuEntry("تشويه جماعي") { open("warp") }.withIcon(LucideR.drawable.lucide_ic_waves),
+                MenuEntry("إنشاء حد") { open("createoutline") }.withIcon(LucideR.drawable.lucide_ic_frame),
                 MenuEntry("حد خارجي خلف المحدد") { open("backoutline") }.withIcon(LucideR.drawable.lucide_ic_circle_dashed),
                 MenuEntry("ظل مقطوع") { open("cutshadow") }.withIcon(LucideR.drawable.lucide_ic_sun),
                 MenuEntry("دمج الحروف") { open("weld") }.withIcon(LucideR.drawable.lucide_ic_blend),
