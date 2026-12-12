@@ -6238,6 +6238,84 @@ class Editor {
         message = if (n == 0) "تعذّرت الإزاحة: جرّب مسافة أصغر" else null
     }
 
+    fun pathifySelected() {
+        if (selectedIds.isEmpty()) return
+        fun linkRef(r: GroupRef) = r.symbol != 0L || r.name == LP_GROUP || r.name == LP_INK
+        // A symbol copy or a Live Paint group is one linked object: all of it is unlinked.
+        val linked = selectedShapes.flatMap { s -> s.groups.filter { linkRef(it) } }.map { it.id }.toHashSet()
+        val targets = shapes.filter { s -> s.id in selectedIds || s.groups.any { it.id in linked } }
+        val targetIds = targets.map { it.id }.toHashSet()
+        val masks = activeMasks()
+        // A layer mask is applied only when everything it clips is being converted.
+        val applied = masks.filter { (layerId, m) -> layerTreeShapes(layerId).all { it.id == m.id || it.id in targetIds } }
+            .filter { (layerId, _) -> layerTreeShapes(layerId).any { it.id in targetIds } }
+        val used = applied.values.map { it.id }.toHashSet()
+        val kept = masks.values.map { it.id }.toHashSet() - used
+        val trees = applied.keys.associateWith { layerTreeIds(it) }
+        val made = HashMap<Long, List<Shape>>()
+        var done = 0
+        var plain = 0
+        var left = 0
+        for (s in targets) {
+            if (s.id in used) continue
+            if (s.id in kept) {
+                left++
+                continue
+            }
+            val clips = applied.filter { s.layer in trees.getValue(it.key) }.values.map { it.path }
+            val unlink = s.groups.any { it.id in linked }
+            var parts = pathParts(s) { nextId++ }
+            if (parts == null) {
+                if (clips.isNotEmpty()) {
+                    message = "تعذّر تطبيق قناع القص: لم يتغير شيء"
+                    return
+                }
+                left++
+                if (unlink) parts = listOf(s) else continue
+            } else if (isPlainPath(s) && clips.isEmpty() && !unlink) {
+                plain++
+                continue
+            } else {
+                done++
+            }
+            for (clip in clips) {
+                parts = parts!!.mapNotNull { part ->
+                    val out = safeOp(part.path, clip, APath.Op.INTERSECT)
+                    if (out == null) {
+                        message = "تعذّر تطبيق قناع القص: لم يتغير شيء"
+                        return
+                    }
+                    if (out.isEmpty) {
+                        null
+                    } else {
+                        customShape(part.id, out, PaintStyle.Fill, part.color, part.gradient).copy(
+                            mix = part.mix, mask = part.mask, layer = part.layer, name = part.name, hidden = part.hidden,
+                            locked = part.locked, groups = part.groups, shadows = part.shadows,
+                        )
+                    }
+                }
+            }
+            val ref = if (parts!!.size > 1) GroupRef(newGroupId(), "محوّل إلى مسارات") else null
+            made[s.id] = parts!!.map { part ->
+                val groups = part.groups.map { r -> if (linkRef(r)) GroupRef(r.id, "محوّل") else r }
+                part.copy(groups = if (ref == null) groups else groups + ref)
+            }
+        }
+        val notes = (if (plain > 0) " · $plain مسار أصلًا" else "") + (if (left > 0) " · $left لم يتحوّل" else "")
+        if (made.isEmpty() && used.isEmpty()) {
+            message = "لا شيء لتحويله" + notes
+            return
+        }
+        remember()
+        // A new outline starts with a level box.
+        boxAngles = boxAngles - made.keys - used
+        val picked = selectedIds.filter { it !in used }.flatMap { id -> made[id]?.map { it.id } ?: listOf(id) }
+        // The mask shape goes; its layer then has nothing to clip with, and undo brings both back.
+        shapes = shapes.flatMap { old -> if (old.id in used) emptyList() else made[old.id] ?: listOf(old) }
+        selectedIds = picked
+        message = "حُوّل $done" + notes + (if (used.isNotEmpty()) " · طُبّق قناع القص" else "")
+    }
+
     fun outlineSelected() {
         val made = LinkedHashMap<Long, List<Shape>>()
         for (s in selectedShapes) outlinedParts(s)?.let { made[s.id] = it }

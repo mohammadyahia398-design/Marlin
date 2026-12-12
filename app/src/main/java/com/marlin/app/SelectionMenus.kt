@@ -93,6 +93,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("فرشاة على مسار", many) { open("brush") }.withIcon(LucideR.drawable.lucide_ic_brush),
                 MenuEntry("عرض متغير") { open("varwidth") }.withIcon(LucideR.drawable.lucide_ic_move_horizontal),
                 MenuEntry("رؤوس أسهم", sel.any { it.kind == ShapeKind.Line }) { open("arrows") }.withIcon(LucideR.drawable.lucide_ic_move_right),
+                MenuEntry("تحويل إلى مسارات") { editor.pathifySelected() }.withIcon(LucideR.drawable.lucide_ic_vector_square),
                 MenuEntry(
                     "تحويل الحد",
                     sel.any { it.kind == ShapeKind.Line || it.style != PaintStyle.Fill },
