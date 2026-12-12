@@ -3973,13 +3973,49 @@ class Editor {
                 s
             } else {
                 val a = (s.color shr 24) and 0xFFL
+                val g = gradient?.mapColors { c -> keep(c, a) }
+                // An empty shape keeps the width of its border when its color changes.
+                val border = if (s.style != PaintStyle.Fill) s.appearance?.borders?.firstOrNull() else null
                 s.copy(
                     color = keep(color, a),
-                    gradient = gradient?.mapColors { c -> keep(c, a) },
-                    appearance = null,
+                    gradient = g,
+                    appearance = border?.let { Appearance(emptyList(), listOf(it.copy(color = keep(color, a), gradient = g))) },
                 )
             }
         }
+    }
+
+    /** Which layer of the selected shapes the color dialog changes: the first border or the first fill. */
+    fun paintLayer(color: Long, border: Boolean) {
+        val ids = selectedIds
+        if (ids.isEmpty()) return
+        remember()
+        shapes = shapes.map { s ->
+            if (s.id !in ids || s.kind == ShapeKind.Line) {
+                s
+            } else {
+                val ap = s.appearanceOrDefault()
+                val a = (color shr 24) and 0xFFL
+                val c = (color and 0x00FFFFFFL) or (a shl 24)
+                val next = if (border) {
+                    val first = ap.borders.firstOrNull()
+                    val layer = first?.copy(color = c, gradient = null) ?: BorderLayer(c, STROKE_WIDTH, PaintStyle.Center)
+                    Appearance(ap.fills, listOf(layer) + ap.borders.drop(1))
+                } else {
+                    val first = ap.fills.firstOrNull()
+                    val layer = first?.copy(color = c, gradient = null) ?: FillLayer(c)
+                    Appearance(listOf(layer) + ap.fills.drop(1), ap.borders)
+                }
+                s.copy(appearance = next)
+            }
+        }
+    }
+
+    /** The color of the first border or fill of the first selected shape, for the dialog to start from; null when it has none. */
+    fun layerColor(border: Boolean): Long? {
+        val s = selectedShapes.firstOrNull { it.kind != ShapeKind.Line } ?: return null
+        val ap = s.appearanceOrDefault()
+        return if (border) ap.borders.firstOrNull()?.color else ap.fills.firstOrNull()?.color
     }
 
     /** Equal gaps between the selected shapes; the two outermost stay where they are. */

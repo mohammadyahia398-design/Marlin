@@ -82,6 +82,8 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "شكل جديد" to LucideR.drawable.lucide_ic_square_plus,
     "السُمك" to LucideR.drawable.lucide_ic_ruler,
     "لون" to LucideR.drawable.lucide_ic_palette,
+    "لون الإطار" to LucideR.drawable.lucide_ic_square,
+    "لون التعبئة" to LucideR.drawable.lucide_ic_paint_bucket,
     "الحجم" to LucideR.drawable.lucide_ic_circle_dot_dashed,
     "عكس" to LucideR.drawable.lucide_ic_contrast,
     "حذف الشكل" to LucideR.drawable.lucide_ic_trash_2,

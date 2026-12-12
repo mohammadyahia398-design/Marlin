@@ -14,6 +14,8 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
     val styled = sel.firstOrNull { it.kind != ShapeKind.Line }
     val style = mutableListOf(
         MenuEntry("لون") { open("color") },
+        MenuEntry("لون الإطار", styled != null) { open("bordercolor") },
+        MenuEntry("لون التعبئة", styled != null) { open("fillcolor") },
         MenuEntry("شفافية") { open("opacity") },
         MenuEntry("مظهر") { open("appearance") },
         MenuEntry(if (editor.eyedropperOn) "✓ قطارة" else "قطارة") { editor.toggleEyedropper() },
