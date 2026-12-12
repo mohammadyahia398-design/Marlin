@@ -47,6 +47,10 @@ fun isSliver(path: APath): Boolean {
 /** Small shifts (in drawing units) tried when a path operation fails. */
 private val OP_NUDGES = listOf(0.01f to 0.013f, -0.03f to 0.02f, 0.07f to -0.07f)
 
+/** How many times [safeOp] had to nudge a shape to finish; callers compare it before and after to tell the person. */
+var nudgeCount = 0
+    private set
+
 /** Path.op that, when it fails (often on edges shared by both shapes), tries again with [b] nudged by a tiny amount. */
 fun safeOp(a: APath, b: APath, type: APath.Op): APath? {
     val out = APath()
@@ -57,7 +61,10 @@ fun safeOp(a: APath, b: APath, type: APath.Op): APath? {
         m.setTranslate(dx, dy)
         moved.transform(m)
         val again = APath()
-        if (again.op(a, moved, type)) return again
+        if (again.op(a, moved, type)) {
+            nudgeCount++
+            return again
+        }
     }
     return null
 }

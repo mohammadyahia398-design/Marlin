@@ -7396,6 +7396,7 @@ class Editor {
             source
         }
         val effective = if (type == BoolOp.MinusBack) BoolOp.Difference else type
+        val nudgedBefore = nudgeCount
         val results = combinePaths(ordered.map { it.path }, effective)
         if (results == null) {
             message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
@@ -7427,7 +7428,12 @@ class Editor {
         shapes = rest.take(at) + created + rest.drop(at)
         selectedIds = if (type == BoolOp.Split) emptyList() else created.map { it.id }
         multiSelect = false
-        if (type == BoolOp.Split) message = "تم التقسيم: حرّك أو احذف أي قطعة"
+        val nudged = nudgeCount != nudgedBefore
+        if (type == BoolOp.Split) {
+            message = if (nudged) "تم التقسيم بعد إزاحة حافة بمقدار ضئيل: حرّك أو احذف أي قطعة" else "تم التقسيم: حرّك أو احذف أي قطعة"
+        } else if (nudged) {
+            message = "أُزيحت حافة بمقدار ضئيل لإتمام العملية"
+        }
     }
 
     /** The selected shapes in drawing order, back first, or null (with a message) when they cannot be used. */
