@@ -24,7 +24,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Path as CPath
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -32,6 +35,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.input.KeyboardType
 import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -42,7 +46,10 @@ private class Scene3DContour(val xs: FloatArray, val ys: FloatArray, val ox: Flo
 private class Scene3DFlat(val contours: List<Scene3DContour>, val size: Float)
 
 /** A contour of the solid at every level of the edge profile, in model space: [level][point]. */
-private class Scene3DModel(val x: Array<FloatArray>, val y: Array<FloatArray>, val z: Array<FloatArray>)
+private class Scene3DModel(
+    val x: Array<FloatArray>, val y: Array<FloatArray>, val z: Array<FloatArray>,
+    val ox: FloatArray, val oy: FloatArray,
+)
 
 /** A model contour seen through the camera: screen points and depths per level. */
 private class Scene3DRing(
@@ -51,13 +58,14 @@ private class Scene3DRing(
 )
 
 /** The side quad between [level] and the next one at point [i]; [depth] is larger the nearer it is. */
-private class Scene3DWall(val ring: Scene3DRing, val level: Int, val i: Int, val depth: Float)
+private class Scene3DWall(val ring: Scene3DRing, val level: Int, val i: Int, val depth: Float, val shade: Float)
 
 private const val SCENE_STEPS = 80f
 private const val SCENE_MAX_CONTOURS = 60
 private const val SCENE_MAX_BEVEL = 0.15f
 private const val SCENE_ROUND_STEPS = 4
 private const val SCENE_AMBIENT = 0.35f
+private const val SCENE_SHADE_STEPS = 12
 private const val SCENE_LIGHT_X = -0.35f
 private const val SCENE_LIGHT_Y = -0.45f
 private const val SCENE_LIGHT_Z = 0.82f
@@ -179,6 +187,7 @@ private fun sceneModel(flat: Scene3DFlat, profile: List<FloatArray>): List<Scene
             Array(profile.size) { L -> FloatArray(n) { i -> c.xs[i] + c.ox[i] * profile[L][0] } },
             Array(profile.size) { L -> FloatArray(n) { i -> c.ys[i] + c.oy[i] * profile[L][0] } },
             Array(profile.size) { L -> FloatArray(n) { profile[L][1] } },
+            c.ox, c.oy,
         )
     }
 
@@ -224,6 +233,19 @@ private fun sceneShade(nx: Float, ny: Float, nz: Float): Float {
 
 private fun sceneTint(c: Color, shade: Float): Color = Color(c.red * shade, c.green * shade, c.blue * shade, 1f)
 
+private fun sceneTintLong(c: Long, shade: Float): Long = sceneTint(Color(c), shade).toArgb().toLong() and 0xFFFFFFFFL
+
+/** The paint of a material: a solid color or a gradient over [box], both lit by [shade]. */
+private fun sceneBrush(c: Long, g: Gradient?, shade: Float, box: RectF): Brush =
+    if (g == null) SolidColor(sceneTint(Color(c), shade))
+    else gradientBrush(box, sceneTintLong(c, shade), g.mapColors { sceneTintLong(it, shade) })
+
+/** Rounds [shade] to one of a few steps, so a gradient brush can be reused between walls. */
+private fun sceneStep(shade: Float): Int =
+    ((shade - SCENE_AMBIENT) / (1f - SCENE_AMBIENT) * SCENE_SHADE_STEPS).roundToInt().coerceIn(0, SCENE_SHADE_STEPS)
+
+private fun sceneStepShade(step: Int): Float = SCENE_AMBIENT + (1f - SCENE_AMBIENT) * step / SCENE_SHADE_STEPS
+
 /** «مشهد 3D (كاميرا)»: the selection pushed out to [depth], holes kept open, edges cut or rounded, lit from the upper left; drag to turn, pinch to move closer. */
 @Composable
 fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
@@ -238,6 +260,12 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     var depthText by remember { mutableStateOf("30") }
     var edgeText by remember { mutableStateOf("1") }
     var bevelText by remember { mutableStateOf("6") }
+    var faceColor by remember { mutableStateOf(0xFFFFFFFFL) }
+    var faceGrad by remember { mutableStateOf<Gradient?>(null) }
+    var sideColor by remember { mutableStateOf(Palette.orange.toArgb().toLong() and 0xFFFFFFFFL) }
+    var sideGrad by remember { mutableStateOf<Gradient?>(null) }
+    // 0 none, 1 the face color dialog, 2 the side color dialog.
+    var pick by remember { mutableStateOf(0) }
     val depth = (parseNumber(depthText) ?: 30f).coerceIn(1f, 200f)
     val half = (depth / flat.size).coerceIn(0.02f, 1.5f) / 2f
     val edge = (parseNumber(edgeText) ?: 0f).toInt().coerceIn(0, 2)
@@ -292,16 +320,65 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                         if (whole) rings.add(r)
                     }
                     val walls = ArrayList<Scene3DWall>()
+                    val q = FloatArray(3)
                     for (r in rings) {
+                        val m = r.m
                         val n = r.sx[0].size
                         for (L in 0 until last) {
                             for (i in 0 until n) {
                                 val j = (i + 1) % n
-                                walls.add(Scene3DWall(r, L, i, (r.sz[L][i] + r.sz[L][j] + r.sz[L + 1][i] + r.sz[L + 1][j]) / 4f))
+                                // The wall's normal in model space, from two of its edges.
+                                val e1x = m.x[L][j] - m.x[L][i]
+                                val e1y = m.y[L][j] - m.y[L][i]
+                                val e1z = m.z[L][j] - m.z[L][i]
+                                val e2x = m.x[L + 1][i] - m.x[L][i]
+                                val e2y = m.y[L + 1][i] - m.y[L][i]
+                                val e2z = m.z[L + 1][i] - m.z[L][i]
+                                var nx = e1y * e2z - e1z * e2y
+                                var ny = e1z * e2x - e1x * e2z
+                                var nz = e1x * e2y - e1y * e2x
+                                val len = sqrt(nx * nx + ny * ny + nz * nz)
+                                var shade = 0.5f
+                                if (len >= 1e-12f) {
+                                    nx /= len
+                                    ny /= len
+                                    nz /= len
+                                    // (ox, oy) points into the material, so the outside is the other way.
+                                    val out = -(nx * m.ox[i] + ny * m.oy[i])
+                                    if (out < 0f) {
+                                        nx = -nx
+                                        ny = -ny
+                                        nz = -nz
+                                    }
+                                    turnScene(nx, ny, nz, yaw, pitch, p)
+                                    shade = sceneShade(p[0], p[1], p[2])
+                                    // A wall turned away from the camera is hidden by the solid itself.
+                                    if (kotlin.math.abs(out) > 1e-9f) {
+                                        turnScene(m.x[L][i], m.y[L][i], m.z[L][i], yaw, pitch, q)
+                                        if (p[0] * -q[0] + p[1] * -q[1] + p[2] * (dist - q[2]) <= 0f) continue
+                                    }
+                                }
+                                walls.add(Scene3DWall(r, L, i, (r.sz[L][i] + r.sz[L][j] + r.sz[L + 1][i] + r.sz[L + 1][j]) / 4f, shade))
                             }
                         }
                     }
                     walls.sortBy { it.depth }
+                    var minX = Float.MAX_VALUE
+                    var minY = Float.MAX_VALUE
+                    var maxX = -Float.MAX_VALUE
+                    var maxY = -Float.MAX_VALUE
+                    for (r in rings) {
+                        for (L in 0..last) {
+                            for (i in r.sx[L].indices) {
+                                minX = min(minX, r.sx[L][i])
+                                maxX = kotlin.math.max(maxX, r.sx[L][i])
+                                minY = min(minY, r.sy[L][i])
+                                maxY = kotlin.math.max(maxY, r.sy[L][i])
+                            }
+                        }
+                    }
+                    val box = if (minX <= maxX) RectF(minX, minY, maxX, maxY) else RectF(0f, 0f, 1f, 1f)
+                    val sideBrushes = arrayOfNulls<Brush>(SCENE_SHADE_STEPS + 1)
                     val frontNear = cos(yaw) * cos(pitch) > 0f
                     val faceShade = FloatArray(1)
                     turnScene(0f, 0f, 1f, yaw, pitch, p)
@@ -309,7 +386,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     val path = CPath()
                     // The far face first, then the side walls from far to near, then the near face.
                     sceneFace(path, rings, if (frontNear) last else 0)
-                    drawPath(path, sceneTint(Palette.gray400, faceShade[0]))
+                    drawPath(path, sceneBrush(faceColor, faceGrad, faceShade[0], box))
                     drawPath(path, Palette.gray900, style = Stroke(hair))
                     val smooth = edge == 2
                     for (w in walls) {
@@ -317,24 +394,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                         val L = w.level
                         val i = w.i
                         val j = (i + 1) % r.sx[0].size
-                        val m = r.m
-                        // The wall's normal in model space, from two of its edges.
-                        val e1x = m.x[L][j] - m.x[L][i]
-                        val e1y = m.y[L][j] - m.y[L][i]
-                        val e1z = m.z[L][j] - m.z[L][i]
-                        val e2x = m.x[L + 1][i] - m.x[L][i]
-                        val e2y = m.y[L + 1][i] - m.y[L][i]
-                        val e2z = m.z[L + 1][i] - m.z[L][i]
-                        val nx = e1y * e2z - e1z * e2y
-                        val ny = e1z * e2x - e1x * e2z
-                        val nz = e1x * e2y - e1y * e2x
-                        val len = sqrt(nx * nx + ny * ny + nz * nz)
-                        val shade = if (len < 1e-12f) {
-                            0.5f
-                        } else {
-                            turnScene(nx / len, ny / len, nz / len, yaw, pitch, p)
-                            sceneShade(p[0], p[1], p[2])
-                        }
+                        val shade = w.shade
                         path.reset()
                         path.fillType = PathFillType.NonZero
                         path.moveTo(r.sx[L][i], r.sy[L][i])
@@ -342,12 +402,17 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                         path.lineTo(r.sx[L + 1][j], r.sy[L + 1][j])
                         path.lineTo(r.sx[L + 1][i], r.sy[L + 1][i])
                         path.close()
-                        val color = sceneTint(Palette.orange, shade)
-                        drawPath(path, color)
-                        drawPath(path, if (smooth) color else Palette.gray900, style = Stroke(hair))
+                        val brush = if (sideGrad == null) {
+                            SolidColor(sceneTint(Color(sideColor), shade))
+                        } else {
+                            val step = sceneStep(shade)
+                            sideBrushes[step] ?: sceneBrush(sideColor, sideGrad, sceneStepShade(step), box).also { sideBrushes[step] = it }
+                        }
+                        drawPath(path, brush)
+                        if (smooth) drawPath(path, brush, style = Stroke(hair)) else drawPath(path, Palette.gray900, style = Stroke(hair))
                     }
                     sceneFace(path, rings, if (frontNear) 0 else last)
-                    drawPath(path, sceneTint(Color.White, faceShade[0]))
+                    drawPath(path, sceneBrush(faceColor, faceGrad, faceShade[0], box))
                     drawPath(path, Palette.gray900, style = Stroke(hair))
                 }
                 Text(
@@ -381,8 +446,36 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad4),
                 )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = Dimens.pad8),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                ) {
+                    SoftButton(onClick = { pick = 1 }, modifier = Modifier.weight(1f)) { Text("لون الوجه") }
+                    SoftButton(onClick = { pick = 2 }, modifier = Modifier.weight(1f)) { Text("لون الجانب") }
+                }
             }
         },
         confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
     )
+    if (pick != 0) {
+        val face = pick == 1
+        ColorDialog(
+            first = Shape(
+                0L, ShapeKind.Square, Offset.Zero, Offset.Zero,
+                color = if (face) faceColor else sideColor,
+                gradient = if (face) faceGrad else sideGrad,
+            ),
+            onOk = { color, gradient ->
+                if (face) {
+                    faceColor = color
+                    faceGrad = gradient
+                } else {
+                    sideColor = color
+                    sideGrad = gradient
+                }
+                pick = 0
+            },
+            onCancel = { pick = 0 },
+        )
+    }
 }
