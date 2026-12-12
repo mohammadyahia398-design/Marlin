@@ -118,6 +118,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("ظل مقطوع") { open("cutshadow") }.withIcon(LucideR.drawable.lucide_ic_sun),
                 MenuEntry("دمج الحروف") { open("weld") }.withIcon(LucideR.drawable.lucide_ic_blend),
                 MenuEntry("بروز 3D زائف") { open("extrude") }.withIcon(LucideR.drawable.lucide_ic_move_3d),
+                MenuEntry("مشهد 3D (كاميرا)") { open("scene3d") }.withIcon(LucideR.drawable.lucide_ic_move_3d),
                 MenuEntry("ستنسل") { open("stencil") }.withIcon(LucideR.drawable.lucide_ic_scissors),
                 MenuEntry("منظور (Perspective)") { open("perspective") }.withIcon(LucideR.drawable.lucide_ic_move_3d),
                 MenuEntry("منظور حر") { editor.startPerspective() }.withIcon(LucideR.drawable.lucide_ic_move_3d),

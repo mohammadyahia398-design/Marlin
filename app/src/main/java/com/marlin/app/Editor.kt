@@ -6361,7 +6361,7 @@ class Editor {
     }
 
     /** What the selection paints, as one outline; null (with a message) when it cannot be made. */
-    private fun selectionSilhouette(): APath? {
+    fun selectionSilhouette(): APath? {
         var all = APath()
         var spare = -1L
         for (s in selectedShapes) {
