@@ -265,6 +265,28 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             }
         }
     }
+    // A picture picked to become a shape waits here while its dialog is open.
+    var placeBmp by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    val placeLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val app = context.applicationContext
+            note = "جارٍ فتح الصورة…"
+            thread {
+                val bitmap = decodePicked(app, uri)
+                main.post {
+                    note = null
+                    if (bitmap == null) {
+                        flash("تعذّر فتح الصورة (الحد 30 ميجابايت)")
+                    } else {
+                        placeBmp = bitmap
+                        dialog = "placeimage"
+                    }
+                }
+            }
+        }
+    }
     val pdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -422,6 +444,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onSave = { saveLauncher.launch("Marlin-project.json") },
                     onOpen = { openLauncher.launch(arrayOf("*/*")) },
                     onImage = { imageLauncher.launch(arrayOf("image/*")) },
+                    onPlaceImage = { placeLauncher.launch(arrayOf("image/*")) },
                     onPdf = { pdfLauncher.launch(arrayOf("application/pdf")) },
                     onPdfShapes = { pdfShapesLauncher.launch(arrayOf("application/pdf")) },
                     onSvg = { svgLauncher.launch(arrayOf("*/*")) },
@@ -733,6 +756,36 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "shadow" -> if (editor.selectedIds.isNotEmpty()) ShadowDialog(editor) { dialog = null }
         "mix" -> if (editor.selectedIds.isNotEmpty()) MixDialog(editor) { dialog = null }
         "warp" -> if (editor.selectedIds.isNotEmpty()) WarpDialog(editor) { dialog = null }
+        "placeimage" -> placeBmp?.let { bmp ->
+            PlaceImageDialog(
+                editor = editor,
+                bmp = bmp,
+                onCancel = {
+                    dialog = null
+                    placeBmp = null
+                },
+                onApply = { v ->
+                    dialog = null
+                    placeBmp = null
+                    note = "جارٍ التتبع…"
+                    thread {
+                        val cs = try {
+                            traceForPlacement(bmp, v)
+                        } catch (e: Throwable) {
+                            null
+                        }
+                        main.post {
+                            note = null
+                            if (cs.isNullOrEmpty()) {
+                                flash("لم يُنتج التتبع شيئًا: غيّر الوضع أو العتبة")
+                            } else {
+                                editor.addTraced(cs)
+                            }
+                        }
+                    }
+                },
+            )
+        }
         "createoutline" -> if (editor.selectedIds.isNotEmpty()) CreateOutlineDialog(editor) { dialog = null }
         "backoutline" -> if (editor.selectedIds.isNotEmpty()) BackOutlineDialog(editor) { dialog = null }
         "cutshadow" -> if (editor.selectedIds.isNotEmpty()) CutShadowDialog(editor) { dialog = null }

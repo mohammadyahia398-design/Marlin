@@ -135,6 +135,32 @@ private fun decode(file: File): Bitmap =
         }
     }
 
+/** Reads a picked picture to use once (not saved as the reference); null when it cannot be read. Call off the main thread. */
+fun decodePicked(ctx: Context, uri: Uri): Bitmap? {
+    val temp = File(ctx.cacheDir, "placed.img.tmp")
+    return try {
+        val input = ctx.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
+        input.use { from ->
+            temp.outputStream().use { to ->
+                val buffer = ByteArray(65536)
+                var total = 0L
+                while (true) {
+                    val n = from.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_BYTES) throw IOException("too large")
+                    to.write(buffer, 0, n)
+                }
+            }
+        }
+        decode(temp)
+    } catch (e: Throwable) {
+        null
+    } finally {
+        temp.delete()
+    }
+}
+
 /** Copies the picked picture into the app; null when it cannot be read. Call off the main thread. */
 fun importReference(ctx: Context, uri: Uri, slot: String): Bitmap? {
     val temp = File(ctx.filesDir, "reference${suffix(slot)}.img.tmp")

@@ -6685,6 +6685,15 @@ class Editor {
         if (preview.isNotEmpty()) preview = emptyMap()
     }
 
+    /** Shows traced outlines as a shape while the picture dialog is open; null shows nothing. */
+    fun previewTraced(cs: List<Contour>?) {
+        previewExtra = if (cs.isNullOrEmpty()) {
+            emptyList()
+        } else {
+            listOf(customShape(-1L, contoursToPath(cs, APath.FillType.EVEN_ODD), PaintStyle.Fill, SHAPE_COLOR))
+        }
+    }
+
     /** Adds traced outlines as one new shape (holes are cut out) and selects it. */
     fun addTraced(cs: List<Contour>) {
         if (cs.isEmpty()) return
