@@ -100,6 +100,9 @@ private fun outlineAt(paint: Paint, s: String, x: Float, y: Float): APath? {
     return if (p.isEmpty) null else cleaned(p)
 }
 
+/** A laid piece: where it starts, and which joined chain it belongs to (no space opens inside one). */
+private class TextPiece(val path: APath, val left: Float, val chain: Int)
+
 /** One directional run starting at [x]; adds its outlines and returns its width. */
 private fun layRun(
     paint: Paint,
@@ -108,7 +111,7 @@ private fun layRun(
     x: Float,
     y: Float,
     letters: Boolean,
-    out: MutableList<APath>,
+    out: MutableList<TextPiece>,
 ): Float {
     val n = run.length
     fun advance(to: Int): Float = paint.getRunAdvance(run, 0, n, 0, n, rtl, to)
@@ -133,10 +136,14 @@ private fun layRun(
                 // A zero-width joiner asks the font for the same joined form the word would use.
                 val piece = (if (before) ZWJ else "") + word.substring(c.start, c.end) +
                     (if (after) ZWJ else "")
-                outlineAt(paint, piece, leftOf(i + c.start, i + c.end), y)?.let { out.add(it) }
+                val left = leftOf(i + c.start, i + c.end)
+                // A joined letter stays in the chain of the one before it.
+                val chain = if (before) out.lastOrNull()?.chain ?: 0 else (out.lastOrNull()?.chain ?: -1) + 1
+                outlineAt(paint, piece, left, y)?.let { out.add(TextPiece(it, left, chain)) }
             }
         } else {
-            outlineAt(paint, word, leftOf(i, j), y)?.let { out.add(it) }
+            val left = leftOf(i, j)
+            outlineAt(paint, word, left, y)?.let { out.add(TextPiece(it, left, (out.lastOrNull()?.chain ?: -1) + 1)) }
         }
         i = j
     }
@@ -144,24 +151,42 @@ private fun layRun(
 }
 
 /** One line laid out from x = 0 at baseline [y]; returns its outlines and its width. */
-private fun layLineRaw(paint: Paint, line: String, y: Float, letters: Boolean): Pair<List<APath>, Float> {
+private fun layLineRaw(
+    paint: Paint,
+    line: String,
+    y: Float,
+    letters: Boolean,
+    tracking: Float = 0f,
+): Pair<List<APath>, Float> {
     val bidi = Bidi(line, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT)
     val count = bidi.runCount
     val levels = ByteArray(count) { bidi.getRunLevel(it).toByte() }
     val order = Array<Any>(count) { it }
     Bidi.reorderVisually(levels, 0, order, 0, count)
-    val out = ArrayList<APath>()
+    val out = ArrayList<TextPiece>()
     var x = 0f
     for (o in order) {
         val r = o as Int
         val run = line.substring(bidi.getRunStart(r), bidi.getRunLimit(r))
         x += layRun(paint, run, levels[r].toInt() % 2 == 1, x, y, letters, out)
     }
-    return out to x
+    // Spacing opens between chains, counted from left to right as they are seen.
+    var shift = 0f
+    if (tracking != 0f) {
+        var last: Int? = null
+        val m = Matrix()
+        for (p in out.sortedBy { it.left }) {
+            if (last != null && p.chain != last) shift += tracking
+            last = p.chain
+            m.setTranslate(shift, 0f)
+            p.path.transform(m)
+        }
+    }
+    return out.map { it.path } to x + shift
 }
 
-private fun layLine(paint: Paint, line: String, y: Float, letters: Boolean): List<APath> {
-    val (out, x) = layLineRaw(paint, line, y, letters)
+private fun layLine(paint: Paint, line: String, y: Float, letters: Boolean, tracking: Float): List<APath> {
+    val (out, x) = layLineRaw(paint, line, y, letters, tracking)
     // Lines are centred on x = 0.
     val m = Matrix()
     m.setTranslate(-x / 2f, 0f)
@@ -177,6 +202,7 @@ fun textOutlines(
     letters: Boolean,
     cx: Float,
     cy: Float,
+    tracking: Float = 0f,
 ): List<APath> {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.textSize = size
@@ -188,7 +214,7 @@ fun textOutlines(
     val out = ArrayList<APath>()
     var y = 0f
     for (line in text.split('\n')) {
-        if (line.isNotBlank()) out.addAll(layLine(paint, line, y, letters))
+        if (line.isNotBlank()) out.addAll(layLine(paint, line, y, letters, tracking))
         y += paint.fontSpacing
     }
     if (out.isEmpty()) return out
@@ -207,10 +233,21 @@ fun textOutlines(
 
 /**
  * The letters of the first line of [text] set along [guide] (its first outline), one shape each,
- * centred on the guide's highest point; [reverse] walks the guide the other way.
+ * centred on the guide's highest point; [reverse] walks the guide the other way. [offset] slides
+ * the text along the guide (percent of its length), [lift] raises it off the line and [tracking]
+ * opens space between letters that are not joined.
  * Empty when the text is longer than the guide.
  */
-fun textOnPath(text: String, size: Float, face: Typeface, guide: APath, reverse: Boolean): List<APath> {
+fun textOnPath(
+    text: String,
+    size: Float,
+    face: Typeface,
+    guide: APath,
+    reverse: Boolean,
+    offset: Float = 0f,
+    lift: Float = 0f,
+    tracking: Float = 0f,
+): List<APath> {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.textSize = size
     paint.typeface = face
@@ -221,7 +258,7 @@ fun textOnPath(text: String, size: Float, face: Typeface, guide: APath, reverse:
     val total = measure.length
     if (total < 1f) return emptyList()
     val line = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return emptyList()
-    val letters = layLine(paint, line, 0f, true)
+    val letters = layLine(paint, line, 0f, true, tracking)
     if (letters.isEmpty()) return emptyList()
     val mids = letters.map { boundsOf(it).centerX() }
     if ((mids.max() - mids.min()) > total) return emptyList()
@@ -240,13 +277,14 @@ fun textOnPath(text: String, size: Float, face: Typeface, guide: APath, reverse:
     val out = ArrayList<APath>()
     letters.forEachIndexed { i, p ->
         val mid = mids[i]
-        val raw = center + (if (reverse) -mid else mid)
+        val along = mid + total * offset / 100f
+        val raw = center + (if (reverse) -along else along)
         val d = ((raw % total) + total) % total
         measure.getPosTan(d, pos, tan)
         var deg = Math.toDegrees(atan2(tan[1].toDouble(), tan[0].toDouble())).toFloat()
         if (reverse) deg += 180f
         val m = Matrix()
-        m.setTranslate(-mid, 0f)
+        m.setTranslate(-mid, -lift)
         m.postRotate(deg)
         m.postTranslate(pos[0], pos[1])
         p.transform(m)

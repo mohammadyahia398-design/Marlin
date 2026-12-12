@@ -31,11 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.concurrent.thread
 
+/** Letter spacing, and where text on a path sits: [offset] along it in percent, [lift] off it. */
+data class TextPlace(val tracking: Float = 0f, val offset: Float = 0f, val lift: Float = 0f)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextDialog(
     canPath: Boolean,
-    onOk: (text: String, size: Float, face: Typeface, letters: Boolean, onPath: Boolean, reverse: Boolean, inArea: Boolean, margin: Float) -> Unit,
+    onOk: (text: String, size: Float, face: Typeface, letters: Boolean, onPath: Boolean, reverse: Boolean, inArea: Boolean, margin: Float, place: TextPlace) -> Unit,
     onCancel: () -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
@@ -46,6 +49,9 @@ fun TextDialog(
     var reverse by remember { mutableStateOf(false) }
     var inArea by remember { mutableStateOf(false) }
     var margin by remember { mutableStateOf("8") }
+    var tracking by remember { mutableStateOf("0") }
+    var offset by remember { mutableStateOf("0") }
+    var lift by remember { mutableStateOf("0") }
     val app = LocalContext.current.applicationContext
     var added by remember { mutableStateOf(addedFonts(app)) }
     var font by remember { mutableStateOf(SystemFonts[0]) }
@@ -115,6 +121,15 @@ fun TextDialog(
                     SoftCheckbox(checked = letters, onCheckedChange = { letters = it })
                     Text("كل حرف شكل مستقل")
                 }
+                if (!inArea) {
+                    SoftNumberField(
+                        value = tracking,
+                        onValueChange = { tracking = it.take(4) },
+                        range = -20f..100f,
+                        label = { Text("تباعد الحروف") },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                    )
+                }
                 if (canPath) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SoftCheckbox(checked = onPath, onCheckedChange = { onPath = it; if (it) inArea = false })
@@ -125,6 +140,20 @@ fun TextDialog(
                             SoftCheckbox(checked = reverse, onCheckedChange = { reverse = it })
                             Text("عكس الاتجاه")
                         }
+                        SoftNumberField(
+                            value = offset,
+                            onValueChange = { offset = it.take(4) },
+                            range = -50f..50f,
+                            label = { Text("إزاحة على المسار %") },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                        )
+                        SoftNumberField(
+                            value = lift,
+                            onValueChange = { lift = it.take(4) },
+                            range = -200f..200f,
+                            label = { Text("ارتفاع عن المسار") },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                        )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SoftCheckbox(checked = inArea, onCheckedChange = { inArea = it; if (it) onPath = false })
@@ -150,7 +179,12 @@ fun TextDialog(
                     // toIntOrNull also reads Arabic-Indic digits.
                     val v = size.trim().toIntOrNull()?.toFloat() ?: 200f
                     onOk(text, v.coerceIn(20f, 800f), font.typeface(bold, axes.associate { a -> a.tag to (axisValues[a.tag]?.trim()?.toFloatOrNull() ?: a.def).coerceIn(a.min, a.max) }), letters, canPath && onPath, reverse, canPath && inArea,
-                        (margin.trim().toIntOrNull() ?: 8).coerceIn(0, 100).toFloat())
+                        (margin.trim().toIntOrNull() ?: 8).coerceIn(0, 100).toFloat(),
+                        TextPlace(
+                            (parseNumber(tracking) ?: 0f).coerceIn(-20f, 100f),
+                            (parseNumber(offset) ?: 0f).coerceIn(-50f, 50f),
+                            (parseNumber(lift) ?: 0f).coerceIn(-200f, 200f),
+                        ))
                 },
             ) { Text("موافق") }
         },

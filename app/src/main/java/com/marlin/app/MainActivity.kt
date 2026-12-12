@@ -701,9 +701,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "blend" -> if (editor.canBlend) BlendDialog(editor) { dialog = null }
         "text" -> TextDialog(
             canPath = editor.single != null,
-            onOk = { text, size, face, letters, onPath, reverse, inArea, margin ->
+            onOk = { text, size, face, letters, onPath, reverse, inArea, margin, place ->
                 dialog = null
-                editor.addText(text, size, face, letters, onPath, reverse, inArea, margin)
+                editor.addText(text, size, face, letters, onPath, reverse, inArea, margin, place)
             },
             onCancel = { dialog = null },
         )

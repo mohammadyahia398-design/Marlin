@@ -3644,6 +3644,7 @@ class Editor {
         reverse: Boolean = false,
         inArea: Boolean = false,
         margin: Float = 8f,
+        place: TextPlace = TextPlace(),
     ) {
         if (inArea) {
             val area = single
@@ -3672,9 +3673,9 @@ class Editor {
             return
         }
         val outlines = if (guide != null) {
-            textOnPath(text, size, face, guide.path, reverse)
+            textOnPath(text, size, face, guide.path, reverse, place.offset, place.lift, place.tracking)
         } else {
-            textOutlines(text, size, face, letters, ARTBOARD / 2f, ARTBOARD / 2f)
+            textOutlines(text, size, face, letters, ARTBOARD / 2f, ARTBOARD / 2f, place.tracking)
         }
         if (outlines.isEmpty()) {
             message = if (guide != null) "لا يتسع المسار لهذا النص" else "لا يمكن تحويل هذا النص إلى أشكال"
