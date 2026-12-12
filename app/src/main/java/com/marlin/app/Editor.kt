@@ -5141,6 +5141,24 @@ class Editor {
         }
         val merged = APath()
         for (m in made) merged.addPath(m.path)
+        return placeBrushPattern(merged, made.first().color, made.first().gradient)
+    }
+
+    /** A brush pattern traced from a Procreate/PNG stamp; see [brushPatternFromFile]. */
+    fun importBrushPath(path: APath, note: String): Boolean {
+        if (shapes.none { it.id in selectedIds }) {
+            message = "حدّد مسارًا أولًا"
+            return false
+        }
+        val color = shapes.lastOrNull { it.id in selectedIds }?.color ?: SHAPE_COLOR
+        if (!placeBrushPattern(path, color, null)) return false
+        message = "الفرشاة جاهزة$note"
+        return true
+    }
+
+    private fun placeBrushPattern(merged: APath, color: Long, gradient: Gradient?): Boolean {
+        val sel = shapes.filter { it.id in selectedIds }
+        val board = boards.getOrNull(activeBoard)?.rect ?: boards[0].rect
         val box = boundsOf(merged)
         val widest = maxOf(box.width(), box.height())
         if (widest.isNaN() || widest <= 0f) {
@@ -5151,7 +5169,7 @@ class Editor {
         val fit = Matrix()
         fit.setScale(k, k, box.centerX(), box.centerY())
         merged.transform(fit)
-        val art = customShape(nextId++, merged, PaintStyle.Fill, made.first().color, made.first().gradient, null)
+        val art = customShape(nextId++, merged, PaintStyle.Fill, color, gradient, null)
         remember()
         shapes = shapes + art
         selectedIds = sel.map { it.id } + art.id

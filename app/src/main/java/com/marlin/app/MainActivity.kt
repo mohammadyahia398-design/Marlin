@@ -212,15 +212,29 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             val resolver = context.contentResolver
             note = "جارٍ قراءة الفرشاة…"
             thread {
-                val text = try {
-                    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                    if (bytes != null && bytes.size <= 5_000_000) String(bytes, Charsets.UTF_8) else null
+                val bytes = try {
+                    resolver.openInputStream(uri)?.use { it.readBytes() }?.takeIf { it.size <= 40_000_000 }
                 } catch (e: Exception) {
                     null
                 }
+                val binary = bytes != null && bytes.size > 4 &&
+                    (bytes[0] == 0x50.toByte() || bytes[0] == 0x89.toByte() || bytes[0] == 0xFF.toByte())
+                val pattern = if (binary) brushPatternFromFile(bytes!!) else null
+                val text = if (bytes != null && !binary && bytes.size <= 5_000_000) String(bytes, Charsets.UTF_8) else null
                 main.post {
-                    if (text == null) {
-                        flash("تعذّر قراءة الملف (الحد 5 ميجابايت)")
+                    if (bytes == null) {
+                        flash("تعذّر قراءة الملف (الحد 40 ميجابايت)")
+                    } else if (pattern != null) {
+                        val path = pattern.first
+                        if (path == null) {
+                            flash(pattern.second)
+                        } else if (editor.importBrushPath(path, pattern.second)) {
+                            dialog = "brush"
+                        } else {
+                            flash(editor.message ?: "تعذّر قراءة الفرشاة")
+                        }
+                    } else if (text == null) {
+                        flash("تعذّر قراءة الملف (SVG حتى 5 ميجابايت)")
                     } else if (editor.importBrushSvg(text)) {
                         dialog = "brush"
                     } else {

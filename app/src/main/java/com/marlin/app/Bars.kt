@@ -185,7 +185,7 @@ fun fileEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): L
         MenuEntry("صورة مرجعية من PDF", onClick = actions.onPdf).withIcon(LucideR.drawable.lucide_ic_file_input),
         MenuEntry("استيراد SVG", onClick = actions.onSvg),
         MenuEntry("استيراد SVG من رابط") { open("svgUrl") }.withIcon(LucideR.drawable.lucide_ic_link),
-        MenuEntry("فرشاة من ملف SVG", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(LucideR.drawable.lucide_ic_brush),
+        MenuEntry("فرشاة من ملف (SVG، بروكريت، PNG)", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(LucideR.drawable.lucide_ic_brush),
     )
     if (actions.hasImage) {
         file.add(MenuEntry("ضبط الصورة") { open("image") })
