@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,7 +66,7 @@ fun NumberDialog(
     onCancel: () -> Unit,
     /** Called with the numbers on every edit (null while a field is not a number): a live preview. */
     onChange: ((List<Float>?) -> Unit)? = null,
-    okLabel: String = "موافق",
+    okLabel: String = stringResource(R.string.common_ok),
 ) {
     val texts = remember { mutableStateListOf<String>().apply { addAll(initial) } }
     var bad by remember { mutableStateOf(false) }
@@ -99,7 +100,7 @@ fun NumberDialog(
                     )
                 }
                 if (bad) {
-                    Text("أدخل أرقامًا صحيحة", color = Soft.danger, fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.common_bad_numbers), color = Soft.danger, fontSize = Dimens.textRead)
                 }
             }
         },
@@ -112,7 +113,7 @@ fun NumberDialog(
                 },
             ) { Text(okLabel) }
         },
-        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -138,15 +139,15 @@ fun EffectDialog(editor: Editor, spec: EffectSpec, onClose: () -> Unit) {
 fun GridDialog(editor: Editor, width: Float, height: Float, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { editor.clearGridPreview() } }
     NumberDialog(
-        title = "تكرار شبكي",
+        title = stringResource(R.string.grid_repeat_title),
         labels = listOf(
-            "الأعمدة",
-            "الصفوف",
-            "مسافة الأعمدة (من مركز لمركز)",
-            "مسافة الصفوف (من مركز لمركز)",
-            "إزاحة الصفوف الفردية (نمط الطوب)",
-            "تدوير لكل خطوة (درجة)",
-            "تحجيم لكل خطوة (%)",
+            stringResource(R.string.grid_repeat_cols),
+            stringResource(R.string.grid_repeat_rows),
+            stringResource(R.string.grid_repeat_col_gap),
+            stringResource(R.string.grid_repeat_row_gap),
+            stringResource(R.string.grid_repeat_row_offset),
+            stringResource(R.string.grid_repeat_step_rotate),
+            stringResource(R.string.grid_repeat_step_scale),
         ),
         initial = listOf("4", "3", fmt(width + 20f), fmt(height + 20f), "0", "0", "0"),
         onOk = { v ->
@@ -155,7 +156,7 @@ fun GridDialog(editor: Editor, width: Float, height: Float, onClose: () -> Unit)
         },
         onCancel = onClose,
         onChange = { editor.previewGrid(it) },
-        okLabel = "تحويل إلى نسخ",
+        okLabel = stringResource(R.string.grid_repeat_apply),
     )
 }
 
@@ -165,7 +166,7 @@ fun RenameDialog(
     initial: String,
     onOk: (String) -> Unit,
     onCancel: () -> Unit,
-    title: String = "اسم المجموعة",
+    title: String = stringResource(R.string.rename_group_title),
 ) {
     var text by remember { mutableStateOf(initial) }
     SoftDialog(
@@ -179,8 +180,8 @@ fun RenameDialog(
                 modifier = Modifier.fillMaxWidth(),
             )
         },
-        confirmButton = { SoftButton(onClick = { onOk(text) }) { Text("موافق") } },
-        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        confirmButton = { SoftButton(onClick = { onOk(text) }) { Text(stringResource(R.string.common_ok)) } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -194,10 +195,10 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
     var bad by remember { mutableStateOf(false) }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("شبكة النقاط", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.dot_grid_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("النوع", color = Soft.inkNow, fontSize = Dimens.textRead)
+                Text(stringResource(R.string.dot_grid_kind), color = Soft.inkNow, fontSize = Dimens.textRead)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                     modifier = Modifier.padding(vertical = Dimens.pad4),
@@ -213,7 +214,7 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                         bad = false
                     },
                     range = 20f..250f,
-                    label = { Text("المسافة بين النقاط (20 – 250)") },
+                    label = { Text(stringResource(R.string.dot_grid_step)) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
                 SoftNumberField(
@@ -223,16 +224,16 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                         bad = false
                     },
                     range = -180f..180f,
-                    label = { Text("الزاوية (-180 – 180)") },
+                    label = { Text(stringResource(R.string.dot_grid_angle)) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
-                Text("لون النقاط", color = Soft.inkNow, fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad8))
+                Text(stringResource(R.string.dot_grid_color), color = Soft.inkNow, fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad8))
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(vertical = Dimens.pad4),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SoftChip(selected = dot == null, onClick = { dot = null }, label = { Text("تلقائي") })
+                    SoftChip(selected = dot == null, onClick = { dot = null }, label = { Text(stringResource(R.string.common_auto)) })
                     for (c in builderPalette(ctx)) {
                         val chosen = dot == c
                         Box(
@@ -249,7 +250,7 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                     }
                 }
                 if (bad) {
-                    Text("أدخل أرقامًا صحيحة", color = Soft.danger, fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.common_bad_numbers), color = Soft.danger, fontSize = Dimens.textRead)
                 }
             }
         },
@@ -266,9 +267,9 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                         editor.chooseGridColor(dot)
                     }
                 },
-            ) { Text("موافق") }
+            ) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -279,10 +280,10 @@ fun BoardCornerDialog(editor: Editor, onClose: () -> Unit) {
     var cut by remember { mutableStateOf(fmt(editor.boardCut * 100f)) }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("زوايا الأشكال", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.board_corner_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("النمط", color = Soft.inkNow, fontSize = Dimens.textRead)
+                Text(stringResource(R.string.board_corner_style), color = Soft.inkNow, fontSize = Dimens.textRead)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                     modifier = Modifier.padding(vertical = Dimens.pad4),
@@ -295,10 +296,10 @@ fun BoardCornerDialog(editor: Editor, onClose: () -> Unit) {
                     value = cut,
                     onValueChange = { cut = it.take(5) },
                     range = (BOARD_CUT_MIN * 100f)..(BOARD_CUT_MAX * 100f),
-                    label = { Text("حجم القطع % (10 – 50)") },
+                    label = { Text(stringResource(R.string.board_corner_cut)) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
-                Text("يسري على الأشكال الجديدة فقط", color = Soft.inkNow, fontSize = Dimens.textRead)
+                Text(stringResource(R.string.board_corner_note), color = Soft.inkNow, fontSize = Dimens.textRead)
             }
         },
         confirmButton = {
@@ -307,9 +308,9 @@ fun BoardCornerDialog(editor: Editor, onClose: () -> Unit) {
                     onClose()
                     editor.changeBoardCorner(style, (parseNumber(cut) ?: (BOARD_CUT_DEFAULT * 100f)) / 100f)
                 },
-            ) { Text("موافق") }
+            ) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -321,24 +322,24 @@ fun PdfPageDialog(count: Int, onPick: (Int) -> Unit, onCancel: () -> Unit) {
     val ok = page != null && page in 1..count
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("أي صفحة؟", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.pdf_page_title), fontSize = Dimens.textTitle) },
         text = {
             Column {
                 SoftNumberField(
                     value = text,
                     onValueChange = { text = it.take(5) },
                     range = 1f..count.toFloat(),
-                    label = { Text("رقم الصفحة (1 – $count)") },
+                    label = { Text(stringResource(R.string.pdf_page_label, count)) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
                 if (!ok) {
-                    Text("أدخل رقمًا بين 1 و$count", color = Soft.danger, fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.pdf_page_error, count), color = Soft.danger, fontSize = Dimens.textRead)
                 }
             }
         },
         confirmButton = {
-            SoftButton(onClick = { if (ok && page != null) onPick(page - 1) }) { Text("موافق") }
+            SoftButton(onClick = { if (ok && page != null) onPick(page - 1) }) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

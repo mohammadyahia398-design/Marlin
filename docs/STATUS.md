@@ -1,9 +1,17 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.222)
+آخر تحديث: 2026-12-12 (PATCH 0.223)
+
+## PATCH 0.223 («نقل نصوص Dialogs.kt إلى strings.xml»؛ فوق 0.222 الأخضر)
+- versionName "0.223.$build". لم يُجرَّب البناء
+- U7 (ثاني ملف بعد `BuilderBar.kt`): كل النصوص العربية الثابتة في `Dialogs.kt` (35 نصًا) صارت `stringResource(R.string...)`؛ لا تغيير في السلوك
+- `strings.xml`: أسماء عامة `common_ok` و`common_cancel` و`common_auto` و`common_bad_numbers`، وبادئة الميزة لغيرها (`grid_repeat_*`، `dot_grid_*`، `board_corner_*`، `pdf_page_*`، `rename_group_title`)
+- نصان فيهما متغير الصفحة (`pdf_page_label`، `pdf_page_error`) بصيغة `%1$d`؛ ونصان فيهما `%` بلا متغير (`formatted="false"`)
+- لم يُنفَّذ: بقية الملفات (فيها نصوص عربية ثابتة كثيرة، مثل `Projects.kt` و`TextDialog.kt` و`TransformDialog.kt` و`ColorDialog.kt`)
+- الخطوة التالية: متابعة U7 على ملف أو ملفين لكل دفعة
 
 ## PATCH 0.222 («معاينة سريعة وتصدير PNG/SVG»؛ فوق 0.221 الأخضر)
-- versionName "0.222.$build". لم يُجرَّب البناء
+- versionName "0.222.$build". البناء أخضر (أكّده المستخدم)
 - الدفعة 7 من 7 لـ3D حقيقي: انتهى المسار
 - `Scene3D.kt`: أثناء السحب (والإصبع على الشاشة + 250 ملّي ثانية) يُرسم المشهد بلا انعكاس ولا تدرجات ولا خطوط حدود، ثم يعود كاملًا؛ الرسم كله في `paintScene` (يُستعمل للشاشة والتصدير)
 - «حفظ PNG»: يرسم المشهد الحالي على `ImageBitmap` بعرض «دقة PNG» (512 – 4096، الافتراضي 2048) وارتفاع = العرض ÷ 1.3 بخلفية gray900، ويحفظه في Download/Marlin باسم `Marlin-3D.png` على خيط جانبي

@@ -10,4 +10,30 @@
     <string name="builder_open_line">يُعدّ خطًا</string>
     <string name="builder_sliver_label">أصغر سماكة تُحفظ</string>
     <string name="builder_auto">تلقائي</string>
+    <string name="common_ok">موافق</string>
+    <string name="common_cancel">إلغاء</string>
+    <string name="common_auto">تلقائي</string>
+    <string name="common_bad_numbers">أدخل أرقامًا صحيحة</string>
+    <string name="grid_repeat_title">تكرار شبكي</string>
+    <string name="grid_repeat_cols">الأعمدة</string>
+    <string name="grid_repeat_rows">الصفوف</string>
+    <string name="grid_repeat_col_gap">مسافة الأعمدة (من مركز لمركز)</string>
+    <string name="grid_repeat_row_gap">مسافة الصفوف (من مركز لمركز)</string>
+    <string name="grid_repeat_row_offset">إزاحة الصفوف الفردية (نمط الطوب)</string>
+    <string name="grid_repeat_step_rotate">تدوير لكل خطوة (درجة)</string>
+    <string name="grid_repeat_step_scale" formatted="false">تحجيم لكل خطوة (%)</string>
+    <string name="grid_repeat_apply">تحويل إلى نسخ</string>
+    <string name="rename_group_title">اسم المجموعة</string>
+    <string name="dot_grid_title">شبكة النقاط</string>
+    <string name="dot_grid_kind">النوع</string>
+    <string name="dot_grid_step">المسافة بين النقاط (20 – 250)</string>
+    <string name="dot_grid_angle">الزاوية (-180 – 180)</string>
+    <string name="dot_grid_color">لون النقاط</string>
+    <string name="board_corner_title">زوايا الأشكال</string>
+    <string name="board_corner_style">النمط</string>
+    <string name="board_corner_cut" formatted="false">حجم القطع % (10 – 50)</string>
+    <string name="board_corner_note">يسري على الأشكال الجديدة فقط</string>
+    <string name="pdf_page_title">أي صفحة؟</string>
+    <string name="pdf_page_label">رقم الصفحة (1 – %1$d)</string>
+    <string name="pdf_page_error">أدخل رقمًا بين 1 و%1$d</string>
 </resources>
