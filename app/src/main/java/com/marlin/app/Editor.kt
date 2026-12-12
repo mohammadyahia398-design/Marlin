@@ -3974,19 +3974,26 @@ class Editor {
             } else {
                 val a = (s.color shr 24) and 0xFFL
                 val g = gradient?.mapColors { c -> keep(c, a) }
-                // An empty shape keeps the width of its border when its color changes.
-                val border = if (s.style != PaintStyle.Fill) s.appearance?.borders?.firstOrNull() else null
+                // A shape with its own layers keeps them: the first fill and the first border take the color
+                // (each keeps its own opacity); widths, positions and the other layers stay.
+                val ap = s.appearance
+                val next = ap?.let { old ->
+                    Appearance(
+                        old.fills.mapIndexed { i, f -> if (i == 0) f.copy(color = keep(color, (f.color shr 24) and 0xFFL), gradient = g) else f },
+                        old.borders.mapIndexed { i, b -> if (i == 0) b.copy(color = keep(color, (b.color shr 24) and 0xFFL), gradient = g) else b },
+                    )
+                }
                 s.copy(
                     color = keep(color, a),
                     gradient = g,
-                    appearance = border?.let { Appearance(emptyList(), listOf(it.copy(color = keep(color, a), gradient = g))) },
+                    appearance = next,
                 )
             }
         }
     }
 
     /** Which layer of the selected shapes the color dialog changes: the first border or the first fill. */
-    fun paintLayer(color: Long, border: Boolean) {
+    fun paintLayer(color: Long, border: Boolean, width: Float? = null) {
         val ids = selectedIds
         if (ids.isEmpty()) return
         remember()
@@ -3999,16 +4006,23 @@ class Editor {
                 val c = (color and 0x00FFFFFFL) or (a shl 24)
                 val next = if (border) {
                     val first = ap.borders.firstOrNull()
-                    val layer = first?.copy(color = c, gradient = null) ?: BorderLayer(c, STROKE_WIDTH, PaintStyle.Center)
+                    val layer = first?.let { it.copy(color = c, gradient = null, width = width ?: it.width) }
+                        ?: BorderLayer(c, width ?: STROKE_WIDTH, PaintStyle.Center)
                     Appearance(ap.fills, listOf(layer) + ap.borders.drop(1))
                 } else {
                     val first = ap.fills.firstOrNull()
                     val layer = first?.copy(color = c, gradient = null) ?: FillLayer(c)
                     Appearance(listOf(layer) + ap.fills.drop(1), ap.borders)
                 }
-                s.copy(appearance = next)
+                s.copy(appearance = next, color = next.fills.firstOrNull()?.color ?: next.borders.firstOrNull()?.color ?: s.color)
             }
         }
+    }
+
+    /** The width of the first border of the first selected shape, for the dialog to start from. */
+    fun layerWidth(): Float {
+        val s = selectedShapes.firstOrNull { it.kind != ShapeKind.Line } ?: return STROKE_WIDTH
+        return s.appearanceOrDefault().borders.firstOrNull()?.width ?: STROKE_WIDTH
     }
 
     /** The color of the first border or fill of the first selected shape, for the dialog to start from; null when it has none. */

@@ -804,20 +804,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         )
         "grid" -> GridDialog(editor) { dialog = null }
         "boardCorner" -> BoardCornerDialog(editor) { dialog = null }
-        "bordercolor", "fillcolor" -> {
-            val border = dialog == "bordercolor"
-            val first = editor.selectedShapes.firstOrNull { it.kind != ShapeKind.Line }
-            if (first != null) {
-                ColorDialog(
-                    first = first.copy(color = editor.layerColor(border) ?: first.color, gradient = null),
-                    onOk = { color, _ ->
-                        dialog = null
-                        editor.paintLayer(color, border)
-                    },
-                    onCancel = { dialog = null },
-                )
-            }
-        }
+        "bordercolor", "fillcolor" -> LayerColorDialog(editor, dialog == "bordercolor") { dialog = null }
         "color" -> {
             val first = editor.selectedShapes.firstOrNull()
             if (first != null) {

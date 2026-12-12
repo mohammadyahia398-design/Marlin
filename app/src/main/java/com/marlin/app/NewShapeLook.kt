@@ -44,3 +44,36 @@ fun NewShapeLookRows() {
         )
     }
 }
+
+/** «لون الإطار» / «لون التعبئة»: the color dialog for one layer; the border one also has the border width (applied only if changed). */
+@Composable
+fun LayerColorDialog(editor: Editor, border: Boolean, onDone: () -> Unit) {
+    val first = editor.selectedShapes.firstOrNull { it.kind != ShapeKind.Line }
+    if (first != null) {
+        val startWidth = remember { editor.layerWidth() }
+        var widthText by remember { mutableStateOf(fmt(startWidth)) }
+        ColorDialog(
+            first = first.copy(color = editor.layerColor(border) ?: first.color, gradient = null),
+            onOk = { color, _ ->
+                onDone()
+                val typed = parseNumber(widthText)
+                val changed = if (border && typed != null && widthText != fmt(startWidth)) typed.coerceIn(0.5f, 200f) else null
+                editor.paintLayer(color, border, changed)
+            },
+            onCancel = onDone,
+            extra = {
+                if (border) {
+                    SoftNumberField(
+                        value = widthText,
+                        onValueChange = { widthText = it },
+                        onFinished = { parseNumber(widthText)?.let { widthText = fmt(it.coerceIn(0.5f, 200f)) } },
+                        range = 0.5f..200f,
+                        step = 0.5f,
+                        label = { Text("سمك الإطار") },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                    )
+                }
+            },
+        )
+    }
+}
