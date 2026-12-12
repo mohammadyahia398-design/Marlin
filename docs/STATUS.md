@@ -1,6 +1,13 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-11 (PATCH 0.185)
+آخر تحديث: 2026-12-11 (PATCH 0.186)
+
+## PATCH 0.186 (منهجية الواجهة م4-ب: حقول الأرقام منزلق؛ فوق 0.185، آخر بناء ناجح #203)
+- versionName "0.186.$build". لم يُجرَّب البناء. نُشر قبلها باتش 0.186 فشل بخطأ «None of the following candidates is applicable» في SoftUi.kt (سطر 305 و306)، لأن Soft.accent من نوع Brush لا Color؛ لم يصل ذلك الباتش إلى المستودع، وأُعيد هنا من الصفر
+- `SoftUi.kt`: `SoftNumberField(value, onValueChange, range, label, step = 1f)`: منزلق مرسوم (مسار + مقبض) بسحب أو نقرة، ونقرة على القيمة تفتح كتابة (Done يغلقها). اللون `on: Brush` (أبيض على الداكن، Soft.accent على الفاتح)، والرسم بوسائط مسمّاة `color =` و`brush =` تفاديًا للالتباس
+- `Dialogs.kt` (GridDialog): المسافة (20–250) والزاوية (-180–180) صارتا `SoftNumberField`
+- لم تُحوَّل بعد: CornerPanel (لوحة فاتحة) وبقية حقول الأرقام (TransformDialog وExportDialog وغيرها)
+- م5 التالية: حركة موحّدة، إخفاء الواجهة بلمسة
 
 ## PATCH 0.185 (شبكة «بورد» غير المربعة؛ فوق 0.184، آخر بناء ناجح #202)
 - versionName "0.185.$build". لم يُجرَّب البناء

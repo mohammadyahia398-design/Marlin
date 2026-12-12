@@ -58,6 +58,23 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.material3.Text
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.height
+import kotlin.math.round
 import android.view.Gravity
 import android.view.WindowManager
 
@@ -257,6 +274,135 @@ fun SoftField(
                 ) { inner() }
             },
         )
+    }
+}
+
+/**
+ * A number as a slider: drag the knob to change it, tap the value to type it.
+ * [value] is the text, [range] the span of the slider, [step] its grain.
+ */
+@Composable
+fun SoftNumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    range: ClosedFloatingPointRange<Float>,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    step: Float = 1f,
+) {
+    var typing by remember { mutableStateOf(false) }
+    val dark = LocalSoftDark.current
+    val ink = Soft.inkNow
+    val trackColor = Soft.tintNow
+    val on: Brush = if (dark) SolidColor(Color.White) else Soft.accent
+    val current = (parseNumber(value) ?: range.start).coerceIn(range.start, range.endInclusive)
+    val span = (range.endInclusive - range.start).coerceAtLeast(0.0001f)
+    val frac = (current - range.start) / span
+    val latest by rememberUpdatedState(onValueChange)
+    val shape = RoundedCornerShape(Dimens.radius)
+    Column(modifier) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Dimens.pad8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides ink.copy(alpha = 0.6f),
+                LocalTextStyle provides TextStyle(fontSize = Dimens.textRead),
+            ) { label() }
+            if (typing) {
+                val focus = remember { FocusRequester() }
+                var text by remember { mutableStateOf(value) }
+                var seen by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                BasicTextField(
+                    value = text,
+                    onValueChange = {
+                        text = it
+                        latest(it)
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { typing = false }),
+                    textStyle = TextStyle(color = ink, fontSize = Dimens.textBody, textAlign = TextAlign.Center),
+                    cursorBrush = SolidColor(ink),
+                    modifier = Modifier
+                        .widthIn(min = Dimens.thumbBig)
+                        .focusRequester(focus)
+                        .onFocusChanged { state ->
+                            if (state.isFocused) {
+                                seen = true
+                            } else if (seen) {
+                                typing = false
+                            }
+                        }
+                        .background(trackColor, shape)
+                        .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
+                )
+            } else {
+                Text(
+                    text = value,
+                    color = ink,
+                    fontSize = Dimens.textBody,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .widthIn(min = Dimens.thumbBig)
+                        .clip(shape)
+                        .clickable { typing = true }
+                        .background(trackColor, shape)
+                        .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
+                )
+            }
+        }
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(Dimens.touch)
+                .pointerInput(range, step) {
+                    val pick = { x: Float ->
+                        val r = Dimens.icon.toPx() / 2f
+                        val f = ((x - r) / (size.width - 2f * r).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        val raw = range.start + f * (range.endInclusive - range.start)
+                        val snapped = (round(raw / step) * step).coerceIn(range.start, range.endInclusive)
+                        latest(fmt(snapped))
+                    }
+                    detectTapGestures { pick(it.x) }
+                }
+                .pointerInput(range, step) {
+                    val pick = { x: Float ->
+                        val r = Dimens.icon.toPx() / 2f
+                        val f = ((x - r) / (size.width - 2f * r).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        val raw = range.start + f * (range.endInclusive - range.start)
+                        val snapped = (round(raw / step) * step).coerceIn(range.start, range.endInclusive)
+                        latest(fmt(snapped))
+                    }
+                    detectHorizontalDragGestures(
+                        onDragStart = { pick(it.x) },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            pick(change.position.x)
+                        },
+                    )
+                },
+        ) {
+            val r = Dimens.icon.toPx() / 2f
+            val th = Dimens.pad4.toPx()
+            val cy = size.height / 2f
+            val x = r + frac * (size.width - 2f * r)
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset(0f, cy - th / 2f),
+                size = Size(size.width, th),
+                cornerRadius = CornerRadius(th / 2f),
+            )
+            drawRoundRect(
+                brush = on,
+                topLeft = Offset(0f, cy - th / 2f),
+                size = Size(x, th),
+                cornerRadius = CornerRadius(th / 2f),
+            )
+            drawCircle(brush = on, radius = r, center = Offset(x, cy))
+        }
     }
 }
 

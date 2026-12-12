@@ -194,26 +194,24 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                         SoftChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) })
                     }
                 }
-                SoftField(
+                SoftNumberField(
                     value = texts[0],
                     onValueChange = {
                         texts[0] = it
                         bad = false
                     },
+                    range = 20f..250f,
                     label = { Text("المسافة بين النقاط (20 – 250)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
-                SoftField(
+                SoftNumberField(
                     value = texts[1],
                     onValueChange = {
                         texts[1] = it
                         bad = false
                     },
+                    range = -180f..180f,
                     label = { Text("الزاوية (-180 – 180)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
                 if (bad) {
