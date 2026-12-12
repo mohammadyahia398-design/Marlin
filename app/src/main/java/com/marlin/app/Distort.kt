@@ -312,58 +312,49 @@ fun joinAdjacent(c: Contour, i: Int, j: Int): Contour? {
     return Contour(list, c.closed)
 }
 
-/** One path effect: its dialog title, the name used in messages, and its number fields. */
+/** One path effect: its dialog title, the name used in messages (both string ids), and its number fields. */
 class EffectSpec(
     val key: String,
-    val title: String,
-    val name: String,
-    val labels: List<String>,
+    val titleRes: Int,
+    val nameRes: Int,
+    val labelRes: List<Int>,
     val initial: List<String>,
 )
 
 val EFFECTS = listOf(
-    EffectSpec("smooth", "تنعيم", "التنعيم", listOf("القوة % (0 – 150)"), listOf("100")),
     EffectSpec(
-        "pucker", "تقعير وانتفاخ", "التقعير والانتفاخ",
-        listOf("النسبة % (موجب = انتفاخ، سالب = تقعير، من -100 إلى 100)"), listOf("30"),
+        "smooth", R.string.effect_smooth_title, R.string.effect_smooth_name,
+        listOf(R.string.effect_smooth_strength),
+        listOf("100"),
     ),
     EffectSpec(
-        "zigzag", "تعرّج (Zig Zag)", "التعرّج",
-        listOf("الحجم", "عدد التعرّجات لكل مقطع (1 – 30)", "الزوايا (0 = حادة، 1 = ناعمة)"),
+        "pucker", R.string.effect_pucker_title, R.string.effect_pucker_name,
+        listOf(R.string.effect_pucker_amount),
+        listOf("30"),
+    ),
+    EffectSpec(
+        "zigzag", R.string.effect_zigzag_title, R.string.effect_zigzag_name,
+        listOf(R.string.effect_size, R.string.effect_zigzag_count, R.string.effect_corners),
         listOf("8", "4", "0"),
     ),
     EffectSpec(
-        "roughen", "خشونة", "الخشونة",
-        listOf(
-            "الحجم",
-            "التفاصيل (نقاط إضافية لكل مقطع، 1 – 20)",
-            "الزوايا (0 = حادة، 1 = ناعمة)",
-            "العشوائية (رقم: غيّره لنتيجة أخرى)",
-        ),
+        "roughen", R.string.effect_roughen_title, R.string.effect_roughen_name,
+        listOf(R.string.effect_size, R.string.effect_roughen_detail, R.string.effect_corners, R.string.effect_roughen_seed),
         listOf("4", "2", "0", "1"),
     ),
     EffectSpec(
-        "twist", "التواء", "الالتواء",
-        listOf("الزاوية بالدرجات (الوسط يلتف أكثر من الحافة)"), listOf("90"),
+        "twist", R.string.effect_twist_title, R.string.effect_twist_name,
+        listOf(R.string.effect_twist_angle),
+        listOf("90"),
     ),
     EffectSpec(
-        "envelope", "مغلف (Envelope)", "المغلف",
-        listOf(
-            "النمط (1 قوس، 2 علم، 3 انتفاخ، 4 منظور)",
-            "الانحناء % (من -100 إلى 100)",
-            "تشويه أفقي % (من -100 إلى 100)",
-            "تشويه عمودي % (من -100 إلى 100)",
-        ),
+        "envelope", R.string.effect_envelope_title, R.string.effect_envelope_name,
+        listOf(R.string.effect_envelope_style, R.string.effect_envelope_bend, R.string.effect_envelope_skew_h, R.string.effect_envelope_skew_v),
         listOf("1", "50", "0", "0"),
     ),
     EffectSpec(
-        "perspective", "منظور (Perspective)", "المنظور",
-        listOf(
-            "الأعلى: تضييق الحافة العلوية % (من -45 إلى 45)",
-            "الأسفل: تضييق الحافة السفلية %",
-            "اليسار: تضييق الحافة اليسرى %",
-            "اليمين: تضييق الحافة اليمنى %",
-        ),
+        "perspective", R.string.effect_perspective_title, R.string.effect_perspective_name,
+        listOf(R.string.effect_perspective_top, R.string.effect_perspective_bottom, R.string.effect_perspective_left, R.string.effect_perspective_right),
         listOf("30", "0", "0", "0"),
     ),
 )
@@ -372,7 +363,7 @@ fun effectSpec(key: String): EffectSpec? = EFFECTS.firstOrNull { it.key == key }
 
 /** Runs the effect [key] with the dialog numbers [v]; null when the key or the numbers do not fit. */
 fun runEffect(key: String, v: List<Float>, cs: List<Contour>): List<Contour>? {
-    val n = effectSpec(key)?.labels?.size ?: return null
+    val n = effectSpec(key)?.labelRes?.size ?: return null
     if (v.size < n) return null
     return when (key) {
         "smooth" -> smoothContours(cs, v[0].coerceIn(0f, 150f))

@@ -121,13 +121,14 @@ fun NumberDialog(
 @Composable
 fun EffectDialog(editor: Editor, spec: EffectSpec, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { editor.clearPreview() } }
+    val failed = stringResource(R.string.effect_failed, stringResource(spec.nameRes))
     NumberDialog(
-        title = spec.title,
-        labels = spec.labels,
+        title = stringResource(spec.titleRes),
+        labels = spec.labelRes.map { stringResource(it) },
         initial = spec.initial,
         onOk = { v ->
             onClose()
-            editor.applyEffect(spec.key, v)
+            editor.applyEffect(spec.key, v, failed)
         },
         onCancel = onClose,
         onChange = { editor.previewEffect(spec.key, it) },

@@ -214,4 +214,35 @@
     <string name="chart_numbers">الأرقام والمقياس (1 نعم، 0 لا)</string>
     <string name="chart_create">إنشاء</string>
     <string name="common_convert_to_shapes">تحويل إلى أشكال</string>
+    <string name="effect_smooth_strength" formatted="false">القوة % (0 – 150)</string>
+    <string name="effect_smooth_title">تنعيم</string>
+    <string name="effect_smooth_name">التنعيم</string>
+    <string name="effect_pucker_amount" formatted="false">النسبة % (موجب = انتفاخ، سالب = تقعير، من -100 إلى 100)</string>
+    <string name="effect_pucker_title">تقعير وانتفاخ</string>
+    <string name="effect_pucker_name">التقعير والانتفاخ</string>
+    <string name="effect_size">الحجم</string>
+    <string name="effect_zigzag_count">عدد التعرّجات لكل مقطع (1 – 30)</string>
+    <string name="effect_corners">الزوايا (0 = حادة، 1 = ناعمة)</string>
+    <string name="effect_zigzag_title">تعرّج (Zig Zag)</string>
+    <string name="effect_zigzag_name">التعرّج</string>
+    <string name="effect_roughen_detail">التفاصيل (نقاط إضافية لكل مقطع، 1 – 20)</string>
+    <string name="effect_roughen_seed">العشوائية (رقم: غيّره لنتيجة أخرى)</string>
+    <string name="effect_roughen_title">خشونة</string>
+    <string name="effect_roughen_name">الخشونة</string>
+    <string name="effect_twist_angle">الزاوية بالدرجات (الوسط يلتف أكثر من الحافة)</string>
+    <string name="effect_twist_title">التواء</string>
+    <string name="effect_twist_name">الالتواء</string>
+    <string name="effect_envelope_style">النمط (1 قوس، 2 علم، 3 انتفاخ، 4 منظور)</string>
+    <string name="effect_envelope_bend" formatted="false">الانحناء % (من -100 إلى 100)</string>
+    <string name="effect_envelope_skew_h" formatted="false">تشويه أفقي % (من -100 إلى 100)</string>
+    <string name="effect_envelope_skew_v" formatted="false">تشويه عمودي % (من -100 إلى 100)</string>
+    <string name="effect_envelope_title">مغلف (Envelope)</string>
+    <string name="effect_envelope_name">المغلف</string>
+    <string name="effect_perspective_top" formatted="false">الأعلى: تضييق الحافة العلوية % (من -45 إلى 45)</string>
+    <string name="effect_perspective_bottom" formatted="false">الأسفل: تضييق الحافة السفلية %</string>
+    <string name="effect_perspective_left" formatted="false">اليسار: تضييق الحافة اليسرى %</string>
+    <string name="effect_perspective_right" formatted="false">اليمين: تضييق الحافة اليمنى %</string>
+    <string name="effect_perspective_title">منظور (Perspective)</string>
+    <string name="effect_perspective_name">المنظور</string>
+    <string name="effect_failed">تعذّر %1$s</string>
 </resources>

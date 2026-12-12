@@ -1,6 +1,15 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.226)
+آخر تحديث: 2026-12-12 (PATCH 0.227)
+
+## PATCH 0.227 («نقل نصوص مؤثرات المسار Distort.kt إلى strings.xml»؛ فوق 0.226 الأخضر)
+- versionName "0.227.$build". لم يُجرَّب البناء
+- U7: `Distort.kt`: نصوص المؤثرات السبعة (التنعيم، التقعير والانتفاخ، التعرّج، الخشونة، الالتواء، المغلف، المنظور) صارت في `strings.xml` (31 اسمًا)؛ لا تغيير في السلوك
+- `EffectSpec` صارت `titleRes` و`nameRes` و`labelRes` (معرّفات نصوص) بدل `title` و`name` و`labels`؛ `EffectDialog` في `Dialogs.kt` يقرأها بـ `stringResource`؛ و`runEffect` يعدّ الحقول من `labelRes.size`
+- `Editor.applyEffect(key, v, failed)`: صار يأخذ رسالة الفشل جاهزة من `EffectDialog` (`effect_failed` بمتغير `%1$s` واسم المؤثر) لأن `Editor` بلا `context`
+- المكرر أُعيد استعماله: `effect_size` و`effect_corners` (تعرّج وخشونة)؛ بادئة الأسماء `effect_*`؛ النصوص التي فيها `%` بلا متغير بـ `formatted="false"`
+- لم يُنفَّذ: بقية الملفات (نحو 1810 نصًا)؛ الأكبر `Editor.kt` و`MainActivity.kt` و`Icons.kt` وفيها نصوص خارج Composable
+- الخطوة التالية: متابعة U7 (ملفات صغيرة أخرى؛ ولا بد لنصوص `Editor.kt` من تصميم لقراءة النص خارج Composable)
 
 ## PATCH 0.226 («نقل نصوص الشريط العلوي والتشويه والشبكة والرسم البياني إلى strings.xml»؛ فوق 0.225 الأخضر)
 - versionName "0.226.$build". لم يُجرَّب البناء

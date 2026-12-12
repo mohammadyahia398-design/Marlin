@@ -6756,11 +6756,11 @@ class Editor {
     }
 
     /** Applies the effect to every selected shape as one undo step. */
-    fun applyEffect(key: String, v: List<Float>) {
-        val spec = effectSpec(key) ?: return
+    fun applyEffect(key: String, v: List<Float>, failed: String) {
+        effectSpec(key) ?: return
         clearPreview()
         val n = replaceSelected { reshaped(it, key, v) }
-        message = if (n == 0) "تعذّر ${spec.name}" else null
+        message = if (n == 0) failed else null
     }
 
     // ---- shadows and glows ----
