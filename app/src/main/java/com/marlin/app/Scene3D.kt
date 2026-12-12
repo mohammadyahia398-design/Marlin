@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -48,6 +50,7 @@ private class Scene3DFlat(val contours: List<Scene3DContour>, val size: Float)
 /** A contour of the solid at every level of the edge profile, in model space: [level][point]. */
 private class Scene3DModel(
     val x: Array<FloatArray>, val y: Array<FloatArray>, val z: Array<FloatArray>,
+    val fx: Array<FloatArray>, val fy: Array<FloatArray>, val fz: Array<FloatArray>,
     val ox: FloatArray, val oy: FloatArray,
 )
 
@@ -66,6 +69,8 @@ private const val SCENE_MAX_BEVEL = 0.15f
 private const val SCENE_ROUND_STEPS = 4
 private const val SCENE_AMBIENT = 0.35f
 private const val SCENE_SHADE_STEPS = 12
+private const val SCENE_MIN_RHO = 0.01f
+private const val SCENE_MAX_LAT = 1.5f
 private const val SCENE_LIGHT_X = -0.35f
 private const val SCENE_LIGHT_Y = -0.45f
 private const val SCENE_LIGHT_Z = 0.82f
@@ -180,15 +185,50 @@ private fun sceneProfile(half: Float, edge: Int, bevel: Float): List<FloatArray>
     return all
 }
 
-private fun sceneModel(flat: Scene3DFlat, profile: List<FloatArray>): List<Scene3DModel> =
+/**
+ * Wraps a flat point onto a cylinder ([mode] 1) or a sphere (2): x turns into the angle [turn] times x, y into the height
+ * (cylinder) or the latitude (sphere), and z into the distance from the axis or the center, which is 1 / [turn] at z = 0.
+ */
+private fun sceneWarp(mode: Int, turn: Float, x: Float, y: Float, z: Float, out: FloatArray) {
+    val r = 1f / turn
+    val rho = kotlin.math.max(r + z, SCENE_MIN_RHO)
+    val th = x * turn
+    if (mode == 1) {
+        out[0] = rho * sin(th)
+        out[1] = y
+        out[2] = rho * cos(th) - r
+    } else {
+        val ph = (y * turn).coerceIn(-SCENE_MAX_LAT, SCENE_MAX_LAT)
+        out[0] = rho * cos(ph) * sin(th)
+        out[1] = rho * sin(ph)
+        out[2] = rho * cos(ph) * cos(th) - r
+    }
+}
+
+private fun sceneModel(flat: Scene3DFlat, profile: List<FloatArray>, mode: Int, turn: Float): List<Scene3DModel> =
     flat.contours.map { c ->
         val n = c.xs.size
-        Scene3DModel(
-            Array(profile.size) { L -> FloatArray(n) { i -> c.xs[i] + c.ox[i] * profile[L][0] } },
-            Array(profile.size) { L -> FloatArray(n) { i -> c.ys[i] + c.oy[i] * profile[L][0] } },
-            Array(profile.size) { L -> FloatArray(n) { profile[L][1] } },
-            c.ox, c.oy,
-        )
+        val levels = profile.size
+        val fx = Array(levels) { L -> FloatArray(n) { i -> c.xs[i] + c.ox[i] * profile[L][0] } }
+        val fy = Array(levels) { L -> FloatArray(n) { i -> c.ys[i] + c.oy[i] * profile[L][0] } }
+        val fz = Array(levels) { L -> FloatArray(n) { profile[L][1] } }
+        if (mode == 0) {
+            Scene3DModel(fx, fy, fz, fx, fy, fz, c.ox, c.oy)
+        } else {
+            val x = Array(levels) { FloatArray(n) }
+            val y = Array(levels) { FloatArray(n) }
+            val z = Array(levels) { FloatArray(n) }
+            val t = FloatArray(3)
+            for (L in 0 until levels) {
+                for (i in 0 until n) {
+                    sceneWarp(mode, turn, fx[L][i], fy[L][i], fz[L][i], t)
+                    x[L][i] = t[0]
+                    y[L][i] = t[1]
+                    z[L][i] = t[2]
+                }
+            }
+            Scene3DModel(x, y, z, fx, fy, fz, c.ox, c.oy)
+        }
     }
 
 /** One face of the solid (the ring at [level]) as a path; even-odd, so the holes stay open. */
@@ -260,6 +300,8 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     var depthText by remember { mutableStateOf("30") }
     var edgeText by remember { mutableStateOf("1") }
     var bevelText by remember { mutableStateOf("6") }
+    var modeText by remember { mutableStateOf("0") }
+    var turnText by remember { mutableStateOf("90") }
     var faceColor by remember { mutableStateOf(0xFFFFFFFFL) }
     var faceGrad by remember { mutableStateOf<Gradient?>(null) }
     var sideColor by remember { mutableStateOf(Palette.orange.toArgb().toLong() and 0xFFFFFFFFL) }
@@ -270,14 +312,16 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     val half = (depth / flat.size).coerceIn(0.02f, 1.5f) / 2f
     val edge = (parseNumber(edgeText) ?: 0f).toInt().coerceIn(0, 2)
     val bevel = ((parseNumber(bevelText) ?: 0f).coerceIn(0f, 50f) / flat.size).coerceIn(0f, SCENE_MAX_BEVEL)
+    val mode = (parseNumber(modeText) ?: 0f).toInt().coerceIn(0, 2)
+    val turn = ((parseNumber(turnText) ?: 90f).coerceIn(10f, 180f) * (Math.PI / 180.0)).toFloat()
     val profile = remember(flat, half, edge, bevel) { sceneProfile(half, edge, bevel) }
-    val models = remember(flat, profile) { sceneModel(flat, profile) }
+    val models = remember(flat, profile, mode, turn) { sceneModel(flat, profile, mode, turn) }
     val last = profile.size - 1
     SoftDialog(
         onDismissRequest = onClose,
         title = { Text("مشهد 3D (كاميرا)", fontSize = Dimens.textTitle) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Canvas(
                     Modifier
                         .fillMaxWidth()
@@ -338,13 +382,23 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                                 var ny = e1z * e2x - e1x * e2z
                                 var nz = e1x * e2y - e1y * e2x
                                 val len = sqrt(nx * nx + ny * ny + nz * nz)
+                                // The side the wall faces is read on the flat solid, where (ox, oy) points into the material.
+                                val f1x = m.fx[L][j] - m.fx[L][i]
+                                val f1y = m.fy[L][j] - m.fy[L][i]
+                                val f1z = m.fz[L][j] - m.fz[L][i]
+                                val f2x = m.fx[L + 1][i] - m.fx[L][i]
+                                val f2y = m.fy[L + 1][i] - m.fy[L][i]
+                                val f2z = m.fz[L + 1][i] - m.fz[L][i]
+                                val fnx = f1y * f2z - f1z * f2y
+                                val fny = f1z * f2x - f1x * f2z
+                                val fnz = f1x * f2y - f1y * f2x
+                                val flen = sqrt(fnx * fnx + fny * fny + fnz * fnz)
                                 var shade = 0.5f
-                                if (len >= 1e-12f) {
+                                if (len >= 1e-12f && flen >= 1e-12f) {
                                     nx /= len
                                     ny /= len
                                     nz /= len
-                                    // (ox, oy) points into the material, so the outside is the other way.
-                                    val out = -(nx * m.ox[i] + ny * m.oy[i])
+                                    val out = -(fnx * m.ox[i] + fny * m.oy[i]) / flen
                                     if (out < 0f) {
                                         nx = -nx
                                         ny = -ny
@@ -446,6 +500,24 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad4),
                 )
+                Row(Modifier.fillMaxWidth().padding(top = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    SoftField(
+                        value = modeText,
+                        onValueChange = { modeText = it },
+                        label = { Text("الشكل (0 مسطح، 1 أسطوانة، 2 كرة)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                    SoftField(
+                        value = turnText,
+                        onValueChange = { turnText = it },
+                        label = { Text("زاوية الالتفاف (10 – 180)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(top = Dimens.pad8),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
