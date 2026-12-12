@@ -1,9 +1,10 @@
 # Marlin مقابل vectorcraft: ما ينقص
 
-آخر تحديث: 2026-12-12 (PATCH 0.228)
+آخر تحديث: 2026-12-12 (PATCH 0.229)
 تُحدَّث مع كل دفعة: انقل البند المنجز من «ناقص» إلى «موجود» واذكر رقم الدفعة.
 
 ## موجود في Marlin
+- (0.229) U7: نصوص `Symbols.kt` و`BottomDock.kt` وتسميات `PatternKind` و`CapKind` و`JoinKind` في `strings.xml`
 - (0.228) U7: نصوص ثمانية ملفات صغيرة (`RotateView` و`CommandSearch` و`Gamut` و`Preview` و`SideSliders` و`GradientStops` و`ColorPicker` و`NewShapeLook`) في `strings.xml`
 - (0.227) U7: نصوص مؤثرات المسار (`Distort.kt`) في `strings.xml`
 - (0.226) U7: نصوص `TopBar.kt` و`Warp.kt` و`MeshCharts.kt` في `strings.xml`

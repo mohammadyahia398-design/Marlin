@@ -1,6 +1,14 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.228)
+آخر تحديث: 2026-12-12 (PATCH 0.229)
+
+## PATCH 0.229 («نقل نصوص Symbols وBottomDock وتسميات النقش والنهايات والزوايا إلى strings.xml»؛ فوق 0.228 الأخضر)
+- versionName "0.229.$build". لم يُجرَّب البناء
+- U7: `Symbols.kt` (5 نصوص) و`BottomDock.kt` (4 نصوص): صارت `stringResource`؛ لا تغيير في السلوك. مفاتيح `iconOf("تراجع")` و`iconOf("إعادة")` بقيت نصًا لأنها مفاتيح أيقونات في `Icons.kt`
+- تصميم الـ enums: `PatternKind` و`CapKind` و`JoinKind` صار فيها `labelRes: Int` (معرّف نص) بدل `label: String`؛ و`AppearanceDialog.kt` يقرأها بـ `stringResource(it.labelRes)` داخل Composable (3 مواضع)؛ لا أحد غيره يستعمل `label` لهذه الثلاثة
+- أسماء جديدة (17): `symbols_*` و`dock_*` و`pattern_*` و`cap_*` و`join_*`؛ المُعاد استعماله: `topbar_undo` و`topbar_redo` و`common_delete` و`common_close`
+- لم يُنفَّذ: `Edge` في `Arrange.kt` (يُستعمل `label` في `SelectionMenus.kt` مع `plainName` في `PopMenu.kt` مفتاحًا، فيحتاج تصميمًا)؛ والاسم الافتراضي «رمز N» في `Symbols.kt` (قراءة JSON بلا context)؛ وبقية الملفات (نحو 1750 نصًا)
+- الخطوة التالية: متابعة U7 (`GridKind` و`BOARD_CORNER_NAMES` في `Board.kt` و`Edge`؛ ثم نصوص `Editor.kt` بتصميم يقرأ النص خارج Composable)
 
 ## PATCH 0.228 («نقل نصوص ثمانية ملفات صغيرة إلى strings.xml»؛ فوق 0.227 الأخضر)
 - versionName "0.228.$build". لم يُجرَّب البناء

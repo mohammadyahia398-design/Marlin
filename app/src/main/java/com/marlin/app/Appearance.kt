@@ -21,10 +21,10 @@ const val APPEARANCE_MAX = 4
 data class FillLayer(val color: Long, val gradient: Gradient? = null, val pattern: PatternFill? = null)
 
 /** How a border's open ends (and dash ends) are drawn. */
-enum class CapKind(val label: String) { Butt("مسطحة"), Round("مدوّرة"), Square("مربعة") }
+enum class CapKind(val labelRes: Int) { Butt(R.string.cap_butt), Round(R.string.cap_round), Square(R.string.cap_square) }
 
 /** How a border turns at a corner. */
-enum class JoinKind(val label: String) { Round("مدوّر"), Miter("حاد"), Bevel("مشطوف") }
+enum class JoinKind(val labelRes: Int) { Round(R.string.join_round), Miter(R.string.join_miter), Bevel(R.string.join_bevel) }
 
 /** Where a miter join is cut off, in widths; the same value SVG and Android use by default. */
 const val MITER_LIMIT = 4f

@@ -269,4 +269,21 @@
     <string name="newlook_filled">مملوء</string>
     <string name="newlook_frame_only">إطار فقط</string>
     <string name="newlook_border_width">سمك الإطار</string>
+    <string name="symbols_title">الرموز</string>
+    <string name="symbols_empty">لا توجد رموز: حدد شكلًا ثم «إنشاء رمز من التحديد»</string>
+    <string name="symbols_insert">إدراج</string>
+    <string name="dock_menu">القائمة</string>
+    <string name="dock_fullscreen">ملء الشاشة</string>
+    <string name="dock_fullscreen_exit">إنهاء ملء الشاشة</string>
+    <string name="pattern_dots">نقاط</string>
+    <string name="pattern_stripes">خطوط</string>
+    <string name="pattern_grid">شبكة</string>
+    <string name="pattern_checker">رقعة</string>
+    <string name="pattern_hatch">تقاطع</string>
+    <string name="cap_butt">مسطحة</string>
+    <string name="cap_round">مدوّرة</string>
+    <string name="cap_square">مربعة</string>
+    <string name="join_round">مدوّر</string>
+    <string name="join_miter">حاد</string>
+    <string name="join_bevel">مشطوف</string>
 </resources>

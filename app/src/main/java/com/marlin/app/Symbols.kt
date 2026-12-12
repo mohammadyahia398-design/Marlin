@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -67,11 +68,11 @@ fun symbolsFromProject(text: String): List<SymbolDef> {
 fun SymbolsDialog(editor: Editor, onClose: () -> Unit) {
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("الرموز", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.symbols_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (editor.symbols.isEmpty()) {
-                    Text("لا توجد رموز: حدد شكلًا ثم «إنشاء رمز من التحديد»")
+                    Text(stringResource(R.string.symbols_empty))
                 }
                 for (d in editor.symbols) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -81,12 +82,12 @@ fun SymbolsDialog(editor: Editor, onClose: () -> Unit) {
                                 editor.insertSymbol(d.id)
                                 onClose()
                             },
-                        ) { Text("إدراج") }
-                        SoftButton(onClick = { editor.deleteSymbol(d.id) }) { Text("حذف") }
+                        ) { Text(stringResource(R.string.symbols_insert)) }
+                        SoftButton(onClick = { editor.deleteSymbol(d.id) }) { Text(stringResource(R.string.common_delete)) }
                     }
                 }
             }
         },
-        confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
+        confirmButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_close)) } },
     )
 }

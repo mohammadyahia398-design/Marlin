@@ -244,7 +244,7 @@ private fun FillEditor(index: Int, row: FillRow, onDelete: () -> Unit) {
 @Composable
 private fun PatternFields(row: FillRow) {
     Text(stringResource(R.string.appearance_shape), fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
-    Choices(PatternKind.entries.map { it.label }, row.kind) { row.kind = it }
+    Choices(PatternKind.entries.map { stringResource(it.labelRes) }, row.kind) { row.kind = it }
     Field(
         stringResource(R.string.appearance_cell_size),
         row.pSize,
@@ -301,9 +301,9 @@ private fun BorderEditor(index: Int, row: BorderRow, onDelete: () -> Unit) {
         Field(stringResource(R.string.appearance_width), row.width, numOf(row.width)?.let { it !in 0.5f..200f } ?: true) { row.width = it.take(6) }
         Field(stringResource(R.string.appearance_opacity), row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
         Text(stringResource(R.string.appearance_corners), fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
-        Choices(JoinKind.entries.map { it.label }, row.join) { row.join = it }
+        Choices(JoinKind.entries.map { stringResource(it.labelRes) }, row.join) { row.join = it }
         Text(stringResource(R.string.appearance_ends), fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
-        Choices(CapKind.entries.map { it.label }, row.cap) { row.cap = it }
+        Choices(CapKind.entries.map { stringResource(it.labelRes) }, row.cap) { row.cap = it }
         Field(
             stringResource(R.string.appearance_dash),
             row.dash,

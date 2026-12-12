@@ -13,12 +13,12 @@ import kotlin.math.roundToInt
 import android.graphics.Canvas as ACanvas
 
 /** The marks a pattern fill repeats. */
-enum class PatternKind(val label: String) {
-    Dots("نقاط"),
-    Stripes("خطوط"),
-    Grid("شبكة"),
-    Checker("رقعة"),
-    Hatch("تقاطع"),
+enum class PatternKind(val labelRes: Int) {
+    Dots(R.string.pattern_dots),
+    Stripes(R.string.pattern_stripes),
+    Grid(R.string.pattern_grid),
+    Checker(R.string.pattern_checker),
+    Hatch(R.string.pattern_hatch),
 }
 
 const val PATTERN_SIZE_MIN = 4f

@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,18 +73,18 @@ fun BottomDock(
         ) {
             OnDark {
                 Row(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
-                    IconTap(iconOf("تراجع"), "تراجع", onClick = { editor.undo() }, enabled = editor.canUndo, big = true)
-                    IconTap(iconOf("إعادة"), "إعادة", onClick = { editor.redo() }, enabled = editor.canRedo, big = true)
+                    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, big = true)
+                    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, big = true)
                 }
             }
             Box(Modifier.weight(1f))
             ColorDockButton(editor, open)
-            DockRound(LucideR.drawable.lucide_ic_grip, "القائمة", drawer == Drawer.Menu) {
+            DockRound(LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu), drawer == Drawer.Menu) {
                 drawer = if (drawer == Drawer.Menu) Drawer.None else Drawer.Menu
             }
             DockRound(
                 if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
-                if (fullscreen) "إنهاء ملء الشاشة" else "ملء الشاشة",
+                if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen),
                 fullscreen,
                 onFullscreen,
             )
