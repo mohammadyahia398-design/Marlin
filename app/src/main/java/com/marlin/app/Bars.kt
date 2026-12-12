@@ -117,7 +117,6 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     val view = mutableListOf(
         MenuEntry("ملاءمة") { editor.fit() },
         MenuEntry(if (editor.outlineOn) "✓ عرض الخطوط" else "عرض الخطوط") { editor.toggleOutline() },
-        MenuEntry(if (editor.cornerHandlesShown) "✓ مقابض الزوايا" else "مقابض الزوايا") { editor.toggleCornerHandles() },
         MenuEntry("تدوير العرض +15°") { editor.turnViewBy(15f) },
         MenuEntry("تدوير العرض -15°") { editor.turnViewBy(-15f) },
         MenuEntry("تدوير العرض +90°") { editor.turnViewBy(90f) },

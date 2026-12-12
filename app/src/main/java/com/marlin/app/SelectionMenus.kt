@@ -57,6 +57,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry(if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد") { editor.toggleMultiSelect() }.withIcon(iconOf("تحديد متعدد") ?: LucideR.drawable.lucide_ic_square_dashed_mouse_pointer),
                 MenuEntry("تحديد الكل", editor.shapes.isNotEmpty()) { editor.selectAll() }.withIcon(LucideR.drawable.lucide_ic_square_dashed_mouse_pointer),
                 MenuEntry("إلغاء التحديد", sel.isNotEmpty()) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_x),
+                MenuEntry("حذف", sel.isNotEmpty()) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
                 MenuEntry("عكس التحديد", editor.shapes.isNotEmpty()) { editor.invertSelection() }.withIcon(LucideR.drawable.lucide_ic_arrow_left_right),
                 MenuEntry("تحديد المتشابه", sel.isNotEmpty()) { editor.selectSame() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
                 MenuEntry("التالي فوق", sel.isNotEmpty()) { editor.selectNext(true) }.withIcon(LucideR.drawable.lucide_ic_chevron_up),

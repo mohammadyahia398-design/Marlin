@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * One slim dark capsule over the canvas: back, the layers panel,
- * the wrench (every command, in sections) and «…» (project name, clipboard, delete, order, help).
+ * the wrench (every command, in sections) and «…» (project name, clipboard, dimensions, help).
  */
 @Composable
 fun TopBar(
@@ -81,15 +81,9 @@ fun TopBar(
                                 MenuEntry("اسم المشروع: $projectName") { onRename() },
                                 MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
                                 MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
-                                MenuEntry("تكرار", hasSel) { editor.duplicateSelected() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
                                 MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
                                 MenuEntry("لصق في المكان", editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
-                                MenuEntry("حذف", hasSel) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
-                                MenuEntry("إلغاء التحديد", hasSel) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_square_x),
-                                MenuEntry("للأمام", hasSel) { editor.bringToFront() }.withIcon(LucideR.drawable.lucide_ic_bring_to_front),
-                                MenuEntry("للخلف", hasSel) { editor.sendToBack() }.withIcon(LucideR.drawable.lucide_ic_send_to_back),
                                 MenuEntry(if (editor.showDims) "إخفاء المقاسات" else "إظهار المقاسات") { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
-                                MenuEntry("ملاءمة") { editor.fit() },
                                 MenuEntry("مساعدة") { open("help") },
                             ),
                         ) { moreOpen = false }
