@@ -44,7 +44,7 @@ private val SwatchRows: List<List<Long>> = listOf(
 private val Modes = listOf("لون واحد", "تدرج خطي", "تدرج دائري")
 
 @Composable
-fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> Unit) {
+fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> Unit, extra: (@Composable () -> Unit)? = null) {
     val g = first.gradient
     var mode by remember { mutableIntStateOf(if (g == null) 0 else if (g.radial) 2 else 1) }
     var one by remember { mutableStateOf(hexOf(first.color)) }
@@ -67,6 +67,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
         title = { Text("اللون", fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                extra?.invoke()
                 Modes.forEachIndexed { i, label ->
                     Row(
                         Modifier.fillMaxWidth().clickable {

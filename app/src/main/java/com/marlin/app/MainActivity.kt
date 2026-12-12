@@ -825,6 +825,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         editor.message = "لون الأشكال الجديدة"
                     },
                     onCancel = { dialog = null },
+                    extra = { NewShapeLookRows() },
                 )
             }
         }

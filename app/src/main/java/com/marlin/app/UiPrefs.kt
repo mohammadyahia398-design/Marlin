@@ -63,6 +63,11 @@ object UiPrefs {
     /** A result whose area / perimeter is under this counts as a hair-thin leftover (see [isSliver]). */
     var sliverLimit = SLIVER_LIMIT_DEFAULT
         private set
+    /** New shapes are drawn as a border only (no fill), with this border width. */
+    var newOutline by mutableStateOf(false)
+        private set
+    var newBorderWidth by mutableStateOf(STROKE_WIDTH)
+        private set
     private var loaded = false
     private var app: Context? = null
 
@@ -86,6 +91,8 @@ object UiPrefs {
         buildMark = BuildMark.entries.firstOrNull { it.name == p.getString("buildMark", "") } ?: BuildMark.Shade
         buildMarkColor = if (p.contains("buildMarkColor")) p.getLong("buildMarkColor", 0L) else null
         NewShapeColor.value = p.getLong("shapeColor", SHAPE_COLOR_INITIAL)
+        newOutline = p.getBoolean("newOutline", false)
+        newBorderWidth = p.getFloat("newBorderWidth", STROKE_WIDTH).coerceIn(0.5f, 200f)
         gridKind = GridKind.entries.firstOrNull { it.name == p.getString("gridKind", "") } ?: GridKind.Square
         gridAngle = p.getFloat("gridAngle", 0f)
         gridColor = if (p.contains("gridColor")) p.getLong("gridColor", 0L) else null
@@ -129,6 +136,17 @@ object UiPrefs {
     fun keepShapeColor(color: Long) {
         NewShapeColor.value = color
         app?.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)?.edit()?.putLong("shapeColor", color)?.apply()
+    }
+
+    /** Whether new shapes are border-only, and the border width they get, kept for the next session. */
+    fun keepNewLook(outline: Boolean, width: Float) {
+        val w = width.coerceIn(0.5f, 200f)
+        newOutline = outline
+        newBorderWidth = w
+        app?.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)?.edit()
+            ?.putBoolean("newOutline", outline)
+            ?.putFloat("newBorderWidth", w)
+            ?.apply()
     }
 
     fun keepToolSizes(ctx: Context, gap: Float, edge: Float) {

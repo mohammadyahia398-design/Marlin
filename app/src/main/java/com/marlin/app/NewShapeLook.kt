@@ -1,0 +1,46 @@
+package com.marlin.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+
+/** The look new shapes get: filled or border only, and the border width. Applies at once; shown in the color dialog when nothing is selected. */
+@Composable
+fun NewShapeLookRows() {
+    var widthText by remember { mutableStateOf(fmt(UiPrefs.newBorderWidth)) }
+    Text("الشكل الجديد", fontSize = Dimens.textBody)
+    Row(Modifier.padding(vertical = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+        SoftChip(
+            selected = !UiPrefs.newOutline,
+            onClick = { UiPrefs.keepNewLook(false, UiPrefs.newBorderWidth) },
+            label = { Text("مملوء") },
+        )
+        SoftChip(
+            selected = UiPrefs.newOutline,
+            onClick = { UiPrefs.keepNewLook(true, UiPrefs.newBorderWidth) },
+            label = { Text("إطار فقط") },
+        )
+    }
+    if (UiPrefs.newOutline) {
+        SoftNumberField(
+            value = widthText,
+            onValueChange = {
+                widthText = it
+                parseNumber(it)?.let { v -> UiPrefs.keepNewLook(true, v) }
+            },
+            onFinished = { widthText = fmt(UiPrefs.newBorderWidth) },
+            range = 0.5f..200f,
+            step = 0.5f,
+            label = { Text("سمك الإطار") },
+            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+        )
+    }
+}

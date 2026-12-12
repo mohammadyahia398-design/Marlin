@@ -7611,7 +7611,16 @@ class Editor {
             selectedIds = listOf(hit.id)
         } else {
             remember()
-            val s = d.copy(id = nextId++)
+            val made = d.copy(id = nextId++)
+            // «إطار فقط»: a new circle or square is a border with no fill, in the new-shape color.
+            val s = if (UiPrefs.newOutline && made.kind != ShapeKind.Line) {
+                made.copy(
+                    style = PaintStyle.Center,
+                    appearance = Appearance(emptyList(), listOf(BorderLayer(made.color, UiPrefs.newBorderWidth, PaintStyle.Center))),
+                )
+            } else {
+                made
+            }
             shapes = shapes + s
             selectedIds = listOf(s.id)
             if (s.kind == ShapeKind.Line) closeLoop(s)
