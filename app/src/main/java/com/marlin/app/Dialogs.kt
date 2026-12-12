@@ -312,3 +312,33 @@ fun BoardCornerDialog(editor: Editor, onClose: () -> Unit) {
         dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
     )
 }
+
+/** Which page of a PDF with several pages is traced into shapes; [onPick] gets the page counted from 0. */
+@Composable
+fun PdfPageDialog(count: Int, onPick: (Int) -> Unit, onCancel: () -> Unit) {
+    var text by remember { mutableStateOf("1") }
+    val page = parseNumber(text)?.toInt()
+    val ok = page != null && page in 1..count
+    SoftDialog(
+        onDismissRequest = onCancel,
+        title = { Text("أي صفحة؟", fontSize = Dimens.textTitle) },
+        text = {
+            Column {
+                SoftNumberField(
+                    value = text,
+                    onValueChange = { text = it.take(5) },
+                    range = 1f..count.toFloat(),
+                    label = { Text("رقم الصفحة (1 – $count)") },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                )
+                if (!ok) {
+                    Text("أدخل رقمًا بين 1 و$count", color = Soft.danger, fontSize = Dimens.textRead)
+                }
+            }
+        },
+        confirmButton = {
+            SoftButton(onClick = { if (ok && page != null) onPick(page - 1) }) { Text("موافق") }
+        },
+        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+    )
+}

@@ -285,21 +285,42 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             }
         }
     }
+    // A PDF with several pages waits here while the user picks which page to trace.
+    var pdfPick by remember { mutableStateOf<Pair<android.net.Uri, Int>?>(null) }
+    fun tracePdf(uri: android.net.Uri, page: Int) {
+        val app = context.applicationContext
+        note = "جارٍ تتبع PDF…"
+        thread {
+            val r = pdfPageContours(app, uri, page)
+            main.post {
+                val cs = r.first
+                if (cs == null) {
+                    flash(r.second)
+                } else {
+                    note = null
+                    editor.addTraced(cs)
+                    flash(r.second)
+                }
+            }
+        }
+    }
     val pdfShapesLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
             val app = context.applicationContext
-            note = "جارٍ تتبع PDF…"
+            note = "جارٍ قراءة PDF…"
             thread {
-                val r = pdfPageContours(app, uri)
+                val c = pdfPageCount(app, uri)
                 main.post {
-                    val cs = r.first
-                    if (cs == null) {
-                        flash(r.second)
+                    val n = c.first
+                    if (n == null) {
+                        flash(c.second)
+                    } else if (n == 1) {
+                        tracePdf(uri, 0)
                     } else {
                         note = null
-                        editor.addTraced(cs)
+                        pdfPick = Pair(uri, n)
                     }
                 }
             }
@@ -511,6 +532,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     }
 
     val b = editor.selectionBounds()
+    pdfPick?.let { (uri, count) ->
+        PdfPageDialog(
+            count = count,
+            onPick = { page ->
+                pdfPick = null
+                tracePdf(uri, page)
+            },
+            onCancel = { pdfPick = null },
+        )
+    }
     when (dialog) {
         "search" -> CommandSearch { dialog = null }
         "help" -> SoftDialog(
