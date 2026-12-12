@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
@@ -26,18 +27,18 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Logo and text arrangement (منسّق الشعار). The largest item is the mark, the rest is the text. */
-enum class LockupLayout(val label: String) {
-    Right("النص يمين"),
-    Left("النص يسار"),
-    Below("النص أسفل"),
+enum class LockupLayout(val labelRes: Int) {
+    Right(R.string.lockup_layout_right),
+    Left(R.string.lockup_layout_left),
+    Below(R.string.lockup_layout_below),
 }
 
 /** Gap as a share of the mark's smaller side. */
-enum class LockupGap(val label: String, val ratio: Float) {
-    Tight("ضيق", 0.15f),
-    Balanced("متوازن", 0.25f),
-    Golden("ذهبي", 0.382f),
-    Wide("واسع", 0.5f),
+enum class LockupGap(val labelRes: Int, val ratio: Float) {
+    Tight(R.string.lockup_gap_tight, 0.15f),
+    Balanced(R.string.lockup_gap_balanced, 0.25f),
+    Golden(R.string.lockup_gap_golden, 0.382f),
+    Wide(R.string.lockup_gap_wide, 0.5f),
 }
 
 class LockupPlan(
@@ -116,37 +117,40 @@ fun LockupDialog(editor: Editor, onClose: () -> Unit) {
     LaunchedEffect(layout, gap, center) { editor.previewLockup(plan?.shifts) }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("منسّق الشعار", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.lockup_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0.05f) }
-                Text("الأكبر شعار، والباقي نص", fontSize = Dimens.textRead)
+                Text(stringResource(R.string.lockup_hint), fontSize = Dimens.textRead)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                     for (l in LockupLayout.entries) {
                         SoftButton(onClick = { layout = l }) {
-                            Text(if (layout == l) "✓ ${l.label}" else l.label, fontSize = Dimens.textRead)
+                            val name = stringResource(l.labelRes)
+                            Text(if (layout == l) "✓ $name" else name, fontSize = Dimens.textRead)
                         }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                     for (g in LockupGap.entries) {
                         SoftButton(onClick = { gap = g }) {
-                            Text(if (gap == g) "✓ ${g.label}" else g.label, fontSize = Dimens.textRead)
+                            val name = stringResource(g.labelRes)
+                            Text(if (gap == g) "✓ $name" else name, fontSize = Dimens.textRead)
                         }
                     }
                 }
                 SoftButton(onClick = { center = !center }) {
-                    Text(if (center) "✓ توسيط على اللوحة" else "توسيط على اللوحة", fontSize = Dimens.textRead)
+                    val name = stringResource(R.string.lockup_center)
+                    Text(if (center) "✓ $name" else name, fontSize = Dimens.textRead)
                 }
                 if (plan == null) {
-                    Text("حدد شعارًا ونصًا (عنصرين على الأقل)", fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.lockup_need_two), fontSize = Dimens.textRead)
                 } else {
-                    Text("القياسات", fontSize = Dimens.textBody)
-                    Text("المسافة: ${n1(plan.gap)}", fontSize = Dimens.textRead)
-                    Text("الشعار: ${n1(plan.mark.width())} × ${n1(plan.mark.height())}", fontSize = Dimens.textRead)
-                    Text("النص: ${n1(plan.text.width())} × ${n1(plan.text.height())}", fontSize = Dimens.textRead)
-                    Text("الكل: ${n1(plan.whole.width())} × ${n1(plan.whole.height())}", fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.lockup_measures), fontSize = Dimens.textBody)
+                    Text(stringResource(R.string.lockup_gap_value, n1(plan.gap)), fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.lockup_mark_size, n1(plan.mark.width()), n1(plan.mark.height())), fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.lockup_text_size, n1(plan.text.width()), n1(plan.text.height())), fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.lockup_whole_size, n1(plan.whole.width()), n1(plan.whole.height())), fontSize = Dimens.textRead)
                 }
             }
         },
@@ -157,8 +161,8 @@ fun LockupDialog(editor: Editor, onClose: () -> Unit) {
                     if (plan != null) editor.applyLockup(plan.shifts)
                 },
                 enabled = plan != null,
-            ) { Text("موافق") }
+            ) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

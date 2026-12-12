@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,7 +53,7 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTap(iconOf("نقص"), "نقص", { editor.nudgeCornerRadius(index, -CORNER_STEP) })
+                    IconTap(iconOf("نقص"), stringResource(R.string.corner_decrease), { editor.nudgeCornerRadius(index, -CORNER_STEP) })
                     SoftNumberField(
                         value = text,
                         onValueChange = {
@@ -61,21 +62,22 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
                         },
                         onFinished = { editor.endCornerLive() },
                         range = 0f..corner.maxRadius,
-                        label = { Text("نصف القطر") },
+                        label = { Text(stringResource(R.string.corner_radius)) },
                         modifier = Modifier.width(Dimens.panelWidthPhone / 2),
                     )
-                    IconTap(iconOf("زيادة"), "زيادة", { editor.nudgeCornerRadius(index, CORNER_STEP) })
-                    val toggle = if (on) "تعطيل الزاوية" else "تفعيل الزاوية"
-                    IconTap(iconOf(toggle), toggle, { editor.toggleCornerOn(index) })
+                    IconTap(iconOf("زيادة"), stringResource(R.string.corner_increase), { editor.nudgeCornerRadius(index, CORNER_STEP) })
+                    val toggleKey = if (on) "تعطيل الزاوية" else "تفعيل الزاوية"
+                    val toggle = stringResource(if (on) R.string.corner_disable else R.string.corner_enable)
+                    IconTap(iconOf(toggleKey), toggle, { editor.toggleCornerOn(index) })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTap(null, if (editor.cornerMulti) "✓ متعدد" else "متعدد", { editor.toggleCornerMulti() }, active = editor.cornerMulti, outlined = true)
-                    if (group.size > 1) Text("زوايا محددة: " + group.size, fontSize = Dimens.textBody, color = Palette.gray800)
+                    IconTap(null, stringResource(R.string.corner_multi).let { if (editor.cornerMulti) "✓ $it" else it }, { editor.toggleCornerMulti() }, active = editor.cornerMulti, outlined = true)
+                    if (group.size > 1) Text(stringResource(R.string.corner_selected, group.size), fontSize = Dimens.textBody, color = Palette.gray800)
                 }
                 Row {
-                    IconTap(iconOf("حادة"), "حادة", { editor.sharpenCornerAt(index) })
-                    IconTap(iconOf("تطبيق على الكل"), "تطبيق على الكل", { editor.applyCornerToAll(index) })
-                    IconTap(iconOf("إغلاق اللوحة"), "إغلاق اللوحة", { editor.closeCornerPanel() })
+                    IconTap(iconOf("حادة"), stringResource(R.string.corner_sharp), { editor.sharpenCornerAt(index) })
+                    IconTap(iconOf("تطبيق على الكل"), stringResource(R.string.corner_apply_all), { editor.applyCornerToAll(index) })
+                    IconTap(iconOf("إغلاق اللوحة"), stringResource(R.string.corner_close_panel), { editor.closeCornerPanel() })
                 }
             }
         }

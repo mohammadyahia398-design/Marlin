@@ -1,6 +1,16 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.229)
+آخر تحديث: 2026-12-12 (PATCH 0.230)
+
+## PATCH 0.230 («نقل نصوص Lockup وMixModes وScene3D وCornerPanel إلى strings.xml»؛ فوق 0.229 الأخضر)
+- versionName "0.230.$build". لم يُجرَّب البناء
+- U7: `Lockup.kt` (19 نصًا) و`MixModes.kt` (18) و`Scene3D.kt` (17) و`CornerPanel.kt` (10 عرض): صارت `stringResource`؛ لا تغيير في السلوك؛ 59 نصًا جديدًا في `strings.xml`
+- تصميم الـ enums: `LockupLayout` و`LockupGap` و`MixMode` صار فيها `labelRes: Int` بدل `label: String`؛ لا أحد غيرها يقرأ `label`
+- رسالة الحفظ في `Scene3D.kt` داخل `main.post` تُقرأ بـ `ctx.getString`
+- `CornerPanel.kt`: مفاتيح `iconOf("نقص")` و`iconOf("زيادة")` و`iconOf("حادة")` و`iconOf("تطبيق على الكل")` و`iconOf("إغلاق اللوحة")` ومفتاح التفعيل والتعطيل بقيت نصًا لأنها مفاتيح أيقونات في `Icons.kt`؛ والعرض صار من `strings.xml`
+- أُخرج `ToolsMenu.kt` من الدفعة: تسميات `MenuEntry` («بحث» و«إعادة تلوين» و«تكبير N%») وعناوين الأقسام («عرض» و«رمز» و«ملف») مفاتيح أيقونات ومفاتيح تبويب (`iconOf` و`plainName` و`openSection`)، وعناوين مجموعات التحديد («تحديد» و«دمج» و«نمط») تأتي من `SelectionMenus.kt`؛ يحتاج تصميمًا مع `SelectionMenus.kt` و`Icons.kt` (فصل مفتاح الأيقونة عن الاسم المعروض)
+- أسماء جديدة: `lockup_*` و`mix_*` و`scene3d_*` و`corner_*`؛ المُعاد استعماله: `common_ok` و`common_cancel` و`common_close`
+- الخطوة التالية: `EffectsDialog.kt` و`StrokeArt.kt` و`AddButton.kt` و`Brushes.kt`؛ ثم `Bars.kt` و`ToolRail.kt` و`LayersPanel.kt` (دفعة لكل ملف)
 
 ## PATCH 0.229 («نقل نصوص Symbols وBottomDock وتسميات النقش والنهايات والزوايا إلى strings.xml»؛ فوق 0.228 الأخضر)
 - versionName "0.229.$build". لم يُجرَّب البناء

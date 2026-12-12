@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -701,12 +702,12 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
             } catch (e: Throwable) {
                 false
             }
-            main.post { editor.message = if (ok) "تم الحفظ في Download/Marlin" else "تعذّر الحفظ" }
+            main.post { editor.message = ctx.getString(if (ok) R.string.scene3d_saved else R.string.scene3d_save_failed) }
         }
     }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("مشهد 3D (كاميرا)", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.scene3d_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Canvas(
@@ -728,7 +729,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     paintScene(models, floor, reflect, floorY, floorHalf, last, yaw, pitch, dist, look, fast, Dimens.hairline.toPx())
                 }
                 Text(
-                    "اسحب للتدوير، وبإصبعين للتقريب",
+                    stringResource(R.string.scene3d_hint),
                     fontSize = Dimens.textRead,
                     modifier = Modifier.padding(vertical = Dimens.pad8),
                 )
@@ -736,7 +737,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     SoftField(
                         value = depthText,
                         onValueChange = { depthText = it },
-                        label = { Text("العمق (1 – 200)") },
+                        label = { Text(stringResource(R.string.scene3d_depth)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -744,7 +745,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     SoftField(
                         value = bevelText,
                         onValueChange = { bevelText = it },
-                        label = { Text("حجم الحافة (0 – 50)") },
+                        label = { Text(stringResource(R.string.scene3d_bevel_size)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -753,7 +754,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                 SoftField(
                     value = edgeText,
                     onValueChange = { edgeText = it },
-                    label = { Text("الحافة (0 حادة، 1 مشطوفة، 2 مستديرة)") },
+                    label = { Text(stringResource(R.string.scene3d_bevel)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad4),
@@ -762,7 +763,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     SoftField(
                         value = modeText,
                         onValueChange = { modeText = it },
-                        label = { Text("الشكل (0 مسطح، 1 أسطوانة، 2 كرة)") },
+                        label = { Text(stringResource(R.string.scene3d_shape)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -770,7 +771,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     SoftField(
                         value = turnText,
                         onValueChange = { turnText = it },
-                        label = { Text("زاوية الالتفاف (10 – 180)") },
+                        label = { Text(stringResource(R.string.scene3d_wrap)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -780,7 +781,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     SoftField(
                         value = floorText,
                         onValueChange = { floorText = it },
-                        label = { Text("الأرضية (0 بلا، 1 ظل، 2 ظل وانعكاس)") },
+                        label = { Text(stringResource(R.string.scene3d_floor)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -788,7 +789,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     SoftField(
                         value = reflectText,
                         onValueChange = { reflectText = it },
-                        label = { Text("شدة الانعكاس (0 – 1)") },
+                        label = { Text(stringResource(R.string.scene3d_reflect)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
@@ -798,13 +799,13 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     Modifier.fillMaxWidth().padding(top = Dimens.pad8),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                 ) {
-                    SoftButton(onClick = { pick = 1 }, modifier = Modifier.weight(1f)) { Text("لون الوجه") }
-                    SoftButton(onClick = { pick = 2 }, modifier = Modifier.weight(1f)) { Text("لون الجانب") }
+                    SoftButton(onClick = { pick = 1 }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.scene3d_face_color)) }
+                    SoftButton(onClick = { pick = 2 }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.scene3d_side_color)) }
                 }
                 SoftField(
                     value = pngText,
                     onValueChange = { pngText = it },
-                    label = { Text("دقة PNG (512 – 4096)") },
+                    label = { Text(stringResource(R.string.scene3d_png_size)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad8),
@@ -813,12 +814,12 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     Modifier.fillMaxWidth().padding(top = Dimens.pad8),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                 ) {
-                    SoftButton(onClick = { saveScene(true) }, modifier = Modifier.weight(1f)) { Text("حفظ PNG") }
-                    SoftButton(onClick = { saveScene(false) }, modifier = Modifier.weight(1f)) { Text("حفظ SVG (تقريبي)") }
+                    SoftButton(onClick = { saveScene(true) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.scene3d_save_png)) }
+                    SoftButton(onClick = { saveScene(false) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.scene3d_save_svg)) }
                 }
             }
         },
-        confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
+        confirmButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_close)) } },
     )
     if (pick != 0) {
         val face = pick == 1
