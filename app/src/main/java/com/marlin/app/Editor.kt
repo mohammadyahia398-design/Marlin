@@ -6239,6 +6239,100 @@ class Editor {
         message = if (n == 0) "تعذّرت الإزاحة: جرّب مسافة أصغر" else null
     }
 
+    /** The selection bent as one block: all outlines share one box. */
+    private fun warped(style: Int, bend: Float): Map<Long, Shape> {
+        val picked = selectedShapes
+        val all = picked.map { pathToContours(it.path) }
+        val bent = envelope(all.flatten(), style, bend, 0f, 0f)
+        val out = HashMap<Long, Shape>()
+        var at = 0
+        for ((i, s) in picked.withIndex()) {
+            val n = all[i].size
+            if (n == 0) continue
+            val path = contoursToPath(bent.subList(at, at + n), s.path.fillType)
+            at += n
+            out[s.id] = customShape(s.id, path, s.style, s.color, s.gradient, s.appearance).copy(
+                mix = s.mix, mask = s.mask, layer = s.layer, name = s.name, hidden = s.hidden,
+                locked = s.locked, groups = s.groups, shadows = s.shadows,
+            )
+        }
+        return out
+    }
+
+    fun previewWarp(style: Int, bend: Float) {
+        preview = warped(style, bend)
+    }
+
+    fun warpSelected(style: Int, bend: Float) {
+        clearPreview()
+        val made = warped(style, bend)
+        if (made.isEmpty() || bend == 0f) return
+        remember()
+        boxAngles = boxAngles - made.keys
+        shapes = shapes.map { made[it.id] ?: it }
+    }
+
+    /** What the selection paints, as one outline; null (with a message) when it cannot be made. */
+    private fun selectionSilhouette(): APath? {
+        var all = APath()
+        var spare = -1L
+        for (s in selectedShapes) {
+            // The parts are only measured, so their ids are throwaway.
+            val parts = pathParts(s) { spare-- }
+            if (parts == null) {
+                message = "تعذّر حساب شكل المحدد"
+                return null
+            }
+            for (part in parts) {
+                all = safeOp(all, part.path, APath.Op.UNION) ?: run {
+                    message = "تعذّر الدمج: حرّك أحد الأشكال قليلًا"
+                    return null
+                }
+            }
+        }
+        return if (all.isEmpty) null else all
+    }
+
+    /** Puts [path] as a new shape right behind the lowest selected one, and selects it. */
+    private fun addBehind(path: APath, color: Long, name: String) {
+        val ids = selectedIds.toSet()
+        val at = shapes.indexOfFirst { it.id in ids }
+        if (at < 0) return
+        val low = shapes[at]
+        val made = customShape(nextId++, path, PaintStyle.Fill, color).copy(layer = low.layer, name = name)
+        remember()
+        shapes = shapes.subList(0, at) + made + shapes.subList(at, shapes.size)
+        selectedIds = listOf(made.id)
+        multiSelect = false
+        message = "أُضيف $name خلف المحدد، غيّر لونه من «اللون»"
+    }
+
+    fun addOutlineBehind(width: Float) {
+        val body = selectionSilhouette() ?: return
+        val grown = offsetPath(body, width, false)
+        if (grown == null) {
+            message = "تعذّر الحد: جرّب سماكة أصغر"
+            return
+        }
+        addBehind(grown, 0xFFF09A38, "حد خارجي")
+    }
+
+    fun addCutShadow(distance: Float, angle: Float) {
+        val body = selectionSilhouette() ?: return
+        val rad = Math.toRadians(angle.toDouble())
+        val m = Matrix()
+        m.setTranslate((distance * cos(rad)).toFloat(), (distance * sin(rad)).toFloat())
+        val moved = APath(body)
+        moved.transform(m)
+        // Cut: only what falls outside the art is kept.
+        val cut = safeOp(moved, body, APath.Op.DIFFERENCE)
+        if (cut == null || cut.isEmpty) {
+            message = "تعذّر الظل: غيّر المسافة"
+            return
+        }
+        addBehind(cut, 0xFF6B7280, "ظل مقطوع")
+    }
+
     fun pathifySelected() {
         if (selectedIds.isEmpty()) return
         fun linkRef(r: GroupRef) = r.symbol != 0L || r.name == LP_GROUP || r.name == LP_INK

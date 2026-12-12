@@ -1,0 +1,85 @@
+package com.marlin.app
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+
+/** Group warp styles: the label and the envelope style it runs. */
+private val WARP_STYLES = listOf("قوس" to 1, "موجة" to 5, "علم" to 2, "انتفاخ" to 3)
+
+/** «تشويه جماعي»: the whole selection bends as one block, shown live behind the dialog. */
+@Composable
+fun WarpDialog(editor: Editor, onClose: () -> Unit) {
+    var style by remember { mutableStateOf(1) }
+    var bend by remember { mutableStateOf("40") }
+    fun amount() = (parseNumber(bend) ?: 0f).coerceIn(-100f, 100f)
+    DisposableEffect(Unit) { onDispose { editor.clearPreview() } }
+    LaunchedEffect(style, bend) { editor.previewWarp(style, amount()) }
+    SoftDialog(
+        onDismissRequest = onClose,
+        title = { Text("تشويه جماعي", fontSize = Dimens.textTitle) },
+        text = {
+            Column {
+                ScrollRow(Modifier.fillMaxWidth()) {
+                    for ((label, id) in WARP_STYLES) {
+                        SoftChip(selected = style == id, onClick = { style = id }, label = { Text(label) })
+                    }
+                }
+                SoftNumberField(
+                    value = bend,
+                    onValueChange = { bend = it.take(4) },
+                    range = -100f..100f,
+                    label = { Text("القوة %") },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                )
+            }
+        },
+        confirmButton = {
+            SoftButton(onClick = {
+                val v = amount()
+                onClose()
+                editor.warpSelected(style, v)
+            }) { Text("موافق") }
+        },
+        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+    )
+}
+
+/** «حد خارجي»: how thick the outline behind the selection is. */
+@Composable
+fun BackOutlineDialog(editor: Editor, onClose: () -> Unit) {
+    NumberDialog(
+        title = "حد خارجي",
+        labels = listOf("السماكة (1 – 100)"),
+        initial = listOf("16"),
+        onOk = { v ->
+            onClose()
+            editor.addOutlineBehind(v[0].coerceIn(1f, 100f))
+        },
+        onCancel = onClose,
+    )
+}
+
+/** «ظل مقطوع»: how far the hard shadow falls, and which way. */
+@Composable
+fun CutShadowDialog(editor: Editor, onClose: () -> Unit) {
+    NumberDialog(
+        title = "ظل مقطوع",
+        labels = listOf("المسافة (1 – 200)", "الزاوية (0 يمين، 90 أسفل)"),
+        initial = listOf("20", "45"),
+        onOk = { v ->
+            onClose()
+            editor.addCutShadow(v[0].coerceIn(1f, 200f), v[1])
+        },
+        onCancel = onClose,
+    )
+}

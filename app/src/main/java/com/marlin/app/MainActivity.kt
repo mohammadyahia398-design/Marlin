@@ -697,6 +697,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         )
         "shadow" -> if (editor.selectedIds.isNotEmpty()) ShadowDialog(editor) { dialog = null }
         "mix" -> if (editor.selectedIds.isNotEmpty()) MixDialog(editor) { dialog = null }
+        "warp" -> if (editor.selectedIds.isNotEmpty()) WarpDialog(editor) { dialog = null }
+        "backoutline" -> if (editor.selectedIds.isNotEmpty()) BackOutlineDialog(editor) { dialog = null }
+        "cutshadow" -> if (editor.selectedIds.isNotEmpty()) CutShadowDialog(editor) { dialog = null }
         "lockup" -> if (editor.selectedIds.size >= 2) LockupDialog(editor) { dialog = null }
         "blend" -> if (editor.canBlend) BlendDialog(editor) { dialog = null }
         "text" -> TextDialog(

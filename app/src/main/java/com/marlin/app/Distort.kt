@@ -183,7 +183,7 @@ fun twist(cs: List<Contour>, degrees: Float): List<Contour> {
 private const val ENVELOPE_PARTS = 12
 
 /**
- * Bends the drawing like an envelope. [style]: 1 arc, 2 flag, 3 bulge, 4 perspective.
+ * Bends the drawing like an envelope. [style]: 1 arc, 2 flag, 3 bulge, 4 perspective, 5 wave.
  * [bend] is the main amount, [hDist] and [vDist] add a shear along each axis (all in percent).
  */
 fun envelope(cs: List<Contour>, style: Int, bend: Float, hDist: Float, vDist: Float): List<Contour> {
@@ -208,6 +208,7 @@ fun envelope(cs: List<Contour>, style: Int, bend: Float, hDist: Float, vDist: Fl
         when (style) {
             1 -> y -= k * hh * cos(u.coerceIn(-1f, 1f) * (PI / 2.0).toFloat())
             2 -> y += k * hh * sin(u * PI.toFloat())
+            5 -> y += k * hh * 0.6f * sin(u * 2f * PI.toFloat())
             3 -> {
                 x = cx + (q.x - cx) * (1f + 0.5f * k * (1f - min(v * v, 1f)))
                 y = cy + (q.y - cy) * (1f + 0.5f * k * (1f - min(u * u, 1f)))
