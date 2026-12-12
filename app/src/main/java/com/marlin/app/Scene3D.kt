@@ -1,8 +1,11 @@
 package com.marlin.app
 
 import android.graphics.Path as APath
+import android.graphics.Bitmap
 import android.graphics.PathMeasure
 import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -26,21 +29,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Path as CPath
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.concurrent.thread
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.delay
 
 /** One closed contour of the selection, as points centred on the origin (the longest side is 1); (ox, oy) points into the material. */
 private class Scene3DContour(val xs: FloatArray, val ys: FloatArray, val ox: FloatArray, val oy: FloatArray)
@@ -427,7 +440,7 @@ private fun sceneWalls(
 /** Paints the solid: the far face, the walls from far to near, then the near face; [k] below 1 fades it into the floor. */
 private fun DrawScope.paintSceneSolid(
     rings: List<Scene3DRing>, walls: ArrayList<Scene3DWall>, look: Scene3DLook,
-    last: Int, frontNear: Boolean, faceShade: Float, k: Float, hair: Float,
+    last: Int, frontNear: Boolean, faceShade: Float, k: Float, hair: Float, lines: Boolean,
 ) {
     walls.sortBy { it.depth }
     var minX = Float.MAX_VALUE
@@ -450,7 +463,7 @@ private fun DrawScope.paintSceneSolid(
     val path = CPath()
     sceneFace(path, rings, if (frontNear) last else 0)
     drawPath(path, faceBrush)
-    drawPath(path, Palette.gray900, style = Stroke(hair))
+    if (lines) drawPath(path, Palette.gray900, style = Stroke(hair))
     for (w in walls) {
         val r = w.ring
         val L = w.level
@@ -471,11 +484,13 @@ private fun DrawScope.paintSceneSolid(
             sideBrushes[step] ?: sceneBrush(look.sideColor, look.sideGrad, sceneStepShade(step), box, k).also { sideBrushes[step] = it }
         }
         drawPath(path, brush)
-        if (look.smooth) drawPath(path, brush, style = Stroke(hair)) else drawPath(path, Palette.gray900, style = Stroke(hair))
+        if (lines) {
+            if (look.smooth) drawPath(path, brush, style = Stroke(hair)) else drawPath(path, Palette.gray900, style = Stroke(hair))
+        }
     }
     sceneFace(path, rings, if (frontNear) 0 else last)
     drawPath(path, faceBrush)
-    drawPath(path, Palette.gray900, style = Stroke(hair))
+    if (lines) drawPath(path, Palette.gray900, style = Stroke(hair))
 }
 
 /** The shadow: both faces and every wall flattened onto the floor, in one opaque color. */
@@ -519,6 +534,84 @@ private fun DrawScope.paintSceneFloor(floorY: Float, half: Float, yaw: Float, pi
     drawPath(path, Palette.gray800)
 }
 
+/** The whole scene: floor, reflection and shadow when asked, then the solid; [fast] drops the reflection, gradients and outlines for dragging. */
+private fun DrawScope.paintScene(
+    models: List<Scene3DModel>, floor: Int, reflect: Float, floorY: Float, floorHalf: Float, last: Int,
+    yaw: Float, pitch: Float, dist: Float, look: Scene3DLook, fast: Boolean, hair: Float,
+) {
+    val scale = min(size.width, size.height) * 0.4f
+    val mid = Offset(size.width / 2f, size.height / 2f)
+    val p = FloatArray(3)
+    val frontNear = cos(yaw) * cos(pitch) > 0f
+    turnScene(0f, 0f, 1f, yaw, pitch, p)
+    val faceShade = sceneShade(p[0], p[1], p[2])
+    val used = if (fast) Scene3DLook(look.faceColor, null, look.sideColor, null, look.smooth) else look
+    if (floor >= 1) {
+        paintSceneFloor(floorY, floorHalf, yaw, pitch, dist, mid, scale)
+        if (floor == 2 && reflect > 0f && !fast) {
+            val mirrored = sceneRings(models, 1, floorY, yaw, pitch, dist, mid, scale)
+            val mirrorWalls = sceneWalls(mirrored, 1, floorY, last, yaw, pitch, dist)
+            paintSceneSolid(mirrored, mirrorWalls, used, last, frontNear, faceShade, reflect, hair, true)
+        }
+        paintSceneShadow(sceneRings(models, 2, floorY, yaw, pitch, dist, mid, scale), last)
+    }
+    val rings = sceneRings(models, 0, floorY, yaw, pitch, dist, mid, scale)
+    val walls = sceneWalls(rings, 0, floorY, last, yaw, pitch, dist)
+    paintSceneSolid(rings, walls, used, last, frontNear, faceShade, 1f, hair, !fast)
+}
+
+private fun sceneHex(c: Color): String =
+    String.format(
+        java.util.Locale.US, "#%02X%02X%02X",
+        (c.red * 255f).roundToInt().coerceIn(0, 255), (c.green * 255f).roundToInt().coerceIn(0, 255), (c.blue * 255f).roundToInt().coerceIn(0, 255),
+    )
+
+/** The solid alone as an approximate SVG: one flat color per polygon (no gradient, floor or shadow). */
+private fun sceneSvg(
+    models: List<Scene3DModel>, floorY: Float, last: Int,
+    yaw: Float, pitch: Float, dist: Float, look: Scene3DLook, w: Int, h: Int,
+): String {
+    val mid = Offset(w / 2f, h / 2f)
+    val scale = min(w, h) * 0.4f
+    val rings = sceneRings(models, 0, floorY, yaw, pitch, dist, mid, scale)
+    val walls = sceneWalls(rings, 0, floorY, last, yaw, pitch, dist)
+    walls.sortBy { it.depth }
+    val p = FloatArray(3)
+    turnScene(0f, 0f, 1f, yaw, pitch, p)
+    val faceFill = sceneHex(sceneTint(Color(look.faceColor), sceneShade(p[0], p[1], p[2])))
+    val frontNear = cos(yaw) * cos(pitch) > 0f
+    val sb = StringBuilder()
+    sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$w\" height=\"$h\" viewBox=\"0 0 $w $h\">")
+    sb.append("<rect width=\"$w\" height=\"$h\" fill=\"#111827\"/>")
+    fun face(level: Int) {
+        sb.append("<path fill-rule=\"evenodd\" fill=\"$faceFill\" stroke=\"#111827\" stroke-width=\"0.5\" d=\"")
+        for (r in rings) {
+            for (i in r.sx[level].indices) {
+                sb.append(if (i == 0) "M" else "L").append(r.sx[level][i]).append(' ').append(r.sy[level][i])
+            }
+            sb.append('Z')
+        }
+        sb.append("\"/>")
+    }
+    face(if (frontNear) last else 0)
+    for (wall in walls) {
+        val r = wall.ring
+        val L = wall.level
+        val i = wall.i
+        val j = (i + 1) % r.sx[0].size
+        sb.append("<path fill=\"").append(sceneHex(sceneTint(Color(look.sideColor), wall.shade)))
+            .append("\" stroke=\"").append(if (look.smooth) sceneHex(sceneTint(Color(look.sideColor), wall.shade)) else "#111827")
+            .append("\" stroke-width=\"0.5\" d=\"M").append(r.sx[L][i]).append(' ').append(r.sy[L][i])
+            .append('L').append(r.sx[L][j]).append(' ').append(r.sy[L][j])
+            .append('L').append(r.sx[L + 1][j]).append(' ').append(r.sy[L + 1][j])
+            .append('L').append(r.sx[L + 1][i]).append(' ').append(r.sy[L + 1][i])
+            .append("Z\"/>")
+    }
+    face(if (frontNear) 0 else last)
+    sb.append("</svg>")
+    return sb.toString()
+}
+
 /** «مشهد 3D (كاميرا)»: the selection pushed out to [depth], holes kept open, edges cut or rounded, lit from the upper left; drag to turn, pinch to move closer. */
 @Composable
 fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
@@ -537,6 +630,16 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     var turnText by remember { mutableStateOf("90") }
     var floorText by remember { mutableStateOf("0") }
     var reflectText by remember { mutableStateOf("0.35") }
+    var pngText by remember { mutableStateOf("2048") }
+    // True while the view is being dragged: the preview is drawn lighter until the finger rests.
+    var fast by remember { mutableStateOf(false) }
+    var touchStamp by remember { mutableStateOf(0) }
+    LaunchedEffect(touchStamp) {
+        if (touchStamp > 0) {
+            delay(250)
+            fast = false
+        }
+    }
     var faceColor by remember { mutableStateOf(0xFFFFFFFFL) }
     var faceGrad by remember { mutableStateOf<Gradient?>(null) }
     var sideColor by remember { mutableStateOf(Palette.orange.toArgb().toLong() and 0xFFFFFFFFL) }
@@ -568,6 +671,39 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
         }
         far * 1.5f + 0.1f
     }
+    val look = Scene3DLook(faceColor, faceGrad, sideColor, sideGrad, edge == 2)
+    val ctx = LocalContext.current.applicationContext
+    val pngSide = (parseNumber(pngText) ?: 2048f).toInt().coerceIn(512, 4096)
+    // Saves the scene as it is now into Download/Marlin, off the main thread.
+    fun saveScene(png: Boolean) {
+        val main = Handler(Looper.getMainLooper())
+        val y = yaw
+        val pt = pitch
+        val d = dist
+        thread {
+            val ok = try {
+                if (png) {
+                    val w = pngSide
+                    val h = (w / 1.3f).roundToInt()
+                    val image = ImageBitmap(w, h)
+                    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, GraphicsCanvas(image), Size(w.toFloat(), h.toFloat())) {
+                        drawRect(Palette.gray900)
+                        paintScene(models, floor, reflect, floorY, floorHalf, last, y, pt, d, look, false, kotlin.math.max(1f, w / 1000f))
+                    }
+                    val bmp = image.asAndroidBitmap()
+                    val saved = saveFile(ctx, "Marlin-3D.png", "image/png") { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    bmp.recycle()
+                    saved
+                } else {
+                    val svg = sceneSvg(models, floorY, last, y, pt, d, look, 1000, 770)
+                    saveFile(ctx, "Marlin-3D.svg", "image/svg+xml") { it.write(svg.toByteArray(Charsets.UTF_8)) }
+                }
+            } catch (e: Throwable) {
+                false
+            }
+            main.post { editor.message = if (ok) "تم الحفظ في Download/Marlin" else "تعذّر الحفظ" }
+        }
+    }
     SoftDialog(
         onDismissRequest = onClose,
         title = { Text("مشهد 3D (كاميرا)", fontSize = Dimens.textTitle) },
@@ -581,32 +717,15 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                         .background(Palette.gray900)
                         .pointerInput(Unit) {
                             detectTransformGestures { _, pan, zoom, _ ->
+                                fast = true
+                                touchStamp++
                                 yaw += pan.x * 0.01f
                                 pitch = (pitch + pan.y * 0.01f).coerceIn(-1.5f, 1.5f)
                                 dist = (dist / zoom).coerceIn(2f, 10f)
                             }
                         },
                 ) {
-                    val scale = min(size.width, size.height) * 0.4f
-                    val mid = Offset(size.width / 2f, size.height / 2f)
-                    val hair = Dimens.hairline.toPx()
-                    val p = FloatArray(3)
-                    val frontNear = cos(yaw) * cos(pitch) > 0f
-                    turnScene(0f, 0f, 1f, yaw, pitch, p)
-                    val faceShade = sceneShade(p[0], p[1], p[2])
-                    val look = Scene3DLook(faceColor, faceGrad, sideColor, sideGrad, edge == 2)
-                    if (floor >= 1) {
-                        paintSceneFloor(floorY, floorHalf, yaw, pitch, dist, mid, scale)
-                        if (floor == 2 && reflect > 0f) {
-                            val mirrored = sceneRings(models, 1, floorY, yaw, pitch, dist, mid, scale)
-                            val mirrorWalls = sceneWalls(mirrored, 1, floorY, last, yaw, pitch, dist)
-                            paintSceneSolid(mirrored, mirrorWalls, look, last, frontNear, faceShade, reflect, hair)
-                        }
-                        paintSceneShadow(sceneRings(models, 2, floorY, yaw, pitch, dist, mid, scale), last)
-                    }
-                    val rings = sceneRings(models, 0, floorY, yaw, pitch, dist, mid, scale)
-                    val walls = sceneWalls(rings, 0, floorY, last, yaw, pitch, dist)
-                    paintSceneSolid(rings, walls, look, last, frontNear, faceShade, 1f, hair)
+                    paintScene(models, floor, reflect, floorY, floorHalf, last, yaw, pitch, dist, look, fast, Dimens.hairline.toPx())
                 }
                 Text(
                     "اسحب للتدوير، وبإصبعين للتقريب",
@@ -681,6 +800,21 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                 ) {
                     SoftButton(onClick = { pick = 1 }, modifier = Modifier.weight(1f)) { Text("لون الوجه") }
                     SoftButton(onClick = { pick = 2 }, modifier = Modifier.weight(1f)) { Text("لون الجانب") }
+                }
+                SoftField(
+                    value = pngText,
+                    onValueChange = { pngText = it },
+                    label = { Text("دقة PNG (512 – 4096)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad8),
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = Dimens.pad8),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                ) {
+                    SoftButton(onClick = { saveScene(true) }, modifier = Modifier.weight(1f)) { Text("حفظ PNG") }
+                    SoftButton(onClick = { saveScene(false) }, modifier = Modifier.weight(1f)) { Text("حفظ SVG (تقريبي)") }
                 }
             }
         },

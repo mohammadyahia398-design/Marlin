@@ -439,7 +439,7 @@ fun writeShareablePdf(shapes: List<Shape>, out: OutputStream): Boolean {
 // ---- saving ----
 
 /** Writes one file into Download/Marlin through MediaStore (no storage permission needed). */
-private fun saveFile(ctx: Context, name: String, mime: String, write: (OutputStream) -> Unit): Boolean {
+fun saveFile(ctx: Context, name: String, mime: String, write: (OutputStream) -> Unit): Boolean {
     val values = ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, name)
         put(MediaStore.MediaColumns.MIME_TYPE, mime)
