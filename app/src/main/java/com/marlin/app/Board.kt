@@ -160,8 +160,13 @@ private fun arcPieces(a: Offset, b: Offset, bulge: Float): List<Triple<Offset, O
 /** Corner styles of the dot grid: 0 sharp (square), 1 quarter circle, 2 half circle. */
 val BOARD_CORNER_NAMES = listOf("مربعة", "ربع دائرة", "نصف دائرة")
 
+/** The corner cut, as a share of the shorter side: the least, the most and the usual one. */
+const val BOARD_CUT_MIN = 0.1f
+const val BOARD_CUT_MAX = 0.5f
+const val BOARD_CUT_DEFAULT = 0.4f
+
 /**
- * Rounds every corner between two straight segments: the corner is cut at 40% of the shorter side and the cut is
+ * Rounds every corner between two straight segments: the corner is cut at [cut] of the shorter side (40% usually) and the cut is
  * an arc, a tangent quarter-style fillet (style 1) or a half circle (style 2). Returns new points, bulges and closing bulge.
  */
 fun roundBoardCorners(
@@ -170,6 +175,7 @@ fun roundBoardCorners(
     closed: Boolean,
     closing: Float,
     style: Int,
+    cut: Float = BOARD_CUT_DEFAULT,
 ): Triple<List<Offset>, List<Float>, Float> {
     val n = points.size
     if (style !in 1..2 || n < 3) return Triple(points, bulges, closing)
@@ -192,7 +198,7 @@ fun roundBoardCorners(
                 val cross = u.x * v.y - u.y * v.x
                 val dot = u.x * v.x + u.y * v.y
                 if (abs(cross) > 1e-3f) {
-                    val d = 0.4f * min(lp, ln)
+                    val d = cut.coerceIn(BOARD_CUT_MIN, BOARD_CUT_MAX) * min(lp, ln)
                     val a = p + u * d
                     val b = p + v * d
                     val turn = PI - acos(dot.coerceIn(-1f, 1f).toDouble())

@@ -1,10 +1,17 @@
 package com.marlin.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -19,7 +26,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -178,6 +188,8 @@ fun RenameDialog(
 @Composable
 fun GridDialog(editor: Editor, onClose: () -> Unit) {
     var kind by remember { mutableStateOf(editor.gridKind) }
+    var dot by remember { mutableStateOf(editor.gridColor) }
+    val ctx = LocalContext.current.applicationContext
     val texts = remember { mutableStateListOf(fmt(editor.gridStep), fmt(editor.gridAngle)) }
     var bad by remember { mutableStateOf(false) }
     SoftDialog(
@@ -214,6 +226,28 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                     label = { Text("الزاوية (-180 – 180)") },
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
+                Text("لون النقاط", color = Soft.inkNow, fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad8))
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(vertical = Dimens.pad4),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SoftChip(selected = dot == null, onClick = { dot = null }, label = { Text("تلقائي") })
+                    for (c in builderPalette(ctx)) {
+                        val chosen = dot == c
+                        Box(
+                            Modifier
+                                .size(Dimens.touch)
+                                .background(Color(c), CircleShape)
+                                .border(
+                                    if (chosen) Dimens.ringBold else Dimens.hairline,
+                                    if (chosen) Palette.pink else Palette.gray400,
+                                    CircleShape,
+                                )
+                                .clickable { dot = c },
+                        )
+                    }
+                }
                 if (bad) {
                     Text("أدخل أرقامًا صحيحة", color = Soft.danger, fontSize = Dimens.textRead)
                 }
@@ -229,7 +263,49 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                     } else {
                         onClose()
                         editor.changeGrid(kind, step, angle)
+                        editor.chooseGridColor(dot)
                     }
+                },
+            ) { Text("موافق") }
+        },
+        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+    )
+}
+
+/** The corners of the shapes drawn on the dot grid: their style and how much of the side a corner cuts. */
+@Composable
+fun BoardCornerDialog(editor: Editor, onClose: () -> Unit) {
+    var style by remember { mutableStateOf(editor.boardCorner) }
+    var cut by remember { mutableStateOf(fmt(editor.boardCut * 100f)) }
+    SoftDialog(
+        onDismissRequest = onClose,
+        title = { Text("زوايا الأشكال", fontSize = Dimens.textTitle) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("النمط", color = Soft.inkNow, fontSize = Dimens.textRead)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                    modifier = Modifier.padding(vertical = Dimens.pad4),
+                ) {
+                    BOARD_CORNER_NAMES.forEachIndexed { i, name ->
+                        SoftChip(selected = style == i, onClick = { style = i }, label = { Text(name) })
+                    }
+                }
+                SoftNumberField(
+                    value = cut,
+                    onValueChange = { cut = it.take(5) },
+                    range = (BOARD_CUT_MIN * 100f)..(BOARD_CUT_MAX * 100f),
+                    label = { Text("حجم القطع % (10 – 50)") },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                )
+                Text("يسري على الأشكال الجديدة فقط", color = Soft.inkNow, fontSize = Dimens.textRead)
+            }
+        },
+        confirmButton = {
+            SoftButton(
+                onClick = {
+                    onClose()
+                    editor.changeBoardCorner(style, (parseNumber(cut) ?: (BOARD_CUT_DEFAULT * 100f)) / 100f)
                 },
             ) { Text("موافق") }
         },

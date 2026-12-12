@@ -54,6 +54,12 @@ object UiPrefs {
         private set
     var gridAngle = 0f
         private set
+    var gridColor: Long? = null
+        private set
+    var boardCorner = 0
+        private set
+    var boardCut = BOARD_CUT_DEFAULT
+        private set
     private var loaded = false
     private var app: Context? = null
 
@@ -79,6 +85,9 @@ object UiPrefs {
         NewShapeColor.value = p.getLong("shapeColor", SHAPE_COLOR_INITIAL)
         gridKind = GridKind.entries.firstOrNull { it.name == p.getString("gridKind", "") } ?: GridKind.Square
         gridAngle = p.getFloat("gridAngle", 0f)
+        gridColor = if (p.contains("gridColor")) p.getLong("gridColor", 0L) else null
+        boardCorner = p.getInt("boardCorner", 0)
+        boardCut = p.getFloat("boardCut", BOARD_CUT_DEFAULT)
     }
 
     fun keepGrid(ctx: Context, kind: GridKind, angle: Float) {
@@ -89,6 +98,19 @@ object UiPrefs {
             .putString("gridKind", kind.name)
             .putFloat("gridAngle", angle)
             .apply()
+    }
+
+    /** The corner style of «بورد», its cut and the dot color, kept for the next session. */
+    fun keepBoardLook(ctx: Context, style: Int, cut: Float, color: Long?) {
+        if (style == boardCorner && cut == boardCut && color == gridColor) return
+        boardCorner = style
+        boardCut = cut
+        gridColor = color
+        val edit = ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
+            .putInt("boardCorner", style)
+            .putFloat("boardCut", cut)
+        if (color == null) edit.remove("gridColor") else edit.putLong("gridColor", color)
+        edit.apply()
     }
 
     /** The color new shapes get, kept for the next session. */

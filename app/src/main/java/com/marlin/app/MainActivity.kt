@@ -338,6 +338,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     }
     remember(editor) { editor.restoreGrid(UiPrefs.gridKind, UiPrefs.gridAngle) }
     LaunchedEffect(editor, editor.gridKind, editor.gridAngle) { UiPrefs.keepGrid(context, editor.gridKind, editor.gridAngle) }
+    remember(editor) { editor.restoreBoardLook(UiPrefs.boardCorner, UiPrefs.boardCut, UiPrefs.gridColor) }
+    LaunchedEffect(editor, editor.boardCorner, editor.boardCut, editor.gridColor) {
+        UiPrefs.keepBoardLook(context, editor.boardCorner, editor.boardCut, editor.gridColor)
+    }
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
@@ -714,6 +718,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "grid" -> GridDialog(editor) { dialog = null }
+        "boardCorner" -> BoardCornerDialog(editor) { dialog = null }
         "color" -> {
             val first = editor.selectedShapes.firstOrNull()
             if (first != null) {

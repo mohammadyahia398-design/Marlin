@@ -293,6 +293,29 @@ class Editor {
         boardCorner = (boardCorner + 1) % BOARD_CORNER_NAMES.size
     }
 
+    /** How much of the shorter side a rounded corner cuts, from [BOARD_CUT_MIN] to [BOARD_CUT_MAX]. */
+    var boardCut by mutableFloatStateOf(BOARD_CUT_DEFAULT)
+        private set
+
+    /** Color of the dot grid; null keeps the usual gray. */
+    var gridColor by mutableStateOf<Long?>(null)
+        private set
+
+    fun changeBoardCorner(style: Int, cut: Float) {
+        if (style in BOARD_CORNER_NAMES.indices) boardCorner = style
+        if (cut.isFinite()) boardCut = cut.coerceIn(BOARD_CUT_MIN, BOARD_CUT_MAX)
+    }
+
+    fun chooseGridColor(c: Long?) {
+        gridColor = c
+    }
+
+    /** Puts back the corner style, its cut and the dot color kept on the device. */
+    fun restoreBoardLook(style: Int, cut: Float, color: Long?) {
+        changeBoardCorner(style, cut)
+        gridColor = color
+    }
+
     var gridStep by mutableFloatStateOf(50f)
         private set
     var gridKind by mutableStateOf(GridKind.Square)
@@ -3627,7 +3650,7 @@ class Editor {
             message = "المس نقطتين على الأقل"
             return
         }
-        val round = roundBoardCorners(boardPoints, boardBulges, closed, if (closed) boardClosing else 0f, boardCorner)
+        val round = roundBoardCorners(boardPoints, boardBulges, closed, if (closed) boardClosing else 0f, boardCorner, boardCut)
         val contour = boardContour(round.first, round.second, closed, if (closed) round.third else 0f)
         val raw = contoursToPath(listOf(contour), APath.FillType.WINDING)
         val outline = if (closed) raw else strokeOutline(raw)

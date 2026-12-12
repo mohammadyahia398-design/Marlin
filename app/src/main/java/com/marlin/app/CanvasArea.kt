@@ -512,7 +512,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 drawPath(path, SelectColor.copy(alpha = 0.3f))
                 drawPath(path, SelectColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
             }
-            if (editor.tool == Tool.Board) drawGrid(editor.gridKind, editor.gridStep, editor.gridAngle, s)
+            if (editor.tool == Tool.Board) drawGrid(editor.gridKind, editor.gridStep, editor.gridAngle, s, editor.gridColor?.let { Color(it) } ?: BoardBorder)
             if (editor.tool == Tool.Squares) drawSquares(editor.squares, editor.filled, s)
             editor.draft?.let { drawShape(it, brushOf(it), 0.6f, hair) }
             val blade = editor.knifeStroke
@@ -1361,14 +1361,18 @@ private suspend fun AwaitPointerEventScope.boardGesture(
     if (!multi && !dragged) editor.boardTap(editor.toWorld(down.position))
 }
 
-private fun DrawScope.drawGrid(kind: GridKind, step: Float, angle: Float, s: Float) {
-    drawPoints(gridDots(kind, step, angle), PointMode.Points, BoardBorder, strokeWidth = Dimens.markDot.toPx() / s, cap = StrokeCap.Round)
+/** A dot never grows past this share of the spacing, so a zoomed-out grid stays light. */
+private const val GRID_DOT_SHARE = 0.2f
+
+private fun DrawScope.drawGrid(kind: GridKind, step: Float, angle: Float, s: Float, color: Color) {
+    val dot = (Dimens.markDot.toPx() / s).coerceAtMost(step * GRID_DOT_SHARE).coerceAtLeast(Dimens.hairline.toPx() / s)
+    drawPoints(gridDots(kind, step, angle), PointMode.Points, color, strokeWidth = dot, cap = StrokeCap.Round)
 }
 
 private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
     val pts = editor.boardPoints
     if (pts.isEmpty()) return
-    val round = roundBoardCorners(pts, editor.boardBulges, false, 0f, editor.boardCorner)
+    val round = roundBoardCorners(pts, editor.boardBulges, false, 0f, editor.boardCorner, editor.boardCut)
     val open = boardContour(round.first, round.second, false, 0f)
     val path = contoursToPath(listOf(open), android.graphics.Path.FillType.WINDING)
     drawPath(path.asComposePath(), SelectColor, style = Stroke(width = Dimens.strokeBold.toPx() / s))
