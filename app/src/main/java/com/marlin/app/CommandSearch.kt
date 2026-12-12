@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -48,10 +49,12 @@ private fun folded(s: String): String =
 fun CommandSearch(onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val wanted = folded(query.trim())
+    val resources = LocalContext.current.resources
     val found = OnScreen.values.flatten()
-        .filter { it.entry.enabled && folded("${it.group} ${it.entry.label}").contains(wanted) }
-        .distinctBy { it.group to plainName(it.entry.label) }
-        .sortedBy { plainName(it.entry.label) }
+        .map { it to plainName(it.entry.shownText(resources)) }
+        .filter { (c, name) -> c.entry.enabled && folded("${c.group} $name").contains(wanted) }
+        .distinctBy { (c, name) -> c.group to name }
+        .sortedBy { it.second }
     SoftDialog(
         onDismissRequest = onClose,
         confirmButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_close)) } },
@@ -66,7 +69,7 @@ fun CommandSearch(onClose: () -> Unit) {
                 )
                 Text(stringResource(R.string.command_search_empty), fontSize = Dimens.textRead)
                 LazyColumn(Modifier.height(Dimens.searchListHeight)) {
-                    items(found) { c ->
+                    items(found) { (c, name) ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -82,7 +85,6 @@ fun CommandSearch(onClose: () -> Unit) {
                             if (icon != null) {
                                 Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(Dimens.icon))
                             }
-                            val name = plainName(c.entry.label)
                             Text(if (c.group.isEmpty()) name else "${c.group} ← $name", fontSize = Dimens.textBody)
                         }
                     }

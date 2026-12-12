@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +105,7 @@ fun PopTabs(titles: List<String>, chosen: String, onPick: (String) -> Unit) {
 @Composable
 fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
     val active = entry.label.startsWith("✓ ")
+    val shown = entry.shownText(LocalContext.current.resources)
     val tint = Color.White.copy(alpha = if (entry.enabled) 1f else 0.35f)
     val shape = RoundedCornerShape(Dimens.radius)
     Row(
@@ -126,7 +128,7 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
         } else {
             Spacer(Modifier.size(Dimens.icon))
         }
-        Text(entry.label.removePrefix("✓ "), color = tint, fontSize = Dimens.textBody, maxLines = 2)
+        Text(shown, color = tint, fontSize = Dimens.textBody, maxLines = 2)
     }
 }
 

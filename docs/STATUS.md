@@ -1,6 +1,16 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.231)
+آخر تحديث: 2026-12-12 (PATCH 0.232)
+
+## PATCH 0.232 («فصل مفتاح التسمية عن الاسم المعروض في MenuEntry ونقل نصوص Bars.kt»؛ فوق 0.231 الأخضر)
+- versionName "0.232.$build". لم يُجرَّب البناء
+- تصميم جديد: `MenuEntry` يبقى `label` فيه مفتاحًا (أيقونة `iconOf` و`plainName` ومطابقة `PopMenu` وترتيب البحث وعلامة «✓ ») وصار فيه `res` و`args` و`shownAs(id, args)` و`shownText(resources)`؛ الاسم المعروض يأتي من `strings.xml` إن وُجد `res` وإلا من `label`
+- `PopRow` (في `PopMenu.kt`) و`CommandSearch` يعرضان `shownText`؛ البحث يطابق الاسم المعروض لا المفتاح
+- `MenuButton` صار فيه `nameRes: Int? = null` اختياريًا؛ و`ActionButtonRes(label, nameRes, enabled, onClick)` جديد و`ActionButton` كما هو (يستدعي `ActionButtonCore`)؛ لا تغيير في بقية المستدعين
+- `Bars.kt`: كل `MenuEntry` في `viewEntries` و`windowEntries` و`symbolEntries` و`fileEntries` يأخذ `.shownAs(R.string.…)`؛ وتبويبات `MAIN_TABS` و«بحث» وأزرار الشريط الرئيسي من `strings.xml`؛ المفاتيح العربية بقيت في `label` عمدًا
+- لم يُنقل: `editor.golden.label` (من `Golden.kt`)؛ ولا تعديل لبقية الملفات التي تبني `MenuEntry` (`ContextBar.kt` و`LayersPanel.kt` و`ToolRail.kt` و`SelectionMenus.kt` و`SelectionShortcuts.kt` و`Projects.kt` و`TopBar.kt` و`ToolsMenu.kt` و`AddButton.kt`): تُنقل لاحقًا بـ `.shownAs`
+- أسماء جديدة (55): `view_*` و`window_*` و`symbol_*` و`file_*` و`bars_*`؛ المُعاد استعماله: `projects_new_board` و`export_title` و`projects_share` و`chart_title`
+- الخطوة التالية: `ToolsMenu.kt` و`AddButton.kt` بـ `.shownAs` (مع عناوين الأقسام بـ `nameRes`)؛ ثم `ToolRail.kt` ثم `LayersPanel.kt`
 
 ## PATCH 0.231 («نقل نصوص EffectsDialog وStrokeArt وBrushes وتسميات FxKind إلى strings.xml»؛ فوق 0.230 الأخضر)
 - versionName "0.231.$build". لم يُجرَّب البناء
