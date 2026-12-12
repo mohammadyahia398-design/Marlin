@@ -1,6 +1,13 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.208)
+آخر تحديث: 2026-12-12 (PATCH 0.209)
+
+## PATCH 0.209 (flattenRing بالقطع حسب الطول؛ فوق 0.208 الأخضر #236)
+- versionName "0.209.$build". لم يُجرَّب البناء
+- `Pathfinder.kt`: `flattenRing` (تُستعمل في `separate`) تقطع المنحنى بـ `flattenSteps` بدل 16 ثابتة
+- `Builder.kt`: `flattenSteps` صارت `internal` للمشاركة
+- لم يُمسّ: `Liquify.kt` (`/ 16f` للسوائل)، و`safeOp`، و`isSliver`
+- حدود: لم تُجرَّب على الجهاز
 
 ## PATCH 0.208 (رسالة عند إزاحة حافة في العمليات؛ فوق 0.207 الأخضر #235)
 - versionName "0.208.$build". لم يُجرَّب البناء

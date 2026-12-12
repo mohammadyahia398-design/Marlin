@@ -54,7 +54,10 @@ private fun flattenRing(c: Contour): List<Offset> {
     val out = ArrayList<Offset>()
     for (i in 0 until c.segmentCount) {
         val b = c.segment(i)
-        if (c.isLine(i)) out.add(b.p0) else for (k in 0 until 16) out.add(b.at(k / 16f))
+        if (c.isLine(i)) out.add(b.p0) else {
+            val n = flattenSteps(b)
+            for (k in 0 until n) out.add(b.at(k / n.toFloat()))
+        }
     }
     return out
 }

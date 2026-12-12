@@ -89,7 +89,7 @@ private fun flatten(c: Contour): List<Offset> {
 }
 
 /** Pieces for one curve by its length (control polygon / 4), between 8 and 64. */
-private fun flattenSteps(b: Bezier): Int {
+internal fun flattenSteps(b: Bezier): Int {
     val len = (b.p1 - b.p0).getDistance() + (b.p2 - b.p1).getDistance() + (b.p3 - b.p2).getDistance()
     return (len / 4f).toInt().coerceIn(8, 64)
 }
