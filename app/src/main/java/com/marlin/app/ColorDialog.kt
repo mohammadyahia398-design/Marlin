@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 
 private val SwatchRows: List<List<Long>> = listOf(
     listOf(0xFF1F2937, 0xFF000000, 0xFFFFFFFF, 0xFF9CA3AF, 0xFFDC2626, 0xFFEA580C),
@@ -41,11 +42,10 @@ private val SwatchRows: List<List<Long>> = listOf(
     listOf(0xFF1E3A8A, 0xFF4F46E5, 0xFF7C3AED, 0xFFDB2777, 0xFF92400E, 0xFFF5E6C8),
 )
 
-private val Modes = listOf("لون واحد", "تدرج خطي", "تدرج دائري")
-
 @Composable
 fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> Unit, extra: (@Composable () -> Unit)? = null) {
     val g = first.gradient
+    val modes = listOf(stringResource(R.string.color_mode_single), stringResource(R.string.color_mode_linear), stringResource(R.string.color_mode_radial))
     var mode by remember { mutableIntStateOf(if (g == null) 0 else if (g.radial) 2 else 1) }
     var one by remember { mutableStateOf(hexOf(first.color)) }
     var two by remember { mutableStateOf(hexOf(g?.color2 ?: 0xFFF59E0B)) }
@@ -64,11 +64,11 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
 
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("اللون", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.color_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 extra?.invoke()
-                Modes.forEachIndexed { i, label ->
+                modes.forEachIndexed { i, label ->
                     Row(
                         Modifier.fillMaxWidth().clickable {
                             mode = i
@@ -112,12 +112,12 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         Swatches.save(ctx, saved)
                     },
                 )
-                HexField(if (mode == 0) "رمز اللون HEX" else "اللون الأول HEX", one, editing == 0, { editing = 0 }) {
+                HexField(if (mode == 0) stringResource(R.string.color_hex) else stringResource(R.string.color_hex_first), one, editing == 0, { editing = 0 }) {
                     one = it
                     editing = 0
                 }
                 if (mode != 0) {
-                    HexField("اللون الثاني HEX", two, editing == 1, { editing = 1 }) {
+                    HexField(stringResource(R.string.color_hex_second), two, editing == 1, { editing = 1 }) {
                         two = it
                         editing = 1
                     }
@@ -141,7 +141,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     }
                 }
                 val current = if (editing == 1 && mode != 0) c2 else c1
-                Text("ألواني", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
+                Text(stringResource(R.string.color_my_colors), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
                 ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
                     for (c in saved) {
                         Box(
@@ -163,7 +163,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                                 Swatches.save(ctx, saved)
                             }
                         },
-                    ) { Text("+ حفظ اللون") }
+                    ) { Text(stringResource(R.string.color_save)) }
                     SoftButton(
                         enabled = current != null && saved.contains(current),
                         onClick = {
@@ -172,13 +172,13 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                                 Swatches.save(ctx, saved)
                             }
                         },
-                    ) { Text("حذف من المحفوظة") }
+                    ) { Text(stringResource(R.string.color_delete_saved)) }
                 }
                 if (mode == 1) {
                     SoftField(
                         value = angle,
                         onValueChange = { angle = it.take(5) },
-                        label = { Text("زاوية التدرج (0 = أفقي، 90 = عمودي)") },
+                        label = { Text(stringResource(R.string.color_gradient_angle)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
@@ -199,9 +199,9 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     }
                     onOk(color, gradient)
                 },
-            ) { Text("موافق") }
+            ) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 

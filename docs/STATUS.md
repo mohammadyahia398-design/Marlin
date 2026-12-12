@@ -1,9 +1,18 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.223)
+آخر تحديث: 2026-12-12 (PATCH 0.224)
+
+## PATCH 0.224 («نقل نصوص حوارات التصدير والنص والقيم واللون إلى strings.xml»؛ فوق 0.223 الأخضر)
+- versionName "0.224.$build". لم يُجرَّب البناء
+- U7: `ExportDialog.kt` و`TextDialog.kt` و`TransformDialog.kt` و`ColorDialog.kt`: كل النصوص العربية الثابتة صارت `stringResource`؛ لا تغيير في السلوك
+- بادئات الأسماء: `export_*`، `text_*`، `transform_*`، `color_*`؛ و«موافق» و«إلغاء» و«أدخل أرقامًا صحيحة» من `common_*`
+- `TextDialog`: رسائل الخطوط تُقرأ بـ `app.getString` لأنها تُكتب داخل callback (خارج Composable)؛ و`أُضيف %1$d خط` بمتغير
+- `ColorDialog`: صارت أسماء الأوضاع `val modes` داخل الدالة (كانت `Modes` ثابتًا خاصًا في الملف)
+- لم يُنفَّذ: بقية الملفات (نحو 1990 نصًا في 62 ملفًا؛ الأكبر `Editor.kt` و`MainActivity.kt` و`Icons.kt` خارج Composable في أغلبها)
+- الخطوة التالية: متابعة U7 (`Projects.kt` و`AppearanceDialog.kt` وملفات صغيرة أخرى)
 
 ## PATCH 0.223 («نقل نصوص Dialogs.kt إلى strings.xml»؛ فوق 0.222 الأخضر)
-- versionName "0.223.$build". لم يُجرَّب البناء
+- versionName "0.223.$build". البناء أخضر (أكّده المستخدم)
 - U7 (ثاني ملف بعد `BuilderBar.kt`): كل النصوص العربية الثابتة في `Dialogs.kt` (35 نصًا) صارت `stringResource(R.string...)`؛ لا تغيير في السلوك
 - `strings.xml`: أسماء عامة `common_ok` و`common_cancel` و`common_auto` و`common_bad_numbers`، وبادئة الميزة لغيرها (`grid_repeat_*`، `dot_grid_*`، `board_corner_*`، `pdf_page_*`، `rename_group_title`)
 - نصان فيهما متغير الصفحة (`pdf_page_label`، `pdf_page_error`) بصيغة `%1$d`؛ ونصان فيهما `%` بلا متغير (`formatted="false"`)

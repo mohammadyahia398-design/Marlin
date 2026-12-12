@@ -36,4 +36,58 @@
     <string name="pdf_page_title">أي صفحة؟</string>
     <string name="pdf_page_label">رقم الصفحة (1 – %1$d)</string>
     <string name="pdf_page_error">أدخل رقمًا بين 1 و%1$d</string>
+    <string name="export_title">تصدير</string>
+    <string name="export_svg">SVG (متجه)</string>
+    <string name="export_pdf">PDF (متجه، صفحة لكل لوحة)</string>
+    <string name="export_eps">EPS (متجه، ألوان مسطحة بلا تدرج)</string>
+    <string name="export_ai">AI (بصيغة PDF، يفتحه Illustrator)</string>
+    <string name="export_images">صور (العرض بالبكسل)</string>
+    <string name="export_jpg">JPG (خلفية بيضاء)</string>
+    <string name="export_custom_size">حجم حر (16–4096)</string>
+    <string name="export_size_error">الحجم بين 16 و4096</string>
+    <string name="export_templates">قوالب جاهزة (مربعة)</string>
+    <string name="export_options">الخيارات</string>
+    <string name="export_file_name">اسم الملف</string>
+    <string name="export_transparent">خلفية شفافة (PNG وWebP)</string>
+    <string name="export_selected_only">المحدد فقط</string>
+    <string name="export_crop">قص حول الرسم</string>
+    <string name="export_all_boards">كل اللوحات (وإلا الحالية فقط)</string>
+    <string name="export_saved_in">يُحفظ في Download/Marlin</string>
+    <string name="text_title">نص</string>
+    <string name="text_input">اكتب النص</string>
+    <string name="text_size">الحجم (20 – 800)</string>
+    <string name="text_add_font">+ خط من ملف</string>
+    <string name="text_bold">خط عريض</string>
+    <string name="text_letters">كل حرف شكل مستقل</string>
+    <string name="text_tracking">تباعد الحروف</string>
+    <string name="text_on_path">على مسار الشكل المحدد</string>
+    <string name="text_reverse">عكس الاتجاه</string>
+    <string name="text_path_offset" formatted="false">إزاحة على المسار %</string>
+    <string name="text_path_lift">ارتفاع عن المسار</string>
+    <string name="text_in_area">داخل مساحة الشكل المحدد</string>
+    <string name="text_margin">الهامش (0 – 100)</string>
+    <string name="transform_width">العرض</string>
+    <string name="transform_height">الارتفاع</string>
+    <string name="transform_angle">الزاوية °</string>
+    <string name="transform_move_x">تحريك X</string>
+    <string name="transform_move_y">تحريك Y</string>
+    <string name="transform_width_pct" formatted="false">العرض %</string>
+    <string name="transform_height_pct" formatted="false">الارتفاع %</string>
+    <string name="transform_rotate">تدوير °</string>
+    <string name="transform_title">قيم</string>
+    <string name="transform_ref_point">النقطة المرجعية</string>
+    <string name="color_title">اللون</string>
+    <string name="color_hex">رمز اللون HEX</string>
+    <string name="color_hex_first">اللون الأول HEX</string>
+    <string name="color_hex_second">اللون الثاني HEX</string>
+    <string name="color_my_colors">ألواني</string>
+    <string name="color_save">+ حفظ اللون</string>
+    <string name="color_delete_saved">حذف من المحفوظة</string>
+    <string name="color_gradient_angle">زاوية التدرج (0 = أفقي، 90 = عمودي)</string>
+    <string name="color_mode_single">لون واحد</string>
+    <string name="color_mode_linear">تدرج خطي</string>
+    <string name="color_mode_radial">تدرج دائري</string>
+    <string name="text_fonts_adding">جارٍ إضافة الخطوط…</string>
+    <string name="text_font_invalid">ملف غير صالح: اختر خط TTF أو OTF أو TTC</string>
+    <string name="text_fonts_added">أُضيف %1$d خط</string>
 </resources>

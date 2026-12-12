@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.concurrent.thread
+import androidx.compose.ui.res.stringResource
 
 /** Letter spacing, and where text on a path sits: [offset] along it in percent, [lift] off it. */
 data class TextPlace(val tracking: Float = 0f, val offset: Float = 0f, val lift: Float = 0f)
@@ -61,16 +62,16 @@ fun TextDialog(
     val main = remember { Handler(Looper.getMainLooper()) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
-            note = "جارٍ إضافة الخطوط…"
+            note = app.getString(R.string.text_fonts_adding)
             thread {
                 val made = uris.flatMap { importFont(app, it) }
                 main.post {
                     if (made.isEmpty()) {
-                        note = "ملف غير صالح: اختر خط TTF أو OTF أو TTC"
+                        note = app.getString(R.string.text_font_invalid)
                     } else {
                         added = addedFonts(app)
                         font = made[0]
-                        note = "أُضيف ${made.size} خط"
+                        note = app.getString(R.string.text_fonts_added, made.size)
                     }
                 }
             }
@@ -78,20 +79,20 @@ fun TextDialog(
     }
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("نص", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.text_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 SoftField(
                     value = text,
                     onValueChange = { text = it.take(MAX_TEXT) },
-                    label = { Text("اكتب النص") },
+                    label = { Text(stringResource(R.string.text_input)) },
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
                 SoftField(
                     value = size,
                     onValueChange = { size = it.take(4) },
-                    label = { Text("الحجم (20 – 800)") },
+                    label = { Text(stringResource(R.string.text_size)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
@@ -101,7 +102,7 @@ fun TextDialog(
                         SoftChip(selected = f == font, onClick = { font = f }, label = { Text(f.label) })
                     }
                 }
-                SoftButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("+ خط من ملف") }
+                SoftButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.text_add_font)) }
                 note?.let { Text(it, fontSize = Dimens.textRead) }
                 for (a in axes) {
                     SoftField(
@@ -115,55 +116,55 @@ fun TextDialog(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SoftCheckbox(checked = bold, onCheckedChange = { bold = it })
-                    Text("خط عريض")
+                    Text(stringResource(R.string.text_bold))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SoftCheckbox(checked = letters, onCheckedChange = { letters = it })
-                    Text("كل حرف شكل مستقل")
+                    Text(stringResource(R.string.text_letters))
                 }
                 if (!inArea) {
                     SoftNumberField(
                         value = tracking,
                         onValueChange = { tracking = it.take(4) },
                         range = -20f..100f,
-                        label = { Text("تباعد الحروف") },
+                        label = { Text(stringResource(R.string.text_tracking)) },
                         modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                     )
                 }
                 if (canPath) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SoftCheckbox(checked = onPath, onCheckedChange = { onPath = it; if (it) inArea = false })
-                        Text("على مسار الشكل المحدد")
+                        Text(stringResource(R.string.text_on_path))
                     }
                     if (onPath) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SoftCheckbox(checked = reverse, onCheckedChange = { reverse = it })
-                            Text("عكس الاتجاه")
+                            Text(stringResource(R.string.text_reverse))
                         }
                         SoftNumberField(
                             value = offset,
                             onValueChange = { offset = it.take(4) },
                             range = -50f..50f,
-                            label = { Text("إزاحة على المسار %") },
+                            label = { Text(stringResource(R.string.text_path_offset)) },
                             modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         )
                         SoftNumberField(
                             value = lift,
                             onValueChange = { lift = it.take(4) },
                             range = -200f..200f,
-                            label = { Text("ارتفاع عن المسار") },
+                            label = { Text(stringResource(R.string.text_path_lift)) },
                             modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SoftCheckbox(checked = inArea, onCheckedChange = { inArea = it; if (it) onPath = false })
-                        Text("داخل مساحة الشكل المحدد")
+                        Text(stringResource(R.string.text_in_area))
                     }
                     if (inArea) {
                         SoftField(
                             value = margin,
                             onValueChange = { margin = it.take(3) },
-                            label = { Text("الهامش (0 – 100)") },
+                            label = { Text(stringResource(R.string.text_margin)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
@@ -186,8 +187,8 @@ fun TextDialog(
                             (parseNumber(lift) ?: 0f).coerceIn(-200f, 200f),
                         ))
                 },
-            ) { Text("موافق") }
+            ) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

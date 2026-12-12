@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
 
 /**
  * «قيم»: X, Y, width, height and angle of the selection about one of nine reference points.
@@ -49,14 +50,14 @@ fun TransformDialog(editor: Editor, onClose: () -> Unit) {
         bad = false
     }
     val labels = if (absolute) {
-        listOf("X", "Y", "العرض", "الارتفاع", "الزاوية °")
+        listOf("X", "Y", stringResource(R.string.transform_width), stringResource(R.string.transform_height), stringResource(R.string.transform_angle))
     } else {
-        listOf("تحريك X", "تحريك Y", "العرض %", "الارتفاع %", "تدوير °")
+        listOf(stringResource(R.string.transform_move_x), stringResource(R.string.transform_move_y), stringResource(R.string.transform_width_pct), stringResource(R.string.transform_height_pct), stringResource(R.string.transform_rotate))
     }
 
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("قيم", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.transform_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -78,7 +79,7 @@ fun TransformDialog(editor: Editor, onClose: () -> Unit) {
                         }
                     }
                     Column(Modifier.padding(start = Dimens.pad8)) {
-                        Text("النقطة المرجعية", fontSize = Dimens.textRead)
+                        Text(stringResource(R.string.transform_ref_point), fontSize = Dimens.textRead)
                         SoftChip(
                             selected = absolute,
                             onClick = {
@@ -104,7 +105,7 @@ fun TransformDialog(editor: Editor, onClose: () -> Unit) {
                     )
                 }
                 if (bad) {
-                    Text("أدخل أرقامًا صحيحة", color = Soft.danger, fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.common_bad_numbers), color = Soft.danger, fontSize = Dimens.textRead)
                 }
             }
         },
@@ -121,8 +122,8 @@ fun TransformDialog(editor: Editor, onClose: () -> Unit) {
                         editor.transformSelection(v.filterNotNull(), fx, fy, absolute)
                     }
                 },
-            ) { Text("موافق") }
+            ) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

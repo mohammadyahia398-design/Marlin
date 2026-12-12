@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
@@ -47,16 +48,16 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
 
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("تصدير", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.export_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                CheckRow("SVG (متجه)", svg) { svg = it }
-                CheckRow("PDF (متجه، صفحة لكل لوحة)", pdf) { pdf = it }
-                CheckRow("EPS (متجه، ألوان مسطحة بلا تدرج)", eps) { eps = it }
-                CheckRow("AI (بصيغة PDF، يفتحه Illustrator)", ai) { ai = it }
-                Text("صور (العرض بالبكسل)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
+                CheckRow(stringResource(R.string.export_svg), svg) { svg = it }
+                CheckRow(stringResource(R.string.export_pdf), pdf) { pdf = it }
+                CheckRow(stringResource(R.string.export_eps), eps) { eps = it }
+                CheckRow(stringResource(R.string.export_ai), ai) { ai = it }
+                Text(stringResource(R.string.export_images), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
                 CheckRow("PNG", png) { png = it }
-                CheckRow("JPG (خلفية بيضاء)", jpg) { jpg = it }
+                CheckRow(stringResource(R.string.export_jpg), jpg) { jpg = it }
                 CheckRow("WebP", webp) { webp = it }
                 for (px in EXPORT_SIZES) {
                     CheckRow("$px", px in sizes) { on ->
@@ -67,36 +68,36 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
                     value = customText,
                     onValueChange = { customText = it.filter { c -> c.isDigit() }.take(4) },
                     range = 16f..4096f,
-                    label = { Text("حجم حر (16–4096)") },
+                    label = { Text(stringResource(R.string.export_custom_size)) },
                     modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad4),
                 )
                 if (customBad) {
-                    Text("الحجم بين 16 و4096", color = Soft.danger, fontSize = Dimens.textRead)
+                    Text(stringResource(R.string.export_size_error), color = Soft.danger, fontSize = Dimens.textRead)
                 }
-                Text("قوالب جاهزة (مربعة)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
+                Text(stringResource(R.string.export_templates), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
                 for (t in Template.entries) {
                     CheckRow(t.label, t in templates) { on ->
                         if (on) templates.add(t) else templates.remove(t)
                     }
                 }
-                Text("الخيارات", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
+                Text(stringResource(R.string.export_options), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
                 SoftField(
                     value = name,
                     onValueChange = { name = it.take(80) },
                     singleLine = true,
-                    label = { Text("اسم الملف") },
+                    label = { Text(stringResource(R.string.export_file_name)) },
                     modifier = Modifier.fillMaxWidth().padding(bottom = Dimens.pad4),
                 )
-                CheckRow("خلفية شفافة (PNG وWebP)", transparent) { transparent = it }
+                CheckRow(stringResource(R.string.export_transparent), transparent) { transparent = it }
                 if (hasSelection) {
-                    CheckRow("المحدد فقط", selectedOnly) { selectedOnly = it }
+                    CheckRow(stringResource(R.string.export_selected_only), selectedOnly) { selectedOnly = it }
                 }
-                CheckRow("قص حول الرسم", crop) { crop = it }
+                CheckRow(stringResource(R.string.export_crop), crop) { crop = it }
                 if (boardCount > 1) {
-                    CheckRow("كل اللوحات (وإلا الحالية فقط)", allBoards) { allBoards = it }
+                    CheckRow(stringResource(R.string.export_all_boards), allBoards) { allBoards = it }
                 }
                 Text(
-                    "يُحفظ في Download/Marlin",
+                    stringResource(R.string.export_saved_in),
                     fontSize = Dimens.textRead,
                     modifier = Modifier.padding(top = Dimens.pad8),
                 )
@@ -116,9 +117,9 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
                         ),
                     )
                 },
-            ) { Text("تصدير") }
+            ) { Text(stringResource(R.string.export_title)) }
         },
-        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
