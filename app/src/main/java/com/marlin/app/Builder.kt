@@ -80,9 +80,18 @@ private fun flatten(c: Contour): List<Offset> {
     val out = ArrayList<Offset>()
     for (i in 0 until c.segmentCount) {
         val b = c.segment(i)
-        if (c.isLine(i)) out.add(b.p0) else for (k in 0 until 16) out.add(b.at(k / 16f))
+        if (c.isLine(i)) out.add(b.p0) else {
+            val n = flattenSteps(b)
+            for (k in 0 until n) out.add(b.at(k / n.toFloat()))
+        }
     }
     return out
+}
+
+/** Pieces for one curve by its length (control polygon / 4), between 8 and 64. */
+private fun flattenSteps(b: Bezier): Int {
+    val len = (b.p1 - b.p0).getDistance() + (b.p2 - b.p1).getDistance() + (b.p3 - b.p2).getDistance()
+    return (len / 4f).toInt().coerceIn(8, 64)
 }
 
 /**
