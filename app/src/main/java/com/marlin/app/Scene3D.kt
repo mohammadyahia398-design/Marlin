@@ -23,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.Path as CPath
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.input.KeyboardType
 import kotlin.math.cos
@@ -34,6 +37,15 @@ private class Scene3DContour(val xs: FloatArray, val ys: FloatArray)
 
 /** The selection outline flattened for the 3D scene; [size] is the longest side in artboard units. */
 private class Scene3DFlat(val contours: List<Scene3DContour>, val size: Float)
+
+/** A contour seen through the camera: screen points and depths of its front ring (f) and back ring (b). */
+private class Scene3DRing(
+    val fx: FloatArray, val fy: FloatArray, val fz: FloatArray,
+    val bx: FloatArray, val by: FloatArray, val bz: FloatArray,
+)
+
+/** The side quad between point [i] and the next on [ring]; [depth] is larger the nearer it is. */
+private class Scene3DWall(val ring: Scene3DRing, val i: Int, val depth: Float)
 
 private const val SCENE_STEPS = 80f
 private const val SCENE_MAX_CONTOURS = 60
@@ -67,7 +79,20 @@ private fun flattenForScene(path: APath): Scene3DFlat? {
     return if (out.isEmpty()) null else Scene3DFlat(out, size)
 }
 
-/** Turns the point by [yaw] (around the vertical axis) and [pitch], then projects it; false if it is behind the camera. */
+/** One face of the solid as a path; even-odd, so the holes stay open. */
+private fun sceneFace(path: CPath, rings: List<Scene3DRing>, front: Boolean) {
+    path.reset()
+    path.fillType = PathFillType.EvenOdd
+    for (r in rings) {
+        val xs = if (front) r.fx else r.bx
+        val ys = if (front) r.fy else r.by
+        path.moveTo(xs[0], ys[0])
+        for (i in 1 until xs.size) path.lineTo(xs[i], ys[i])
+        path.close()
+    }
+}
+
+/** Turns the point by [yaw] (around the vertical axis) and [pitch], then projects it into [out] (x, y, depth); false if it is behind the camera. */
 private fun projectScene(x: Float, y: Float, z: Float, yaw: Float, pitch: Float, dist: Float, out: FloatArray): Boolean {
     val x1 = x * cos(yaw) + z * sin(yaw)
     val z1 = -x * sin(yaw) + z * cos(yaw)
@@ -78,10 +103,11 @@ private fun projectScene(x: Float, y: Float, z: Float, yaw: Float, pitch: Float,
     val k = dist / w
     out[0] = x1 * k
     out[1] = y2 * k
+    out[2] = z2
     return true
 }
 
-/** «مشهد 3D (كاميرا)»: the selection pushed out to [depth] and seen through a perspective camera; drag to turn, pinch to move closer. */
+/** «مشهد 3D (كاميرا)»: the selection pushed out to [depth], holes kept open, seen through a perspective camera; drag to turn, pinch to move closer. */
 @Composable
 fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     val flat = remember { editor.selectionSilhouette()?.let { flattenForScene(it) } }
@@ -116,39 +142,66 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                 ) {
                     val scale = min(size.width, size.height) * 0.4f
                     val mid = Offset(size.width / 2f, size.height / 2f)
-                    val stroke = Dimens.strokeMid.toPx()
-                    val p = FloatArray(2)
+                    val hair = Dimens.hairline.toPx()
+                    val p = FloatArray(3)
+                    val rings = ArrayList<Scene3DRing>()
                     for (c in flat.contours) {
                         val n = c.xs.size
-                        val fx = FloatArray(n)
-                        val fy = FloatArray(n)
-                        val bx = FloatArray(n)
-                        val by = FloatArray(n)
-                        val ok = BooleanArray(n)
+                        val r = Scene3DRing(
+                            FloatArray(n), FloatArray(n), FloatArray(n),
+                            FloatArray(n), FloatArray(n), FloatArray(n),
+                        )
+                        var whole = true
                         for (i in 0 until n) {
-                            val a = projectScene(c.xs[i], c.ys[i], half, yaw, pitch, dist, p)
-                            fx[i] = mid.x + p[0] * scale
-                            fy[i] = mid.y + p[1] * scale
-                            val b = projectScene(c.xs[i], c.ys[i], -half, yaw, pitch, dist, p)
-                            bx[i] = mid.x + p[0] * scale
-                            by[i] = mid.y + p[1] * scale
-                            ok[i] = a && b
-                        }
-                        val rib = maxOf(1, n / SCENE_RIBS)
-                        for (i in 0 until n) {
-                            val j = (i + 1) % n
-                            if (!ok[i] || !ok[j]) continue
-                            drawLine(Palette.orange, Offset(bx[i], by[i]), Offset(bx[j], by[j]), stroke)
-                            if (i % rib == 0) {
-                                drawLine(Palette.gray400, Offset(fx[i], fy[i]), Offset(bx[i], by[i]), stroke / 2f)
+                            if (!projectScene(c.xs[i], c.ys[i], half, yaw, pitch, dist, p)) {
+                                whole = false
+                                break
                             }
+                            r.fx[i] = mid.x + p[0] * scale
+                            r.fy[i] = mid.y + p[1] * scale
+                            r.fz[i] = p[2]
+                            if (!projectScene(c.xs[i], c.ys[i], -half, yaw, pitch, dist, p)) {
+                                whole = false
+                                break
+                            }
+                            r.bx[i] = mid.x + p[0] * scale
+                            r.by[i] = mid.y + p[1] * scale
+                            r.bz[i] = p[2]
                         }
+                        if (whole) rings.add(r)
+                    }
+                    val walls = ArrayList<Scene3DWall>()
+                    for (r in rings) {
+                        val n = r.fx.size
                         for (i in 0 until n) {
                             val j = (i + 1) % n
-                            if (!ok[i] || !ok[j]) continue
-                            drawLine(Color.White, Offset(fx[i], fy[i]), Offset(fx[j], fy[j]), stroke)
+                            walls.add(Scene3DWall(r, i, (r.fz[i] + r.fz[j] + r.bz[i] + r.bz[j]) / 4f))
                         }
                     }
+                    walls.sortBy { it.depth }
+                    val frontNear = cos(yaw) * cos(pitch) > 0f
+                    val path = CPath()
+                    // The far face first, then the side walls from far to near, then the near face.
+                    sceneFace(path, rings, !frontNear)
+                    drawPath(path, Palette.gray400)
+                    drawPath(path, Palette.gray900, style = Stroke(hair))
+                    for (w in walls) {
+                        val r = w.ring
+                        val i = w.i
+                        val j = (i + 1) % r.fx.size
+                        path.reset()
+                        path.fillType = PathFillType.NonZero
+                        path.moveTo(r.fx[i], r.fy[i])
+                        path.lineTo(r.fx[j], r.fy[j])
+                        path.lineTo(r.bx[j], r.by[j])
+                        path.lineTo(r.bx[i], r.by[i])
+                        path.close()
+                        drawPath(path, Palette.orange)
+                        drawPath(path, Palette.gray900, style = Stroke(hair))
+                    }
+                    sceneFace(path, rings, frontNear)
+                    drawPath(path, Color.White)
+                    drawPath(path, Palette.gray900, style = Stroke(hair))
                 }
                 Text(
                     "اسحب للتدوير، وبإصبعين للتقريب",
