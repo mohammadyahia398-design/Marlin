@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -140,35 +141,35 @@ fun AppearanceDialog(
 
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("المظهر", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.appearance_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("التعبئات (الأولى في الخلف)", fontSize = Dimens.textBody)
+                Text(stringResource(R.string.appearance_fills_title), fontSize = Dimens.textBody)
                 fills.forEachIndexed { i, row ->
                     FillEditor(i, row) { fills.remove(row) }
                 }
                 SoftButton(
                     enabled = fills.size < APPEARANCE_MAX,
                     onClick = { fills.add(FillRow(FillLayer(SHAPE_COLOR))) },
-                ) { Text("+ تعبئة") }
-                Text("الحدود", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
+                ) { Text(stringResource(R.string.appearance_add_fill)) }
+                Text(stringResource(R.string.appearance_borders_title), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
                 borders.forEachIndexed { i, row ->
                     BorderEditor(i, row) { borders.remove(row) }
                 }
                 SoftButton(
                     enabled = borders.size < APPEARANCE_MAX,
                     onClick = { borders.add(BorderRow(BorderLayer(SHAPE_COLOR, STROKE_WIDTH, PaintStyle.Center))) },
-                ) { Text("+ حد") }
-                SoftButton(onClick = onReset) { Text("عودة إلى لون واحد") }
+                ) { Text(stringResource(R.string.appearance_add_border)) }
+                SoftButton(onClick = onReset) { Text(stringResource(R.string.appearance_reset)) }
             }
         },
         confirmButton = {
             SoftButton(
                 enabled = valid,
                 onClick = { onOk(Appearance(fillValues.filterNotNull(), borderValues.filterNotNull())) },
-            ) { Text("موافق") }
+            ) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -183,7 +184,7 @@ private fun Card(title: String, onDelete: () -> Unit, content: @Composable () ->
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, modifier = Modifier.weight(1f))
-            SoftButton(onClick = onDelete) { Text("حذف") }
+            SoftButton(onClick = onDelete) { Text(stringResource(R.string.common_delete)) }
         }
         content()
     }
@@ -212,47 +213,55 @@ private fun Choices(labels: List<String>, chosen: Int, onPick: (Int) -> Unit) {
 
 @Composable
 private fun FillEditor(index: Int, row: FillRow, onDelete: () -> Unit) {
-    Card("تعبئة ${index + 1}", onDelete) {
-        Choices(listOf("لون", "تدرج خطي", "تدرج دائري", "نقش"), row.mode) { row.mode = it }
+    Card(stringResource(R.string.appearance_fill_n, index + 1), onDelete) {
+        Choices(
+            listOf(
+                stringResource(R.string.appearance_mode_color),
+                stringResource(R.string.color_mode_linear),
+                stringResource(R.string.color_mode_radial),
+                stringResource(R.string.appearance_mode_pattern),
+            ),
+            row.mode,
+        ) { row.mode = it }
         val firstLabel = when (row.mode) {
-            0 -> "اللون HEX"
-            3 -> "لون العلامات HEX"
-            else -> "اللون الأول HEX"
+            0 -> stringResource(R.string.appearance_hex)
+            3 -> stringResource(R.string.appearance_hex_marks)
+            else -> stringResource(R.string.color_hex_first)
         }
         Field(firstLabel, row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
         if (row.mode == 1 || row.mode == 2) {
-            Field("اللون الثاني HEX", row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
+            Field(stringResource(R.string.color_hex_second), row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
             MidStopsEditor(row.mids)
         }
         if (row.mode == 1) {
-            Field("زاوية التدرج", row.angle, numOf(row.angle) == null) { row.angle = it.take(6) }
+            Field(stringResource(R.string.appearance_gradient_angle), row.angle, numOf(row.angle) == null) { row.angle = it.take(6) }
         }
         if (row.mode == 3) PatternFields(row)
-        Field("الوضوح % (0 – 100)", row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
+        Field(stringResource(R.string.appearance_opacity), row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
     }
 }
 
 @Composable
 private fun PatternFields(row: FillRow) {
-    Text("الشكل", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
+    Text(stringResource(R.string.appearance_shape), fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
     Choices(PatternKind.entries.map { it.label }, row.kind) { row.kind = it }
     Field(
-        "حجم الخلية (4 – 200)",
+        stringResource(R.string.appearance_cell_size),
         row.pSize,
         numOf(row.pSize)?.let { it !in PATTERN_SIZE_MIN..PATTERN_SIZE_MAX } ?: true,
     ) { row.pSize = it.take(6) }
     if (row.kind != PatternKind.Checker.ordinal) {
         Field(
-            "سُمك العلامة % (5 – 90)",
+            stringResource(R.string.appearance_mark_width),
             row.pMark,
             numOf(row.pMark)?.let { it !in PATTERN_MARK_MIN..PATTERN_MARK_MAX } ?: true,
         ) { row.pMark = it.take(6) }
     }
-    Field("زاوية النقش", row.pAngle, numOf(row.pAngle) == null) { row.pAngle = it.take(6) }
-    Text("الخلفية", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
-    Choices(listOf("بلا خلفية", "بخلفية"), if (row.bgOn) 1 else 0) { row.bgOn = it == 1 }
+    Field(stringResource(R.string.appearance_pattern_angle), row.pAngle, numOf(row.pAngle) == null) { row.pAngle = it.take(6) }
+    Text(stringResource(R.string.appearance_background), fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
+    Choices(listOf(stringResource(R.string.appearance_bg_none), stringResource(R.string.appearance_bg_on)), if (row.bgOn) 1 else 0) { row.bgOn = it == 1 }
     if (row.bgOn) {
-        Field("لون الخلفية HEX", row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
+        Field(stringResource(R.string.appearance_bg_hex), row.hex2, parseHex(row.hex2) == null) { row.hex2 = it.take(7) }
     }
     PatternPreview(row.toFill())
 }
@@ -278,23 +287,30 @@ private fun PatternPreview(fill: FillLayer?) {
 
 @Composable
 private fun BorderEditor(index: Int, row: BorderRow, onDelete: () -> Unit) {
-    Card("حد ${index + 1}", onDelete) {
-        Choices(listOf("داخل", "وسط", "خارج"), row.position) { row.position = it }
-        if (row.gradient != null) Text("هذا الحد بتدرج: يبقى تدرجه كما هو", fontSize = Dimens.textRead)
-        Field("اللون HEX", row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
-        Field("السُمك (0.5 – 200)", row.width, numOf(row.width)?.let { it !in 0.5f..200f } ?: true) { row.width = it.take(6) }
-        Field("الوضوح % (0 – 100)", row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
-        Text("الزوايا", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
+    Card(stringResource(R.string.appearance_border_n, index + 1), onDelete) {
+        Choices(
+            listOf(
+                stringResource(R.string.appearance_pos_inside),
+                stringResource(R.string.appearance_pos_middle),
+                stringResource(R.string.appearance_pos_outside),
+            ),
+            row.position,
+        ) { row.position = it }
+        if (row.gradient != null) Text(stringResource(R.string.appearance_border_gradient_note), fontSize = Dimens.textRead)
+        Field(stringResource(R.string.appearance_hex), row.hex, parseHex(row.hex) == null) { row.hex = it.take(7) }
+        Field(stringResource(R.string.appearance_width), row.width, numOf(row.width)?.let { it !in 0.5f..200f } ?: true) { row.width = it.take(6) }
+        Field(stringResource(R.string.appearance_opacity), row.opacity, colorOf("#000", row.opacity) == null) { row.opacity = it.take(6) }
+        Text(stringResource(R.string.appearance_corners), fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
         Choices(JoinKind.entries.map { it.label }, row.join) { row.join = it }
-        Text("النهايات", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
+        Text(stringResource(R.string.appearance_ends), fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
         Choices(CapKind.entries.map { it.label }, row.cap) { row.cap = it }
         Field(
-            "طول الشرطة (0 = خط متصل)",
+            stringResource(R.string.appearance_dash),
             row.dash,
             numOf(row.dash)?.let { it != 0f && it !in 0.5f..500f } ?: true,
         ) { row.dash = it.take(6) }
         if ((numOf(row.dash) ?: 0f) > 0f) {
-            Field("المسافة بين الشرطات", row.gap, numOf(row.gap)?.let { it !in 0.5f..500f } ?: true) {
+            Field(stringResource(R.string.appearance_gap), row.gap, numOf(row.gap)?.let { it !in 0.5f..500f } ?: true) {
                 row.gap = it.take(6)
             }
         }

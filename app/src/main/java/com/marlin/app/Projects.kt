@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,11 +98,12 @@ object ProjectStore {
 
     fun catalogs(ctx: Context): List<CatalogInfo> {
         val files = dir(ctx).listFiles { f -> f.isFile && f.extension == "cat" } ?: return emptyList()
+        val fallback = ctx.getString(R.string.projects_catalog_default)
         return files.sortedBy { it.lastModified() }.map { f ->
             val name = try {
-                f.readText().trim().ifEmpty { "كتالوج" }
+                f.readText().trim().ifEmpty { fallback }
             } catch (e: Exception) {
-                "كتالوج"
+                fallback
             }
             CatalogInfo(f.nameWithoutExtension, name)
         }
@@ -109,7 +111,7 @@ object ProjectStore {
 
     fun createCatalog(ctx: Context, name: String): String {
         val cid = "c" + System.currentTimeMillis().toString(36)
-        catFile(ctx, cid).writeText(name.trim().ifEmpty { "كتالوج" })
+        catFile(ctx, cid).writeText(name.trim().ifEmpty { ctx.getString(R.string.projects_catalog_default) })
         return cid
     }
 
@@ -164,20 +166,21 @@ object ProjectStore {
     fun migrate(ctx: Context) {
         val old = File(ctx.filesDir, "autosave.json")
         if (old.exists() && !nameFile(ctx, LEGACY).exists()) {
-            if (old.renameTo(file(ctx, LEGACY))) nameFile(ctx, LEGACY).writeText("مشروعي")
+            if (old.renameTo(file(ctx, LEGACY))) nameFile(ctx, LEGACY).writeText(ctx.getString(R.string.projects_legacy_name))
         }
     }
 
     fun list(ctx: Context): List<ProjectInfo> {
         val names = dir(ctx).listFiles { f -> f.isFile && f.extension == "name" } ?: return emptyList()
         val cats = catalogs(ctx).map { it.id }.toSet()
+        val unnamed = ctx.getString(R.string.projects_unnamed)
         return names.map { n ->
             val id = n.nameWithoutExtension
             val json = file(ctx, id)
             val name = try {
-                n.readText().trim().ifEmpty { "بلا اسم" }
+                n.readText().trim().ifEmpty { unnamed }
             } catch (e: Exception) {
-                "بلا اسم"
+                unnamed
             }
             val cid = try {
                 inFile(ctx, id).takeIf { it.exists() }?.readText()?.trim()?.takeIf { it in cats }
@@ -189,17 +192,17 @@ object ProjectStore {
     }
 
     fun name(ctx: Context, id: String): String = try {
-        nameFile(ctx, id).readText().trim().ifEmpty { "بلا اسم" }
+        nameFile(ctx, id).readText().trim().ifEmpty { ctx.getString(R.string.projects_unnamed) }
     } catch (e: Exception) {
-        "مشروع"
+        ctx.getString(R.string.projects_default_name)
     }
 
     /** A name not used yet: «مشروع 1»، «مشروع 2»… */
     fun freshName(ctx: Context): String {
         val used = list(ctx).map { it.name }.toSet()
         var n = used.size + 1
-        while ("مشروع $n" in used) n++
-        return "مشروع $n"
+        while (ctx.getString(R.string.projects_fresh_name, n) in used) n++
+        return ctx.getString(R.string.projects_fresh_name, n)
     }
 
     /** A new project whose first board is [w] by [h]; it goes into [catalog] when given. */
@@ -207,7 +210,7 @@ object ProjectStore {
         val id = "p" + System.currentTimeMillis().toString(36)
         nameFile(ctx, id).writeText(name.trim().ifEmpty { freshName(ctx) })
         if (w != ARTBOARD || h != ARTBOARD) {
-            val board = listOf(Artboard(0f, 0f, w, h, "لوحة 1"))
+            val board = listOf(Artboard(0f, 0f, w, h, ctx.getString(R.string.projects_board_default)))
             file(ctx, id).writeText(projectToJson(emptyList(), board))
         }
         if (catalog != null) setCatalog(ctx, id, catalog)
@@ -219,7 +222,7 @@ object ProjectStore {
         val copy = "p" + System.currentTimeMillis().toString(36)
         val json = file(ctx, id)
         if (json.exists()) json.copyTo(file(ctx, copy), overwrite = true)
-        nameFile(ctx, copy).writeText(name(ctx, id) + " (نسخة)")
+        nameFile(ctx, copy).writeText(ctx.getString(R.string.projects_copy_name, name(ctx, id)))
         val into = inFile(ctx, id)
         if (into.exists()) into.copyTo(inFile(ctx, copy), overwrite = true)
         copyReference(ctx, id, copy)
@@ -253,7 +256,7 @@ private fun shareProject(ctx: Context, id: String) {
             val shapes = projectFromJson(ProjectStore.file(ctx, id).readText())?.filter { !it.hidden }
             val r = if (shapes.isNullOrEmpty()) null else exportRect(shapes, true)
             if (shapes == null || r == null) {
-                main.post { Toast.makeText(ctx, "اللوحة فارغة", Toast.LENGTH_SHORT).show() }
+                main.post { Toast.makeText(ctx, ctx.getString(R.string.projects_board_empty), Toast.LENGTH_SHORT).show() }
                 return@thread
             }
             val width = (PROJECT_SHARE_SIDE * minOf(1f, r.width() / r.height())).roundToInt().coerceAtLeast(1)
@@ -268,20 +271,20 @@ private fun shareProject(ctx: Context, id: String) {
                 clipData = ClipData.newRawUri(null, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val chooser = Intent.createChooser(send, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val chooser = Intent.createChooser(send, ctx.getString(R.string.projects_share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             main.post { ctx.startActivity(chooser) }
         } catch (e: Throwable) {
-            main.post { Toast.makeText(ctx, "تعذّرت المشاركة", Toast.LENGTH_SHORT).show() }
+            main.post { Toast.makeText(ctx, ctx.getString(R.string.projects_share_failed), Toast.LENGTH_SHORT).show() }
         }
     }
 }
 
 /** The sizes offered for a new board, in drawing units. */
 private val BOARD_SIZES = listOf(
-    Triple("مربع", 1000f, 1000f),
-    Triple("عمودي (A4)", 707f, 1000f),
-    Triple("أفقي (A4)", 1000f, 707f),
-    Triple("شاشة 16:9", 1000f, 563f),
+    Triple(R.string.projects_size_square, 1000f, 1000f),
+    Triple(R.string.projects_size_portrait, 707f, 1000f),
+    Triple(R.string.projects_size_landscape, 1000f, 707f),
+    Triple(R.string.projects_size_screen, 1000f, 563f),
 )
 
 /** Picks the first board's size for a new project: a ready size, or typed numbers. */
@@ -290,27 +293,28 @@ private fun NewBoardDialog(onPick: (Float, Float) -> Unit, onCancel: () -> Unit)
     var custom by remember { mutableStateOf(false) }
     if (custom) {
         NumberDialog(
-            title = "حجم مخصص",
-            labels = listOf("العرض", "الارتفاع"),
+            title = stringResource(R.string.projects_custom_size_title),
+            labels = listOf(stringResource(R.string.transform_width), stringResource(R.string.transform_height)),
             initial = listOf(fmt(ARTBOARD), fmt(ARTBOARD)),
             onOk = { v -> onPick(v[0].coerceIn(BOARD_MIN, BOARD_MAX), v[1].coerceIn(BOARD_MIN, BOARD_MAX)) },
             onCancel = { custom = false },
-            okLabel = "إنشاء",
+            okLabel = stringResource(R.string.projects_create),
         )
         return
     }
     SoftDialog(
         onDismissRequest = onCancel,
-        title = { Text("حجم اللوحة", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.projects_board_size_title), fontSize = Dimens.textTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                for ((label, w, h) in BOARD_SIZES) {
+                for ((labelRes, w, h) in BOARD_SIZES) {
+                    val label = stringResource(labelRes)
                     SoftButton(onClick = { onPick(w, h) }, modifier = Modifier.fillMaxWidth()) { Text("$label  ${fmt(w)}×${fmt(h)}") }
                 }
-                SoftButton(onClick = { custom = true }, modifier = Modifier.fillMaxWidth()) { Text("مخصص…") }
+                SoftButton(onClick = { custom = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.projects_custom)) }
             }
         },
-        confirmButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        confirmButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -393,26 +397,26 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CatalogChip("الكل", current == null, { selected = null })
+                    CatalogChip(stringResource(R.string.projects_all), current == null, { selected = null })
                     for (c in catalogs) {
                         Box {
                             CatalogChip(c.name, current == c.id, { selected = c.id }, { catalogMenu = c.id })
                             PopMenu(
                                 catalogMenu == c.id,
                                 listOf(
-                                    MenuEntry("إعادة تسمية") { renamingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_pencil),
-                                    MenuEntry("حذف") { deletingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_trash_2),
+                                    MenuEntry(stringResource(R.string.projects_rename)) { renamingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_pencil),
+                                    MenuEntry(stringResource(R.string.common_delete)) { deletingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_trash_2),
                                 ),
                             ) { catalogMenu = null }
                         }
                     }
-                    CatalogChip("+ كتالوج", false, { newCatalog = true })
+                    CatalogChip(stringResource(R.string.projects_add_catalog), false, { newCatalog = true })
                 }
                 Spacer(Modifier.height(Dimens.pad16))
                 if (shown.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            if (current == null) "لا توجد لوحات بعد. اضغط «لوحة جديدة» لتبدأ." else "هذا الكتالوج فارغ.",
+                            if (current == null) stringResource(R.string.projects_empty_all) else stringResource(R.string.projects_empty_catalog),
                             color = Soft.ink.copy(alpha = 0.6f),
                             fontSize = Dimens.textBody,
                         )
@@ -453,7 +457,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                 null,
                 modifier = Modifier.size(Dimens.iconSmall),
             )
-            Text("  لوحة جديدة")
+            Text("  ${stringResource(R.string.projects_new_board)}")
         }
     }
 
@@ -468,14 +472,14 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
     }
     if (newCatalog) {
         RenameDialog(
-            initial = "كتالوج ${catalogs.size + 1}",
+            initial = stringResource(R.string.projects_catalog_n, catalogs.size + 1),
             onOk = { text ->
                 newCatalog = false
                 selected = ProjectStore.createCatalog(ctx, text)
                 version++
             },
             onCancel = { newCatalog = false },
-            title = "كتالوج جديد",
+            title = stringResource(R.string.projects_catalog_new_title),
         )
     }
     renamingCatalog?.let { c ->
@@ -487,29 +491,29 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                 version++
             },
             onCancel = { renamingCatalog = null },
-            title = "اسم الكتالوج",
+            title = stringResource(R.string.projects_catalog_name_title),
         )
     }
     deletingCatalog?.let { c ->
         SoftDialog(
             onDismissRequest = { deletingCatalog = null },
-            title = { Text("حذف الكتالوج", fontSize = Dimens.textTitle) },
-            text = { Text("سيُحذف «${c.name}» وتبقى لوحاته في «الكل».", color = Soft.inkNow, fontSize = Dimens.textBody) },
+            title = { Text(stringResource(R.string.projects_catalog_delete_title), fontSize = Dimens.textTitle) },
+            text = { Text(stringResource(R.string.projects_catalog_delete_msg, c.name), color = Soft.inkNow, fontSize = Dimens.textBody) },
             confirmButton = {
                 SoftButton(onClick = {
                     deletingCatalog = null
                     if (selected == c.id) selected = null
                     ProjectStore.deleteCatalog(ctx, c.id)
                     version++
-                }) { Text("حذف") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { SoftButton(onClick = { deletingCatalog = null }) { Text("إلغاء") } },
+            dismissButton = { SoftButton(onClick = { deletingCatalog = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
     moving?.let { p ->
         SoftDialog(
             onDismissRequest = { moving = null },
-            title = { Text("نقل إلى كتالوج", fontSize = Dimens.textTitle) },
+            title = { Text(stringResource(R.string.projects_move_title), fontSize = Dimens.textTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     SoftButton(
@@ -519,7 +523,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                             version++
                         },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("بلا كتالوج") }
+                    ) { Text(stringResource(R.string.projects_no_catalog)) }
                     for (c in catalogs) {
                         SoftButton(
                             onClick = {
@@ -531,20 +535,20 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                         ) { Text(c.name) }
                     }
                     if (catalogs.isEmpty()) {
-                        Text("أنشئ كتالوجًا أولًا بزر «+ كتالوج».", color = Soft.inkNow.copy(alpha = 0.6f), fontSize = Dimens.textBody)
+                        Text(stringResource(R.string.projects_move_hint), color = Soft.inkNow.copy(alpha = 0.6f), fontSize = Dimens.textBody)
                     }
                 }
             },
-            confirmButton = { SoftButton(onClick = { moving = null }) { Text("إغلاق") } },
+            confirmButton = { SoftButton(onClick = { moving = null }) { Text(stringResource(R.string.common_close)) } },
         )
     }
     if (settings) {
         val versionName = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty() }
         SoftDialog(
             onDismissRequest = { settings = false },
-            title = { Text("الإعدادات", fontSize = Dimens.textTitle) },
-            text = { Text("الإصدار $versionName", color = Soft.inkNow, fontSize = Dimens.textBody) },
-            confirmButton = { SoftButton(onClick = { settings = false }) { Text("إغلاق") } },
+            title = { Text(stringResource(R.string.projects_settings_title), fontSize = Dimens.textTitle) },
+            text = { Text(stringResource(R.string.projects_version, versionName), color = Soft.inkNow, fontSize = Dimens.textBody) },
+            confirmButton = { SoftButton(onClick = { settings = false }) { Text(stringResource(R.string.common_close)) } },
         )
     }
     renaming?.let { p ->
@@ -556,22 +560,22 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                 version++
             },
             onCancel = { renaming = null },
-            title = "اسم المشروع",
+            title = stringResource(R.string.projects_name_title),
         )
     }
     deleting?.let { p ->
         SoftDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("حذف المشروع", fontSize = Dimens.textTitle) },
-            text = { Text("سيُحذف «${p.name}» نهائيًا ولا يمكن استرجاعه.", color = Soft.inkNow, fontSize = Dimens.textBody) },
+            title = { Text(stringResource(R.string.projects_delete_title), fontSize = Dimens.textTitle) },
+            text = { Text(stringResource(R.string.projects_delete_msg, p.name), color = Soft.inkNow, fontSize = Dimens.textBody) },
             confirmButton = {
                 SoftButton(onClick = {
                     deleting = null
                     ProjectStore.delete(ctx, p.id)
                     version++
-                }) { Text("حذف") }
+                }) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { SoftButton(onClick = { deleting = null }) { Text("إلغاء") } },
+            dismissButton = { SoftButton(onClick = { deleting = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }
@@ -631,11 +635,11 @@ private fun ProjectCard(
         PopMenu(
             menu,
             listOf(
-                MenuEntry("إعادة تسمية") { onRename() }.withIcon(LucideR.drawable.lucide_ic_pencil),
-                MenuEntry("نقل إلى كتالوج") { onMove() }.withIcon(LucideR.drawable.lucide_ic_folder),
-                MenuEntry("مشاركة") { onShare() }.withIcon(LucideR.drawable.lucide_ic_share_2),
-                MenuEntry("نسخ") { onDuplicate() }.withIcon(LucideR.drawable.lucide_ic_copy),
-                MenuEntry("حذف") { onDelete() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
+                MenuEntry(stringResource(R.string.projects_rename)) { onRename() }.withIcon(LucideR.drawable.lucide_ic_pencil),
+                MenuEntry(stringResource(R.string.projects_move_title)) { onMove() }.withIcon(LucideR.drawable.lucide_ic_folder),
+                MenuEntry(stringResource(R.string.projects_share)) { onShare() }.withIcon(LucideR.drawable.lucide_ic_share_2),
+                MenuEntry(stringResource(R.string.projects_duplicate)) { onDuplicate() }.withIcon(LucideR.drawable.lucide_ic_copy),
+                MenuEntry(stringResource(R.string.common_delete)) { onDelete() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
             ),
         ) { menu = false }
     }

@@ -1,9 +1,19 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.224)
+آخر تحديث: 2026-12-12 (PATCH 0.225)
+
+## PATCH 0.225 («نقل نصوص شاشة المشاريع ونافذة المظهر إلى strings.xml»؛ فوق 0.224 الأخضر)
+- versionName "0.225.$build". لم يُجرَّب البناء
+- U7: `Projects.kt` و`AppearanceDialog.kt`: كل النصوص العربية الثابتة صارت `stringResource` أو `context.getString`؛ لا تغيير في السلوك
+- بادئات الأسماء: `projects_*` و`appearance_*`؛ الجديد العام `common_delete` و`common_close`؛ المكرر أُعيد استعماله: `common_ok` و`common_cancel` و`color_mode_linear` و`color_mode_radial` و`color_hex_first` و`color_hex_second` و`transform_width` و`transform_height`
+- خارج Composable يُقرأ بـ `ctx.getString`: Toast («اللوحة فارغة»، «تعذّرت المشاركة»)، عنوان «مشاركة»، الأسماء الافتراضية (كتالوج، مشروعي، بلا اسم، مشروع، «مشروع N» ، لوحة 1، «(نسخة)»)
+- `BOARD_SIZES` صارت `Triple` من معرّف نص وعرض وارتفاع، ويُقرأ الاسم بـ `stringResource` عند الرسم
+- نصوص بمتغيرات: `projects_catalog_n` و`projects_fresh_name` و`appearance_fill_n` و`appearance_border_n` (`%1$d`)، و`projects_copy_name` و`projects_version` و`projects_catalog_delete_msg` و`projects_delete_msg` (`%1$s`)؛ ونصان فيهما `%` بلا متغير (`formatted="false"`)
+- لم يُنفَّذ: بقية الملفات (نحو 1890 نصًا في 60 ملفًا؛ الأكبر `Editor.kt` و`MainActivity.kt` و`Icons.kt` خارج Composable في أغلبها)؛ تسميات `PatternKind` و`JoinKind` و`CapKind` (حقل `label` في ملفاتها) باقية
+- الخطوة التالية: متابعة U7 (ملفات صغيرة مثل `Distort.kt` و`Warp.kt` و`MeshCharts.kt` و`TopBar.kt`)
 
 ## PATCH 0.224 («نقل نصوص حوارات التصدير والنص والقيم واللون إلى strings.xml»؛ فوق 0.223 الأخضر)
-- versionName "0.224.$build". لم يُجرَّب البناء
+- versionName "0.224.$build". البناء أخضر (أكّده المستخدم)
 - U7: `ExportDialog.kt` و`TextDialog.kt` و`TransformDialog.kt` و`ColorDialog.kt`: كل النصوص العربية الثابتة صارت `stringResource`؛ لا تغيير في السلوك
 - بادئات الأسماء: `export_*`، `text_*`، `transform_*`، `color_*`؛ و«موافق» و«إلغاء» و«أدخل أرقامًا صحيحة» من `common_*`
 - `TextDialog`: رسائل الخطوط تُقرأ بـ `app.getString` لأنها تُكتب داخل callback (خارج Composable)؛ و`أُضيف %1$d خط` بمتغير
