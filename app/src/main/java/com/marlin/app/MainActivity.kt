@@ -285,6 +285,26 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             }
         }
     }
+    val pdfShapesLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val app = context.applicationContext
+            note = "جارٍ تتبع PDF…"
+            thread {
+                val r = pdfPageContours(app, uri)
+                main.post {
+                    val cs = r.first
+                    if (cs == null) {
+                        flash(r.second)
+                    } else {
+                        note = null
+                        editor.addTraced(cs)
+                    }
+                }
+            }
+        }
+    }
     Autosave(editor, reference, projectId)
     // Back closes the floating layers panel first, then returns to the projects list.
     BackHandler { if (panel && !wide) panel = false else onExit() }
@@ -378,6 +398,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onOpen = { openLauncher.launch(arrayOf("*/*")) },
                     onImage = { imageLauncher.launch(arrayOf("image/*")) },
                     onPdf = { pdfLauncher.launch(arrayOf("application/pdf")) },
+                    onPdfShapes = { pdfShapesLauncher.launch(arrayOf("application/pdf")) },
                     onSvg = { svgLauncher.launch(arrayOf("*/*")) },
                     onBrushSvg = { brushSvgLauncher.launch(arrayOf("*/*")) },
                     onProjects = onExit,
