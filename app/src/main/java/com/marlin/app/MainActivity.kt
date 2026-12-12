@@ -550,6 +550,46 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             },
             onCancel = { dialog = null },
         )
+        "bridge" -> NumberDialog(
+            title = "جسر ناعم",
+            labels = listOf("الشدّ (% من المسافة)"),
+            initial = listOf("40"),
+            onOk = { v ->
+                dialog = null
+                editor.smoothBridge(v)
+            },
+            onCancel = { dialog = null },
+        )
+        "trimCross" -> NumberDialog(
+            title = "قص عند التقاطعات",
+            labels = listOf("احذف القطع الطرفية الأقصر من"),
+            initial = listOf("20"),
+            onOk = { v ->
+                dialog = null
+                editor.trimAtCrossings(v)
+            },
+            onCancel = { dialog = null },
+        )
+        "extend" -> NumberDialog(
+            title = "تمديد المسار",
+            labels = listOf("الوضع (1 بطول، 2 إلى أقرب شكل، 3 التقاء خطين)", "الطول (للوضع 1، سالب يقصّر)", "الطرف (1 الأول، 2 الثاني، 0 الاثنان)"),
+            initial = listOf("1", "50", "2"),
+            onOk = { v ->
+                dialog = null
+                editor.extendPath(v)
+            },
+            onCancel = { dialog = null },
+        )
+        "dashSplit" -> NumberDialog(
+            title = "تقسيم لشرطات",
+            labels = listOf("طول الشرطة", "الفراغ", "بداية النمط"),
+            initial = listOf("20", "10", "0"),
+            onOk = { v ->
+                dialog = null
+                editor.dashSplit(v)
+            },
+            onCancel = { dialog = null },
+        )
         "onPath" -> NumberDialog(
             title = "أشياء على مسار",
             labels = listOf("عدد النسخ (2 – 200)", "تدوير مع المسار (1 نعم، 0 لا)", "إزاحة البداية (% من الطول)"),
@@ -972,6 +1012,66 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onOk = { v ->
                 dialog = null
                 editor.addPolygon(v[0].toInt(), v[1], v[2], v[3])
+            },
+            onCancel = { dialog = null },
+        )
+        "gear" -> NumberDialog(
+            title = "ترس",
+            labels = listOf("عدد الأسنان", "نصف القطر", "عمق السن %", "الفتحة الوسطى % (0 = بلا)", "المركز X", "المركز Y"),
+            initial = listOf("12", "250", "18", "30", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addGear(v[0].toInt(), v[1], v[2], v[3], v[4], v[5])
+            },
+            onCancel = { dialog = null },
+        )
+        "crescent" -> NumberDialog(
+            title = "هلال",
+            labels = listOf("نصف القطر", "حجم القطع %", "إزاحة القطع %", "المركز X", "المركز Y"),
+            initial = listOf("250", "85", "40", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addCrescent(v[0], v[1], v[2], v[3], v[4])
+            },
+            onCancel = { dialog = null },
+        )
+        "squircle" -> NumberDialog(
+            title = "سكويركل",
+            labels = listOf("نصف العرض", "نصف الارتفاع", "الأس (2 قطع ناقص، 4 سكويركل)", "المركز X", "المركز Y"),
+            initial = listOf("250", "250", "4", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addSquircle(v[0], v[1], v[2], v[3], v[4])
+            },
+            onCancel = { dialog = null },
+        )
+        "flower" -> NumberDialog(
+            title = "وردة",
+            labels = listOf("عدد البتلات", "نصف القطر", "عمق التقعر %", "المركز X", "المركز Y"),
+            initial = listOf("8", "250", "25", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addFlower(v[0].toInt(), v[1], v[2], v[3], v[4])
+            },
+            onCancel = { dialog = null },
+        )
+        "arrow" -> NumberDialog(
+            title = "سهم",
+            labels = listOf("الطول", "عرض الرأس", "سمك الساق", "طول الرأس %", "المركز X", "المركز Y"),
+            initial = listOf("500", "200", "80", "35", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addArrow(v[0], v[1], v[2], v[3], v[4], v[5])
+            },
+            onCancel = { dialog = null },
+        )
+        "plus" -> NumberDialog(
+            title = "صليب",
+            labels = listOf("الحجم", "سمك الذراع", "المركز X", "المركز Y"),
+            initial = listOf("400", "120", "500", "500"),
+            onOk = { v ->
+                dialog = null
+                editor.addPlus(v[0], v[1], v[2], v[3])
             },
             onCancel = { dialog = null },
         )

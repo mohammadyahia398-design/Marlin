@@ -4248,6 +4248,178 @@ class Editor {
         addMade(listOf(ring(Disc(centres[k], r), "دائرة مماس")), "الحل ${k + 1} من ${centres.size}. غيّر «رقم الحل» لترى الآخر")
     }
 
+    /** Replaces shapes by their pieces, each set in the place of its source, as one undo step. */
+    private fun swapShapes(repl: Map<Long, List<Shape>>, note: String) {
+        remember()
+        shapes = shapes.flatMap { repl[it.id] ?: listOf(it) }
+        selectedIds = repl.values.flatten().map { it.id }
+        multiSelect = false
+        message = note
+    }
+
+    /** A smooth curve between the nearest ends of the two selected lines; v[0] is the handle length in % of the gap. */
+    fun smoothBridge(v: List<Float>) {
+        val sel = selectedShapes
+        if (sel.size != 2 || sel.any { it.kind != ShapeKind.Line }) {
+            message = "حدّد خطين"
+            return
+        }
+        val tension = v.getOrNull(0) ?: 40f
+        if (tension < 5f || tension > 200f) {
+            message = "الشدّ من 5 إلى 200"
+            return
+        }
+        val path = bridgeCurve(sel[0].a, sel[0].b, sel[1].a, sel[1].b, tension / 100f)
+        if (path == null) {
+            message = "الطرفان متلاصقان: لا حاجة لجسر"
+            return
+        }
+        val made = customShape(nextId++, strokeOutline(path), PaintStyle.Fill, sel[0].color).copy(name = "جسر")
+        addMade(listOf(made), "أُضيف الجسر كشكل عادي. الخطان باقيان")
+    }
+
+    /** Cuts the selected lines where they cross one another; pieces at the ends shorter than v[0] go. */
+    fun trimAtCrossings(v: List<Float>) {
+        val minLen = v.getOrNull(0) ?: 20f
+        val lines = selectedShapes.filter { it.kind == ShapeKind.Line }
+        if (lines.size < 2) {
+            message = "حدّد خطين أو أكثر"
+            return
+        }
+        if (minLen < 0f || minLen > 100_000f) {
+            message = "الطول من 0 إلى 100000"
+            return
+        }
+        val pieces = trimPieces(lines.map { it.a to it.b }, minLen)
+        val repl = HashMap<Long, List<Shape>>()
+        for ((i, s) in lines.withIndex()) {
+            val ps = pieces[i] ?: continue
+            repl[s.id] = ps.map { (p, q) -> s.copy(id = nextId++, a = p, b = q) }
+        }
+        if (repl.isEmpty()) {
+            message = "لا تقاطعات: الخطوط لا تتقاطع"
+            return
+        }
+        swapShapes(repl, "قُصّت الخطوط عند التقاطعات")
+    }
+
+    /** Lengthens the selected lines. v[0]: 1 by a length, 2 to the nearest line or circle, 3 two lines meet; v[1] length; v[2] end: 1 first, 2 second, 0 both. */
+    fun extendPath(v: List<Float>) {
+        if (v.size < 3) return
+        val mode = v[0].toInt()
+        val len = v[1]
+        val end = v[2].toInt()
+        val lines = selectedShapes.filter { it.kind == ShapeKind.Line }
+        if (lines.isEmpty()) {
+            message = "حدّد خطًا أو أكثر"
+            return
+        }
+        if (mode !in 1..3 || end !in 0..2) {
+            message = "الوضع من 1 إلى 3، والطرف من 0 إلى 2"
+            return
+        }
+        if (mode == 1 && (kotlin.math.abs(len) < 0.01f || kotlin.math.abs(len) > 100_000f)) {
+            message = "الطول من 0.01 إلى 100000 (سالب يقصّر)"
+            return
+        }
+        val out = HashMap<Long, Shape>()
+        if (mode == 3) {
+            if (lines.size != 2) {
+                message = "حدّد خطين بالضبط"
+                return
+            }
+            val hit = segCross(lines[0].a, lines[0].b, lines[1].a, lines[1].b)
+            if (hit == null) {
+                message = "الخطان متوازيان: لا التقاء"
+                return
+            }
+            val at = lines[0].a + (lines[0].b - lines[0].a) * hit.first
+            for (s in lines) {
+                val ext = extendTo(s.a, s.b, at) ?: continue
+                out[s.id] = s.copy(a = ext.first, b = ext.second)
+            }
+        } else {
+            val picked = lines.map { it.id }.toSet()
+            val others = shapes.filter { it.id !in picked && !it.hidden }
+            val segs = others.filter { it.kind == ShapeKind.Line }.map { it.a to it.b }
+            val discs = others.filter { it.kind == ShapeKind.Circle }.map { discOf(it) }
+            fun reach(from: Offset, dir: Offset): Float? =
+                if (mode == 1) len else rayHit(from, dir, segs, discs)
+            for (s in lines) {
+                val dq = (s.b - s.a) / kotlin.math.max(1e-6f, (s.b - s.a).getDistance())
+                val dp = Offset(-dq.x, -dq.y)
+                val nb = if (end != 1) reach(s.b, dq)?.let { s.b + dq * it } else null
+                val na = if (end != 2) reach(s.a, dp)?.let { s.a + dp * it } else null
+                val a2 = na ?: s.a
+                val b2 = nb ?: s.b
+                if (a2 == s.a && b2 == s.b) continue
+                if ((b2 - a2).getDistance() < 1f) continue
+                out[s.id] = s.copy(a = a2, b = b2)
+            }
+        }
+        if (out.isEmpty()) {
+            message = if (mode == 1) "لا شيء يتغير: الطول يُقصّر الخط إلى أقل من 1" else "لا شيء يُمدّ: لا خط أو دائرة في الطريق"
+            return
+        }
+        remember()
+        shapes = shapes.map { out[it.id] ?: it }
+        message = "مُدّ ${out.size} من الخطوط"
+    }
+
+    /** Breaks the selected lines and circles into separate dashes: v[0] dash, v[1] gap, v[2] where the pattern starts. */
+    fun dashSplit(v: List<Float>) {
+        if (v.size < 3) return
+        val dash = v[0]
+        val gap = v[1]
+        val start = v[2]
+        val targets = selectedShapes.filter { it.kind == ShapeKind.Line || it.kind == ShapeKind.Circle }
+        if (targets.isEmpty()) {
+            message = "حدّد خطًا أو دائرة"
+            return
+        }
+        if (dash < 0.5f || gap < 0.5f || dash > 100_000f || gap > 100_000f) {
+            message = "الشرطة والفراغ من 0.5 إلى 100000"
+            return
+        }
+        val period = dash + gap
+        val repl = HashMap<Long, List<Shape>>()
+        var count = 0
+        for (s in targets) {
+            val rad = s.radius
+            val total = if (s.kind == ShapeKind.Line) (s.b - s.a).getDistance() else 2f * Math.PI.toFloat() * rad
+            if (total / period > 400f) {
+                message = "شرطات كثيرة جدًا: كبّر الشرطة أو الفراغ"
+                return
+            }
+            val runs = dashRuns(total, dash, gap, start)
+            if (runs.isEmpty()) continue
+            count += runs.size
+            if (count > 800) {
+                message = "شرطات كثيرة جدًا: كبّر الشرطة أو الفراغ"
+                return
+            }
+            if (s.kind == ShapeKind.Line) {
+                val u = (s.b - s.a) / kotlin.math.max(1e-6f, total)
+                repl[s.id] = runs.map { (r0, r1) -> s.copy(id = nextId++, a = s.a + u * r0, b = s.a + u * r1, name = "شرطة") }
+            } else {
+                val width = s.appearanceOrDefault().borders.firstOrNull()?.width ?: STROKE_WIDTH
+                val box = RectF(s.a.x - rad, s.a.y - rad, s.a.x + rad, s.a.y + rad)
+                repl[s.id] = runs.map { (r0, r1) ->
+                    val deg = (180.0 / Math.PI).toFloat() / rad
+                    val arc = APath()
+                    arc.arcTo(box, r0 * deg, (r1 - r0) * deg, true)
+                    customShape(nextId++, strokeOutline(arc, width), PaintStyle.Fill, s.color)
+                        .copy(name = "شرطة", layer = s.layer, groups = s.groups)
+                }
+            }
+        }
+        if (repl.isEmpty()) {
+            message = "لا شرطات: الشكل أقصر من الشرطة"
+            return
+        }
+        swapShapes(repl, "قُسّم إلى $count شرطة منفصلة")
+    }
+
     // ---- layers ----
 
     /** The layers, bottom first. Not in the history (like symbols); undo of a delete brings the layer back with its shapes. */
@@ -6661,6 +6833,61 @@ class Editor {
             return
         }
         addGenerated(ellipsePath(rx, ry, cx, cy))
+    }
+
+    fun addGear(n: Int, r: Float, depthPercent: Float, holePercent: Float, cx: Float, cy: Float) {
+        if (n < 3 || n > 60 || r < 1f || depthPercent < 5f || depthPercent > 60f ||
+            holePercent < 0f || holePercent > 100f - depthPercent - 5f
+        ) {
+            message = "الأسنان 3 إلى 60، والعمق 5 إلى 60، والفتحة من 0 إلى أقل من (95 - العمق)"
+            return
+        }
+        addGenerated(gearPath(n, r, depthPercent, holePercent, cx, cy))
+    }
+
+    fun addCrescent(r: Float, cutPercent: Float, shiftPercent: Float, cx: Float, cy: Float) {
+        if (r < 1f || cutPercent < 10f || cutPercent > 200f || shiftPercent < 0f || shiftPercent > 200f) {
+            message = "حجم القطع من 10 إلى 200، والإزاحة من 0 إلى 200"
+            return
+        }
+        val path = crescentPath(r, cutPercent, shiftPercent, cx, cy)
+        if (path == null) {
+            message = "لم يبقَ شيء: صغّر القطع أو زد الإزاحة"
+            return
+        }
+        addGenerated(path)
+    }
+
+    fun addSquircle(rx: Float, ry: Float, n: Float, cx: Float, cy: Float) {
+        if (rx < 1f || ry < 1f || n < 1f || n > 20f) {
+            message = "الأبعاد 1 فأكثر، والأس من 1 إلى 20 (2 قطع ناقص، 4 سكويركل)"
+            return
+        }
+        addGenerated(squirclePath(rx, ry, n, cx, cy))
+    }
+
+    fun addFlower(n: Int, r: Float, depthPercent: Float, cx: Float, cy: Float) {
+        if (n < 2 || n > 40 || r < 1f || depthPercent < 1f || depthPercent > 95f) {
+            message = "البتلات 2 إلى 40، والعمق 1 إلى 95"
+            return
+        }
+        addGenerated(flowerPath(n, r, depthPercent, cx, cy))
+    }
+
+    fun addArrow(length: Float, headWidth: Float, shaft: Float, headPercent: Float, cx: Float, cy: Float) {
+        if (length < 2f || shaft < 1f || headWidth < shaft || headPercent < 5f || headPercent > 95f) {
+            message = "الطول 2 فأكثر، وعرض الرأس لا يقل عن الساق، والرأس 5 إلى 95%"
+            return
+        }
+        addGenerated(arrowPath(length, headWidth, shaft, headPercent, cx, cy))
+    }
+
+    fun addPlus(size: Float, arm: Float, cx: Float, cy: Float) {
+        if (size < 2f || arm < 0.5f || arm >= size) {
+            message = "الحجم 2 فأكثر، وسمك الذراع أقل من الحجم"
+            return
+        }
+        addGenerated(plusPath(size, arm, cx, cy))
     }
 
     fun addSector(r: Float, innerPercent: Float, start: Float, sweep: Float, cx: Float, cy: Float) {

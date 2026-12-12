@@ -133,6 +133,10 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("دائرة محاطة", editor.single?.cornerList?.size == 3) { editor.triangleCircle(true) }.withIcon(LucideR.drawable.lucide_ic_circle_dot),
                 MenuEntry("دائرة محيطة", editor.single?.cornerList?.size == 3) { editor.triangleCircle(false) }.withIcon(LucideR.drawable.lucide_ic_circle_dashed),
                 MenuEntry("دائرة مماس", editor.canTangentCircle) { open("tangentCircle") }.withIcon(LucideR.drawable.lucide_ic_circle),
+                MenuEntry("جسر ناعم (Smooth Bridge)", lines == 2 && sel.size == 2) { open("bridge") }.withIcon(LucideR.drawable.lucide_ic_spline),
+                MenuEntry("قص عند التقاطعات", lines >= 2) { open("trimCross") }.withIcon(LucideR.drawable.lucide_ic_scissors_line_dashed),
+                MenuEntry("تمديد المسار", lines >= 1) { open("extend") }.withIcon(LucideR.drawable.lucide_ic_move_right),
+                MenuEntry("تقسيم لشرطات", sel.any { it.kind == ShapeKind.Line || it.kind == ShapeKind.Circle }) { open("dashSplit") }.withIcon(LucideR.drawable.lucide_ic_circle_dot_dashed),
             )),
         ToolGroup("تكرار", listOf(
                 MenuEntry("تكرار دائري") { open("radial") }.withIcon(LucideR.drawable.lucide_ic_orbit),

@@ -19,6 +19,12 @@ fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
     MenuEntry("مضلع") { open("polygon") },
     MenuEntry("نجمة") { open("star") },
     MenuEntry("حلزون") { open("spiral") },
+    MenuEntry("ترس") { open("gear") },
+    MenuEntry("هلال") { open("crescent") },
+    MenuEntry("سكويركل") { open("squircle") },
+    MenuEntry("وردة") { open("flower") },
+    MenuEntry("سهم") { open("arrow") },
+    MenuEntry("صليب") { open("plus") },
     MenuEntry("نص") { open("text") },
 )
 
