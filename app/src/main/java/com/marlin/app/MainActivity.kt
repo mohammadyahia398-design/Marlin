@@ -530,6 +530,26 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             },
             onCancel = { dialog = null },
         )
+        "tangents" -> NumberDialog(
+            title = "مماسات مشتركة",
+            labels = listOf("النوع (1 خارجية، 2 داخلية، 0 الكل)"),
+            initial = listOf("0"),
+            onOk = { v ->
+                dialog = null
+                editor.commonTangentLines(v)
+            },
+            onCancel = { dialog = null },
+        )
+        "tangentCircle" -> NumberDialog(
+            title = "دائرة مماس",
+            labels = listOf("نصف القطر", "الوضع (1 من الخارج، 0 تحيط بهما)", "رقم الحل (1 أو 2 …)"),
+            initial = listOf("50", "1", "1"),
+            onOk = { v ->
+                dialog = null
+                editor.tangentCircle(v)
+            },
+            onCancel = { dialog = null },
+        )
         "onPath" -> NumberDialog(
             title = "أشياء على مسار",
             labels = listOf("عدد النسخ (2 – 200)", "تدوير مع المسار (1 نعم، 0 لا)", "إزاحة البداية (% من الطول)"),

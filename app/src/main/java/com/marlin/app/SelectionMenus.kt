@@ -128,6 +128,12 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("خروج من المجموعة", editor.scope.isNotEmpty()) { editor.exitGroup() },
                 MenuEntry("تسمية", editor.canEnter) { open("rename") },
             )),
+        ToolGroup("هندسة", listOf(
+                MenuEntry("مماسات مشتركة", sel.size == 2 && sel.all { it.kind == ShapeKind.Circle }) { open("tangents") }.withIcon(LucideR.drawable.lucide_ic_ruler),
+                MenuEntry("دائرة محاطة", editor.single?.cornerList?.size == 3) { editor.triangleCircle(true) }.withIcon(LucideR.drawable.lucide_ic_circle_dot),
+                MenuEntry("دائرة محيطة", editor.single?.cornerList?.size == 3) { editor.triangleCircle(false) }.withIcon(LucideR.drawable.lucide_ic_circle_dashed),
+                MenuEntry("دائرة مماس", editor.canTangentCircle) { open("tangentCircle") }.withIcon(LucideR.drawable.lucide_ic_circle),
+            )),
         ToolGroup("تكرار", listOf(
                 MenuEntry("تكرار دائري") { open("radial") }.withIcon(LucideR.drawable.lucide_ic_orbit),
                 MenuEntry("تكرار شبكي") { open("repeatGrid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3),

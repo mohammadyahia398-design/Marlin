@@ -4163,6 +4163,91 @@ class Editor {
         addSpread(source, sprayMatrices(b, guide.path, n, v[1], v[2], v[3].toInt()), "رش")
     }
 
+    // ---- logo geometry ----
+
+    private fun discOf(s: Shape) = Disc(s.a, (s.b - s.a).getDistance())
+
+    /** Construction circles are outlines, so the shapes they touch stay visible; «تعبئة» fills them. */
+    private fun ring(c: Disc, name: String) =
+        Shape(nextId++, ShapeKind.Circle, c.c, c.c + Offset(c.r, 0f), style = PaintStyle.Center, color = SHAPE_COLOR).copy(name = name)
+
+    private fun addMade(list: List<Shape>, note: String) {
+        remember()
+        shapes = shapes + list
+        selectedIds = list.map { it.id }
+        multiSelect = false
+        message = note
+    }
+
+    /** Common tangents of the two selected circles; [kind] 1 = outer, 2 = inner, 0 = all. */
+    fun commonTangentLines(v: List<Float>) {
+        val sel = selectedShapes
+        if (sel.size != 2 || sel.any { it.kind != ShapeKind.Circle }) {
+            message = "حدّد دائرتين"
+            return
+        }
+        val kind = v.getOrNull(0)?.toInt() ?: 0
+        val segs = commonTangents(discOf(sel[0]), discOf(sel[1]), kind != 2, kind != 1)
+        if (segs.isEmpty()) {
+            message = "لا مماسات: الدائرتان متداخلتان أو متطابقتا المركز"
+            return
+        }
+        val made = segs.map { (p, q) -> Shape(nextId++, ShapeKind.Line, p, q).copy(name = "مماس") }
+        addMade(made, "أُضيف ${made.size} من المماسات كخطوط عادية")
+    }
+
+    /** The circle inside ([inner]) or around the selected shape that has three corners. */
+    fun triangleCircle(inner: Boolean) {
+        val pts = single?.takeIf { it.kind == ShapeKind.Custom }?.cornerList?.map { it.at }
+        if (pts == null || pts.size != 3) {
+            message = "حدّد شكلًا واحدًا بثلاثة رؤوس"
+            return
+        }
+        val c = if (inner) incircle(pts[0], pts[1], pts[2]) else circumcircle(pts[0], pts[1], pts[2])
+        if (c == null) {
+            message = "الرؤوس الثلاثة على خط واحد"
+            return
+        }
+        addMade(listOf(ring(c, if (inner) "دائرة محاطة" else "دائرة محيطة")), "أُضيفت الدائرة بحد وسط. «تعبئة» تملؤها")
+    }
+
+    /** True when the selection is two circles, or a circle and a line: what «دائرة مماس» works on. */
+    val canTangentCircle: Boolean
+        get() {
+            val sel = selectedShapes
+            val circles = sel.count { it.kind == ShapeKind.Circle }
+            return sel.size == 2 && (circles == 2 || (circles == 1 && sel.any { it.kind == ShapeKind.Line }))
+        }
+
+    /** A circle of radius v[0] touching the two selected shapes; v[1] 1 = from outside, 0 = around; v[2] picks one of the solutions. */
+    fun tangentCircle(v: List<Float>) {
+        if (v.size < 3) return
+        if (!canTangentCircle) {
+            message = "حدّد دائرتين، أو دائرة وخطًا"
+            return
+        }
+        val r = v[0]
+        if (r < 0.5f || r > 100_000f) {
+            message = "نصف القطر من 0.5 إلى 100000"
+            return
+        }
+        val sel = selectedShapes
+        val around = v[1] == 0f
+        val circles = sel.filter { it.kind == ShapeKind.Circle }
+        val centres = if (circles.size == 2) {
+            tangentCentres(discOf(circles[0]), discOf(circles[1]), r, around)
+        } else {
+            val line = sel.first { it.kind == ShapeKind.Line }
+            tangentCentres(discOf(circles[0]), line.a, line.b, r, around)
+        }
+        if (centres.isEmpty()) {
+            message = "لا دائرة بهذا النصف تمس الاثنين: غيّر نصف القطر أو الوضع"
+            return
+        }
+        val k = ((v[2].toInt() - 1) % centres.size + centres.size) % centres.size
+        addMade(listOf(ring(Disc(centres[k], r), "دائرة مماس")), "الحل ${k + 1} من ${centres.size}. غيّر «رقم الحل» لترى الآخر")
+    }
+
     // ---- layers ----
 
     /** The layers, bottom first. Not in the history (like symbols); undo of a delete brings the layer back with its shapes. */
