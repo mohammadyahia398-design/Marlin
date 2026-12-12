@@ -3,11 +3,13 @@ package com.marlin.app
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -153,6 +155,63 @@ private fun arcPieces(a: Offset, b: Offset, bulge: Float): List<Triple<Offset, O
         val c2 = p1 - Offset(-sin(t1).toFloat(), cos(t1).toFloat()) * (radius * k)
         Triple(c1, c2, p1)
     }
+}
+
+/** Corner styles of the dot grid: 0 sharp (square), 1 quarter circle, 2 half circle. */
+val BOARD_CORNER_NAMES = listOf("مربعة", "ربع دائرة", "نصف دائرة")
+
+/**
+ * Rounds every corner between two straight segments: the corner is cut at 40% of the shorter side and the cut is
+ * an arc, a tangent quarter-style fillet (style 1) or a half circle (style 2). Returns new points, bulges and closing bulge.
+ */
+fun roundBoardCorners(
+    points: List<Offset>,
+    bulges: List<Float>,
+    closed: Boolean,
+    closing: Float,
+    style: Int,
+): Triple<List<Offset>, List<Float>, Float> {
+    val n = points.size
+    if (style !in 1..2 || n < 3) return Triple(points, bulges, closing)
+    fun out(i: Int): Float = if (i == n - 1) closing else bulges.getOrElse(i) { 0f }
+    val pts = ArrayList<Offset>()
+    val bl = ArrayList<Float>()
+    for (i in 0 until n) {
+        val corner = closed || i in 1 until n - 1
+        val prevI = (i - 1 + n) % n
+        val nextI = (i + 1) % n
+        val p = points[i]
+        if (corner && abs(out(prevI)) < 1e-4f && abs(out(i)) < 1e-4f) {
+            val toPrev = points[prevI] - p
+            val toNext = points[nextI] - p
+            val lp = toPrev.getDistance()
+            val ln = toNext.getDistance()
+            if (lp > 1e-3f && ln > 1e-3f) {
+                val u = toPrev / lp
+                val v = toNext / ln
+                val cross = u.x * v.y - u.y * v.x
+                val dot = u.x * v.x + u.y * v.y
+                if (abs(cross) > 1e-3f) {
+                    val d = 0.4f * min(lp, ln)
+                    val a = p + u * d
+                    val b = p + v * d
+                    val turn = PI - acos(dot.coerceIn(-1f, 1f).toDouble())
+                    val size = if (style == 1) tan(turn / 4).toFloat() else 1f
+                    val side = p - (a + b) / 2f
+                    val nrm = normalOf(a, b)
+                    val sign = if (nrm.x * side.x + nrm.y * side.y >= 0f) 1f else -1f
+                    pts.add(a)
+                    bl.add(sign * size)
+                    pts.add(b)
+                    bl.add(out(i))
+                    continue
+                }
+            }
+        }
+        pts.add(p)
+        bl.add(out(i))
+    }
+    return Triple(pts, bl.dropLast(1), bl.last())
 }
 
 /** bulges[i] belongs to the segment from points[i]; the closing segment uses [closing]. */

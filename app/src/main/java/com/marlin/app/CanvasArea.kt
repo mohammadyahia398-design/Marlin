@@ -1368,7 +1368,8 @@ private fun DrawScope.drawGrid(kind: GridKind, step: Float, angle: Float, s: Flo
 private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
     val pts = editor.boardPoints
     if (pts.isEmpty()) return
-    val open = boardContour(pts, editor.boardBulges, false, 0f)
+    val round = roundBoardCorners(pts, editor.boardBulges, false, 0f, editor.boardCorner)
+    val open = boardContour(round.first, round.second, false, 0f)
     val path = contoursToPath(listOf(open), android.graphics.Path.FillType.WINDING)
     drawPath(path.asComposePath(), SelectColor, style = Stroke(width = Dimens.strokeBold.toPx() / s))
     if (pts.size >= 3) {

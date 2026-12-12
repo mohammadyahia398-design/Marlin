@@ -285,6 +285,14 @@ class Editor {
     /** Bulge of the segment that will close the shape. */
     var boardClosing by mutableFloatStateOf(0f)
         private set
+    /** Corner style of the dot grid shapes: an index into [BOARD_CORNER_NAMES]. */
+    var boardCorner by mutableIntStateOf(0)
+        private set
+
+    fun cycleBoardCorner() {
+        boardCorner = (boardCorner + 1) % BOARD_CORNER_NAMES.size
+    }
+
     var gridStep by mutableFloatStateOf(50f)
         private set
     var gridKind by mutableStateOf(GridKind.Square)
@@ -3604,7 +3612,8 @@ class Editor {
             message = "المس نقطتين على الأقل"
             return
         }
-        val contour = boardContour(boardPoints, boardBulges, closed, if (closed) boardClosing else 0f)
+        val round = roundBoardCorners(boardPoints, boardBulges, closed, if (closed) boardClosing else 0f, boardCorner)
+        val contour = boardContour(round.first, round.second, closed, if (closed) round.third else 0f)
         val raw = contoursToPath(listOf(contour), APath.FillType.WINDING)
         val outline = if (closed) raw else strokeOutline(raw)
         if (outline.isEmpty || (closed && isSliver(outline))) {
