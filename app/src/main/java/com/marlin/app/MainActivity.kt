@@ -700,6 +700,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "warp" -> if (editor.selectedIds.isNotEmpty()) WarpDialog(editor) { dialog = null }
         "backoutline" -> if (editor.selectedIds.isNotEmpty()) BackOutlineDialog(editor) { dialog = null }
         "cutshadow" -> if (editor.selectedIds.isNotEmpty()) CutShadowDialog(editor) { dialog = null }
+        "weld" -> if (editor.selectedIds.isNotEmpty()) WeldDialog(editor) { dialog = null }
+        "extrude" -> if (editor.selectedIds.isNotEmpty()) ExtrudeDialog(editor) { dialog = null }
+        "stencil" -> if (editor.selectedIds.isNotEmpty()) StencilDialog(editor) { dialog = null }
         "lockup" -> if (editor.selectedIds.size >= 2) LockupDialog(editor) { dialog = null }
         "blend" -> if (editor.canBlend) BlendDialog(editor) { dialog = null }
         "text" -> TextDialog(

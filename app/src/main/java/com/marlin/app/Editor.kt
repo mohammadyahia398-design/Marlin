@@ -6333,6 +6333,102 @@ class Editor {
         addBehind(cut, 0xFF6B7280, "ظل مقطوع")
     }
 
+    /** The selection becomes one shape with the lowest one's paint; [gap] seals narrow openings. */
+    fun weldSelected(gap: Float) {
+        var body = selectionSilhouette() ?: return
+        if (gap > 0f) {
+            val sealed = offsetPath(body, gap / 2f, false)?.let { offsetPath(it, -gap / 2f, false) }
+            if (sealed == null) {
+                message = "تعذّر سدّ الفجوات: غيّر القيمة"
+                return
+            }
+            body = sealed
+        }
+        val ids = selectedIds.toSet()
+        val low = shapes.firstOrNull { it.id in ids } ?: return
+        val fill = low.appearance?.fills?.firstOrNull()
+        val made = customShape(
+            nextId++, body, PaintStyle.Fill, fill?.color ?: low.color,
+            if (low.appearance != null) fill?.gradient else low.gradient,
+        ).copy(layer = low.layer, name = low.name)
+        remember()
+        replaceSelection(listOf(made))
+        message = "صار المحدد شكلًا واحدًا"
+    }
+
+    /** A flat side behind the selection: the outline swept [depth] units towards [angle]. */
+    fun addExtrude(depth: Float, angle: Float) {
+        val body = selectionSilhouette() ?: return
+        val rad = Math.toRadians(angle.toDouble())
+        // Each union doubles the swept length, so 8 of them give 255 steps.
+        var step = depth / 255f
+        var swept = APath(body)
+        repeat(8) {
+            val m = Matrix()
+            m.setTranslate((step * cos(rad)).toFloat(), (step * sin(rad)).toFloat())
+            val moved = APath(swept)
+            moved.transform(m)
+            swept = safeOp(swept, moved, APath.Op.UNION) ?: run {
+                message = "تعذّر البروز: حرّك أحد الأشكال قليلًا"
+                return
+            }
+            step *= 2f
+        }
+        val side = safeOp(swept, body, APath.Op.DIFFERENCE)
+        if (side == null || side.isEmpty) {
+            message = "تعذّر البروز: غيّر العمق"
+            return
+        }
+        addBehind(side, 0xFF4B5563, "بروز")
+    }
+
+    /** Cuts [count] empty bars, evenly spread, out of every selected shape. */
+    fun cutStencil(width: Float, count: Int, angle: Float) {
+        val picked = selectedShapes
+        if (picked.isEmpty()) return
+        val box = RectF(boundsOf(picked[0].path))
+        for (s in picked.drop(1)) box.union(boundsOf(s.path))
+        val rad = Math.toRadians(angle.toDouble())
+        val across = (kotlin.math.abs(box.width() * sin(rad)) + kotlin.math.abs(box.height() * cos(rad))).toFloat()
+        val long = box.width() + box.height()
+        val bars = APath()
+        for (i in 1..count) {
+            val y = box.centerY() - across / 2f + across * i / (count + 1)
+            bars.addRect(box.centerX() - long, y - width / 2f, box.centerX() + long, y + width / 2f, APath.Direction.CW)
+        }
+        val turn = Matrix()
+        turn.setRotate(angle, box.centerX(), box.centerY())
+        bars.transform(turn)
+        val made = HashMap<Long, List<Shape>>()
+        for (s in picked) {
+            val parts = pathParts(s) { nextId++ }
+            if (parts == null) {
+                message = "تعذّر حساب شكل المحدد"
+                return
+            }
+            val cut = ArrayList<Shape>()
+            for (part in parts) {
+                val out = safeOp(part.path, bars, APath.Op.DIFFERENCE)
+                if (out == null) {
+                    message = "تعذّر القص: غيّر السماكة أو الزاوية"
+                    return
+                }
+                if (out.isEmpty) continue
+                cut += customShape(part.id, out, PaintStyle.Fill, part.color, part.gradient).copy(
+                    mix = part.mix, mask = part.mask, layer = part.layer, name = part.name, hidden = part.hidden,
+                    locked = part.locked, groups = part.groups, shadows = part.shadows,
+                )
+            }
+            val ref = if (cut.size > 1) GroupRef(newGroupId(), "ستنسل") else null
+            made[s.id] = if (ref == null) cut else cut.map { it.copy(groups = it.groups + ref) }
+        }
+        remember()
+        boxAngles = boxAngles - made.keys
+        val ids = selectedIds.flatMap { id -> made[id]?.map { it.id } ?: listOf(id) }
+        shapes = shapes.flatMap { made[it.id] ?: listOf(it) }
+        selectedIds = ids
+    }
+
     fun pathifySelected() {
         if (selectedIds.isEmpty()) return
         fun linkRef(r: GroupRef) = r.symbol != 0L || r.name == LP_GROUP || r.name == LP_INK

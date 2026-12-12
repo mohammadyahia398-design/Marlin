@@ -83,3 +83,48 @@ fun CutShadowDialog(editor: Editor, onClose: () -> Unit) {
         onCancel = onClose,
     )
 }
+
+/** «دمج الحروف»: openings up to this wide are sealed. */
+@Composable
+fun WeldDialog(editor: Editor, onClose: () -> Unit) {
+    NumberDialog(
+        title = "دمج الحروف",
+        labels = listOf("سدّ الفجوات (0 – 50)"),
+        initial = listOf("0"),
+        onOk = { v ->
+            onClose()
+            editor.weldSelected(v[0].coerceIn(0f, 50f))
+        },
+        onCancel = onClose,
+    )
+}
+
+/** «بروز 3D زائف»: how deep the flat side goes, and which way. */
+@Composable
+fun ExtrudeDialog(editor: Editor, onClose: () -> Unit) {
+    NumberDialog(
+        title = "بروز 3D زائف",
+        labels = listOf("العمق (1 – 200)", "الزاوية (0 يمين، 90 أسفل)"),
+        initial = listOf("30", "45"),
+        onOk = { v ->
+            onClose()
+            editor.addExtrude(v[0].coerceIn(1f, 200f), v[1])
+        },
+        onCancel = onClose,
+    )
+}
+
+/** «ستنسل»: empty bars across the selection. */
+@Composable
+fun StencilDialog(editor: Editor, onClose: () -> Unit) {
+    NumberDialog(
+        title = "ستنسل",
+        labels = listOf("سماكة الخط (1 – 100)", "عدد الخطوط (1 – 20)", "الزاوية (0 أفقي، 90 عمودي)"),
+        initial = listOf("10", "1", "0"),
+        onOk = { v ->
+            onClose()
+            editor.cutStencil(v[0].coerceIn(1f, 100f), v[1].toInt().coerceIn(1, 20), v[2])
+        },
+        onCancel = onClose,
+    )
+}
