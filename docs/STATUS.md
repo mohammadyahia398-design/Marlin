@@ -1,6 +1,17 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.225)
+آخر تحديث: 2026-12-12 (PATCH 0.226)
+
+## PATCH 0.226 («نقل نصوص الشريط العلوي والتشويه والشبكة والرسم البياني إلى strings.xml»؛ فوق 0.225 الأخضر)
+- versionName "0.226.$build". لم يُجرَّب البناء
+- U7: `TopBar.kt` و`Warp.kt` و`MeshCharts.kt`: كل النصوص العربية الثابتة صارت `stringResource`؛ لا تغيير في السلوك (52 نصًا)
+- بادئات الأسماء: `topbar_*` و`warp_*` و`mesh_*` و`chart_*`؛ العام الجديد: `common_cut` و`common_copy` و`common_paste` و`common_paste_in_place` (تتكرر في قائمتين في `TopBar.kt`)
+- `WARP_STYLES` صارت أزواج (معرّف نص، رقم النمط) ويُقرأ الاسم بـ `stringResource` عند الرسم
+- `TextFieldsDialog`: `okLabel` الافتراضي صار `common_ok`
+- نص بمتغير: `topbar_project_name` (`%1$s`)؛ ونصان فيهما `%` بلا متغير (`warp_strength` و`chart_gap`) بـ `formatted="false"`
+- أُضيف `common_convert_to_shapes` («تحويل إلى أشكال») ولم يُستعمل بعد: يتكرر في `Brushes.kt` و`EffectsDialog.kt` وسيُستعمل عند نقلهما
+- لم يُنفَّذ: `Distort.kt` (32 نصًا؛ ليس Composable فيحتاج قراءة تصميمه) وبقية الملفات (نحو 1840 نصًا)
+- الخطوة التالية: متابعة U7 بعد قراءة تصميم `Distort.kt`
 
 ## PATCH 0.225 («نقل نصوص شاشة المشاريع ونافذة المظهر إلى strings.xml»؛ فوق 0.224 الأخضر)
 - versionName "0.225.$build". لم يُجرَّب البناء

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /**
@@ -47,12 +48,12 @@ fun TopBar(
     Searchable(
         "",
         listOf(
-            MenuEntry("تراجع", editor.canUndo) { editor.undo() },
-            MenuEntry("إعادة", editor.canRedo) { editor.redo() },
-            MenuEntry("قص", hasSel) { editor.cutSelected() },
-            MenuEntry("نسخ", hasSel) { editor.copySelected() },
-            MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
-            MenuEntry("لصق في المكان", editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
+            MenuEntry(stringResource(R.string.topbar_undo), editor.canUndo) { editor.undo() },
+            MenuEntry(stringResource(R.string.topbar_redo), editor.canRedo) { editor.redo() },
+            MenuEntry(stringResource(R.string.common_cut), hasSel) { editor.cutSelected() },
+            MenuEntry(stringResource(R.string.common_copy), hasSel) { editor.copySelected() },
+            MenuEntry(stringResource(R.string.common_paste), editor.canPaste) { editor.pasteClip() },
+            MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
         ),
     )
     OnDark {
@@ -63,28 +64,28 @@ fun TopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Capsule {
-                    IconTap(LucideR.drawable.lucide_ic_chevron_left, "رجوع", onClick = onBack)
-                    IconTap(LucideR.drawable.lucide_ic_layers, "اللوحة", active = panelOpen, onClick = {
+                    IconTap(LucideR.drawable.lucide_ic_chevron_left, stringResource(R.string.topbar_back), onClick = onBack)
+                    IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, onClick = {
                         editor.selectTool(Tool.Select)
                         open("layers")
                     })
-                    IconTap(LucideR.drawable.lucide_ic_eye_off, "إخفاء", onClick = onHide)
+                    IconTap(LucideR.drawable.lucide_ic_eye_off, stringResource(R.string.topbar_hide), onClick = onHide)
                     Box {
-                        IconTap(R.drawable.ic_marlin_wrench, "أدوات", onClick = { toolsOpen = true })
+                        IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true })
                         ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
                     }
                     Box {
-                        IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { moreOpen = true })
+                        IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { moreOpen = true })
                         PopMenu(
                             moreOpen,
                             listOf(
-                                MenuEntry("اسم المشروع: $projectName") { onRename() },
-                                MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
-                                MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
-                                MenuEntry("لصق", editor.canPaste) { editor.pasteClip() },
-                                MenuEntry("لصق في المكان", editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
-                                MenuEntry(if (editor.showDims) "إخفاء المقاسات" else "إظهار المقاسات") { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
-                                MenuEntry("مساعدة") { open("help") },
+                                MenuEntry(stringResource(R.string.topbar_project_name, projectName)) { onRename() },
+                                MenuEntry(stringResource(R.string.common_cut), hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
+                                MenuEntry(stringResource(R.string.common_copy), hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
+                                MenuEntry(stringResource(R.string.common_paste), editor.canPaste) { editor.pasteClip() },
+                                MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
+                                MenuEntry(if (editor.showDims) stringResource(R.string.topbar_hide_dims) else stringResource(R.string.topbar_show_dims)) { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
+                                MenuEntry(stringResource(R.string.topbar_help)) { open("help") },
                             ),
                         ) { moreOpen = false }
                     }

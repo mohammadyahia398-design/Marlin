@@ -12,9 +12,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 
 /** Group warp styles: the label and the envelope style it runs. */
-private val WARP_STYLES = listOf("قوس" to 1, "موجة" to 5, "علم" to 2, "انتفاخ" to 3)
+private val WARP_STYLES = listOf(R.string.warp_style_arc to 1, R.string.warp_style_wave to 5, R.string.warp_style_flag to 2, R.string.warp_style_bulge to 3)
 
 /** «تشويه جماعي»: the whole selection bends as one block, shown live behind the dialog. */
 @Composable
@@ -26,19 +27,19 @@ fun WarpDialog(editor: Editor, onClose: () -> Unit) {
     LaunchedEffect(style, bend) { editor.previewWarp(style, amount()) }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("تشويه جماعي", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.warp_title), fontSize = Dimens.textTitle) },
         text = {
             Column {
                 ScrollRow(Modifier.fillMaxWidth()) {
-                    for ((label, id) in WARP_STYLES) {
-                        SoftChip(selected = style == id, onClick = { style = id }, label = { Text(label) })
+                    for ((labelRes, id) in WARP_STYLES) {
+                        SoftChip(selected = style == id, onClick = { style = id }, label = { Text(stringResource(labelRes)) })
                     }
                 }
                 SoftNumberField(
                     value = bend,
                     onValueChange = { bend = it.take(4) },
                     range = -100f..100f,
-                    label = { Text("القوة %") },
+                    label = { Text(stringResource(R.string.warp_strength)) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
             }
@@ -48,9 +49,9 @@ fun WarpDialog(editor: Editor, onClose: () -> Unit) {
                 val v = amount()
                 onClose()
                 editor.warpSelected(style, v)
-            }) { Text("موافق") }
+            }) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -58,8 +59,8 @@ fun WarpDialog(editor: Editor, onClose: () -> Unit) {
 @Composable
 fun BackOutlineDialog(editor: Editor, onClose: () -> Unit) {
     NumberDialog(
-        title = "حد خارجي",
-        labels = listOf("السماكة (1 – 100)"),
+        title = stringResource(R.string.warp_outline_title),
+        labels = listOf(stringResource(R.string.warp_outline_thickness)),
         initial = listOf("16"),
         onOk = { v ->
             onClose()
@@ -73,8 +74,8 @@ fun BackOutlineDialog(editor: Editor, onClose: () -> Unit) {
 @Composable
 fun CutShadowDialog(editor: Editor, onClose: () -> Unit) {
     NumberDialog(
-        title = "ظل مقطوع",
-        labels = listOf("المسافة (1 – 200)", "الزاوية (0 يمين، 90 أسفل)"),
+        title = stringResource(R.string.warp_cut_shadow_title),
+        labels = listOf(stringResource(R.string.warp_cut_shadow_distance), stringResource(R.string.warp_angle_right_down)),
         initial = listOf("20", "45"),
         onOk = { v ->
             onClose()
@@ -88,8 +89,8 @@ fun CutShadowDialog(editor: Editor, onClose: () -> Unit) {
 @Composable
 fun WeldDialog(editor: Editor, onClose: () -> Unit) {
     NumberDialog(
-        title = "دمج الحروف",
-        labels = listOf("سدّ الفجوات (0 – 50)"),
+        title = stringResource(R.string.warp_weld_title),
+        labels = listOf(stringResource(R.string.warp_weld_gaps)),
         initial = listOf("0"),
         onOk = { v ->
             onClose()
@@ -103,8 +104,8 @@ fun WeldDialog(editor: Editor, onClose: () -> Unit) {
 @Composable
 fun ExtrudeDialog(editor: Editor, onClose: () -> Unit) {
     NumberDialog(
-        title = "بروز 3D زائف",
-        labels = listOf("العمق (1 – 200)", "الزاوية (0 يمين، 90 أسفل)"),
+        title = stringResource(R.string.warp_extrude_title),
+        labels = listOf(stringResource(R.string.warp_extrude_depth), stringResource(R.string.warp_angle_right_down)),
         initial = listOf("30", "45"),
         onOk = { v ->
             onClose()
@@ -118,8 +119,8 @@ fun ExtrudeDialog(editor: Editor, onClose: () -> Unit) {
 @Composable
 fun StencilDialog(editor: Editor, onClose: () -> Unit) {
     NumberDialog(
-        title = "ستنسل",
-        labels = listOf("سماكة الخط (1 – 100)", "عدد الخطوط (1 – 20)", "الزاوية (0 أفقي، 90 عمودي)"),
+        title = stringResource(R.string.warp_stencil_title),
+        labels = listOf(stringResource(R.string.warp_stencil_thickness), stringResource(R.string.warp_stencil_count), stringResource(R.string.warp_stencil_angle)),
         initial = listOf("10", "1", "0"),
         onOk = { v ->
             onClose()

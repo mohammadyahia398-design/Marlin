@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.cos
@@ -233,7 +234,7 @@ fun TextFieldsDialog(
     initial: List<String>,
     onOk: (List<String>) -> Unit,
     onCancel: () -> Unit,
-    okLabel: String = "موافق",
+    okLabel: String = stringResource(R.string.common_ok),
     error: String? = null,
 ) {
     val texts = remember { mutableStateListOf<String>().apply { addAll(initial) } }
@@ -255,21 +256,21 @@ fun TextFieldsDialog(
             }
         },
         confirmButton = { SoftButton(onClick = { onOk(texts.toList()) }) { Text(okLabel) } },
-        dismissButton = { SoftButton(onClick = onCancel) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
 @Composable
 fun MeshDialog(editor: Editor, onClose: () -> Unit) {
     TextFieldsDialog(
-        title = "تدرج الشبكة",
+        title = stringResource(R.string.mesh_title),
         labels = listOf(
-            "الصفوف (1 إلى 20)",
-            "الأعمدة (1 إلى 20)",
-            "لون أعلى اليسار (HEX)",
-            "لون أعلى اليمين (HEX)",
-            "لون أسفل اليسار (HEX)",
-            "لون أسفل اليمين (HEX)",
+            stringResource(R.string.mesh_rows),
+            stringResource(R.string.mesh_cols),
+            stringResource(R.string.mesh_color_tl),
+            stringResource(R.string.mesh_color_tr),
+            stringResource(R.string.mesh_color_bl),
+            stringResource(R.string.mesh_color_br),
         ),
         initial = listOf("10", "10", "#F59E0B", "#EF4444", "#3B82F6", "#10B981"),
         onOk = { t ->
@@ -277,23 +278,23 @@ fun MeshDialog(editor: Editor, onClose: () -> Unit) {
             editor.applyMesh(t)
         },
         onCancel = onClose,
-        okLabel = "تحويل إلى خلايا",
+        okLabel = stringResource(R.string.mesh_apply),
     )
 }
 
 @Composable
 fun ChartDialog(editor: Editor, onClose: () -> Unit) {
     TextFieldsDialog(
-        title = "رسم بياني",
+        title = stringResource(R.string.chart_title),
         labels = listOf(
-            "النوع: 1 أعمدة، 2 خطوط، 3 دائري",
-            "القيم (بفاصلة أو مسافة)",
-            "العرض",
-            "الارتفاع",
-            "تباعد الأعمدة (%)",
-            "الألوان HEX (بفاصلة)",
-            "التسميات (بفاصلة، اختياري)",
-            "الأرقام والمقياس (1 نعم، 0 لا)",
+            stringResource(R.string.chart_type),
+            stringResource(R.string.chart_values),
+            stringResource(R.string.chart_width),
+            stringResource(R.string.chart_height),
+            stringResource(R.string.chart_gap),
+            stringResource(R.string.chart_colors),
+            stringResource(R.string.chart_names),
+            stringResource(R.string.chart_numbers),
         ),
         initial = listOf("1", "40, 70, 55, 90, 30", "400", "300", "30", CHART_COLORS.joinToString(", "), "", "1"),
         onOk = { t ->
@@ -301,6 +302,6 @@ fun ChartDialog(editor: Editor, onClose: () -> Unit) {
             editor.applyChart(t)
         },
         onCancel = onClose,
-        okLabel = "إنشاء",
+        okLabel = stringResource(R.string.chart_create),
     )
 }

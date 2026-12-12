@@ -161,4 +161,57 @@
     <string name="appearance_ends">النهايات</string>
     <string name="appearance_dash">طول الشرطة (0 = خط متصل)</string>
     <string name="appearance_gap">المسافة بين الشرطات</string>
+    <string name="common_cut">قص</string>
+    <string name="common_copy">نسخ</string>
+    <string name="common_paste">لصق</string>
+    <string name="common_paste_in_place">لصق في المكان</string>
+    <string name="topbar_undo">تراجع</string>
+    <string name="topbar_redo">إعادة</string>
+    <string name="topbar_back">رجوع</string>
+    <string name="topbar_layers">اللوحة</string>
+    <string name="topbar_hide">إخفاء</string>
+    <string name="topbar_tools">أدوات</string>
+    <string name="topbar_more">المزيد</string>
+    <string name="topbar_project_name">اسم المشروع: %1$s</string>
+    <string name="topbar_hide_dims">إخفاء المقاسات</string>
+    <string name="topbar_show_dims">إظهار المقاسات</string>
+    <string name="topbar_help">مساعدة</string>
+    <string name="warp_style_arc">قوس</string>
+    <string name="warp_style_wave">موجة</string>
+    <string name="warp_style_flag">علم</string>
+    <string name="warp_style_bulge">انتفاخ</string>
+    <string name="warp_title">تشويه جماعي</string>
+    <string name="warp_strength" formatted="false">القوة %</string>
+    <string name="warp_outline_title">حد خارجي</string>
+    <string name="warp_outline_thickness">السماكة (1 – 100)</string>
+    <string name="warp_cut_shadow_title">ظل مقطوع</string>
+    <string name="warp_cut_shadow_distance">المسافة (1 – 200)</string>
+    <string name="warp_angle_right_down">الزاوية (0 يمين، 90 أسفل)</string>
+    <string name="warp_weld_title">دمج الحروف</string>
+    <string name="warp_weld_gaps">سدّ الفجوات (0 – 50)</string>
+    <string name="warp_extrude_title">بروز 3D زائف</string>
+    <string name="warp_extrude_depth">العمق (1 – 200)</string>
+    <string name="warp_stencil_title">ستنسل</string>
+    <string name="warp_stencil_thickness">سماكة الخط (1 – 100)</string>
+    <string name="warp_stencil_count">عدد الخطوط (1 – 20)</string>
+    <string name="warp_stencil_angle">الزاوية (0 أفقي، 90 عمودي)</string>
+    <string name="mesh_title">تدرج الشبكة</string>
+    <string name="mesh_rows">الصفوف (1 إلى 20)</string>
+    <string name="mesh_cols">الأعمدة (1 إلى 20)</string>
+    <string name="mesh_color_tl">لون أعلى اليسار (HEX)</string>
+    <string name="mesh_color_tr">لون أعلى اليمين (HEX)</string>
+    <string name="mesh_color_bl">لون أسفل اليسار (HEX)</string>
+    <string name="mesh_color_br">لون أسفل اليمين (HEX)</string>
+    <string name="mesh_apply">تحويل إلى خلايا</string>
+    <string name="chart_title">رسم بياني</string>
+    <string name="chart_type">النوع: 1 أعمدة، 2 خطوط، 3 دائري</string>
+    <string name="chart_values">القيم (بفاصلة أو مسافة)</string>
+    <string name="chart_width">العرض</string>
+    <string name="chart_height">الارتفاع</string>
+    <string name="chart_gap" formatted="false">تباعد الأعمدة (%)</string>
+    <string name="chart_colors">الألوان HEX (بفاصلة)</string>
+    <string name="chart_names">التسميات (بفاصلة، اختياري)</string>
+    <string name="chart_numbers">الأرقام والمقياس (1 نعم، 0 لا)</string>
+    <string name="chart_create">إنشاء</string>
+    <string name="common_convert_to_shapes">تحويل إلى أشكال</string>
 </resources>
