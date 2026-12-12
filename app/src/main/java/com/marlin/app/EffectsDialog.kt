@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,7 +85,7 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
     }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("ظل وتوهج", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.effects_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -93,27 +94,28 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
                         for (k in FxKind.entries) {
                             SoftButton(onClick = { rows[i] = r.copy(kind = k) }) {
-                                Text(if (r.kind == k) "✓ ${k.label}" else k.label, fontSize = Dimens.textRead)
+                                val name = stringResource(k.labelRes)
+                                Text(if (r.kind == k) "✓ $name" else name, fontSize = Dimens.textRead)
                             }
                         }
                     }
                     if (r.kind != FxKind.Outer) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                            FxField("إزاحة X", r.dx, Modifier.weight(1f), { bad = false; rows[i] = r.copy(dx = it) })
-                            FxField("إزاحة Y", r.dy, Modifier.weight(1f), { bad = false; rows[i] = r.copy(dy = it) })
+                            FxField(stringResource(R.string.effects_dx), r.dx, Modifier.weight(1f), { bad = false; rows[i] = r.copy(dx = it) })
+                            FxField(stringResource(R.string.effects_dy), r.dy, Modifier.weight(1f), { bad = false; rows[i] = r.copy(dy = it) })
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                        FxField("تمويه", r.blur, Modifier.weight(1f), { bad = false; rows[i] = r.copy(blur = it) })
-                        FxField("شفافية %", r.opacity, Modifier.weight(1f), { bad = false; rows[i] = r.copy(opacity = it) })
+                        FxField(stringResource(R.string.effects_blur), r.blur, Modifier.weight(1f), { bad = false; rows[i] = r.copy(blur = it) })
+                        FxField(stringResource(R.string.effects_opacity), r.opacity, Modifier.weight(1f), { bad = false; rows[i] = r.copy(opacity = it) })
                     }
-                    FxField("اللون #RRGGBB", r.hex, Modifier.fillMaxWidth(), { bad = false; rows[i] = r.copy(hex = it) }, hex = true)
-                    SoftButton(onClick = { rows.removeAt(i) }) { Text("حذف هذا التأثير", fontSize = Dimens.textRead) }
+                    FxField(stringResource(R.string.effects_hex), r.hex, Modifier.fillMaxWidth(), { bad = false; rows[i] = r.copy(hex = it) }, hex = true)
+                    SoftButton(onClick = { rows.removeAt(i) }) { Text(stringResource(R.string.effects_remove), fontSize = Dimens.textRead) }
                 }
                 if (rows.size < SHADOWS_MAX) {
-                    SoftButton(onClick = { rows.add(newRow()) }) { Text("+ إضافة تأثير") }
+                    SoftButton(onClick = { rows.add(newRow()) }) { Text(stringResource(R.string.effects_add)) }
                 }
-                if (bad) Text("أدخل أرقامًا وألوانًا صحيحة", color = Soft.danger, fontSize = Dimens.textRead)
+                if (bad) Text(stringResource(R.string.effects_bad), color = Soft.danger, fontSize = Dimens.textRead)
             }
         },
         confirmButton = {
@@ -127,9 +129,9 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
                         editor.applyShadows(parsed.filterNotNull())
                     }
                 },
-            ) { Text("موافق") }
+            ) { Text(stringResource(R.string.common_ok)) }
         },
-        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -138,8 +140,8 @@ fun ShadowDialog(editor: Editor, onClose: () -> Unit) {
 fun BlendDialog(editor: Editor, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { editor.clearBlendPreview() } }
     NumberDialog(
-        title = "تمازج (Blend)",
-        labels = listOf("عدد الخطوات (1 – $BLEND_MAX)", "انحناء المسار % (0 = مستقيم، سالب = الجهة الأخرى)"),
+        title = stringResource(R.string.blend_title),
+        labels = listOf(stringResource(R.string.blend_steps, BLEND_MAX), stringResource(R.string.blend_curve)),
         initial = listOf("5", "0"),
         onOk = { v ->
             onClose()
@@ -147,6 +149,6 @@ fun BlendDialog(editor: Editor, onClose: () -> Unit) {
         },
         onCancel = onClose,
         onChange = { editor.previewBlendSteps(it) },
-        okLabel = "تحويل إلى أشكال",
+        okLabel = stringResource(R.string.common_convert_to_shapes),
     )
 }

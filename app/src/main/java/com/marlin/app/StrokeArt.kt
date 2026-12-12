@@ -2,6 +2,7 @@ package com.marlin.app
 
 import android.graphics.PathMeasure
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.PI
@@ -181,13 +182,13 @@ fun arrowParts(s: Shape, v: List<Float>, newId: () -> Long): List<Shape>? {
 fun WidthDialog(editor: Editor, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { editor.clearPreview() } }
     NumberDialog(
-        title = "عرض متغير",
+        title = stringResource(R.string.width_title),
         labels = listOf(
-            "النوع: 1 عدسة، 2 خطي، 3 موجات",
-            "العرض الأقصى (للعدسة والموجات)",
-            "العرض عند البداية",
-            "العرض عند النهاية",
-            "عدد الموجات (للنوع 3)",
+            stringResource(R.string.width_type),
+            stringResource(R.string.width_max),
+            stringResource(R.string.width_start),
+            stringResource(R.string.width_end),
+            stringResource(R.string.width_waves),
         ),
         initial = listOf("1", "30", "2", "2", "3"),
         onOk = { v ->
@@ -196,7 +197,7 @@ fun WidthDialog(editor: Editor, onClose: () -> Unit) {
         },
         onCancel = onClose,
         onChange = { editor.previewWidth(it) },
-        okLabel = "تطبيق",
+        okLabel = stringResource(R.string.common_apply),
     )
 }
 
@@ -204,12 +205,12 @@ fun WidthDialog(editor: Editor, onClose: () -> Unit) {
 fun ArrowDialog(editor: Editor, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { editor.clearGridPreview() } }
     NumberDialog(
-        title = "رؤوس أسهم",
+        title = stringResource(R.string.arrow_title),
         labels = listOf(
-            "الطرف: 1 النهاية، 2 البداية، 3 الطرفان",
-            "الشكل: 1 مثلث، 2 سهم بحزّ، 3 دائرة، 4 مربع، 5 معين، 6 شريط",
-            "الحجم (%)",
-            "تقصير الخط تحت الرأس (1 نعم، 0 لا)",
+            stringResource(R.string.arrow_end),
+            stringResource(R.string.arrow_shape),
+            stringResource(R.string.common_size_percent),
+            stringResource(R.string.arrow_shorten),
         ),
         initial = listOf("1", "1", "150", "1"),
         onOk = { v ->
@@ -218,6 +219,6 @@ fun ArrowDialog(editor: Editor, onClose: () -> Unit) {
         },
         onCancel = onClose,
         onChange = { editor.previewArrows(it) },
-        okLabel = "تطبيق",
+        okLabel = stringResource(R.string.common_apply),
     )
 }

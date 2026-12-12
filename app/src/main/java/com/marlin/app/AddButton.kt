@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +36,7 @@ fun AddButton(open: (String) -> Unit) {
     Box {
         OnDark {
             Box(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
-                IconTap(LucideR.drawable.lucide_ic_plus, "إضافة", onClick = { menu = true })
+                IconTap(LucideR.drawable.lucide_ic_plus, stringResource(R.string.add_button), onClick = { menu = true })
             }
         }
         PopMenu(menu, addShapeEntries(open)) { menu = false }

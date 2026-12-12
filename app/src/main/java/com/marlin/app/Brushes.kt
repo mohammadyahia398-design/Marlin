@@ -3,6 +3,7 @@ package com.marlin.app
 import android.graphics.Matrix
 import android.graphics.PathMeasure
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.DisposableEffect
 import java.util.Random
 import kotlin.math.atan2
@@ -170,18 +171,18 @@ fun brushArt(
 fun BrushDialog(editor: Editor, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { editor.clearGridPreview() } }
     NumberDialog(
-        title = "فرشاة على مسار",
+        title = stringResource(R.string.brush_title),
         labels = listOf(
-            "النوع: 1 نثر، 2 مُنحنٍ على المسار",
-            "الحجم (%)",
-            "التباعد (للنثر)",
-            "التكرار (للمُنحني، 0 = تلقائي)",
-            "تدوير مع اتجاه المسار (1 نعم، 0 لا)",
-            "إزاحة عن المسار",
-            "عشوائية الحجم (%)",
-            "رقم العشوائية",
-            "حذف النمط الأصلي (1 نعم، 0 لا)",
-            "حذف المسار الأصلي (1 نعم، 0 لا)",
+            stringResource(R.string.brush_type),
+            stringResource(R.string.common_size_percent),
+            stringResource(R.string.brush_spacing),
+            stringResource(R.string.brush_repeat),
+            stringResource(R.string.brush_rotate),
+            stringResource(R.string.brush_offset),
+            stringResource(R.string.brush_jitter),
+            stringResource(R.string.brush_seed),
+            stringResource(R.string.brush_del_pattern),
+            stringResource(R.string.brush_del_path),
         ),
         initial = listOf("1", "100", fmt(editor.brushSpacing()), "0", "1", "0", "0", "1", "1", "0"),
         onOk = { v ->
@@ -190,6 +191,6 @@ fun BrushDialog(editor: Editor, onClose: () -> Unit) {
         },
         onCancel = onClose,
         onChange = { editor.previewBrush(it) },
-        okLabel = "تحويل إلى أشكال",
+        okLabel = stringResource(R.string.common_convert_to_shapes),
     )
 }

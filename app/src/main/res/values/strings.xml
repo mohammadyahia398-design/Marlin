@@ -345,4 +345,42 @@
     <string name="corner_sharp">حادة</string>
     <string name="corner_apply_all">تطبيق على الكل</string>
     <string name="corner_close_panel">إغلاق اللوحة</string>
+    <string name="effects_kind_drop">ظل ساقط</string>
+    <string name="effects_kind_outer">توهج خارجي</string>
+    <string name="effects_kind_inner">توهج داخلي</string>
+    <string name="effects_title">ظل وتوهج</string>
+    <string name="effects_dx">إزاحة X</string>
+    <string name="effects_dy">إزاحة Y</string>
+    <string name="effects_blur">تمويه</string>
+    <string name="effects_opacity" formatted="false">شفافية %</string>
+    <string name="effects_hex">اللون #RRGGBB</string>
+    <string name="effects_remove">حذف هذا التأثير</string>
+    <string name="effects_add">+ إضافة تأثير</string>
+    <string name="effects_bad">أدخل أرقامًا وألوانًا صحيحة</string>
+    <string name="blend_title">تمازج (Blend)</string>
+    <string name="blend_steps">عدد الخطوات (1 – %1$d)</string>
+    <string name="blend_curve" formatted="false">انحناء المسار % (0 = مستقيم، سالب = الجهة الأخرى)</string>
+    <string name="width_title">عرض متغير</string>
+    <string name="width_type">النوع: 1 عدسة، 2 خطي، 3 موجات</string>
+    <string name="width_max">العرض الأقصى (للعدسة والموجات)</string>
+    <string name="width_start">العرض عند البداية</string>
+    <string name="width_end">العرض عند النهاية</string>
+    <string name="width_waves">عدد الموجات (للنوع 3)</string>
+    <string name="arrow_title">رؤوس أسهم</string>
+    <string name="arrow_end">الطرف: 1 النهاية، 2 البداية، 3 الطرفان</string>
+    <string name="arrow_shape">الشكل: 1 مثلث، 2 سهم بحزّ، 3 دائرة، 4 مربع، 5 معين، 6 شريط</string>
+    <string name="arrow_shorten">تقصير الخط تحت الرأس (1 نعم، 0 لا)</string>
+    <string name="common_size_percent" formatted="false">الحجم (%)</string>
+    <string name="common_apply">تطبيق</string>
+    <string name="brush_title">فرشاة على مسار</string>
+    <string name="brush_type">النوع: 1 نثر، 2 مُنحنٍ على المسار</string>
+    <string name="brush_spacing">التباعد (للنثر)</string>
+    <string name="brush_repeat">التكرار (للمُنحني، 0 = تلقائي)</string>
+    <string name="brush_rotate">تدوير مع اتجاه المسار (1 نعم، 0 لا)</string>
+    <string name="brush_offset">إزاحة عن المسار</string>
+    <string name="brush_jitter" formatted="false">عشوائية الحجم (%)</string>
+    <string name="brush_seed">رقم العشوائية</string>
+    <string name="brush_del_pattern">حذف النمط الأصلي (1 نعم، 0 لا)</string>
+    <string name="brush_del_path">حذف المسار الأصلي (1 نعم، 0 لا)</string>
+    <string name="add_button">إضافة</string>
 </resources>

@@ -1,6 +1,16 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.230)
+آخر تحديث: 2026-12-12 (PATCH 0.231)
+
+## PATCH 0.231 («نقل نصوص EffectsDialog وStrokeArt وBrushes وتسميات FxKind إلى strings.xml»؛ فوق 0.230 الأخضر)
+- versionName "0.231.$build". لم يُجرَّب البناء
+- U7: `EffectsDialog.kt` (حوارا الظل والتوهج والتمازج) و`StrokeArt.kt` (العرض المتغير ورؤوس الأسهم) و`Brushes.kt` (فرشاة على مسار) و`AddButton.kt` («إضافة» فقط): صارت `stringResource`؛ لا تغيير في السلوك؛ 38 نصًا جديدًا في `strings.xml`
+- `FxKind` في `Effects.kt` صار فيه `labelRes: Int` بدل `label: String`؛ لا أحد غير `EffectsDialog.kt` يقرأ `label`
+- `blend_steps` بمتغير `%1$d` (`BLEND_MAX`)؛ نصوص فيها `%` بلا متغير (`effects_opacity` و`blend_curve` و`common_size_percent` و`brush_jitter`) بـ `formatted="false"`
+- مُعاد الاستعمال: `common_ok` و`common_cancel` و`common_convert_to_shapes`؛ جديد عام: `common_apply` و`common_size_percent`
+- أسماء جديدة: `effects_*` و`blend_*` و`width_*` و`arrow_*` و`brush_*` و`add_button`
+- لم يُنفَّذ: تسميات `MenuEntry` الاثنتا عشرة في `AddButton.kt` («مستطيل» وغيرها): مفاتيح أيقونات في `Icons.kt` و`plainName`؛ تنتظر تصميم فصل مفتاح الأيقونة عن الاسم المعروض مع `ToolsMenu.kt` و`SelectionMenus.kt`
+- الخطوة التالية: `Bars.kt` (76 نصًا) وحدها؛ ثم `ToolRail.kt` ثم `LayersPanel.kt`
 
 ## PATCH 0.230 («نقل نصوص Lockup وMixModes وScene3D وCornerPanel إلى strings.xml»؛ فوق 0.229 الأخضر)
 - versionName "0.230.$build". لم يُجرَّب البناء

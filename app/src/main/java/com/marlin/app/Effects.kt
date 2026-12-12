@@ -14,10 +14,10 @@ import android.graphics.Path as APath
 /** Most shadows and glows one shape can carry. */
 const val SHADOWS_MAX = 4
 
-enum class FxKind(val label: String) {
-    Drop("ظل ساقط"),
-    Outer("توهج خارجي"),
-    Inner("توهج داخلي"),
+enum class FxKind(val labelRes: Int) {
+    Drop(R.string.effects_kind_drop),
+    Outer(R.string.effects_kind_outer),
+    Inner(R.string.effects_kind_inner),
 }
 
 /** One shadow or glow. [color] is ARGB (its alpha is the opacity); a glow ignores the offset. */
