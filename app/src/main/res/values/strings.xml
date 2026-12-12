@@ -245,4 +245,28 @@
     <string name="effect_perspective_title">منظور (Perspective)</string>
     <string name="effect_perspective_name">المنظور</string>
     <string name="effect_failed">تعذّر %1$s</string>
+    <string name="rotate_lock_zoom">قفل التكبير</string>
+    <string name="rotate_lock_angle">قفل الزاوية</string>
+    <string name="command_search_title">بحث الأوامر</string>
+    <string name="command_search_empty">أوامر الشكل تظهر بعد تحديده</string>
+    <string name="gamut_inside">داخل نطاق الطباعة CMYK (تقريبي)</string>
+    <string name="gamut_outside">خارج نطاق الطباعة CMYK: يطبع أهدأ (تقريبي)</string>
+    <string name="gamut_nearest">أقرب لون قابل للطباعة</string>
+    <string name="preview_title">معاينة مصغرة</string>
+    <string name="preview_image_desc">معاينة بحجم %1$s</string>
+    <string name="slider_width">السُمك</string>
+    <string name="slider_size">الحجم</string>
+    <string name="slider_opacity">الشفافية</string>
+    <string name="gradient_mid_title" formatted="false">نقاط وسطية (الموضع من 0 إلى 100 %)</string>
+    <string name="gradient_position" formatted="false">الموضع %</string>
+    <string name="gradient_add_stop">+ نقطة</string>
+    <string name="picker_circle">دائرة</string>
+    <string name="picker_square">مربع</string>
+    <string name="picker_triangle">مثلث</string>
+    <string name="picker_brightness">السطوع</string>
+    <string name="picker_hue">الصبغة</string>
+    <string name="newlook_title">الشكل الجديد</string>
+    <string name="newlook_filled">مملوء</string>
+    <string name="newlook_frame_only">إطار فقط</string>
+    <string name="newlook_border_width">سمك الإطار</string>
 </resources>

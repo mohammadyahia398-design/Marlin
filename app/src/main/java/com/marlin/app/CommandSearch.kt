@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -53,8 +54,8 @@ fun CommandSearch(onClose: () -> Unit) {
         .sortedBy { plainName(it.entry.label) }
     SoftDialog(
         onDismissRequest = onClose,
-        confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
-        title = { Text("بحث الأوامر") },
+        confirmButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_close)) } },
+        title = { Text(stringResource(R.string.command_search_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                 SoftField(
@@ -63,7 +64,7 @@ fun CommandSearch(onClose: () -> Unit) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text("أوامر الشكل تظهر بعد تحديده", fontSize = Dimens.textRead)
+                Text(stringResource(R.string.command_search_empty), fontSize = Dimens.textRead)
                 LazyColumn(Modifier.height(Dimens.searchListHeight)) {
                     items(found) { c ->
                         Row(

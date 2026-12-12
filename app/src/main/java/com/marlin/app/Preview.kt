@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -46,7 +47,7 @@ fun PreviewDialog(shapes: List<Shape>, onClose: () -> Unit) {
     }
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("معاينة مصغرة", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.preview_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 for (back in listOf(Color.White, Palette.gray900)) {
@@ -63,7 +64,7 @@ fun PreviewDialog(shapes: List<Shape>, onClose: () -> Unit) {
                         PreviewSizes.forEachIndexed { i, dp ->
                             Box(Modifier.size(dp.dp), contentAlignment = Alignment.Center) {
                                 images[i]?.let {
-                                    Image(it, contentDescription = "معاينة بحجم $dp", contentScale = ContentScale.Fit, modifier = Modifier.size(dp.dp))
+                                    Image(it, contentDescription = stringResource(R.string.preview_image_desc, dp), contentScale = ContentScale.Fit, modifier = Modifier.size(dp.dp))
                                 }
                             }
                         }
@@ -71,6 +72,6 @@ fun PreviewDialog(shapes: List<Shape>, onClose: () -> Unit) {
                 }
             }
         },
-        confirmButton = { SoftButton(onClick = onClose) { Text("إغلاق") } },
+        confirmButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.common_close)) } },
     )
 }

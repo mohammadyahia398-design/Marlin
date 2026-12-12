@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -53,9 +54,9 @@ fun nearestPrintable(c: Long): Long {
 fun GamutRow(color: Long?, onPick: (Long) -> Unit) {
     if (color == null) return
     if (!outOfPrint(color)) {
-        Text("داخل نطاق الطباعة CMYK (تقريبي)", fontSize = Dimens.textRead, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4))
+        Text(stringResource(R.string.gamut_inside), fontSize = Dimens.textRead, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4))
     } else {
-        Text("خارج نطاق الطباعة CMYK: يطبع أهدأ (تقريبي)", fontSize = Dimens.textRead, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4))
-        SoftButton(onClick = { onPick(nearestPrintable(color)) }) { Text("أقرب لون قابل للطباعة") }
+        Text(stringResource(R.string.gamut_outside), fontSize = Dimens.textRead, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4))
+        SoftButton(onClick = { onPick(nearestPrintable(color)) }) { Text(stringResource(R.string.gamut_nearest)) }
     }
 }

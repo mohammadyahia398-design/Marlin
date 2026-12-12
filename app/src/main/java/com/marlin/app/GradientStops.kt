@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -62,7 +63,7 @@ fun midsFrom(rows: List<MidRow>, alpha: Long): List<GradStop>? {
 /** Middle stops of a gradient: add, remove and edit them. */
 @Composable
 fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
-    Text("نقاط وسطية (الموضع من 0 إلى 100 %)", fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
+    Text(stringResource(R.string.gradient_mid_title), fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad4))
     rows.forEach { row ->
         Row(
             Modifier.fillMaxWidth(),
@@ -72,7 +73,7 @@ fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
             SoftField(
                 value = row.pos,
                 onValueChange = { row.pos = it.take(5) },
-                label = { Text("الموضع %") },
+                label = { Text(stringResource(R.string.gradient_position)) },
                 singleLine = true,
                 isError = stopNumber(row.pos)?.let { it !in 0f..100f } ?: true,
                 modifier = Modifier.weight(1f).padding(vertical = Dimens.pad4),
@@ -85,11 +86,11 @@ fun MidStopsEditor(rows: SnapshotStateList<MidRow>) {
                 isError = parseHex(row.hex) == null,
                 modifier = Modifier.weight(1.3f).padding(vertical = Dimens.pad4),
             )
-            SoftButton(onClick = { rows.remove(row) }) { Text("حذف") }
+            SoftButton(onClick = { rows.remove(row) }) { Text(stringResource(R.string.common_delete)) }
         }
     }
     SoftButton(
         enabled = rows.size < GRAD_MIDS_MAX,
         onClick = { rows.add(MidRow("50", "#FFFFFF")) },
-    ) { Text("+ نقطة") }
+    ) { Text(stringResource(R.string.gradient_add_stop)) }
 }

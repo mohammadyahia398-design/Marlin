@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
 import kotlin.math.roundToInt
@@ -54,7 +55,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
         })
         IconTap(
             if (editor.zoomLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
-            "قفل التكبير",
+            stringResource(R.string.rotate_lock_zoom),
             dark = true,
             active = editor.zoomLocked,
             onClick = {
@@ -69,7 +70,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
         })
         IconTap(
             if (editor.twoFingerRotate) LucideR.drawable.lucide_ic_lock_open else LucideR.drawable.lucide_ic_lock,
-            "قفل الزاوية",
+            stringResource(R.string.rotate_lock_angle),
             dark = true,
             active = !editor.twoFingerRotate,
             onClick = {

@@ -1,6 +1,15 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.227)
+آخر تحديث: 2026-12-12 (PATCH 0.228)
+
+## PATCH 0.228 («نقل نصوص ثمانية ملفات صغيرة إلى strings.xml»؛ فوق 0.227 الأخضر)
+- versionName "0.228.$build". لم يُجرَّب البناء
+- U7: `RotateView.kt` و`CommandSearch.kt` و`Gamut.kt` و`Preview.kt` و`SideSliders.kt` و`GradientStops.kt` و`ColorPicker.kt` و`NewShapeLook.kt`: كل النصوص العربية الثابتة صارت `stringResource` (29 نصًا، 23 اسمًا جديدًا)؛ لا تغيير في السلوك؛ كلها داخل Composable فلا حاجة لـ `context.getString`
+- بادئات الأسماء: `rotate_*` و`command_search_*` و`gamut_*` و`preview_*` و`slider_*` و`gradient_*` و`picker_*` و`newlook_*`؛ المُعاد استعماله: `common_close` و`common_delete`
+- `PickerKinds` في `ColorPicker.kt` صارت قائمة معرّفات نصوص ويُقرأ الاسم بـ `stringResource` عند الرسم
+- `newlook_border_width` يُستعمل مرتين في `NewShapeLook.kt`؛ `preview_image_desc` بمتغير `%1$s`؛ نصان فيهما `%` بلا متغير (`gradient_mid_title` و`gradient_position`) بـ `formatted="false"`
+- لم يُنفَّذ: بقية الملفات (نحو 1780 نصًا)؛ الأكبر `Editor.kt` و`MainActivity.kt` و`Icons.kt`
+- الخطوة التالية: متابعة U7 (ملفات صغيرة أخرى؛ ولا بد لنصوص `Editor.kt` من تصميم لقراءة النص خارج Composable)
 
 ## PATCH 0.227 («نقل نصوص مؤثرات المسار Distort.kt إلى strings.xml»؛ فوق 0.226 الأخضر)
 - versionName "0.227.$build". لم يُجرَّب البناء

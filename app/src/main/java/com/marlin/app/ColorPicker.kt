@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.atan2
@@ -43,7 +44,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
 
-private val PickerKinds = listOf("دائرة", "مربع", "مثلث")
+private val PickerKinds = listOf(R.string.picker_circle, R.string.picker_square, R.string.picker_triangle)
 
 private fun hsvLong(h: Float, s: Float, v: Float): Long =
     android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)).toLong() and 0xFFFFFFFFL
@@ -162,7 +163,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         .clickable { kind = i },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, fontSize = Dimens.textBody, color = if (on) Color.White else Soft.inkNow)
+                    Text(stringResource(label), fontSize = Dimens.textBody, color = if (on) Color.White else Soft.inkNow)
                 }
             }
         }
@@ -221,11 +222,11 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
         }
         when (kind) {
             0 -> {
-                Text("السطوع", fontSize = Dimens.textRead)
+                Text(stringResource(R.string.picker_brightness), fontSize = Dimens.textRead)
                 BarSlider(v, listOf(Color.Black, Color.hsv(h, s, 1f))) { set(nv = it) }
             }
             1 -> {
-                Text("الصبغة", fontSize = Dimens.textRead)
+                Text(stringResource(R.string.picker_hue), fontSize = Dimens.textRead)
                 BarSlider(h / 360f, hueColors()) { set(nh = it * 360f) }
             }
         }

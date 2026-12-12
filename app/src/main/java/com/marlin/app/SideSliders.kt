@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,7 +66,7 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
         ) {
             if (showWidth) {
                 VSlider(
-                    name = "السُمك",
+                    name = stringResource(R.string.slider_width),
                     shown = Math.round(editor.pencilWidth).toString(),
                     t = tOfWidth(editor.pencilWidth),
                     height = track,
@@ -75,7 +76,7 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
             }
             if (showBrush) {
                 VSlider(
-                    name = "الحجم",
+                    name = stringResource(R.string.slider_size),
                     shown = Math.round(editor.brush.size).toString(),
                     t = tOfBrush(editor.brush.size),
                     height = track,
@@ -87,7 +88,7 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
                 val saved = ((first.color shr 24) and 0xFF).toFloat() / 255f
                 val t = live ?: saved
                 VSlider(
-                    name = "الشفافية",
+                    name = stringResource(R.string.slider_opacity),
                     shown = Math.round(t * 100f).toString() + "%",
                     t = t,
                     height = track,

@@ -11,22 +11,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 
 /** The look new shapes get: filled or border only, and the border width. Applies at once; shown in the color dialog when nothing is selected. */
 @Composable
 fun NewShapeLookRows() {
     var widthText by remember { mutableStateOf(fmt(UiPrefs.newBorderWidth)) }
-    Text("الشكل الجديد", fontSize = Dimens.textBody)
+    Text(stringResource(R.string.newlook_title), fontSize = Dimens.textBody)
     Row(Modifier.padding(vertical = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
         SoftChip(
             selected = !UiPrefs.newOutline,
             onClick = { UiPrefs.keepNewLook(false, UiPrefs.newBorderWidth) },
-            label = { Text("مملوء") },
+            label = { Text(stringResource(R.string.newlook_filled)) },
         )
         SoftChip(
             selected = UiPrefs.newOutline,
             onClick = { UiPrefs.keepNewLook(true, UiPrefs.newBorderWidth) },
-            label = { Text("إطار فقط") },
+            label = { Text(stringResource(R.string.newlook_frame_only)) },
         )
     }
     if (UiPrefs.newOutline) {
@@ -39,7 +40,7 @@ fun NewShapeLookRows() {
             onFinished = { widthText = fmt(UiPrefs.newBorderWidth) },
             range = 0.5f..200f,
             step = 0.5f,
-            label = { Text("سمك الإطار") },
+            label = { Text(stringResource(R.string.newlook_border_width)) },
             modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
         )
     }
@@ -69,7 +70,7 @@ fun LayerColorDialog(editor: Editor, border: Boolean, onDone: () -> Unit) {
                         onFinished = { parseNumber(widthText)?.let { widthText = fmt(it.coerceIn(0.5f, 200f)) } },
                         range = 0.5f..200f,
                         step = 0.5f,
-                        label = { Text("سمك الإطار") },
+                        label = { Text(stringResource(R.string.newlook_border_width)) },
                         modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                     )
                 }
