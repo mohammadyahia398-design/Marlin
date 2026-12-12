@@ -6,7 +6,9 @@ import android.graphics.RectF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,25 +33,58 @@ import androidx.compose.ui.text.input.KeyboardType
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
-/** One closed contour of the selection, as points centred on the origin (the longest side is 1). */
-private class Scene3DContour(val xs: FloatArray, val ys: FloatArray)
+/** One closed contour of the selection, as points centred on the origin (the longest side is 1); (ox, oy) points into the material. */
+private class Scene3DContour(val xs: FloatArray, val ys: FloatArray, val ox: FloatArray, val oy: FloatArray)
 
 /** The selection outline flattened for the 3D scene; [size] is the longest side in artboard units. */
 private class Scene3DFlat(val contours: List<Scene3DContour>, val size: Float)
 
-/** A contour seen through the camera: screen points and depths of its front ring (f) and back ring (b). */
+/** A contour of the solid at every level of the edge profile, in model space: [level][point]. */
+private class Scene3DModel(val x: Array<FloatArray>, val y: Array<FloatArray>, val z: Array<FloatArray>)
+
+/** A model contour seen through the camera: screen points and depths per level. */
 private class Scene3DRing(
-    val fx: FloatArray, val fy: FloatArray, val fz: FloatArray,
-    val bx: FloatArray, val by: FloatArray, val bz: FloatArray,
+    val m: Scene3DModel,
+    val sx: Array<FloatArray>, val sy: Array<FloatArray>, val sz: Array<FloatArray>,
 )
 
-/** The side quad between point [i] and the next on [ring]; [depth] is larger the nearer it is. */
-private class Scene3DWall(val ring: Scene3DRing, val i: Int, val depth: Float)
+/** The side quad between [level] and the next one at point [i]; [depth] is larger the nearer it is. */
+private class Scene3DWall(val ring: Scene3DRing, val level: Int, val i: Int, val depth: Float)
 
 private const val SCENE_STEPS = 80f
 private const val SCENE_MAX_CONTOURS = 60
-private const val SCENE_RIBS = 24
+private const val SCENE_MAX_BEVEL = 0.15f
+private const val SCENE_ROUND_STEPS = 4
+private const val SCENE_AMBIENT = 0.35f
+private const val SCENE_LIGHT_X = -0.35f
+private const val SCENE_LIGHT_Y = -0.45f
+private const val SCENE_LIGHT_Z = 0.82f
+
+private fun sceneInside(px: Float, py: Float, xs: FloatArray, ys: FloatArray): Boolean {
+    var inside = false
+    var j = xs.size - 1
+    for (i in xs.indices) {
+        if ((ys[i] > py) != (ys[j] > py) && px < (xs[j] - xs[i]) * (py - ys[i]) / (ys[j] - ys[i]) + xs[i]) inside = !inside
+        j = i
+    }
+    return inside
+}
+
+/** The unit normal of the edge [a] to [b], turned to the material side by [sign]; zero for a zero-length edge. */
+private fun sceneEdgeNormal(xs: FloatArray, ys: FloatArray, a: Int, b: Int, sign: Float, out: FloatArray) {
+    val tx = xs[b] - xs[a]
+    val ty = ys[b] - ys[a]
+    val len = sqrt(tx * tx + ty * ty)
+    if (len < 1e-9f) {
+        out[0] = 0f
+        out[1] = 0f
+    } else {
+        out[0] = -ty / len * sign
+        out[1] = tx / len * sign
+    }
+}
 
 private fun flattenForScene(path: APath): Scene3DFlat? {
     val box = RectF()
@@ -61,10 +96,11 @@ private fun flattenForScene(path: APath): Scene3DFlat? {
     val step = size / SCENE_STEPS
     val pm = PathMeasure(path, false)
     val pos = FloatArray(2)
-    val out = ArrayList<Scene3DContour>()
+    val px = ArrayList<FloatArray>()
+    val py = ArrayList<FloatArray>()
     do {
         val len = pm.length
-        if (len > 0f && out.size < SCENE_MAX_CONTOURS) {
+        if (len > 0f && px.size < SCENE_MAX_CONTOURS) {
             val n = (len / step).toInt().coerceIn(8, 240)
             val xs = FloatArray(n)
             val ys = FloatArray(n)
@@ -73,41 +109,122 @@ private fun flattenForScene(path: APath): Scene3DFlat? {
                 xs[i] = (pos[0] - cx) / size
                 ys[i] = (pos[1] - cy) / size
             }
-            out.add(Scene3DContour(xs, ys))
+            px.add(xs)
+            py.add(ys)
         }
     } while (pm.nextContour())
-    return if (out.isEmpty()) null else Scene3DFlat(out, size)
+    if (px.isEmpty()) return null
+    val out = ArrayList<Scene3DContour>()
+    val n1 = FloatArray(2)
+    val n2 = FloatArray(2)
+    for (c in px.indices) {
+        val xs = px[c]
+        val ys = py[c]
+        val n = xs.size
+        // A contour inside an odd number of others is a hole: its material lies outside it.
+        var depth = 0
+        for (k in px.indices) if (k != c && sceneInside(xs[0], ys[0], px[k], py[k])) depth++
+        var area = 0f
+        for (i in 0 until n) {
+            val j = (i + 1) % n
+            area += xs[i] * ys[j] - xs[j] * ys[i]
+        }
+        val sign = (if (area >= 0f) 1f else -1f) * (if (depth % 2 == 1) -1f else 1f)
+        val ox = FloatArray(n)
+        val oy = FloatArray(n)
+        for (i in 0 until n) {
+            sceneEdgeNormal(xs, ys, (i + n - 1) % n, i, sign, n1)
+            sceneEdgeNormal(xs, ys, i, (i + 1) % n, sign, n2)
+            val mx = n1[0] + n2[0]
+            val my = n1[1] + n2[1]
+            val len2 = mx * mx + my * my
+            if (len2 < 1e-6f) {
+                ox[i] = n2[0]
+                oy[i] = n2[1]
+            } else {
+                // The corner moves along its bisector so the edges keep their distance.
+                val k = min(2f / len2, 4f)
+                ox[i] = mx * k
+                oy[i] = my * k
+            }
+        }
+        out.add(Scene3DContour(xs, ys, ox, oy))
+    }
+    return Scene3DFlat(out, size)
 }
 
-/** One face of the solid as a path; even-odd, so the holes stay open. */
-private fun sceneFace(path: CPath, rings: List<Scene3DRing>, front: Boolean) {
+/** The edge profile from the front face to the back face: pairs of (inset into the material, z). */
+private fun sceneProfile(half: Float, edge: Int, bevel: Float): List<FloatArray> {
+    val b = min(bevel, half * 0.9f)
+    if (edge == 0 || b <= 0f) return listOf(floatArrayOf(0f, half), floatArrayOf(0f, -half))
+    val front = ArrayList<FloatArray>()
+    if (edge == 1) {
+        front.add(floatArrayOf(b, half))
+        front.add(floatArrayOf(0f, half - b))
+    } else {
+        for (k in 0..SCENE_ROUND_STEPS) {
+            val a = (Math.PI / 2.0 * k / SCENE_ROUND_STEPS).toFloat()
+            front.add(floatArrayOf(b * (1f - sin(a)), half - b * (1f - cos(a))))
+        }
+    }
+    val all = ArrayList<FloatArray>(front)
+    for (k in front.indices.reversed()) all.add(floatArrayOf(front[k][0], -front[k][1]))
+    return all
+}
+
+private fun sceneModel(flat: Scene3DFlat, profile: List<FloatArray>): List<Scene3DModel> =
+    flat.contours.map { c ->
+        val n = c.xs.size
+        Scene3DModel(
+            Array(profile.size) { L -> FloatArray(n) { i -> c.xs[i] + c.ox[i] * profile[L][0] } },
+            Array(profile.size) { L -> FloatArray(n) { i -> c.ys[i] + c.oy[i] * profile[L][0] } },
+            Array(profile.size) { L -> FloatArray(n) { profile[L][1] } },
+        )
+    }
+
+/** One face of the solid (the ring at [level]) as a path; even-odd, so the holes stay open. */
+private fun sceneFace(path: CPath, rings: List<Scene3DRing>, level: Int) {
     path.reset()
     path.fillType = PathFillType.EvenOdd
     for (r in rings) {
-        val xs = if (front) r.fx else r.bx
-        val ys = if (front) r.fy else r.by
+        val xs = r.sx[level]
+        val ys = r.sy[level]
         path.moveTo(xs[0], ys[0])
         for (i in 1 until xs.size) path.lineTo(xs[i], ys[i])
         path.close()
     }
 }
 
-/** Turns the point by [yaw] (around the vertical axis) and [pitch], then projects it into [out] (x, y, depth); false if it is behind the camera. */
-private fun projectScene(x: Float, y: Float, z: Float, yaw: Float, pitch: Float, dist: Float, out: FloatArray): Boolean {
+/** Turns the point by [yaw] (around the vertical axis) and [pitch] into [out] (x, y, depth). */
+private fun turnScene(x: Float, y: Float, z: Float, yaw: Float, pitch: Float, out: FloatArray) {
     val x1 = x * cos(yaw) + z * sin(yaw)
     val z1 = -x * sin(yaw) + z * cos(yaw)
-    val y2 = y * cos(pitch) - z1 * sin(pitch)
-    val z2 = y * sin(pitch) + z1 * cos(pitch)
-    val w = dist - z2
+    out[0] = x1
+    out[1] = y * cos(pitch) - z1 * sin(pitch)
+    out[2] = y * sin(pitch) + z1 * cos(pitch)
+}
+
+/** Turns the point, then projects it into [out] (x, y, depth); false if it is behind the camera. */
+private fun projectScene(x: Float, y: Float, z: Float, yaw: Float, pitch: Float, dist: Float, out: FloatArray): Boolean {
+    turnScene(x, y, z, yaw, pitch, out)
+    val w = dist - out[2]
     if (w < 0.3f) return false
     val k = dist / w
-    out[0] = x1 * k
-    out[1] = y2 * k
-    out[2] = z2
+    out[0] *= k
+    out[1] *= k
     return true
 }
 
-/** «مشهد 3D (كاميرا)»: the selection pushed out to [depth], holes kept open, seen through a perspective camera; drag to turn, pinch to move closer. */
+/** How lit a surface is: its normal (turned already) is flipped to face the camera, then compared with the fixed light. */
+private fun sceneShade(nx: Float, ny: Float, nz: Float): Float {
+    val s = if (nz < 0f) -1f else 1f
+    val dot = (nx * SCENE_LIGHT_X + ny * SCENE_LIGHT_Y + nz * SCENE_LIGHT_Z) * s
+    return SCENE_AMBIENT + (1f - SCENE_AMBIENT) * dot.coerceIn(0f, 1f)
+}
+
+private fun sceneTint(c: Color, shade: Float): Color = Color(c.red * shade, c.green * shade, c.blue * shade, 1f)
+
+/** «مشهد 3D (كاميرا)»: the selection pushed out to [depth], holes kept open, edges cut or rounded, lit from the upper left; drag to turn, pinch to move closer. */
 @Composable
 fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     val flat = remember { editor.selectionSilhouette()?.let { flattenForScene(it) } }
@@ -119,8 +236,15 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     var pitch by remember { mutableStateOf(-0.4f) }
     var dist by remember { mutableStateOf(3f) }
     var depthText by remember { mutableStateOf("30") }
+    var edgeText by remember { mutableStateOf("1") }
+    var bevelText by remember { mutableStateOf("6") }
     val depth = (parseNumber(depthText) ?: 30f).coerceIn(1f, 200f)
     val half = (depth / flat.size).coerceIn(0.02f, 1.5f) / 2f
+    val edge = (parseNumber(edgeText) ?: 0f).toInt().coerceIn(0, 2)
+    val bevel = ((parseNumber(bevelText) ?: 0f).coerceIn(0f, 50f) / flat.size).coerceIn(0f, SCENE_MAX_BEVEL)
+    val profile = remember(flat, half, edge, bevel) { sceneProfile(half, edge, bevel) }
+    val models = remember(flat, profile) { sceneModel(flat, profile) }
+    val last = profile.size - 1
     SoftDialog(
         onDismissRequest = onClose,
         title = { Text("مشهد 3D (كاميرا)", fontSize = Dimens.textTitle) },
@@ -129,7 +253,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                 Canvas(
                     Modifier
                         .fillMaxWidth()
-                        .aspectRatio(1f)
+                        .aspectRatio(1.3f)
                         .clip(RoundedCornerShape(Dimens.radius))
                         .background(Palette.gray900)
                         .pointerInput(Unit) {
@@ -145,62 +269,85 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     val hair = Dimens.hairline.toPx()
                     val p = FloatArray(3)
                     val rings = ArrayList<Scene3DRing>()
-                    for (c in flat.contours) {
-                        val n = c.xs.size
+                    for (m in models) {
+                        val levels = m.x.size
+                        val n = m.x[0].size
                         val r = Scene3DRing(
-                            FloatArray(n), FloatArray(n), FloatArray(n),
-                            FloatArray(n), FloatArray(n), FloatArray(n),
+                            m,
+                            Array(levels) { FloatArray(n) }, Array(levels) { FloatArray(n) }, Array(levels) { FloatArray(n) },
                         )
                         var whole = true
-                        for (i in 0 until n) {
-                            if (!projectScene(c.xs[i], c.ys[i], half, yaw, pitch, dist, p)) {
-                                whole = false
-                                break
+                        for (L in 0 until levels) {
+                            for (i in 0 until n) {
+                                if (!projectScene(m.x[L][i], m.y[L][i], m.z[L][i], yaw, pitch, dist, p)) {
+                                    whole = false
+                                    break
+                                }
+                                r.sx[L][i] = mid.x + p[0] * scale
+                                r.sy[L][i] = mid.y + p[1] * scale
+                                r.sz[L][i] = p[2]
                             }
-                            r.fx[i] = mid.x + p[0] * scale
-                            r.fy[i] = mid.y + p[1] * scale
-                            r.fz[i] = p[2]
-                            if (!projectScene(c.xs[i], c.ys[i], -half, yaw, pitch, dist, p)) {
-                                whole = false
-                                break
-                            }
-                            r.bx[i] = mid.x + p[0] * scale
-                            r.by[i] = mid.y + p[1] * scale
-                            r.bz[i] = p[2]
+                            if (!whole) break
                         }
                         if (whole) rings.add(r)
                     }
                     val walls = ArrayList<Scene3DWall>()
                     for (r in rings) {
-                        val n = r.fx.size
-                        for (i in 0 until n) {
-                            val j = (i + 1) % n
-                            walls.add(Scene3DWall(r, i, (r.fz[i] + r.fz[j] + r.bz[i] + r.bz[j]) / 4f))
+                        val n = r.sx[0].size
+                        for (L in 0 until last) {
+                            for (i in 0 until n) {
+                                val j = (i + 1) % n
+                                walls.add(Scene3DWall(r, L, i, (r.sz[L][i] + r.sz[L][j] + r.sz[L + 1][i] + r.sz[L + 1][j]) / 4f))
+                            }
                         }
                     }
                     walls.sortBy { it.depth }
                     val frontNear = cos(yaw) * cos(pitch) > 0f
+                    val faceShade = FloatArray(1)
+                    turnScene(0f, 0f, 1f, yaw, pitch, p)
+                    faceShade[0] = sceneShade(p[0], p[1], p[2])
                     val path = CPath()
                     // The far face first, then the side walls from far to near, then the near face.
-                    sceneFace(path, rings, !frontNear)
-                    drawPath(path, Palette.gray400)
+                    sceneFace(path, rings, if (frontNear) last else 0)
+                    drawPath(path, sceneTint(Palette.gray400, faceShade[0]))
                     drawPath(path, Palette.gray900, style = Stroke(hair))
+                    val smooth = edge == 2
                     for (w in walls) {
                         val r = w.ring
+                        val L = w.level
                         val i = w.i
-                        val j = (i + 1) % r.fx.size
+                        val j = (i + 1) % r.sx[0].size
+                        val m = r.m
+                        // The wall's normal in model space, from two of its edges.
+                        val e1x = m.x[L][j] - m.x[L][i]
+                        val e1y = m.y[L][j] - m.y[L][i]
+                        val e1z = m.z[L][j] - m.z[L][i]
+                        val e2x = m.x[L + 1][i] - m.x[L][i]
+                        val e2y = m.y[L + 1][i] - m.y[L][i]
+                        val e2z = m.z[L + 1][i] - m.z[L][i]
+                        val nx = e1y * e2z - e1z * e2y
+                        val ny = e1z * e2x - e1x * e2z
+                        val nz = e1x * e2y - e1y * e2x
+                        val len = sqrt(nx * nx + ny * ny + nz * nz)
+                        val shade = if (len < 1e-12f) {
+                            0.5f
+                        } else {
+                            turnScene(nx / len, ny / len, nz / len, yaw, pitch, p)
+                            sceneShade(p[0], p[1], p[2])
+                        }
                         path.reset()
                         path.fillType = PathFillType.NonZero
-                        path.moveTo(r.fx[i], r.fy[i])
-                        path.lineTo(r.fx[j], r.fy[j])
-                        path.lineTo(r.bx[j], r.by[j])
-                        path.lineTo(r.bx[i], r.by[i])
+                        path.moveTo(r.sx[L][i], r.sy[L][i])
+                        path.lineTo(r.sx[L][j], r.sy[L][j])
+                        path.lineTo(r.sx[L + 1][j], r.sy[L + 1][j])
+                        path.lineTo(r.sx[L + 1][i], r.sy[L + 1][i])
                         path.close()
-                        drawPath(path, Palette.orange)
-                        drawPath(path, Palette.gray900, style = Stroke(hair))
+                        val color = sceneTint(Palette.orange, shade)
+                        drawPath(path, color)
+                        drawPath(path, if (smooth) color else Palette.gray900, style = Stroke(hair))
                     }
-                    sceneFace(path, rings, frontNear)
-                    drawPath(path, Color.White)
+                    sceneFace(path, rings, if (frontNear) 0 else last)
+                    drawPath(path, sceneTint(Color.White, faceShade[0]))
                     drawPath(path, Palette.gray900, style = Stroke(hair))
                 }
                 Text(
@@ -208,13 +355,31 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     fontSize = Dimens.textRead,
                     modifier = Modifier.padding(vertical = Dimens.pad8),
                 )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    SoftField(
+                        value = depthText,
+                        onValueChange = { depthText = it },
+                        label = { Text("العمق (1 – 200)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                    SoftField(
+                        value = bevelText,
+                        onValueChange = { bevelText = it },
+                        label = { Text("حجم الحافة (0 – 50)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 SoftField(
-                    value = depthText,
-                    onValueChange = { depthText = it },
-                    label = { Text("العمق (1 – 200)") },
+                    value = edgeText,
+                    onValueChange = { edgeText = it },
+                    label = { Text("الحافة (0 حادة، 1 مشطوفة، 2 مستديرة)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad4),
                 )
             }
         },
