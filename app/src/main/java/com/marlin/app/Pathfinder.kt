@@ -8,10 +8,7 @@ import android.graphics.Path as APath
  * it came from. Crop already exists as the clipping mask («قناع القص»).
  */
 
-private fun pfOp(a: APath, b: APath, type: APath.Op): APath? {
-    val out = APath()
-    return if (out.op(a, b, type)) out else null
-}
+private fun pfOp(a: APath, b: APath, type: APath.Op): APath? = safeOp(a, b, type)
 
 /** True when the shape is painted with a fill, so its outline hides what lies behind it. */
 fun Shape.isFilled(): Boolean {

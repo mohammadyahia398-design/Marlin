@@ -40,10 +40,25 @@ fun isSliver(path: APath): Boolean {
     return perimeter <= 0f || area / perimeter < 0.4f
 }
 
-private fun op(a: APath, b: APath, type: APath.Op): APath? {
+/** Small shifts (in drawing units) tried when a path operation fails. */
+private val OP_NUDGES = listOf(0.01f to 0.013f, -0.03f to 0.02f, 0.07f to -0.07f)
+
+/** Path.op that, when it fails (often on edges shared by both shapes), tries again with [b] nudged by a tiny amount. */
+fun safeOp(a: APath, b: APath, type: APath.Op): APath? {
     val out = APath()
-    return if (out.op(a, b, type)) out else null
+    if (out.op(a, b, type)) return out
+    for ((dx, dy) in OP_NUDGES) {
+        val moved = APath(b)
+        val m = android.graphics.Matrix()
+        m.setTranslate(dx, dy)
+        moved.transform(m)
+        val again = APath()
+        if (again.op(a, moved, type)) return again
+    }
+    return null
 }
+
+private fun op(a: APath, b: APath, type: APath.Op): APath? = safeOp(a, b, type)
 
 /** Returns the resulting outlines, or null if the system could not compute them. */
 fun combinePaths(paths: List<APath>, type: BoolOp): List<APath>? {

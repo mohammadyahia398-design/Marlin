@@ -74,10 +74,7 @@ val GAP_PRESETS = listOf("صغير" to 6f, "متوسط" to 16f, "كبير" to 36
 /** How wide a line cuts the pieces it crosses. */
 private const val WALL_WIDTH = 1f
 
-private fun pathOp(a: APath, b: APath, type: APath.Op): APath? {
-    val out = APath()
-    return if (out.op(a, b, type)) out else null
-}
+private fun pathOp(a: APath, b: APath, type: APath.Op): APath? = safeOp(a, b, type)
 
 private fun flatten(c: Contour): List<Offset> {
     val out = ArrayList<Offset>()
