@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Path as CPath
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,6 +72,10 @@ private const val SCENE_AMBIENT = 0.35f
 private const val SCENE_SHADE_STEPS = 12
 private const val SCENE_MIN_RHO = 0.01f
 private const val SCENE_MAX_LAT = 1.5f
+private const val SCENE_SHADOW_DX = 0.5f
+private const val SCENE_SHADOW_DY = 0.8f
+private const val SCENE_SHADOW_DZ = -0.6f
+private val SCENE_SHADOW = Color(0xFF05070A)
 private const val SCENE_LIGHT_X = -0.35f
 private const val SCENE_LIGHT_Y = -0.45f
 private const val SCENE_LIGHT_Z = 0.82f
@@ -271,20 +276,248 @@ private fun sceneShade(nx: Float, ny: Float, nz: Float): Float {
     return SCENE_AMBIENT + (1f - SCENE_AMBIENT) * dot.coerceIn(0f, 1f)
 }
 
-private fun sceneTint(c: Color, shade: Float): Color = Color(c.red * shade, c.green * shade, c.blue * shade, 1f)
+/** [c] lit by [shade], then mixed toward the floor color by (1 - [k]): 1 is the plain color, less is a reflection. */
+private fun sceneTint(c: Color, shade: Float, k: Float = 1f): Color {
+    val f = Palette.gray800
+    return Color(
+        f.red + (c.red * shade - f.red) * k,
+        f.green + (c.green * shade - f.green) * k,
+        f.blue + (c.blue * shade - f.blue) * k,
+        1f,
+    )
+}
 
-private fun sceneTintLong(c: Long, shade: Float): Long = sceneTint(Color(c), shade).toArgb().toLong() and 0xFFFFFFFFL
+private fun sceneTintLong(c: Long, shade: Float, k: Float = 1f): Long = sceneTint(Color(c), shade, k).toArgb().toLong() and 0xFFFFFFFFL
 
-/** The paint of a material: a solid color or a gradient over [box], both lit by [shade]. */
-private fun sceneBrush(c: Long, g: Gradient?, shade: Float, box: RectF): Brush =
-    if (g == null) SolidColor(sceneTint(Color(c), shade))
-    else gradientBrush(box, sceneTintLong(c, shade), g.mapColors { sceneTintLong(it, shade) })
+/** The paint of a material: a solid color or a gradient over [box], both lit by [shade] (and faded by [k]). */
+private fun sceneBrush(c: Long, g: Gradient?, shade: Float, box: RectF, k: Float = 1f): Brush =
+    if (g == null) SolidColor(sceneTint(Color(c), shade, k))
+    else gradientBrush(box, sceneTintLong(c, shade, k), g.mapColors { sceneTintLong(it, shade, k) })
 
 /** Rounds [shade] to one of a few steps, so a gradient brush can be reused between walls. */
 private fun sceneStep(shade: Float): Int =
     ((shade - SCENE_AMBIENT) / (1f - SCENE_AMBIENT) * SCENE_SHADE_STEPS).roundToInt().coerceIn(0, SCENE_SHADE_STEPS)
 
 private fun sceneStepShade(step: Int): Float = SCENE_AMBIENT + (1f - SCENE_AMBIENT) * step / SCENE_SHADE_STEPS
+
+/** The colors and edge style the solid is painted with. */
+private class Scene3DLook(val faceColor: Long, val faceGrad: Gradient?, val sideColor: Long, val sideGrad: Gradient?, val smooth: Boolean)
+
+/** Model point [i] at [level] as it is (kind 0), mirrored in the floor (1) or as its shadow on the floor (2), into [out]. */
+private fun sceneModelPoint(m: Scene3DModel, level: Int, i: Int, kind: Int, floorY: Float, out: FloatArray) {
+    var x = m.x[level][i]
+    var y = m.y[level][i]
+    var z = m.z[level][i]
+    if (kind == 1) {
+        y = 2f * floorY - y
+    } else if (kind == 2) {
+        val t = (floorY - y) / SCENE_SHADOW_DY
+        x += SCENE_SHADOW_DX * t
+        z += SCENE_SHADOW_DZ * t
+        y = floorY
+    }
+    out[0] = x
+    out[1] = y
+    out[2] = z
+}
+
+/** The model contours seen through the camera, as [sceneModelPoint] gives their points; a contour with a point behind the camera is left out. */
+private fun sceneRings(
+    models: List<Scene3DModel>, kind: Int, floorY: Float,
+    yaw: Float, pitch: Float, dist: Float, mid: Offset, scale: Float,
+): ArrayList<Scene3DRing> {
+    val rings = ArrayList<Scene3DRing>()
+    val p = FloatArray(3)
+    val v = FloatArray(3)
+    for (m in models) {
+        val levels = m.x.size
+        val n = m.x[0].size
+        val r = Scene3DRing(
+            m,
+            Array(levels) { FloatArray(n) }, Array(levels) { FloatArray(n) }, Array(levels) { FloatArray(n) },
+        )
+        var whole = true
+        for (L in 0 until levels) {
+            for (i in 0 until n) {
+                sceneModelPoint(m, L, i, kind, floorY, v)
+                if (!projectScene(v[0], v[1], v[2], yaw, pitch, dist, p)) {
+                    whole = false
+                    break
+                }
+                r.sx[L][i] = mid.x + p[0] * scale
+                r.sy[L][i] = mid.y + p[1] * scale
+                r.sz[L][i] = p[2]
+            }
+            if (!whole) break
+        }
+        if (whole) rings.add(r)
+    }
+    return rings
+}
+
+/** The side walls that face the camera, with their light; [kind] 1 is the mirrored solid, whose walls turn the other way. */
+private fun sceneWalls(
+    rings: List<Scene3DRing>, kind: Int, floorY: Float, last: Int,
+    yaw: Float, pitch: Float, dist: Float,
+): ArrayList<Scene3DWall> {
+    val walls = ArrayList<Scene3DWall>()
+    val p = FloatArray(3)
+    val q = FloatArray(3)
+    val a = FloatArray(3)
+    val b = FloatArray(3)
+    val c = FloatArray(3)
+    for (r in rings) {
+        val m = r.m
+        val n = r.sx[0].size
+        for (L in 0 until last) {
+            for (i in 0 until n) {
+                val j = (i + 1) % n
+                // The wall's normal, from two of its edges.
+                sceneModelPoint(m, L, i, kind, floorY, a)
+                sceneModelPoint(m, L, j, kind, floorY, b)
+                sceneModelPoint(m, L + 1, i, kind, floorY, c)
+                val e1x = b[0] - a[0]
+                val e1y = b[1] - a[1]
+                val e1z = b[2] - a[2]
+                val e2x = c[0] - a[0]
+                val e2y = c[1] - a[1]
+                val e2z = c[2] - a[2]
+                var nx = e1y * e2z - e1z * e2y
+                var ny = e1z * e2x - e1x * e2z
+                var nz = e1x * e2y - e1y * e2x
+                val len = sqrt(nx * nx + ny * ny + nz * nz)
+                // The side the wall faces is read on the flat solid, where (ox, oy) points into the material.
+                val f1x = m.fx[L][j] - m.fx[L][i]
+                val f1y = m.fy[L][j] - m.fy[L][i]
+                val f1z = m.fz[L][j] - m.fz[L][i]
+                val f2x = m.fx[L + 1][i] - m.fx[L][i]
+                val f2y = m.fy[L + 1][i] - m.fy[L][i]
+                val f2z = m.fz[L + 1][i] - m.fz[L][i]
+                val fnx = f1y * f2z - f1z * f2y
+                val fny = f1z * f2x - f1x * f2z
+                val fnz = f1x * f2y - f1y * f2x
+                val flen = sqrt(fnx * fnx + fny * fny + fnz * fnz)
+                var shade = 0.5f
+                if (len >= 1e-12f && flen >= 1e-12f) {
+                    nx /= len
+                    ny /= len
+                    nz /= len
+                    val out = -(fnx * m.ox[i] + fny * m.oy[i]) / flen
+                    // A mirror turns every normal around, so the test flips with it.
+                    if ((out < 0f) != (kind == 1)) {
+                        nx = -nx
+                        ny = -ny
+                        nz = -nz
+                    }
+                    turnScene(nx, ny, nz, yaw, pitch, p)
+                    shade = sceneShade(p[0], p[1], p[2])
+                    // A wall turned away from the camera is hidden by the solid itself.
+                    if (kotlin.math.abs(out) > 1e-9f) {
+                        turnScene(a[0], a[1], a[2], yaw, pitch, q)
+                        if (p[0] * -q[0] + p[1] * -q[1] + p[2] * (dist - q[2]) <= 0f) continue
+                    }
+                }
+                walls.add(Scene3DWall(r, L, i, (r.sz[L][i] + r.sz[L][j] + r.sz[L + 1][i] + r.sz[L + 1][j]) / 4f, shade))
+            }
+        }
+    }
+    return walls
+}
+
+/** Paints the solid: the far face, the walls from far to near, then the near face; [k] below 1 fades it into the floor. */
+private fun DrawScope.paintSceneSolid(
+    rings: List<Scene3DRing>, walls: ArrayList<Scene3DWall>, look: Scene3DLook,
+    last: Int, frontNear: Boolean, faceShade: Float, k: Float, hair: Float,
+) {
+    walls.sortBy { it.depth }
+    var minX = Float.MAX_VALUE
+    var minY = Float.MAX_VALUE
+    var maxX = -Float.MAX_VALUE
+    var maxY = -Float.MAX_VALUE
+    for (r in rings) {
+        for (L in 0..last) {
+            for (i in r.sx[L].indices) {
+                minX = min(minX, r.sx[L][i])
+                maxX = kotlin.math.max(maxX, r.sx[L][i])
+                minY = min(minY, r.sy[L][i])
+                maxY = kotlin.math.max(maxY, r.sy[L][i])
+            }
+        }
+    }
+    val box = if (minX <= maxX) RectF(minX, minY, maxX, maxY) else RectF(0f, 0f, 1f, 1f)
+    val sideBrushes = arrayOfNulls<Brush>(SCENE_SHADE_STEPS + 1)
+    val faceBrush = sceneBrush(look.faceColor, look.faceGrad, faceShade, box, k)
+    val path = CPath()
+    sceneFace(path, rings, if (frontNear) last else 0)
+    drawPath(path, faceBrush)
+    drawPath(path, Palette.gray900, style = Stroke(hair))
+    for (w in walls) {
+        val r = w.ring
+        val L = w.level
+        val i = w.i
+        val j = (i + 1) % r.sx[0].size
+        val shade = w.shade
+        path.reset()
+        path.fillType = PathFillType.NonZero
+        path.moveTo(r.sx[L][i], r.sy[L][i])
+        path.lineTo(r.sx[L][j], r.sy[L][j])
+        path.lineTo(r.sx[L + 1][j], r.sy[L + 1][j])
+        path.lineTo(r.sx[L + 1][i], r.sy[L + 1][i])
+        path.close()
+        val brush = if (look.sideGrad == null) {
+            SolidColor(sceneTint(Color(look.sideColor), shade, k))
+        } else {
+            val step = sceneStep(shade)
+            sideBrushes[step] ?: sceneBrush(look.sideColor, look.sideGrad, sceneStepShade(step), box, k).also { sideBrushes[step] = it }
+        }
+        drawPath(path, brush)
+        if (look.smooth) drawPath(path, brush, style = Stroke(hair)) else drawPath(path, Palette.gray900, style = Stroke(hair))
+    }
+    sceneFace(path, rings, if (frontNear) 0 else last)
+    drawPath(path, faceBrush)
+    drawPath(path, Palette.gray900, style = Stroke(hair))
+}
+
+/** The shadow: both faces and every wall flattened onto the floor, in one opaque color. */
+private fun DrawScope.paintSceneShadow(rings: List<Scene3DRing>, last: Int) {
+    val path = CPath()
+    sceneFace(path, rings, 0)
+    drawPath(path, SCENE_SHADOW)
+    sceneFace(path, rings, last)
+    drawPath(path, SCENE_SHADOW)
+    for (r in rings) {
+        val n = r.sx[0].size
+        for (L in 0 until last) {
+            for (i in 0 until n) {
+                val j = (i + 1) % n
+                path.reset()
+                path.fillType = PathFillType.NonZero
+                path.moveTo(r.sx[L][i], r.sy[L][i])
+                path.lineTo(r.sx[L][j], r.sy[L][j])
+                path.lineTo(r.sx[L + 1][j], r.sy[L + 1][j])
+                path.lineTo(r.sx[L + 1][i], r.sy[L + 1][i])
+                path.close()
+                drawPath(path, SCENE_SHADOW)
+            }
+        }
+    }
+}
+
+/** The floor: a square plane at [floorY] around the solid; nothing if a corner is behind the camera. */
+private fun DrawScope.paintSceneFloor(floorY: Float, half: Float, yaw: Float, pitch: Float, dist: Float, mid: Offset, scale: Float) {
+    val cx = floatArrayOf(-half, half, half, -half)
+    val cz = floatArrayOf(-half, -half, half, half)
+    val p = FloatArray(3)
+    val path = CPath()
+    for (k in 0 until 4) {
+        if (!projectScene(cx[k], floorY, cz[k], yaw, pitch, dist, p)) return
+        val sx = mid.x + p[0] * scale
+        val sy = mid.y + p[1] * scale
+        if (k == 0) path.moveTo(sx, sy) else path.lineTo(sx, sy)
+    }
+    path.close()
+    drawPath(path, Palette.gray800)
+}
 
 /** «مشهد 3D (كاميرا)»: the selection pushed out to [depth], holes kept open, edges cut or rounded, lit from the upper left; drag to turn, pinch to move closer. */
 @Composable
@@ -302,6 +535,8 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     var bevelText by remember { mutableStateOf("6") }
     var modeText by remember { mutableStateOf("0") }
     var turnText by remember { mutableStateOf("90") }
+    var floorText by remember { mutableStateOf("0") }
+    var reflectText by remember { mutableStateOf("0.35") }
     var faceColor by remember { mutableStateOf(0xFFFFFFFFL) }
     var faceGrad by remember { mutableStateOf<Gradient?>(null) }
     var sideColor by remember { mutableStateOf(Palette.orange.toArgb().toLong() and 0xFFFFFFFFL) }
@@ -317,6 +552,22 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
     val profile = remember(flat, half, edge, bevel) { sceneProfile(half, edge, bevel) }
     val models = remember(flat, profile, mode, turn) { sceneModel(flat, profile, mode, turn) }
     val last = profile.size - 1
+    val floor = (parseNumber(floorText) ?: 0f).toInt().coerceIn(0, 2)
+    val reflect = (parseNumber(reflectText) ?: 0.35f).coerceIn(0f, 1f)
+    // The floor lies under the lowest point of the solid (y grows downward) and reaches past its sides.
+    val floorY = remember(models) {
+        var lo = -Float.MAX_VALUE
+        for (m in models) for (row in m.y) for (v in row) lo = kotlin.math.max(lo, v)
+        lo
+    }
+    val floorHalf = remember(models) {
+        var far = 0.5f
+        for (m in models) {
+            for (row in m.x) for (v in row) far = kotlin.math.max(far, kotlin.math.abs(v))
+            for (row in m.z) for (v in row) far = kotlin.math.max(far, kotlin.math.abs(v))
+        }
+        far * 1.5f + 0.1f
+    }
     SoftDialog(
         onDismissRequest = onClose,
         title = { Text("مشهد 3D (كاميرا)", fontSize = Dimens.textTitle) },
@@ -340,134 +591,22 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                     val mid = Offset(size.width / 2f, size.height / 2f)
                     val hair = Dimens.hairline.toPx()
                     val p = FloatArray(3)
-                    val rings = ArrayList<Scene3DRing>()
-                    for (m in models) {
-                        val levels = m.x.size
-                        val n = m.x[0].size
-                        val r = Scene3DRing(
-                            m,
-                            Array(levels) { FloatArray(n) }, Array(levels) { FloatArray(n) }, Array(levels) { FloatArray(n) },
-                        )
-                        var whole = true
-                        for (L in 0 until levels) {
-                            for (i in 0 until n) {
-                                if (!projectScene(m.x[L][i], m.y[L][i], m.z[L][i], yaw, pitch, dist, p)) {
-                                    whole = false
-                                    break
-                                }
-                                r.sx[L][i] = mid.x + p[0] * scale
-                                r.sy[L][i] = mid.y + p[1] * scale
-                                r.sz[L][i] = p[2]
-                            }
-                            if (!whole) break
-                        }
-                        if (whole) rings.add(r)
-                    }
-                    val walls = ArrayList<Scene3DWall>()
-                    val q = FloatArray(3)
-                    for (r in rings) {
-                        val m = r.m
-                        val n = r.sx[0].size
-                        for (L in 0 until last) {
-                            for (i in 0 until n) {
-                                val j = (i + 1) % n
-                                // The wall's normal in model space, from two of its edges.
-                                val e1x = m.x[L][j] - m.x[L][i]
-                                val e1y = m.y[L][j] - m.y[L][i]
-                                val e1z = m.z[L][j] - m.z[L][i]
-                                val e2x = m.x[L + 1][i] - m.x[L][i]
-                                val e2y = m.y[L + 1][i] - m.y[L][i]
-                                val e2z = m.z[L + 1][i] - m.z[L][i]
-                                var nx = e1y * e2z - e1z * e2y
-                                var ny = e1z * e2x - e1x * e2z
-                                var nz = e1x * e2y - e1y * e2x
-                                val len = sqrt(nx * nx + ny * ny + nz * nz)
-                                // The side the wall faces is read on the flat solid, where (ox, oy) points into the material.
-                                val f1x = m.fx[L][j] - m.fx[L][i]
-                                val f1y = m.fy[L][j] - m.fy[L][i]
-                                val f1z = m.fz[L][j] - m.fz[L][i]
-                                val f2x = m.fx[L + 1][i] - m.fx[L][i]
-                                val f2y = m.fy[L + 1][i] - m.fy[L][i]
-                                val f2z = m.fz[L + 1][i] - m.fz[L][i]
-                                val fnx = f1y * f2z - f1z * f2y
-                                val fny = f1z * f2x - f1x * f2z
-                                val fnz = f1x * f2y - f1y * f2x
-                                val flen = sqrt(fnx * fnx + fny * fny + fnz * fnz)
-                                var shade = 0.5f
-                                if (len >= 1e-12f && flen >= 1e-12f) {
-                                    nx /= len
-                                    ny /= len
-                                    nz /= len
-                                    val out = -(fnx * m.ox[i] + fny * m.oy[i]) / flen
-                                    if (out < 0f) {
-                                        nx = -nx
-                                        ny = -ny
-                                        nz = -nz
-                                    }
-                                    turnScene(nx, ny, nz, yaw, pitch, p)
-                                    shade = sceneShade(p[0], p[1], p[2])
-                                    // A wall turned away from the camera is hidden by the solid itself.
-                                    if (kotlin.math.abs(out) > 1e-9f) {
-                                        turnScene(m.x[L][i], m.y[L][i], m.z[L][i], yaw, pitch, q)
-                                        if (p[0] * -q[0] + p[1] * -q[1] + p[2] * (dist - q[2]) <= 0f) continue
-                                    }
-                                }
-                                walls.add(Scene3DWall(r, L, i, (r.sz[L][i] + r.sz[L][j] + r.sz[L + 1][i] + r.sz[L + 1][j]) / 4f, shade))
-                            }
-                        }
-                    }
-                    walls.sortBy { it.depth }
-                    var minX = Float.MAX_VALUE
-                    var minY = Float.MAX_VALUE
-                    var maxX = -Float.MAX_VALUE
-                    var maxY = -Float.MAX_VALUE
-                    for (r in rings) {
-                        for (L in 0..last) {
-                            for (i in r.sx[L].indices) {
-                                minX = min(minX, r.sx[L][i])
-                                maxX = kotlin.math.max(maxX, r.sx[L][i])
-                                minY = min(minY, r.sy[L][i])
-                                maxY = kotlin.math.max(maxY, r.sy[L][i])
-                            }
-                        }
-                    }
-                    val box = if (minX <= maxX) RectF(minX, minY, maxX, maxY) else RectF(0f, 0f, 1f, 1f)
-                    val sideBrushes = arrayOfNulls<Brush>(SCENE_SHADE_STEPS + 1)
                     val frontNear = cos(yaw) * cos(pitch) > 0f
-                    val faceShade = FloatArray(1)
                     turnScene(0f, 0f, 1f, yaw, pitch, p)
-                    faceShade[0] = sceneShade(p[0], p[1], p[2])
-                    val path = CPath()
-                    // The far face first, then the side walls from far to near, then the near face.
-                    sceneFace(path, rings, if (frontNear) last else 0)
-                    drawPath(path, sceneBrush(faceColor, faceGrad, faceShade[0], box))
-                    drawPath(path, Palette.gray900, style = Stroke(hair))
-                    val smooth = edge == 2
-                    for (w in walls) {
-                        val r = w.ring
-                        val L = w.level
-                        val i = w.i
-                        val j = (i + 1) % r.sx[0].size
-                        val shade = w.shade
-                        path.reset()
-                        path.fillType = PathFillType.NonZero
-                        path.moveTo(r.sx[L][i], r.sy[L][i])
-                        path.lineTo(r.sx[L][j], r.sy[L][j])
-                        path.lineTo(r.sx[L + 1][j], r.sy[L + 1][j])
-                        path.lineTo(r.sx[L + 1][i], r.sy[L + 1][i])
-                        path.close()
-                        val brush = if (sideGrad == null) {
-                            SolidColor(sceneTint(Color(sideColor), shade))
-                        } else {
-                            val step = sceneStep(shade)
-                            sideBrushes[step] ?: sceneBrush(sideColor, sideGrad, sceneStepShade(step), box).also { sideBrushes[step] = it }
+                    val faceShade = sceneShade(p[0], p[1], p[2])
+                    val look = Scene3DLook(faceColor, faceGrad, sideColor, sideGrad, edge == 2)
+                    if (floor >= 1) {
+                        paintSceneFloor(floorY, floorHalf, yaw, pitch, dist, mid, scale)
+                        if (floor == 2 && reflect > 0f) {
+                            val mirrored = sceneRings(models, 1, floorY, yaw, pitch, dist, mid, scale)
+                            val mirrorWalls = sceneWalls(mirrored, 1, floorY, last, yaw, pitch, dist)
+                            paintSceneSolid(mirrored, mirrorWalls, look, last, frontNear, faceShade, reflect, hair)
                         }
-                        drawPath(path, brush)
-                        if (smooth) drawPath(path, brush, style = Stroke(hair)) else drawPath(path, Palette.gray900, style = Stroke(hair))
+                        paintSceneShadow(sceneRings(models, 2, floorY, yaw, pitch, dist, mid, scale), last)
                     }
-                    sceneFace(path, rings, if (frontNear) 0 else last)
-                    drawPath(path, sceneBrush(faceColor, faceGrad, faceShade[0], box))
-                    drawPath(path, Palette.gray900, style = Stroke(hair))
+                    val rings = sceneRings(models, 0, floorY, yaw, pitch, dist, mid, scale)
+                    val walls = sceneWalls(rings, 0, floorY, last, yaw, pitch, dist)
+                    paintSceneSolid(rings, walls, look, last, frontNear, faceShade, 1f, hair)
                 }
                 Text(
                     "اسحب للتدوير، وبإصبعين للتقريب",
@@ -513,6 +652,24 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                         value = turnText,
                         onValueChange = { turnText = it },
                         label = { Text("زاوية الالتفاف (10 – 180)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(Modifier.fillMaxWidth().padding(top = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    SoftField(
+                        value = floorText,
+                        onValueChange = { floorText = it },
+                        label = { Text("الأرضية (0 بلا، 1 ظل، 2 ظل وانعكاس)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                    SoftField(
+                        value = reflectText,
+                        onValueChange = { reflectText = it },
+                        label = { Text("شدة الانعكاس (0 – 1)") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
