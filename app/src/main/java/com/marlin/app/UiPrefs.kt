@@ -60,6 +60,9 @@ object UiPrefs {
         private set
     var boardCut = BOARD_CUT_DEFAULT
         private set
+    /** A result whose area / perimeter is under this counts as a hair-thin leftover (see [isSliver]). */
+    var sliverLimit = SLIVER_LIMIT_DEFAULT
+        private set
     private var loaded = false
     private var app: Context? = null
 
@@ -88,6 +91,15 @@ object UiPrefs {
         gridColor = if (p.contains("gridColor")) p.getLong("gridColor", 0L) else null
         boardCorner = p.getInt("boardCorner", 0)
         boardCut = p.getFloat("boardCut", BOARD_CUT_DEFAULT)
+        sliverLimit = p.getFloat("sliverLimit", SLIVER_LIMIT_DEFAULT).coerceIn(SLIVER_LIMIT_MIN, SLIVER_LIMIT_MAX)
+    }
+
+    /** The sliver limit, kept for the next session. */
+    fun keepSliver(ctx: Context, limit: Float) {
+        val v = limit.coerceIn(SLIVER_LIMIT_MIN, SLIVER_LIMIT_MAX)
+        if (v == sliverLimit) return
+        sliverLimit = v
+        ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit().putFloat("sliverLimit", v).apply()
     }
 
     fun keepGrid(ctx: Context, kind: GridKind, angle: Float) {

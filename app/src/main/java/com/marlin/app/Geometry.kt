@@ -8,6 +8,10 @@ import android.graphics.Path as APath
 
 enum class BoolOp { Union, Difference, Intersect, Split, Xor, MinusBack }
 
+const val SLIVER_LIMIT_DEFAULT = 0.4f
+const val SLIVER_LIMIT_MIN = 0.1f
+const val SLIVER_LIMIT_MAX = 2f
+
 /** True when a result is empty or only a hair-thin leftover. */
 fun isSliver(path: APath): Boolean {
     if (path.isEmpty) return true
@@ -37,7 +41,7 @@ fun isSliver(path: APath): Boolean {
         area += abs(twice) / 2f
         perimeter += len
     } while (measure.nextContour())
-    return perimeter <= 0f || area / perimeter < 0.4f
+    return perimeter <= 0f || area / perimeter < UiPrefs.sliverLimit
 }
 
 /** Small shifts (in drawing units) tried when a path operation fails. */

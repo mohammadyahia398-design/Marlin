@@ -15,6 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,6 +53,8 @@ fun BuilderSwatches(editor: Editor) {
 }
 
 /** A small heading inside the builder options. */
+private fun fmtLimit(v: Float): String = java.lang.String.format(java.util.Locale.US, "%.2f", v).trimEnd('0').trimEnd('.')
+
 @Composable
 private fun OptionTitle(text: String) {
     Text(text, color = Soft.inkNow, fontSize = Dimens.textBody)
@@ -95,6 +101,19 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
                     SoftChip(selected = editor.buildOpenClosed, onClick = { if (!editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text("يُعدّ مغلقًا") })
                     SoftChip(selected = !editor.buildOpenClosed, onClick = { if (editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text("يُعدّ خطًا") })
                 }
+                OptionTitle("حدّ الشظايا")
+                var sliverText by remember { mutableStateOf(fmtLimit(UiPrefs.sliverLimit)) }
+                SoftNumberField(
+                    value = sliverText,
+                    onValueChange = { sliverText = it },
+                    onFinished = {
+                        parseNumber(sliverText)?.let { UiPrefs.keepSliver(ctx, it) }
+                        sliverText = fmtLimit(UiPrefs.sliverLimit)
+                    },
+                    range = SLIVER_LIMIT_MIN..SLIVER_LIMIT_MAX,
+                    step = 0.1f,
+                    label = { Text("أصغر سماكة تُحفظ") },
+                )
                 OptionTitle("الإبراز")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     for (m in BuildMark.entries) {
