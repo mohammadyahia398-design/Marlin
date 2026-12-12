@@ -997,12 +997,12 @@ class Editor {
     }
 
     /** Like [editCorner], but the change goes to every corner of the picked group when [index] is in it. */
-    private fun editCorners(index: Int, change: (Shape, Int, Corner) -> Shape) {
+    private fun editCorners(index: Int, again: Boolean = false, change: (Shape, Int, Corner) -> Shape) {
         val s = single ?: return
         val group = cornerGroup()
         val targets = if (index in group) group.sorted() else listOf(index)
         if (targets.none { it in s.cornerList.indices }) return
-        remember()
+        if (!again) remember()
         if (index !in group) {
             pickedExtra = emptySet()
             pickedCorner = s.id to index
@@ -1046,6 +1046,21 @@ class Editor {
         val r = value.coerceIn(0f, c.maxRadius)
         if (r < value) message = "الحد الأقصى لهذه الزاوية: " + fmt(c.maxRadius)
         s.copy(corners = s.corners + (index to r), cornersOff = s.cornersOff - index)
+    }
+
+    private var cornerLive = false
+
+    /** Like [setCornerRadius] while a slider moves: only the first change of one gesture is undoable. */
+    fun setCornerRadiusLive(index: Int, value: Float) {
+        editCorners(index, again = cornerLive) { s, i, c ->
+            s.copy(corners = s.corners + (i to value.coerceIn(0f, c.maxRadius)), cornersOff = s.cornersOff - i)
+        }
+        cornerLive = true
+    }
+
+    /** The slider gesture is over; the next change is a new undo step. */
+    fun endCornerLive() {
+        cornerLive = false
     }
 
     fun nudgeCornerRadius(index: Int, delta: Float) = editCorners(index) { s, i, c ->

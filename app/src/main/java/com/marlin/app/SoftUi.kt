@@ -289,6 +289,7 @@ fun SoftNumberField(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     step: Float = 1f,
+    onFinished: () -> Unit = {},
 ) {
     var typing by remember { mutableStateOf(false) }
     val dark = LocalSoftDark.current
@@ -299,6 +300,7 @@ fun SoftNumberField(
     val span = (range.endInclusive - range.start).coerceAtLeast(0.0001f)
     val frac = (current - range.start) / span
     val latest by rememberUpdatedState(onValueChange)
+    val finished by rememberUpdatedState(onFinished)
     val shape = RoundedCornerShape(Dimens.radius)
     Column(modifier) {
         Row(
@@ -323,7 +325,10 @@ fun SoftNumberField(
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { typing = false }),
+                    keyboardActions = KeyboardActions(onDone = {
+                        typing = false
+                        finished()
+                    }),
                     textStyle = TextStyle(color = ink, fontSize = Dimens.textBody, textAlign = TextAlign.Center),
                     cursorBrush = SolidColor(ink),
                     modifier = Modifier
@@ -334,6 +339,7 @@ fun SoftNumberField(
                                 seen = true
                             } else if (seen) {
                                 typing = false
+                                finished()
                             }
                         }
                         .background(trackColor, shape)
@@ -366,7 +372,10 @@ fun SoftNumberField(
                         val snapped = (round(raw / step) * step).coerceIn(range.start, range.endInclusive)
                         latest(fmt(snapped))
                     }
-                    detectTapGestures { pick(it.x) }
+                    detectTapGestures {
+                        pick(it.x)
+                        finished()
+                    }
                 }
                 .pointerInput(range, step) {
                     val pick = { x: Float ->
@@ -378,6 +387,8 @@ fun SoftNumberField(
                     }
                     detectHorizontalDragGestures(
                         onDragStart = { pick(it.x) },
+                        onDragEnd = { finished() },
+                        onDragCancel = { finished() },
                         onHorizontalDrag = { change, _ ->
                             change.consume()
                             pick(change.position.x)

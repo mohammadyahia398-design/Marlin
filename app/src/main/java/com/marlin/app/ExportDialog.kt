@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -65,15 +63,16 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
                         if (on) sizes.add(px) else sizes.remove(px)
                     }
                 }
-                SoftField(
+                SoftNumberField(
                     value = customText,
                     onValueChange = { customText = it.filter { c -> c.isDigit() }.take(4) },
-                    singleLine = true,
-                    isError = customBad,
+                    range = 16f..4096f,
                     label = { Text("حجم حر (16–4096)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().padding(top = Dimens.pad4),
                 )
+                if (customBad) {
+                    Text("الحجم بين 16 و4096", color = Soft.danger, fontSize = Dimens.textRead)
+                }
                 Text("قوالب جاهزة (مربعة)", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
                 for (t in Template.entries) {
                     CheckRow(t.label, t in templates) { on ->
