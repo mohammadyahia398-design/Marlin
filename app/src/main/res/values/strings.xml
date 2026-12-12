@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="builder_done">تم</string>
+    <string name="builder_options_title">خيارات البنّاء</string>
+    <string name="builder_straight">خط مستقيم</string>
+    <string name="builder_instant">تطبيق فوري</string>
+    <string name="builder_from_swatches">من الحوامل</string>
+    <string name="builder_from_drawing">من الرسم</string>
+    <string name="builder_open_closed">يُعدّ مغلقًا</string>
+    <string name="builder_open_line">يُعدّ خطًا</string>
+    <string name="builder_sliver_label">أصغر سماكة تُحفظ</string>
+    <string name="builder_auto">تلقائي</string>
+</resources>

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 private val BuilderColors = longArrayOf(
@@ -70,8 +71,8 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
     val ctx = LocalContext.current.applicationContext
     SoftDialog(
         onDismissRequest = onClose,
-        confirmButton = { SoftButton(onClick = onClose) { Text("تم") } },
-        title = { Text("خيارات البنّاء", color = Soft.inkNow) },
+        confirmButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.builder_done)) } },
+        title = { Text(stringResource(R.string.builder_options_title), color = Soft.inkNow) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                 OptionTitle("سدّ الفجوات")
@@ -88,18 +89,18 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
                 }
                 OptionTitle("السحب")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                    SoftChip(selected = editor.buildStraight, onClick = { editor.toggleBuildStraight() }, label = { Text("خط مستقيم") })
-                    SoftChip(selected = editor.buildInstant, onClick = { editor.toggleBuildInstant() }, label = { Text("تطبيق فوري") })
+                    SoftChip(selected = editor.buildStraight, onClick = { editor.toggleBuildStraight() }, label = { Text(stringResource(R.string.builder_straight)) })
+                    SoftChip(selected = editor.buildInstant, onClick = { editor.toggleBuildInstant() }, label = { Text(stringResource(R.string.builder_instant)) })
                 }
                 OptionTitle("لون الدمج")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                    SoftChip(selected = editor.buildMergeSwatch, onClick = { if (!editor.buildMergeSwatch) editor.toggleBuildMergeSwatch() }, label = { Text("من الحوامل") })
-                    SoftChip(selected = !editor.buildMergeSwatch, onClick = { if (editor.buildMergeSwatch) editor.toggleBuildMergeSwatch() }, label = { Text("من الرسم") })
+                    SoftChip(selected = editor.buildMergeSwatch, onClick = { if (!editor.buildMergeSwatch) editor.toggleBuildMergeSwatch() }, label = { Text(stringResource(R.string.builder_from_swatches)) })
+                    SoftChip(selected = !editor.buildMergeSwatch, onClick = { if (editor.buildMergeSwatch) editor.toggleBuildMergeSwatch() }, label = { Text(stringResource(R.string.builder_from_drawing)) })
                 }
                 OptionTitle("المسار المفتوح المملوء")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                    SoftChip(selected = editor.buildOpenClosed, onClick = { if (!editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text("يُعدّ مغلقًا") })
-                    SoftChip(selected = !editor.buildOpenClosed, onClick = { if (editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text("يُعدّ خطًا") })
+                    SoftChip(selected = editor.buildOpenClosed, onClick = { if (!editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text(stringResource(R.string.builder_open_closed)) })
+                    SoftChip(selected = !editor.buildOpenClosed, onClick = { if (editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text(stringResource(R.string.builder_open_line)) })
                 }
                 OptionTitle("حدّ الشظايا")
                 var sliverText by remember { mutableStateOf(fmtLimit(UiPrefs.sliverLimit)) }
@@ -112,7 +113,7 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
                     },
                     range = SLIVER_LIMIT_MIN..SLIVER_LIMIT_MAX,
                     step = 0.1f,
-                    label = { Text("أصغر سماكة تُحفظ") },
+                    label = { Text(stringResource(R.string.builder_sliver_label)) },
                 )
                 OptionTitle("الإبراز")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
@@ -126,7 +127,7 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SoftChip(selected = editor.buildMarkColor == null, onClick = { editor.chooseBuildMarkColor(null) }, label = { Text("تلقائي") })
+                    SoftChip(selected = editor.buildMarkColor == null, onClick = { editor.chooseBuildMarkColor(null) }, label = { Text(stringResource(R.string.builder_auto)) })
                     for (c in builderPalette(ctx)) {
                         val chosen = editor.buildMarkColor == c
                         Box(

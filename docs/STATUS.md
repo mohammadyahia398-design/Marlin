@@ -1,6 +1,14 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.209)
+آخر تحديث: 2026-12-12 (PATCH 0.210)
+
+## PATCH 0.210 (U7 الدفعة 1: نصوص BuilderBar إلى strings.xml؛ فوق 0.209 الأخضر #237)
+- versionName "0.210.$build". لم يُجرَّب البناء
+- جديد: `app/src/main/res/values/strings.xml` بـ 10 نصوص `builder_...`
+- `BuilderBar.kt`: 10 نصوص `Text("...")` صارت `Text(stringResource(R.string.builder_...))`
+- بقيت في الكود: عناوين `OptionTitle("...")`، ونصوص بمتغيرات («مخصص: ...»)، وبقية الملفات
+- الخطة: ملف واحد في كل دفعة (`Dialogs.kt` ثم `Projects.kt` ...)
+- حدود: لم تُجرَّب على الجهاز
 
 ## PATCH 0.209 (flattenRing بالقطع حسب الطول؛ فوق 0.208 الأخضر #236)
 - versionName "0.209.$build". لم يُجرَّب البناء
