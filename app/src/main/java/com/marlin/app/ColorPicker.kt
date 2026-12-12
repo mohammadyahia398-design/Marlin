@@ -59,6 +59,11 @@ private class PickerGeo(val w: Float, val ring: Float) {
     val right = Offset(c.x + 0.866f * r, c.y + 0.5f * r)
 }
 
+/** The last hexes this picker sent up, so a late echo of one is not taken for an outside change. */
+private class PickerSync {
+    val recent = ArrayDeque<String>()
+}
+
 /** Weights of the hue corner, the white corner and the black corner for a point [p]. */
 private fun bary(g: PickerGeo, p: Offset): Triple<Float, Float, Float> {
     val den = (g.left.y - g.right.y) * (g.top.x - g.right.x) + (g.right.x - g.left.x) * (g.top.y - g.right.y)
@@ -92,11 +97,14 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
     var s by remember { mutableFloatStateOf(1f) }
     var v by remember { mutableFloatStateOf(1f) }
     val pick by rememberUpdatedState(onPick)
+    val sync = remember { PickerSync() }
 
     // A color typed or chosen elsewhere moves the picker; its own picks do not bounce back.
     LaunchedEffect(hex) {
+        if (hex.uppercase() in sync.recent) return@LaunchedEffect
         val c = parseHex(hex)
         if (c != null && hexOf(hsvLong(h, s, v)) != hexOf(c)) {
+            sync.recent.clear()
             val f = FloatArray(3)
             android.graphics.Color.colorToHSV(c.toInt(), f)
             h = f[0]
@@ -109,7 +117,10 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
         h = nh
         s = ns
         v = nv
-        pick(hexOf(hsvLong(h, s, v)))
+        val out = hexOf(hsvLong(h, s, v))
+        sync.recent.addLast(out.uppercase())
+        if (sync.recent.size > 16) sync.recent.removeFirst()
+        pick(out)
     }
 
     fun regionOf(p: Offset, g: PickerGeo): Int =
