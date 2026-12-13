@@ -41,6 +41,9 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     /** Why this command is off (a string resource), read out by screen readers while [enabled] is false. */
     var why: Int? = null
 
+    /** A title inside a menu (as the current board), not a command: no row, no click, read as a heading. */
+    var header: Boolean = false
+
     /** Shows the string [id] (with [a]) as this command's name instead of the key. */
     fun shownAs(id: Int, vararg a: Any): MenuEntry {
         res = id
@@ -52,6 +55,11 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     fun shownText(r: Resources): String {
         val id = res ?: return label.removePrefix("✓ ")
         return if (args.isEmpty()) r.getString(id) else r.getString(id, *args.toTypedArray())
+    }
+
+    fun asHeader(): MenuEntry {
+        header = true
+        return this
     }
 
     fun withIcon(res: Int): MenuEntry {
@@ -173,7 +181,7 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     }
     val many = editor.boards.size > 1
     val cur = editor.boards.getOrNull(editor.activeBoard)
-    view.add(MenuEntry("اللوحة: ${cur?.name.orEmpty()} (${editor.activeBoard + 1}/${editor.boards.size})", false) {}.shownAs(R.string.view_board_status, cur?.name.orEmpty(), editor.activeBoard + 1, editor.boards.size))
+    view.add(MenuEntry("اللوحة: ${cur?.name.orEmpty()} (${editor.activeBoard + 1}/${editor.boards.size})", false) {}.shownAs(R.string.view_board_status, cur?.name.orEmpty(), editor.activeBoard + 1, editor.boards.size).asHeader())
     view.add(MenuEntry("لوحة جديدة") { open("newBoard") }.shownAs(R.string.projects_new_board))
     view.add(MenuEntry("اللوحة التالية", many) { editor.stepBoard(1) }.shownAs(R.string.view_board_next))
     view.add(MenuEntry("اللوحة السابقة", many) { editor.stepBoard(-1) }.shownAs(R.string.view_board_prev))

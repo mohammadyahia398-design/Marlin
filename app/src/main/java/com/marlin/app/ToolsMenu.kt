@@ -55,7 +55,7 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions)
         // «تحديد» works with nothing selected; its entries already know when they can run.
         val least = when (g.title) {
             "تحديد" -> 0
-            "دمج" -> 2
+            "دمج", "أقنعة" -> 2
             else -> 1
         }
         val entries = g.entries.map { it.gated(count >= least, toSelect) }.toMutableList()

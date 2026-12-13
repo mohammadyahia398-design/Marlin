@@ -237,9 +237,9 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
     }
 }
 
-/** «دمج» needs two shapes, as its button did. */
+/** «دمج» and «أقنعة» need two shapes, as «دمج» did before the masks moved out of it. */
 private fun selectionMore(groups: List<ToolGroup>, count: Int): List<ToolGroup> = groups.map { g ->
-    if (g.title == "دمج" && count < 2) {
+    if ((g.title == "دمج" || g.title == "أقنعة") && count < 2) {
         ToolGroup(g.title, g.entries.map { e -> MenuEntry(e.label, false, e.onClick).also {
             it.icon = e.icon
             it.res = e.res

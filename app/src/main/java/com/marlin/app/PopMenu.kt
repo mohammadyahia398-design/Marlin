@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -119,6 +120,10 @@ fun PopTabs(titles: List<String>, chosen: String, names: Map<String, Int> = empt
 fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
     val active = entry.label.startsWith("✓ ")
     val shown = entry.shownText(LocalContext.current.resources)
+    if (entry.header) {
+        PopHeader(shown)
+        return
+    }
     val why = entry.why?.let { LocalContext.current.getString(it) }
     val tint = Palette.white.copy(alpha = if (entry.enabled) 1f else 0.5f)
     val shape = RoundedCornerShape(Dimens.radius)
@@ -148,6 +153,21 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
         }
         Text(shown, color = tint, fontSize = Dimens.textBody, maxLines = 2)
     }
+}
+
+/** A title inside a menu: small, dimmed text with no row, read out as a heading. */
+@Composable
+fun PopHeader(text: String) {
+    Text(
+        text,
+        color = Palette.white.copy(alpha = 0.7f),
+        fontSize = Dimens.textRead,
+        maxLines = 1,
+        modifier = Modifier
+            .width(Dimens.menuWidth)
+            .padding(start = Dimens.pad8, end = Dimens.pad8, top = Dimens.pad8, bottom = Dimens.pad4)
+            .semantics { heading() },
+    )
 }
 
 /** A note inside a menu, as what a section needs before its commands can run. */

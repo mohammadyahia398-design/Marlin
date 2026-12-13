@@ -81,6 +81,8 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("إزالة المخفي") { editor.trimHidden() },
                 MenuEntry("دمج بنفس اللون") { editor.mergeSameColor() },
                 MenuEntry("قص بخط", lines == 1) { editor.cutByLine() },
+            )),
+        ToolGroup("أقنعة", listOf(
                 MenuEntry("قناع القص") { editor.clipSelected() },
                 MenuEntry("قناع الشفافية") { editor.makeOpacityMask() },
                 MenuEntry("تحرير القناع", sel.size == 1 && sel[0].mask != null) { editor.maskEditBegin() }.withIcon(LucideR.drawable.lucide_ic_venetian_mask),
