@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
@@ -96,7 +98,10 @@ fun MarlinScreen() {
         ProjectsScreen(onOpen = { projectId = it })
     } else {
         // A new editor per project, so nothing of one drawing leaks into another.
-        key(id) { EditorScreen(id) { projectId = null } }
+        // The editor keeps its bars in fixed places, so it stays left to right in every language (B-16).
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            key(id) { EditorScreen(id) { projectId = null } }
+        }
     }
 }
 

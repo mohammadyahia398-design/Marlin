@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -102,69 +103,72 @@ fun SoftDialog(
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
 ) {
+    val direction = LocalLayoutDirection.current
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            window?.setDimAmount(Dimens.sheetDim)
-            window?.setGravity(Gravity.BOTTOM)
-            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
-        var shown by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { shown = true }
-        val rise by animateFloatAsState(
-            if (shown) 1f else 0f,
-            enterSpring(),
-            label = "sheet-rise",
-        )
-        val shape = RoundedCornerShape(topStart = Dimens.radiusDialog, topEnd = Dimens.radiusDialog)
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismissRequest() },
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            val most = maxHeight * Dimens.sheetHeight
-            Column(
-                modifier
-                    .widthIn(max = Dimens.dialogMax)
-                    .fillMaxWidth()
-                    .heightIn(max = most)
-                    .graphicsLayer {
-                        translationY = (1f - rise) * size.height
-                        alpha = rise.coerceIn(0f, 1f)
-                    }
-                    .clip(shape)
-                    .background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                    .padding(start = Dimens.pad16, end = Dimens.pad16, bottom = Dimens.pad16),
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect {
+                window?.setDimAmount(Dimens.sheetDim)
+                window?.setGravity(Gravity.BOTTOM)
+                window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            }
+            var shown by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { shown = true }
+            val rise by animateFloatAsState(
+                if (shown) 1f else 0f,
+                enterSpring(),
+                label = "sheet-rise",
+            )
+            val shape = RoundedCornerShape(topStart = Dimens.radiusDialog, topEnd = Dimens.radiusDialog)
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismissRequest() },
+                contentAlignment = Alignment.BottomCenter,
             ) {
-                // The grip: a short pale bar on top, so the sheet reads as one that rose from below.
-                Box(Modifier.fillMaxWidth().padding(vertical = Dimens.pad8), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(width = Dimens.touch, height = Dimens.pad4).background(Palette.white40, CircleShape))
-                }
-                CompositionLocalProvider(
-                    LocalSoftDark provides true,
-                    LocalContentColor provides Palette.white,
-                    LocalTextStyle provides TextStyle(fontSize = Dimens.textBody),
-                ) {
-                    if (title != null) {
-                        CompositionLocalProvider(LocalTextStyle provides TextStyle(fontSize = Dimens.textTitle, fontWeight = FontWeight.SemiBold)) {
-                            Box(Modifier.padding(bottom = Dimens.pad8).semantics { heading() }) { title() }
+                val most = maxHeight * Dimens.sheetHeight
+                Column(
+                    modifier
+                        .widthIn(max = Dimens.dialogMax)
+                        .fillMaxWidth()
+                        .heightIn(max = most)
+                        .graphicsLayer {
+                            translationY = (1f - rise) * size.height
+                            alpha = rise.coerceIn(0f, 1f)
                         }
+                        .clip(shape)
+                        .background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                        .padding(start = Dimens.pad16, end = Dimens.pad16, bottom = Dimens.pad16),
+                ) {
+                    // The grip: a short pale bar on top, so the sheet reads as one that rose from below.
+                    Box(Modifier.fillMaxWidth().padding(vertical = Dimens.pad8), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(width = Dimens.touch, height = Dimens.pad4).background(Palette.white40, CircleShape))
                     }
-                    if (text != null) {
-                        Box(Modifier.weight(1f, fill = false)) { text() }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = Dimens.pad8),
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8, Alignment.End),
-                        verticalAlignment = Alignment.CenterVertically,
+                    CompositionLocalProvider(
+                        LocalSoftDark provides true,
+                        LocalContentColor provides Palette.white,
+                        LocalTextStyle provides TextStyle(fontSize = Dimens.textBody),
                     ) {
-                        if (dismissButton != null) dismissButton()
-                        CompositionLocalProvider(LocalSoftPrimary provides true) { confirmButton() }
+                        if (title != null) {
+                            CompositionLocalProvider(LocalTextStyle provides TextStyle(fontSize = Dimens.textTitle, fontWeight = FontWeight.SemiBold)) {
+                                Box(Modifier.padding(bottom = Dimens.pad8).semantics { heading() }) { title() }
+                            }
+                        }
+                        if (text != null) {
+                            Box(Modifier.weight(1f, fill = false)) { text() }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = Dimens.pad8),
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.pad8, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (dismissButton != null) dismissButton()
+                            CompositionLocalProvider(LocalSoftPrimary provides true) { confirmButton() }
+                        }
                     }
                 }
             }

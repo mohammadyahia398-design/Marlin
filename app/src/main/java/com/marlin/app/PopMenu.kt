@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,25 +47,28 @@ private val LastTab = mutableStateMapOf<String, String>()
 @Composable
 fun PopMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     if (!open) return
+    val direction = LocalLayoutDirection.current
     Popup(
         popupPositionProvider = MenuPlacer(8, beside),
         onDismissRequest = onClose,
         properties = PopupProperties(focusable = true),
     ) {
-        OnDark {
-            Box(Modifier.padding(Dimens.pad8)) {
-                val shape = RoundedCornerShape(Dimens.pad16)
-                Column(
-                    Modifier
-                        .widthIn(max = Dimens.popupMax)
-                        .heightIn(max = Dimens.popupMaxHeight)
-                        .shadow(Dimens.elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
-                        .background(Palette.glassDark, shape)
-                        .clip(shape)
-                        .verticalScroll(rememberScrollState())
-                        .padding(Dimens.pad8),
-                    content = content,
-                )
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            OnDark {
+                Box(Modifier.padding(Dimens.pad8)) {
+                    val shape = RoundedCornerShape(Dimens.pad16)
+                    Column(
+                        Modifier
+                            .widthIn(max = Dimens.popupMax)
+                            .heightIn(max = Dimens.popupMaxHeight)
+                            .shadow(Dimens.elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
+                            .background(Palette.glassDark, shape)
+                            .clip(shape)
+                            .verticalScroll(rememberScrollState())
+                            .padding(Dimens.pad8),
+                        content = content,
+                    )
+                }
             }
         }
     }

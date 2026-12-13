@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -157,9 +158,12 @@ fun IconTap(
         }
         if (tip) {
             val lift = with(LocalDensity.current) { Dimens.touch.roundToPx() }
+            val direction = LocalLayoutDirection.current
             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -lift)) {
-                Box(Modifier.background(Soft.ink, RoundedCornerShape(50))) {
-                    Text(name, color = Palette.white, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad8))
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    Box(Modifier.background(Soft.ink, RoundedCornerShape(50))) {
+                        Text(name, color = Palette.white, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad8))
+                    }
                 }
             }
             LaunchedEffect(Unit) {
