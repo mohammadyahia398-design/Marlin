@@ -61,13 +61,13 @@ fun TransformEachDialog(editor: Editor, onClose: () -> Unit) {
     NumberDialog(
         title = stringResource(R.string.dlg_transform_each),
         labels = listOf(
-            "تكبير أفقي %",
-            "تكبير عمودي %",
-            "إزاحة أفقية",
-            "إزاحة عمودية",
-            "تدوير بالدرجات (موجب = مع عقارب الساعة)",
-            "عشوائي (1 = نعم، 0 = لا)",
-            "نسخ (1 = نسخ، 0 = تعديل الأصل)",
+            stringResource(R.string.field_107),
+            stringResource(R.string.field_108),
+            stringResource(R.string.field_109),
+            stringResource(R.string.field_110),
+            stringResource(R.string.field_111),
+            stringResource(R.string.field_112),
+            stringResource(R.string.field_113),
         ),
         initial = listOf("100", "100", "0", "0", "0", "0", "0"),
         onOk = { v ->

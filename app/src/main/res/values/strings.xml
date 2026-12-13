@@ -535,4 +535,119 @@
     <string name="dlg_create_outline">إنشاء حد</string>
     <string name="dlg_place_image">إضافة صورة وتحويلها</string>
     <string name="dlg_transform_each">تحويل لكل شكل</string>
+    <string name="field_01">الحجم</string>
+    <string name="field_02">زاوية المحور (90 = عمودي)</string>
+    <string name="field_03">مركز X</string>
+    <string name="field_04">مركز Y</string>
+    <string name="field_05">الزاوية بالدرجات (موجب = مع عقارب الساعة)</string>
+    <string name="field_06">نصف القطر الخارجي</string>
+    <string name="field_07">عدد اللفات (0.25 – 50)</string>
+    <string name="field_08">التباعد (1 = منتظم)</string>
+    <string name="field_09" formatted="false">النسبة الداخلية % (0 – 99)</string>
+    <string name="field_10">سُمك الخط</string>
+    <string name="field_11">الاتجاه (1 = مع عقارب الساعة، -1 = عكسه)</string>
+    <string name="field_12">المركز X</string>
+    <string name="field_13">المركز Y</string>
+    <string name="field_14" formatted="false">النسبة الداخلية % (0 = قطاع كامل، أكثر = قوس بسُمك)</string>
+    <string name="field_15">زاوية البداية (0 = يمين، موجب مع عقارب الساعة)</string>
+    <string name="field_16">زاوية المسح (1 – 359)</string>
+    <string name="field_17">نصف القطر الأفقي</string>
+    <string name="field_18">نصف القطر العمودي</string>
+    <string name="field_19">نصف قطر الزوايا (0 = حادة)</string>
+    <string name="field_20">عدد الرؤوس</string>
+    <string name="field_21" formatted="false">النسبة الداخلية %</string>
+    <string name="field_22">سمك الذراع</string>
+    <string name="field_23">الطول</string>
+    <string name="field_24">عرض الرأس</string>
+    <string name="field_25">سمك الساق</string>
+    <string name="field_26" formatted="false">طول الرأس %</string>
+    <string name="field_27">عدد البتلات</string>
+    <string name="field_28">نصف القطر</string>
+    <string name="field_29" formatted="false">عمق التقعر %</string>
+    <string name="field_30">نصف العرض</string>
+    <string name="field_31">نصف الارتفاع</string>
+    <string name="field_32">الأس (2 قطع ناقص، 4 سكويركل)</string>
+    <string name="field_33" formatted="false">حجم القطع %</string>
+    <string name="field_34" formatted="false">إزاحة القطع %</string>
+    <string name="field_35">عدد الأسنان</string>
+    <string name="field_36" formatted="false">عمق السن %</string>
+    <string name="field_37" formatted="false">الفتحة الوسطى % (0 = بلا)</string>
+    <string name="field_38">عدد الأضلاع</string>
+    <string name="field_39">السُمك (1 – 200)</string>
+    <string name="field_40">التنعيم (0.5 – 30)</string>
+    <string name="field_41">السماكة (1 – %1$d)</string>
+    <string name="field_42">أكبر فتحة تُسدّ (0 = إيقاف، حتى %1$d)</string>
+    <string name="field_43">السمك (0.5 – 200)</string>
+    <string name="field_44" formatted="false">الوضوح % (0 – 100)</string>
+    <string name="field_45" formatted="false">الحجم %</string>
+    <string name="field_46" formatted="false">الوضوح % (0 = إخفاء)</string>
+    <string name="field_47">المسافة بين الخطوط (10 – 500)</string>
+    <string name="field_48">عدد الدوائر (2 – 12)</string>
+    <string name="field_49">نصف القطر الأكبر</string>
+    <string name="field_50">النسبة (1.1 – 3)</string>
+    <string name="field_51">زاوية المحور (درجة)</string>
+    <string name="field_52">طول المقبض الداخلي</string>
+    <string name="field_53">زاوية المقبض الداخلي (درجة)</string>
+    <string name="field_54">طول المقبض الخارجي</string>
+    <string name="field_55">زاوية المقبض الخارجي (درجة)</string>
+    <string name="field_56">البداية X</string>
+    <string name="field_57">البداية Y</string>
+    <string name="field_58">الزاوية (درجة)</string>
+    <string name="field_59">عدد الأعمدة (2 – 60)</string>
+    <string name="field_60">عدد الصفوف (2 – 60)</string>
+    <string name="field_61">العرض (50 – 5000)</string>
+    <string name="field_62">الارتفاع (50 – 5000)</string>
+    <string name="field_63">العتبة (0 – 255، الأكبر = مساحة أكثر)</string>
+    <string name="field_64">تسامح التبسيط (0.5 – 5، الأكبر = نقاط أقل)</string>
+    <string name="field_65">تجاهل البقع الأصغر من (بكسل)</string>
+    <string name="field_66">منحنيات ناعمة (1 = نعم، 0 = أضلاع مستقيمة)</string>
+    <string name="field_67">عكس (1 = تتبّع الفاتح بدل الداكن)</string>
+    <string name="field_68">مضاعف الحجم (1 – 8)</string>
+    <string name="field_69">التسامح (الأكبر = نقاط أقل)</string>
+    <string name="field_70">المسافة</string>
+    <string name="field_71">الزوايا (0 = مدوّرة، 1 = حادة)</string>
+    <string name="field_72">عدد النسخ (1 – 200)</string>
+    <string name="field_73" formatted="false">تفاوت الحجم (%)</string>
+    <string name="field_74">تدوير عشوائي (درجة)</string>
+    <string name="field_75">رقم العشوائية</string>
+    <string name="field_76">عدد النسخ (2 – 200)</string>
+    <string name="field_77">تدوير مع المسار (1 نعم، 0 لا)</string>
+    <string name="field_78" formatted="false">إزاحة البداية (% من الطول)</string>
+    <string name="field_79">طول الشرطة</string>
+    <string name="field_80">الفراغ</string>
+    <string name="field_81">بداية النمط</string>
+    <string name="field_82">الوضع (1 بطول، 2 إلى أقرب شكل، 3 التقاء خطين)</string>
+    <string name="field_83">الطول (للوضع 1، سالب يقصّر)</string>
+    <string name="field_84">الطرف (1 الأول، 2 الثاني، 0 الاثنان)</string>
+    <string name="field_85">احذف القطع الطرفية الأقصر من</string>
+    <string name="field_86" formatted="false">الشدّ (% من المسافة)</string>
+    <string name="field_87">الوضع (1 من الخارج، 0 تحيط بهما)</string>
+    <string name="field_88">رقم الحل (1 أو 2 …)</string>
+    <string name="field_89">النوع (1 خارجية، 2 داخلية، 0 الكل)</string>
+    <string name="field_90">حجم القلب</string>
+    <string name="field_91">حجم الهالة</string>
+    <string name="field_92">عدد الأشعة (2 – 60)</string>
+    <string name="field_93">طول الأشعة</string>
+    <string name="field_94">عدد الحلقات (0 – 12)</string>
+    <string name="field_95">امتداد الحلقات</string>
+    <string name="field_96">زاوية الحلقات (درجة)</string>
+    <string name="field_97">عدد النسخ</string>
+    <string name="field_98">زاوية البداية</string>
+    <string name="field_99">زاوية النهاية</string>
+    <string name="field_100">الوضع (0 تلقائي، 1 شكل الصورة، 2 الداكن، 3 الفاتح)</string>
+    <string name="field_101">العتبة (0 – 255)</string>
+    <string name="field_102">تسامح التبسيط (0.5 – 5)</string>
+    <string name="field_103" formatted="false">الحجم (% من اللوحة، 5 – 300)</string>
+    <string name="field_104">السماكة (1 – 100)</string>
+    <string name="field_105">سدّ الفجوات (0 – 50)</string>
+    <string name="field_106">الزوايا (0 مستديرة، 1 حادة)</string>
+    <string name="field_107" formatted="false">تكبير أفقي %</string>
+    <string name="field_108" formatted="false">تكبير عمودي %</string>
+    <string name="field_109">إزاحة أفقية</string>
+    <string name="field_110">إزاحة عمودية</string>
+    <string name="field_111">تدوير بالدرجات (موجب = مع عقارب الساعة)</string>
+    <string name="field_112">عشوائي (1 = نعم، 0 = لا)</string>
+    <string name="field_113">نسخ (1 = نسخ، 0 = تعديل الأصل)</string>
+    <string name="color_contrast">التباين: مع الأبيض %1$s:1، مع الأسود %2$s:1</string>
+    <string name="color_from_picture">ألوان من الصورة</string>
 </resources>

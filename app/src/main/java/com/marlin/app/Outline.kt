@@ -12,9 +12,9 @@ fun CreateOutlineDialog(editor: Editor, onClose: () -> Unit) {
     NumberDialog(
         title = stringResource(R.string.dlg_create_outline),
         labels = listOf(
-            "السماكة (1 – 100)",
-            "سدّ الفجوات (0 – 50)",
-            "الزوايا (0 مستديرة، 1 حادة)",
+            stringResource(R.string.field_104),
+            stringResource(R.string.field_105),
+            stringResource(R.string.field_106),
         ),
         initial = listOf("16", "0", "0"),
         onOk = { v ->
@@ -90,11 +90,11 @@ fun PlaceImageDialog(
     NumberDialog(
         title = stringResource(R.string.dlg_place_image),
         labels = listOf(
-            "الوضع (0 تلقائي، 1 شكل الصورة، 2 الداكن، 3 الفاتح)",
-            "العتبة (0 – 255)",
-            "تسامح التبسيط (0.5 – 5)",
-            "تجاهل البقع الأصغر من (بكسل)",
-            "الحجم (% من اللوحة، 5 – 300)",
+            stringResource(R.string.field_100),
+            stringResource(R.string.field_101),
+            stringResource(R.string.field_102),
+            stringResource(R.string.field_65),
+            stringResource(R.string.field_103),
         ),
         initial = listOf("0", "128", "1.5", "12", "60"),
         onOk = onApply,

@@ -2,6 +2,7 @@
 
 package com.marlin.app
 
+import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
@@ -64,6 +65,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
     val valid = c1 != null && (mode == 0 || (c2 != null && midValues != null))
     val ctx = LocalContext.current.applicationContext
     var saved by remember { mutableStateOf(Swatches.load(ctx)) }
+    val picture = LocalPicture.current
 
     SoftDialog(
         onDismissRequest = onCancel,
@@ -145,6 +147,26 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     }
                 }
                 val current = if (editing == 1 && mode != 0) c2 else c1
+                if (current != null) {
+                    val shown = Color(current)
+                    Text(
+                        stringResource(
+                            R.string.color_contrast,
+                            String.format(Locale.US, "%.1f", contrastRatio(shown, Palette.white)),
+                            String.format(Locale.US, "%.1f", contrastRatio(shown, Palette.black)),
+                        ),
+                        fontSize = Dimens.textBody,
+                        modifier = Modifier.padding(top = Dimens.pad8),
+                    )
+                }
+                picture?.let { image ->
+                    SoftButton(
+                        onClick = {
+                            saved = (saved + mainColors(image).filter { it !in saved }).takeLast(40)
+                            Swatches.save(ctx, saved)
+                        },
+                    ) { Text(stringResource(R.string.color_from_picture)) }
+                }
                 Text(stringResource(R.string.color_my_colors), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
                 ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
                     for (c in saved) {
