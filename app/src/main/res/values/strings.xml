@@ -532,6 +532,11 @@
     <string name="why_need_two_points">اختر نقطتين</string>
     <string name="rotate_fit_hint">اضغط للملاءمة</string>
     <string name="dlg_layer_name">اسم الطبقة</string>
+    <string name="layers_locked">مقفلة</string>
+    <string name="layers_unlocked">مفتوحة</string>
+    <string name="layers_visible">ظاهرة</string>
+    <string name="layers_hidden">مخفية</string>
+    <string name="layers_opacity">الشفافية</string>
     <string name="dlg_create_outline">إنشاء حد</string>
     <string name="dlg_place_image">إضافة صورة وتحويلها</string>
     <string name="dlg_transform_each">تحويل لكل شكل</string>

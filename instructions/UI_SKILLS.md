@@ -26,6 +26,7 @@
    - واجهة جديدة أو بديلة: `shape.md` ثم `new-work.md`؛ ومن غير PRODUCT.md اقترح `init` بعد الدفعة
 4. اقرأ `reference/craft-floor.md` قبل أول تعديل، حتى الصغير، وطبّق «Verify» و«Refuse» منه.
 5. «الموجز يغلب» (brief wins): قرارات المستخدم المثبتة في HANDOFF وSTATUS (الزجاج الداكن، Lucide، `Palette` و`Dimens`، المحرر LTR) تبقى، ولا تُستبدل بذوق المهارة.
+6. اقرأ `instructions/UI_STYLE.md`: كل شيء بلور وبلا Material. بنود المهارتين عن Material وripple وstate layers تُتجاهل.
 
 ### 2) UI UX Pro Max
 1. اقرأ `SKILL.md` كاملًا، ثم `references/quick-reference.md` و`references/pro-rules.md` كاملين.

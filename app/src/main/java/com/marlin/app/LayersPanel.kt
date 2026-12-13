@@ -2,6 +2,11 @@ package com.marlin.app
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
@@ -277,6 +282,12 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
 
 @Composable
 private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    LpRound(res, size, tint, Color.Unspecified, modifier, onClick)
+}
+
+/** A row button: the icon alone, or inside a thin ring when [ring] is set (the lock, as in the reference). A screen reader hears its state too. */
+@Composable
+private fun LpRound(res: Int, size: Dp, tint: Color, ring: Color, modifier: Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -284,6 +295,7 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
         pressSpring(),
         label = "lpPress",
     )
+    val state = lpStateName(res)
     Box(
         modifier
             .size(Dimens.touchBig)
@@ -291,11 +303,28 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
                 scaleX = scale
                 scaleY = scale
             }
+            .semantics { if (state != null) stateDescription = state }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(res), contentDescription = lpIconName(res), tint = tint, modifier = Modifier.size(size))
+        if (ring == Color.Unspecified) {
+            Icon(painterResource(res), contentDescription = lpIconName(res), tint = tint, modifier = Modifier.size(size))
+        } else {
+            Box(Modifier.size(Dimens.iconLarge).border(Dimens.rim, ring, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(painterResource(res), contentDescription = lpIconName(res), tint = tint, modifier = Modifier.size(size))
+            }
+        }
     }
+}
+
+/** The state a toggle is in, for screen readers: shape (ring with a check, empty ring, closed or open lock) carries it, not colour alone. */
+@Composable
+private fun lpStateName(res: Int): String? = when (res) {
+    LucideR.drawable.lucide_ic_lock -> stringResource(R.string.layers_locked)
+    LucideR.drawable.lucide_ic_lock_open -> stringResource(R.string.layers_unlocked)
+    LucideR.drawable.lucide_ic_circle_check -> stringResource(R.string.layers_visible)
+    LucideR.drawable.lucide_ic_circle -> stringResource(R.string.layers_hidden)
+    else -> null
 }
 
 /** What a panel button does, for screen readers; the icon alone says nothing. */
@@ -306,6 +335,8 @@ private fun lpIconName(res: Int): String? = when (res) {
     LucideR.drawable.lucide_ic_list_checks -> "تصفية"
     LucideR.drawable.lucide_ic_eye -> "إخفاء"
     LucideR.drawable.lucide_ic_eye_off -> "إظهار"
+    LucideR.drawable.lucide_ic_circle_check -> "إخفاء"
+    LucideR.drawable.lucide_ic_circle -> "إظهار"
     LucideR.drawable.lucide_ic_chevron_right -> "فتح"
     LucideR.drawable.lucide_ic_chevron_down -> "طي"
     LucideR.drawable.lucide_ic_lock -> "فتح القفل"
@@ -617,47 +648,58 @@ private fun Modifier.lpMark(mark: Int): Modifier = if (mark == 0) this else draw
     }
 }
 
-/** The row's opacity in percent; touching it lists the values to give these shapes. */
+/** The row's opacity in percent, always shown under its name; touching it lists the values to give these shapes. */
 @Composable
-private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color, showFull: Boolean) {
+private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color) {
     var menu by remember { mutableStateOf(false) }
     val values = targets.map { lpOpacity(it) }.distinct()
     val free = targets.filter { !it.locked }.map { it.id }
-    // Less clutter: a row at full opacity shows no figure until it is chosen.
-    if (!showFull && values == listOf(100)) return
+    val figure = if (values.size == 1) "${values[0]}%" else "—"
+    val label = stringResource(R.string.layers_opacity)
     Box {
         Box(
             Modifier
-                .size(Dimens.touchBig)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
                     if (free.isNotEmpty()) menu = true
-                },
-            contentAlignment = Alignment.Center,
+                }
+                .semantics { contentDescription = "$label $figure" }
+                .padding(vertical = Dimens.pad4),
         ) {
-            Text(if (values.size == 1) "${values[0]}%" else "—", color = tint, fontSize = Dimens.textValue, maxLines = 1)
+            Text(figure, color = tint, fontSize = Dimens.textValue, maxLines = 1)
         }
         PopMenu(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setOpacityOf(free, p.toFloat()) } }) { menu = false }
     }
 }
 
-/** The layer's own opacity: it multiplies its art's, without changing the shapes. */
+/** The layer's own opacity, under its name: it multiplies its art's, without changing the shapes. */
 @Composable
 private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
     var menu by remember { mutableStateOf(false) }
+    val figure = "${Math.round(layer.opacity * 100f)}%"
+    val label = stringResource(R.string.layers_opacity)
     Box {
         Box(
             Modifier
-                .size(Dimens.touchNarrow, Dimens.touchBig)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) { menu = true },
-            contentAlignment = Alignment.Center,
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) { menu = true }
+                .semantics { contentDescription = "$label $figure" }
+                .padding(vertical = Dimens.pad4),
         ) {
-            Text("${Math.round(layer.opacity * 100f)}%", color = tint, fontSize = Dimens.textValue, maxLines = 1)
+            Text(figure, color = tint, fontSize = Dimens.textValue, maxLines = 1)
         }
         PopMenu(menu, LpPercents.map { p -> MenuEntry("$p%") { editor.setLayerOpacity(layer.id, p.toInt()) } }) { menu = false }
     }
 }
 
-/** The tracing picture under all layers: touch it to place it, the eye hides it. It is never exported. */
+/** A row's name on one line: a long name ends in an ellipsis and its [tail] (the count) always stays whole. */
+@Composable
+private fun LpName(name: String, tail: String, ink: Color, weight: FontWeight, dim: Float = 1f) {
+    Row(Modifier.fillMaxWidth().alpha(dim)) {
+        Text(name, Modifier.weight(1f, fill = false), color = ink, fontWeight = weight, fontSize = Dimens.textBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (tail.isNotEmpty()) Text(tail, color = ink, fontWeight = weight, fontSize = Dimens.textBody, maxLines = 1)
+    }
+}
+
+/** The tracing picture under all layers: touch it to place it, the check hides it. It is never exported. */
 @Composable
 private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
     val image = reference.image ?: return
@@ -680,8 +722,8 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
         Text("صورة مرجعية", Modifier.weight(1f), color = LpInk, fontSize = Dimens.textBody, maxLines = 1)
         Text("${Math.round(reference.opacity)}%", color = LpInk, fontSize = Dimens.textValue, maxLines = 1)
         LpIcon(
-            if (shown) LucideR.drawable.lucide_ic_eye else LucideR.drawable.lucide_ic_eye_off,
-            Dimens.iconSmall,
+            if (shown) LucideR.drawable.lucide_ic_circle_check else LucideR.drawable.lucide_ic_circle,
+            Dimens.icon,
             LpInk,
             Modifier.size(Dimens.touchBig),
         ) {
@@ -788,25 +830,23 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
         if (layer.color != 0) Box(Modifier.size(Dimens.pad8).background(Color(layer.color), RoundedCornerShape(Dimens.pad4)))
         val masked = editor.activeMasks()[layer.id] != null
         if (masked) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع قص", tint = ink, modifier = Modifier.size(Dimens.iconSmall))
-        Text(
-            "${layer.name} (${members.size})",
-            Modifier.weight(1f),
-            color = ink,
-            fontWeight = FontWeight.Bold,
-            fontSize = Dimens.textBody,
-            maxLines = 1,
-        )
-        LpLayerPercent(editor, layer, ink)
-        LpIcon(
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            LpName(layer.name, " (${members.size})", ink, FontWeight.Bold)
+            LpLayerPercent(editor, layer, ink)
+        }
+        val lockInk = if (onLight) Soft.ink else if (locked) LpOrange else LpInk.copy(alpha = 0.7f)
+        LpRound(
             if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (onLight) Soft.ink else if (locked) LpOrange else LpInk.copy(alpha = 0.7f),
+            lockInk,
+            lockInk,
             Modifier.size(Dimens.touchNarrow, Dimens.touchBig),
         ) { editor.toggleLayerLocked(layer.id) }
-        LpIcon(
-            if (hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            Dimens.iconSmall,
+        LpRound(
+            if (hidden) LucideR.drawable.lucide_ic_circle else LucideR.drawable.lucide_ic_circle_check,
+            Dimens.icon,
             ink,
+            Color.Unspecified,
             Modifier.size(Dimens.touchNarrow, Dimens.touchBig),
         ) { editor.toggleLayerHidden(layer.id) }
         // The grip drags the layer (onto another layer row to nest it). Long press opens the menu.
@@ -926,25 +966,23 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         } else {
             LpGroupThumb(members)
         }
-        Text(
-            "${row.name.ifEmpty { "مجموعة" }} (${members.size})",
-            Modifier.weight(1f),
-            color = ink,
-            fontWeight = FontWeight.Bold,
-            fontSize = Dimens.textBody,
-            maxLines = 1,
-        )
-        LpPercent(editor, members, ink, chosen)
-        LpIcon(
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            LpName(row.name.ifEmpty { "مجموعة" }, " (${members.size})", ink, FontWeight.Bold)
+            LpPercent(editor, members, ink)
+        }
+        val lockInk = if (onLight) Soft.ink else if (allLocked) LpOrange else LpInk.copy(alpha = 0.7f)
+        LpRound(
             if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (onLight) Soft.ink else if (allLocked) LpOrange else LpInk.copy(alpha = 0.7f),
+            lockInk,
+            lockInk,
             Modifier.size(Dimens.touchBig),
         ) { editor.toggleGroupLocked(row.id) }
-        LpIcon(
-            if (allHidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            Dimens.iconSmall,
+        LpRound(
+            if (allHidden) LucideR.drawable.lucide_ic_circle else LucideR.drawable.lucide_ic_circle_check,
+            Dimens.icon,
             ink,
+            Color.Unspecified,
             Modifier.size(Dimens.touchBig),
         ) { editor.toggleGroupHidden(row.id) }
         // The grip drags the whole group. Long press opens the menu.
@@ -1021,25 +1059,23 @@ private fun LpShapeRow(
     ) {
         Box(Modifier.alpha(if (s.hidden) 0.4f else 1f)) { LpThumb(s) }
         if (editor.layers.any { it.mask == s.id }) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), "قناع", tint = ink, modifier = Modifier.size(Dimens.iconSmall))
-        Text(
-            s.name.ifEmpty { "${lpKindName(s.kind)} ${s.id}" },
-            Modifier.weight(1f).alpha(if (s.hidden) 0.5f else 1f),
-            color = ink,
-            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
-            fontSize = Dimens.textBody,
-            maxLines = 1,
-        )
-        LpPercent(editor, listOf(s), ink, chosen)
-        LpIcon(
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            LpName(s.name.ifEmpty { "${lpKindName(s.kind)} ${s.id}" }, "", ink, if (chosen) FontWeight.Bold else FontWeight.Normal, if (s.hidden) 0.5f else 1f)
+            LpPercent(editor, listOf(s), ink)
+        }
+        val lockInk = if (chosen) Soft.ink else if (s.locked) LpOrange else LpInk.copy(alpha = 0.7f)
+        LpRound(
             if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (chosen) Soft.ink else if (s.locked) LpOrange else LpInk.copy(alpha = 0.7f),
+            lockInk,
+            lockInk,
             Modifier.size(Dimens.touchBig),
         ) { editor.toggleLocked(s.id) }
-        LpIcon(
-            if (s.hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
-            Dimens.iconSmall,
+        LpRound(
+            if (s.hidden) LucideR.drawable.lucide_ic_circle else LucideR.drawable.lucide_ic_circle_check,
+            Dimens.icon,
             ink,
+            Color.Unspecified,
             Modifier.size(Dimens.touchBig),
         ) { editor.toggleHidden(s.id) }
         // The grip: drag it over the rows. Dropping on a group row enters it; dropping beside a row outside it leaves.
