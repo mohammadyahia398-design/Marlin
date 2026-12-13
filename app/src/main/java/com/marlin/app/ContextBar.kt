@@ -116,7 +116,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             val any = editor.slices.isNotEmpty()
             add("تصدير الشرائح: ${editor.slices.size}", any) { open("slices") }
             add("حذف الشريحة", editor.sliceSel in editor.slices.indices) { editor.deleteSlice() }
-            add("مسح الكل", any) { editor.clearSlices() }
+            add("مسح الكل", any) { open("confirmClearSlices") }
             add("تم", pinned = true) { editor.selectTool(Tool.Select) }
         }
         Tool.Measure -> ActionBar {

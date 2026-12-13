@@ -61,8 +61,8 @@ fun BottomDock(
     } else {
         editor.tool == Tool.Point && (editor.pointMulti || editor.single != null)
     }
-    // «القائمة» also opens the selection commands, so there is no separate «أوامر» button.
-    val context = if (drawer == Drawer.Menu) optional else (!optional || busy)
+    // «القائمة» also opens the selection commands; the other tools keep «تم» and «إلغاء» in sight with it.
+    val context = drawer == Drawer.Menu || !optional || busy
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         Column(Modifier.dockKept(drawer == Drawer.Menu)) { mainBar() }

@@ -165,7 +165,7 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     view.add(MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() }.shownAs(R.string.view_rulers))
     if (editor.rulersOn) {
         view.add(MenuEntry(if (editor.guidesLocked) "✓ قفل الأدلة" else "قفل الأدلة") { editor.toggleGuidesLock() }.shownAs(R.string.view_lock_guides))
-        view.add(MenuEntry("مسح الأدلة (${editor.rulerGuides.size})", editor.rulerGuides.isNotEmpty()) { editor.clearRulerGuides() }.shownAs(R.string.view_clear_guides, editor.rulerGuides.size))
+        view.add(MenuEntry("مسح الأدلة (${editor.rulerGuides.size})", editor.rulerGuides.isNotEmpty()) { open("confirmClearGuides") }.shownAs(R.string.view_clear_guides, editor.rulerGuides.size))
     }
     val many = editor.boards.size > 1
     val cur = editor.boards.getOrNull(editor.activeBoard)
@@ -175,7 +175,7 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     view.add(MenuEntry("اللوحة السابقة", many) { editor.stepBoard(-1) }.shownAs(R.string.view_board_prev))
     view.add(MenuEntry("كل اللوحات", many) { editor.fitAll() }.shownAs(R.string.view_boards_all))
     view.add(MenuEntry("تسمية اللوحة") { open("renameBoard") }.shownAs(R.string.view_board_rename))
-    view.add(MenuEntry("حذف اللوحة", many) { editor.deleteActiveBoard() }.shownAs(R.string.view_board_delete))
+    view.add(MenuEntry("حذف اللوحة", many) { open("confirmDeleteBoard") }.shownAs(R.string.view_board_delete))
     return view
 }
 

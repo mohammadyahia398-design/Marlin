@@ -1,6 +1,13 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-13 (PATCH 0.234)
+آخر تحديث: 2026-12-13 (PATCH 0.235)
+
+## PATCH 0.235 (إصلاح أمان B-08 وB-09؛ فوق 0.234)
+- versionName "0.235.$build". لم يُجرَّب البناء
+- `B-08`: حوار تأكيد (حذف/إلغاء) قبل «حذف اللوحة» و«مسح الأدلة» (`Bars.kt`) و«مسح الكل» للشرائح (`ContextBar.kt`)؛ المفاتيح `confirmDeleteBoard` و`confirmClearGuides` و`confirmClearSlices` في `MainActivity.kt`؛ الدوال في `Editor.kt` لم تتغير؛ لم يُضف تراجع (سجله للأشكال فقط)
+- `B-09`: `BottomDock.kt` صار `context = drawer == Menu || !optional || busy`، فيبقى شريط السياق («تم» و«إلغاء») ظاهرًا مع «القائمة»
+- النصوص في strings.xml: `confirm_board_*` و`confirm_guides_*` و`confirm_slices_*`
+- الخطوة التالية: 0.236 = وصول (B-10 دلالات صوتية، B-13 أهداف لمس 48dp)؛ U7 يتأجل بعدها
 
 ## توثيق فقط (بلا تغيير في الكود ولا في versionName)
 - `docs/BUGS.md`: أُضيفت `B-08` إلى `B-19` من تحليل الواجهة (حرجة: حذف بلا تأكيد، «القائمة» تخفي «تم» و«إلغاء»، دلالات الوصول)

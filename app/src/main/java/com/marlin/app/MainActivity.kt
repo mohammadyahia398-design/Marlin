@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
@@ -926,6 +927,27 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     }
                 }
             },
+        )
+        "confirmDeleteBoard" -> SoftDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.confirm_board_title), color = Soft.inkNow) },
+            text = { Text(stringResource(R.string.confirm_board_msg), color = Soft.inkNow, fontSize = Dimens.textBody) },
+            confirmButton = { SoftButton(onClick = { dialog = null; editor.deleteActiveBoard() }) { Text(stringResource(R.string.common_delete)) } },
+            dismissButton = { SoftButton(onClick = { dialog = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+        "confirmClearGuides" -> SoftDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.confirm_guides_title), color = Soft.inkNow) },
+            text = { Text(stringResource(R.string.confirm_guides_msg, editor.rulerGuides.size), color = Soft.inkNow, fontSize = Dimens.textBody) },
+            confirmButton = { SoftButton(onClick = { dialog = null; editor.clearRulerGuides() }) { Text(stringResource(R.string.common_delete)) } },
+            dismissButton = { SoftButton(onClick = { dialog = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+        "confirmClearSlices" -> SoftDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.confirm_slices_title), color = Soft.inkNow) },
+            text = { Text(stringResource(R.string.confirm_slices_msg, editor.slices.size), color = Soft.inkNow, fontSize = Dimens.textBody) },
+            confirmButton = { SoftButton(onClick = { dialog = null; editor.clearSlices() }) { Text(stringResource(R.string.common_delete)) } },
+            dismissButton = { SoftButton(onClick = { dialog = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
         "renameBoard" -> RenameDialog(
             initial = editor.boards.getOrNull(editor.activeBoard)?.name.orEmpty(),

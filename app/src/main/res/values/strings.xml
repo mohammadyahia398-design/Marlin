@@ -453,4 +453,10 @@
     <string name="tools_zoom_to">تكبير %1$d%%</string>
     <string name="tools_need_one">حدّد شكلًا أولًا</string>
     <string name="tools_need_two">حدّد شكلين أولًا</string>
+    <string name="confirm_board_title">حذف اللوحة؟</string>
+    <string name="confirm_board_msg">تُحذف اللوحة وتبقى الأشكال مكانها. لا يمكن التراجع عن حذف اللوحة.</string>
+    <string name="confirm_guides_title">مسح الأدلة؟</string>
+    <string name="confirm_guides_msg">سيُمسح %1$d من الأدلة. لا يمكن التراجع.</string>
+    <string name="confirm_slices_title">مسح كل الشرائح؟</string>
+    <string name="confirm_slices_msg">ستُمسح %1$d من الشرائح. لا يمكن التراجع.</string>
 </resources>
