@@ -38,6 +38,9 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     var res: Int? = null
     var args: List<Any> = emptyList()
 
+    /** Why this command is off (a string resource), read out by screen readers while [enabled] is false. */
+    var why: Int? = null
+
     /** Shows the string [id] (with [a]) as this command's name instead of the key. */
     fun shownAs(id: Int, vararg a: Any): MenuEntry {
         res = id

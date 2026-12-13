@@ -1,6 +1,18 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-13 (PATCH 0.242)
+آخر تحديث: 2026-12-13 (PATCH 0.243)
+
+## PATCH 0.243 (دفعة التسميات: B-14 وB-15 وB-18؛ فوق 0.242 الأخضر)
+- versionName "0.243.$build". لم يُجرَّب البناء
+- الأسماء المعروضة فقط (`shownAs`)؛ مفاتيح `MenuEntry.label` بقيت (أيقونات وبحث)
+- `strings.xml`: `topbar_layers` و`bars_tab_layers` = «الطبقات»؛ `corner_close_panel` = «إغلاق الزوايا»؛ `transform_title` = «تحويل رقمي»؛ جديد: `menu_transform_numeric` و`menu_duplicate` و`menu_join_points` و`menu_cut_at_point` و`menu_union` و`menu_keep_ratio` و`why_need_two` و`why_need_point` و`why_need_two_points` و`rotate_fit_hint`
+- `LayersPanel`: «قيم» صارت «الموضع والحجم» (`dlg_pos_size`)، و«رؤوس الأسهم» صارت «رؤوس أسهم» (`arrow_title`)
+- `SelectionMenus`: «قيم» تعرض «تحويل رقمي»، و«دمج» (اتحاد) تعرض «اتحاد»، و«نسبة» تعرض «حفظ النسبة»
+- `ContextBar`: `ActionList.add(..., nameRes)` و`ActionItem` لعرض «تكرار» بدل «نسخ الشكل»؛ «مقص» (نقطة) تعرض «قص عند النقطة»؛ «دمج نقطتين» تعرض «وصل نقطتين»؛ `selectionMore` صار ينسخ `res` و`args` (كان يفقد الاسم المعروض) ويضيف سبب التعطيل
+- `MenuEntry.why` (مورد نص) يقرأه `PopRow` كـ `stateDescription` عند التعطيل: «اختر شكلين أو أكثر»، «اختر نقطة»، «اختر نقطتين»
+- `RotateView`: زر % يعلن «اضغط للملاءمة» (`state`)
+- أُصلح `B-14` و`B-15` و`B-18`؛ سُجّل `S-22`
+- الخطوة التالية: دفعة التنظيف والصقل (B-01..B-03 وB-05 وB-06 وB-07 وB-19 وB-20) بعد «التالي»
 
 ## PATCH 0.242 (مراجعة الواجهة impeccable، الدفعة 5 من 5: المشاريع والحركة؛ فوق 0.241 الأخضر)
 - versionName "0.242.$build". لم يُجرَّب البناء

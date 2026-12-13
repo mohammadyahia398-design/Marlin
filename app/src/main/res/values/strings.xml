@@ -74,7 +74,7 @@
     <string name="transform_width_pct" formatted="false">العرض %</string>
     <string name="transform_height_pct" formatted="false">الارتفاع %</string>
     <string name="transform_rotate">تدوير °</string>
-    <string name="transform_title">قيم</string>
+    <string name="transform_title">تحويل رقمي</string>
     <string name="transform_ref_point">النقطة المرجعية</string>
     <string name="color_title">اللون</string>
     <string name="color_hex">رمز اللون HEX</string>
@@ -168,7 +168,7 @@
     <string name="topbar_undo">تراجع</string>
     <string name="topbar_redo">إعادة</string>
     <string name="topbar_back">رجوع</string>
-    <string name="topbar_layers">اللوحة</string>
+    <string name="topbar_layers">الطبقات</string>
     <string name="topbar_hide">إخفاء</string>
     <string name="topbar_tools">أدوات</string>
     <string name="topbar_more">المزيد</string>
@@ -346,7 +346,7 @@
     <string name="corner_selected">زوايا محددة: %1$d</string>
     <string name="corner_sharp">حادة</string>
     <string name="corner_apply_all">تطبيق على الكل</string>
-    <string name="corner_close_panel">إغلاق اللوحة</string>
+    <string name="corner_close_panel">إغلاق الزوايا</string>
     <string name="effects_kind_drop">ظل ساقط</string>
     <string name="effects_kind_outer">توهج خارجي</string>
     <string name="effects_kind_inner">توهج داخلي</string>
@@ -434,7 +434,7 @@
     <string name="window_layers">الطبقات</string>
     <string name="bars_tab_file">ملف</string>
     <string name="bars_tab_view">عرض</string>
-    <string name="bars_tab_layers">طبقات</string>
+    <string name="bars_tab_layers">الطبقات</string>
     <string name="bars_tab_colors">ألوان</string>
     <string name="bars_search">بحث</string>
     <string name="bars_symbol">رمز</string>
@@ -521,6 +521,16 @@
     <string name="dlg_rotate">تدوير</string>
     <string name="dlg_mirror">تناظر</string>
     <string name="dlg_pos_size">الموضع والحجم</string>
+    <string name="menu_transform_numeric">تحويل رقمي</string>
+    <string name="menu_duplicate">تكرار</string>
+    <string name="menu_join_points">وصل نقطتين</string>
+    <string name="menu_cut_at_point">قص عند النقطة</string>
+    <string name="menu_union">اتحاد</string>
+    <string name="menu_keep_ratio">حفظ النسبة</string>
+    <string name="why_need_two">اختر شكلين أو أكثر</string>
+    <string name="why_need_point">اختر نقطة</string>
+    <string name="why_need_two_points">اختر نقطتين</string>
+    <string name="rotate_fit_hint">اضغط للملاءمة</string>
     <string name="dlg_layer_name">اسم الطبقة</string>
     <string name="dlg_create_outline">إنشاء حد</string>
     <string name="dlg_place_image">إضافة صورة وتحويلها</string>

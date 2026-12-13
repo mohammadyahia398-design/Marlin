@@ -38,7 +38,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
         MenuEntry("قلب أفقي") { editor.flipSelected(true) }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal),
         MenuEntry("قلب عمودي") { editor.flipSelected(false) }.withIcon(LucideR.drawable.lucide_ic_flip_vertical),
         MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling),
-        MenuEntry("قيم", editor.selectedIds.isNotEmpty()) { open("transform") }.withIcon(LucideR.drawable.lucide_ic_scaling),
+        MenuEntry("قيم", editor.selectedIds.isNotEmpty()) { open("transform") }.withIcon(LucideR.drawable.lucide_ic_scaling).shownAs(R.string.menu_transform_numeric),
         MenuEntry("أرقام الشكل", editor.exactKind != null) { open("exact") }.withIcon(LucideR.drawable.lucide_ic_hash),
     )
     // Free turn and free scale lived in the column that is gone; here they stay in reach.
@@ -52,7 +52,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
     }
     if (editor.transformBox() != null) {
         turn.add(MenuEntry(if (editor.transformShear) "✓ ميل" else "ميل") { editor.toggleTransformShear() })
-        turn.add(MenuEntry(if (editor.transformRatio) "✓ نسبة" else "نسبة") { editor.toggleTransformRatio() })
+        turn.add(MenuEntry(if (editor.transformRatio) "✓ نسبة" else "نسبة") { editor.toggleTransformRatio() }.shownAs(R.string.menu_keep_ratio))
     }
     return listOf(
         ToolGroup("تحديد", listOf(
@@ -72,7 +72,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
         ToolGroup("محاذاة", align),
         ToolGroup("تحويل", turn),
         ToolGroup("دمج", listOf(
-                MenuEntry("دمج") { editor.combine(BoolOp.Union) },
+                MenuEntry("دمج") { editor.combine(BoolOp.Union) }.shownAs(R.string.menu_union),
                 MenuEntry("طرح") { editor.combine(BoolOp.Difference) },
                 MenuEntry("طرح الخلف") { editor.combine(BoolOp.MinusBack) },
                 MenuEntry("تقاطع") { editor.combine(BoolOp.Intersect) },

@@ -49,7 +49,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
         modifier.glass(RoundedCornerShape(Dimens.radiusPanel), dark = true).padding(horizontal = Dimens.pad4, vertical = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTap(null, "${(editor.scale * 100f).roundToInt()}%", dark = true, onClick = {
+        IconTap(null, "${(editor.scale * 100f).roundToInt()}%", dark = true, state = stringResource(R.string.rotate_fit_hint), onClick = {
             editor.fit()
             touches++
         })

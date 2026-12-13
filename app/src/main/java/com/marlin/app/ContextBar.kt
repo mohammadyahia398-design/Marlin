@@ -147,18 +147,18 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
 
 private fun ActionList.shapeActions(editor: Editor) {
     val any = editor.selectedIds.isNotEmpty()
-    add("نسخ الشكل", any) { editor.duplicateSelected() }
+    add("نسخ الشكل", any, nameRes = R.string.menu_duplicate) { editor.duplicateSelected() }
     add("حذف الشكل", any) { editor.deleteSelected() }
 }
 
 /** The buttons of a context bar, listed in order; [pinned] ones (like «تم») always stay in sight. */
 internal class ActionList {
-    class Item(val label: String, val enabled: Boolean, val pinned: Boolean, val onClick: () -> Unit, val later: Boolean = false)
+    class Item(val label: String, val enabled: Boolean, val pinned: Boolean, val onClick: () -> Unit, val later: Boolean = false, val nameRes: Int? = null)
 
     val items = ArrayList<Item>()
 
-    fun add(label: String, enabled: Boolean = true, pinned: Boolean = false, onClick: () -> Unit) {
-        items.add(Item(label, enabled, pinned, onClick))
+    fun add(label: String, enabled: Boolean = true, pinned: Boolean = false, nameRes: Int? = null, onClick: () -> Unit) {
+        items.add(Item(label, enabled, pinned, onClick, nameRes = nameRes))
     }
 
     /** A button that always waits under «⋯». */
@@ -177,7 +177,7 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
     var open by remember { mutableStateOf(false) }
     ActionRow {
         if (all.size <= max && all.none { it.later }) {
-            for (e in all) ActionButton(e.label, e.enabled, e.onClick)
+            for (e in all) ActionItem(e)
         } else {
             var room = max - 1 - all.count { it.pinned }
             val shown = ArrayList<ActionList.Item>()
@@ -185,8 +185,8 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
             for (e in all) {
                 if (e.pinned || (!e.later && room-- > 0)) shown.add(e) else rest.add(e)
             }
-            for (e in shown) ActionButton(e.label, e.enabled, e.onClick)
-            val entries = rest.map { MenuEntry(it.label, it.enabled, it.onClick) }
+            for (e in shown) ActionItem(e)
+            val entries = rest.map { i -> MenuEntry(i.label, i.enabled, i.onClick).also { it.res = i.nameRes } }
             Searchable("", entries)
             Box {
                 IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { open = true }, outlined = true)
@@ -194,6 +194,11 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun ActionItem(e: ActionList.Item) {
+    if (e.nameRes != null) ActionButtonRes(e.label, e.nameRes, e.enabled, e.onClick) else ActionButton(e.label, e.enabled, e.onClick)
 }
 
 @Composable
@@ -235,7 +240,12 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
 /** «دمج» needs two shapes, as its button did. */
 private fun selectionMore(groups: List<ToolGroup>, count: Int): List<ToolGroup> = groups.map { g ->
     if (g.title == "دمج" && count < 2) {
-        ToolGroup(g.title, g.entries.map { e -> MenuEntry(e.label, false, e.onClick).also { it.icon = e.icon } })
+        ToolGroup(g.title, g.entries.map { e -> MenuEntry(e.label, false, e.onClick).also {
+            it.icon = e.icon
+            it.res = e.res
+            it.args = e.args
+            it.why = R.string.why_need_two
+        } })
     } else {
         g
     }
@@ -249,7 +259,7 @@ private fun PointContext(editor: Editor, open: (String) -> Unit) {
     val count = editor.chosenPoints.size
     var more by remember { mutableStateOf(false) }
     val rest = ArrayList<MenuEntry>()
-    rest.add(MenuEntry("مقص", a != null) { editor.cutAtPoint() })
+    rest.add(MenuEntry("مقص", a != null) { editor.cutAtPoint() }.shownAs(R.string.menu_cut_at_point).also { it.why = R.string.why_need_point })
     rest.add(MenuEntry("إغلاق المسار", a != null) { editor.closeActivePath() })
     rest.add(MenuEntry("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() })
     rest.add(MenuEntry("ممحاة المسار") { editor.useBrush(BrushMode.PathEraser) }.withIcon(LucideR.drawable.lucide_ic_eraser))
@@ -260,10 +270,10 @@ private fun PointContext(editor: Editor, open: (String) -> Unit) {
     if (editor.pointMulti) {
         rest.add(MenuEntry("كل النقاط", editor.single != null) { editor.chooseAllPoints() })
         rest.add(MenuEntry("إلغاء التحديد", count > 0) { editor.clearPoints() })
-        rest.add(MenuEntry("دمج نقطتين", count == 2) { editor.joinChosenPoints() })
+        rest.add(MenuEntry("دمج نقطتين", count == 2) { editor.joinChosenPoints() }.shownAs(R.string.menu_join_points).also { it.why = R.string.why_need_two_points })
     }
     val any = editor.selectedIds.isNotEmpty()
-    rest.add(MenuEntry("نسخ الشكل", any) { editor.duplicateSelected() })
+    rest.add(MenuEntry("نسخ الشكل", any) { editor.duplicateSelected() }.shownAs(R.string.menu_duplicate))
     rest.add(MenuEntry("حذف الشكل", any) { editor.deleteSelected() })
     ActionRow {
         val smooth = a?.smooth == true

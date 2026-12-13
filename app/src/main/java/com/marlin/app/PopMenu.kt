@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -113,6 +114,7 @@ fun PopTabs(titles: List<String>, chosen: String, names: Map<String, Int> = empt
 fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
     val active = entry.label.startsWith("✓ ")
     val shown = entry.shownText(LocalContext.current.resources)
+    val why = entry.why?.let { LocalContext.current.getString(it) }
     val tint = Color.White.copy(alpha = if (entry.enabled) 1f else 0.5f)
     val shape = RoundedCornerShape(Dimens.radius)
     Row(
@@ -125,7 +127,10 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
                 onClose()
                 entry.onClick()
             }
-            .semantics { if (active) selected = true }
+            .semantics {
+                if (active) selected = true
+                if (!entry.enabled && why != null) stateDescription = why
+            }
             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),

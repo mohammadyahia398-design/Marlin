@@ -1177,7 +1177,7 @@ private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier)
                 )
             }
         }
-        LpAction(LucideR.drawable.lucide_ic_scaling, "قيم", editor.single != null) { open("box") }
+        LpAction(LucideR.drawable.lucide_ic_scaling, stringResource(R.string.dlg_pos_size), editor.single != null) { open("box") }
         LpAction(LucideR.drawable.lucide_ic_flip_horizontal, "قلب أفقي", has) { editor.flipSelected(true) }
         LpAction(LucideR.drawable.lucide_ic_flip_vertical, "قلب عمودي", has) { editor.flipSelected(false) }
         LpAction(LucideR.drawable.lucide_ic_scaling, "تحويل لكل شكل", has) { open("each") }
@@ -1199,7 +1199,7 @@ private fun LpStyle(editor: Editor, open: (String) -> Unit, modifier: Modifier) 
         LpAction(LucideR.drawable.lucide_ic_layers_2, "مزج", has) { open("mix") }
         LpAction(LucideR.drawable.lucide_ic_wand_sparkles, "إعادة التلوين", has) { open("recolor") }
         LpAction(LucideR.drawable.lucide_ic_move_horizontal, "عرض متغير", has) { open("varwidth") }
-        LpAction(LucideR.drawable.lucide_ic_move_right, "رؤوس الأسهم", has) { open("arrows") }
+        LpAction(LucideR.drawable.lucide_ic_move_right, stringResource(R.string.arrow_title), has) { open("arrows") }
     }
 }
 
