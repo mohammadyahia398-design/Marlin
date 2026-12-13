@@ -211,7 +211,18 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
     var searching by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(LpFilter()) }
     val body: @Composable (Modifier) -> Unit = { frame ->
-        Box(frame.glass(RoundedCornerShape(Dimens.radiusPanel))) {
+      Column(frame, verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+        // The four tabs float above the panel on their own glass capsule, icons only; the name is spoken and shows on a long press.
+        Box(Modifier.fillMaxWidth().glass(CircleShape)) {
+            CompositionLocalProvider(LocalSoftDark provides true, LocalOnDark provides true, LocalContentColor provides Palette.white) {
+                Row(Modifier.fillMaxWidth().padding(Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
+                    for (t in PanelTab.values()) {
+                        IconTap(t.icon, t.label, onClick = { tab = t }, modifier = Modifier.weight(1f), active = tab == t, big = true)
+                    }
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f).glass(RoundedCornerShape(Dimens.radiusPanel))) {
           CompositionLocalProvider(LocalSoftDark provides true, LocalOnDark provides true, LocalContentColor provides Palette.white) {
             Column(Modifier.fillMaxSize().padding(Dimens.pad8)) {
                 // The layers tab carries the title and the close button in its own header line.
@@ -245,17 +256,10 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                     PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
                     PanelTab.Library -> LpLibrary(editor, open, Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth().padding(top = Dimens.pad8), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
-                    for (t in PanelTab.values()) {
-                        IconTap(
-                            t.icon, t.label, onClick = { tab = t }, modifier = Modifier.weight(1f),
-                            value = t.label, active = tab == t, outlined = tab != t,
-                        )
-                    }
-                }
             }
           }
         }
+      }
     }
     if (pinned) {
         // Beside the canvas, not over it: the canvas gives up its width while the panel is open.
