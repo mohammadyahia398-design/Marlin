@@ -14,10 +14,11 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import android.graphics.Paint
 import android.graphics.Path as APath
 
 /** Which picking tool is on above the select tool. */
-enum class PickMode { Off, Wand, Lasso }
+enum class PickMode { Off, Wand, Lasso, Path }
 
 class PickState {
     var mode by mutableStateOf(PickMode.Off)
@@ -63,7 +64,11 @@ fun Editor.togglePick(mode: PickMode) {
     freeTransformOn = false
     pick.mode = mode
     pick.lasso = emptyList()
-    message = if (mode == PickMode.Wand) "المس شكلًا لتحديد كل ما يشبهه" else "ارسم حلقة بإصبعك حول الأشكال"
+    message = when (mode) {
+        PickMode.Wand -> "المس شكلًا لتحديد كل ما يشبهه"
+        PickMode.Path -> "اسحب خطًا فوق الأشكال لتحديد كل ما يلمسه"
+        else -> "ارسم حلقة بإصبعك حول الأشكال"
+    }
 }
 
 private fun Editor.applyPicked(ids: List<Long>) {
@@ -130,14 +135,56 @@ fun Editor.lassoSelect(points: List<Offset>) {
     message = null
 }
 
-/** One finger: a tap for the wand, a loop for the lasso. Two fingers zoom and pan. */
+/**
+ * Selects every shape the open line [points] (world coordinates) crosses, thickened by [halfWidth] each side.
+ * A shape counts when the line passes over its area or over its outline (so open paths and unfilled shapes work too).
+ */
+fun Editor.pathSelect(points: List<Offset>, halfWidth: Float) {
+    if (points.size < 2) {
+        message = "الخط قصير جدًا"
+        return
+    }
+    val line = APath()
+    line.moveTo(points[0].x, points[0].y)
+    for (i in 1 until points.size) line.lineTo(points[i].x, points[i].y)
+    val pen = Paint().apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    pen.strokeWidth = max(halfWidth * 2f, 0.5f)
+    val band = APath()
+    pen.getFillPath(line, band)
+    val edge = Paint().apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        strokeWidth = max(halfWidth, 0.5f)
+    }
+    val hit = pickable().filter { s ->
+        val area = APath()
+        if (area.op(s.path, band, APath.Op.INTERSECT) && !area.isEmpty) return@filter true
+        val outline = APath()
+        edge.getFillPath(s.path, outline)
+        val out = APath()
+        out.op(outline, band, APath.Op.INTERSECT) && !out.isEmpty
+    }
+    if (hit.isEmpty()) {
+        message = "الخط لا يلمس أي شكل"
+        return
+    }
+    applyPicked(hit.map { it.id })
+    message = null
+}
+
+/** One finger: a tap for the wand, a loop for the lasso, a line for path select. Two fingers zoom and pan. */
 internal suspend fun AwaitPointerEventScope.pickGesture(
     editor: Editor,
     down: PointerInputChange,
     slop: Float,
     tolerance: Float,
 ) {
-    val lasso = editor.pick.mode == PickMode.Lasso
+    val lasso = editor.pick.mode == PickMode.Lasso || editor.pick.mode == PickMode.Path
     val pts = mutableListOf<Offset>()
     if (lasso) pts += editor.toWorld(down.position)
     var moved = false
@@ -169,7 +216,13 @@ internal suspend fun AwaitPointerEventScope.pickGesture(
     editor.pick.lasso = emptyList()
     if (multi) return
     if (lasso) {
-        if (moved) editor.lassoSelect(pts)
+        if (moved) {
+            if (editor.pick.mode == PickMode.Path) {
+                editor.pathSelect(pts, tolerance / editor.scale / 2f)
+            } else {
+                editor.lassoSelect(pts)
+            }
+        }
     } else if (!moved) {
         editor.wandPick(editor.toWorld(down.position), tolerance)
     }

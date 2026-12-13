@@ -92,6 +92,7 @@ private val NamedIcons: Map<String, Int> = mapOf(
     "تحديد متعدد" to LucideR.drawable.lucide_ic_copy_check,
     "عصا سحرية" to LucideR.drawable.lucide_ic_wand_sparkles,
     "لاسو" to LucideR.drawable.lucide_ic_lasso,
+    "تحديد بمسار" to LucideR.drawable.lucide_ic_route,
     "خروج من المجموعة" to LucideR.drawable.lucide_ic_log_out,
     "تحديد الكل" to LucideR.drawable.lucide_ic_square_dashed_mouse_pointer,
     "عكس التحديد" to LucideR.drawable.lucide_ic_arrow_left_right,

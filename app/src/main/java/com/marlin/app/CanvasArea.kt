@@ -685,11 +685,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 }
             }
             val loopPts = editor.pick.lasso
-            if (editor.pick.mode == PickMode.Lasso && loopPts.size >= 2) {
+            if ((editor.pick.mode == PickMode.Lasso || editor.pick.mode == PickMode.Path) && loopPts.size >= 2) {
                 val loop = Path()
                 loop.moveTo(loopPts[0].x, loopPts[0].y)
                 for (i in 1 until loopPts.size) loop.lineTo(loopPts[i].x, loopPts[i].y)
-                drawPath(loop, SelectColor.copy(alpha = 0.12f))
+                if (editor.pick.mode == PickMode.Lasso) drawPath(loop, SelectColor.copy(alpha = 0.12f))
                 drawPath(
                     loop,
                     SelectColor,
