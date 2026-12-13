@@ -78,6 +78,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
 import android.graphics.Path as APath
 import kotlin.math.roundToInt
 import com.composables.icons.lucide.R as LucideR
@@ -92,6 +94,10 @@ private enum class PanelTab(val label: String, val icon: Int) {
 private val LpRowH: Dp = Dimens.layerRow
 private val LpOrange = Palette.layerOrange
 private val LpPeach = Palette.layerPeach
+
+/** The panel is dark glass: its text and icons are white, its faint fills translucent white, its accent the warm orange. */
+private val LpInk = Palette.white
+private val LpFaint = Palette.white12
 private val LpPercents = listOf(100, 75, 50, 25, 10, 0)
 
 /** The entries every row's menu ends with: hide or lock the others, bring everything back (only when needed). */
@@ -200,13 +206,14 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
     var searching by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(LpFilter()) }
     val body: @Composable (Modifier) -> Unit = { frame ->
-        SoftSurface(frame, shape = RoundedCornerShape(Dimens.radiusPanel)) {
-            Column(Modifier.fillMaxSize().background(Soft.surface).padding(Dimens.pad8)) {
+        Box(frame.glass(RoundedCornerShape(Dimens.radiusPanel))) {
+          CompositionLocalProvider(LocalSoftDark provides true, LocalOnDark provides true, LocalContentColor provides Palette.white) {
+            Column(Modifier.fillMaxSize().padding(Dimens.pad8)) {
                 // The layers tab carries the title and the close button in its own header line.
                 if (tab != PanelTab.Layers) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(tab.label, color = Soft.ink, fontSize = Dimens.textBody, modifier = Modifier.padding(start = Dimens.pad8).weight(1f))
-                        LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, Soft.ink, onClick = onClose)
+                        Text(tab.label, color = LpInk, fontSize = Dimens.textBody, modifier = Modifier.padding(start = Dimens.pad8).weight(1f))
+                        LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, LpInk, onClick = onClose)
                     }
                     Box(Modifier.height(Dimens.pad4))
                 }
@@ -242,6 +249,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                     }
                 }
             }
+          }
         }
     }
     if (pinned) {
@@ -311,13 +319,13 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
     var fmenu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(bottom = Dimens.pad4), verticalAlignment = Alignment.CenterVertically) {
         SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text("تحديد") })
-        Text(PanelTab.Layers.label, Modifier.weight(1f), color = Soft.ink, fontSize = Dimens.textBody, textAlign = TextAlign.Center, maxLines = 1)
+        Text(PanelTab.Layers.label, Modifier.weight(1f), color = LpInk, fontSize = Dimens.textBody, textAlign = TextAlign.Center, maxLines = 1)
         // Closing the search clears it.
-        LpIcon(LucideR.drawable.lucide_ic_search, Dimens.iconLarge, if (searching) Soft.accentA else Soft.ink) {
+        LpIcon(LucideR.drawable.lucide_ic_search, Dimens.iconLarge, if (searching) LpOrange else LpInk) {
             onSearch(!searching, LpFilter())
         }
         Box {
-            LpIcon(LucideR.drawable.lucide_ic_plus, Dimens.iconLarge, Soft.ink) { menu = true }
+            LpIcon(LucideR.drawable.lucide_ic_plus, Dimens.iconLarge, LpInk) { menu = true }
             PopMenu(
                 menu,
                 listOf(
@@ -329,7 +337,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
                 ) + addShapeEntries(open),
             ) { menu = false }
         }
-        LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, Soft.ink, onClick = onClose)
+        LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, LpInk, onClick = onClose)
     }
     if (searching) {
         Row(
@@ -344,7 +352,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
                 modifier = Modifier.weight(1f),
             )
             Box {
-                LpIcon(LucideR.drawable.lucide_ic_list_checks, Dimens.iconLarge, if (filter.ticks) Soft.accentA else Soft.ink) { fmenu = true }
+                LpIcon(LucideR.drawable.lucide_ic_list_checks, Dimens.iconLarge, if (filter.ticks) LpOrange else LpInk) { fmenu = true }
                 PopMenu(
                     fmenu,
                     listOf(
@@ -464,7 +472,7 @@ private fun LpLayers(editor: Editor, folded: Set<Long>, onFold: (Long) -> Unit, 
         }
     }
     if (rows.isEmpty()) {
-        Text(if (filter.active) "لا نتائج" else "لا توجد أشكال بعد", color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textBody, modifier = modifier.padding(Dimens.pad8))
+        Text(if (filter.active) "لا نتائج" else "لا توجد أشكال بعد", color = LpInk.copy(alpha = 0.7f), fontSize = Dimens.textBody, modifier = modifier.padding(Dimens.pad8))
         return
     }
     val from = if (dragKey == null) -1 else rows.indexOfFirst { lpKey(it) == dragKey }
@@ -662,19 +670,19 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
             .fillMaxWidth()
             .padding(top = Dimens.pad4)
             .height(Dimens.layerRow)
-            .background(Soft.tint, RoundedCornerShape(Dimens.radius))
+            .background(LpFaint, RoundedCornerShape(Dimens.radius))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) { open("image") }
             .padding(horizontal = Dimens.pad8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
     ) {
         Image(image, contentDescription = null, modifier = Modifier.size(Dimens.thumbSmall))
-        Text("صورة مرجعية", Modifier.weight(1f), color = Soft.ink, fontSize = Dimens.textBody, maxLines = 1)
-        Text("${Math.round(reference.opacity)}%", color = Soft.ink, fontSize = Dimens.textValue, maxLines = 1)
+        Text("صورة مرجعية", Modifier.weight(1f), color = LpInk, fontSize = Dimens.textBody, maxLines = 1)
+        Text("${Math.round(reference.opacity)}%", color = LpInk, fontSize = Dimens.textValue, maxLines = 1)
         LpIcon(
             if (shown) LucideR.drawable.lucide_ic_eye else LucideR.drawable.lucide_ic_eye_off,
             Dimens.iconSmall,
-            Soft.ink,
+            LpInk,
             Modifier.size(Dimens.touchBig),
         ) {
             if (shown) last = reference.opacity
@@ -711,7 +719,7 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
 
 @Composable
 private fun LpThumb(s: Shape) {
-    Canvas(Modifier.size(Dimens.thumb).background(Soft.tint, RoundedCornerShape(Dimens.radius))) {
+    Canvas(Modifier.size(Dimens.thumb).background(LpFaint, RoundedCornerShape(Dimens.radius))) {
         val box = s.box
         val w = maxOf(box.width(), 1f)
         val h = maxOf(box.height(), 1f)
@@ -746,8 +754,10 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var colorMenu by remember { mutableStateOf(false) }
-    val bg by animateColorAsState(if (chosen) LpOrange else if (current) LpPeach else Soft.tint, label = "lpLayerBg")
-    val ink = if (chosen) Soft.ink else Soft.ink
+    val bg by animateColorAsState(if (chosen) LpOrange else if (current) LpPeach else LpFaint, label = "lpLayerBg")
+    // Dark text only on the two light fills (chosen orange, current peach); white on the glass.
+    val onLight = chosen || current
+    val ink = if (onLight) Soft.ink else LpInk
     Row(
         Modifier
             .lpLift(drag)
@@ -790,7 +800,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
         LpIcon(
             if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (chosen) Soft.ink else if (locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            if (onLight) Soft.ink else if (locked) LpOrange else LpInk.copy(alpha = 0.7f),
             Modifier.size(Dimens.touchNarrow, Dimens.touchBig),
         ) { editor.toggleLayerLocked(layer.id) }
         LpIcon(
@@ -882,8 +892,9 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
     val holds = members.any { it.id in editor.selectedIds }
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
-    val bg by animateColorAsState(if (chosen) LpOrange else if (holds) LpPeach else Soft.tint, label = "lpGroupBg")
-    val ink = if (chosen) Soft.ink else Soft.ink
+    val bg by animateColorAsState(if (chosen) LpOrange else if (holds) LpPeach else LpFaint, label = "lpGroupBg")
+    val onLight = chosen || holds
+    val ink = if (onLight) Soft.ink else LpInk
     Row(
         Modifier
             .lpLift(drag)
@@ -911,7 +922,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             onFold,
         )
         if (members.isEmpty()) {
-            Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (chosen) Soft.ink else Soft.accentA, modifier = Modifier.size(Dimens.iconSmall))
+            Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (onLight) Soft.ink else LpOrange, modifier = Modifier.size(Dimens.iconSmall))
         } else {
             LpGroupThumb(members)
         }
@@ -927,7 +938,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         LpIcon(
             if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (chosen) Soft.ink else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            if (onLight) Soft.ink else if (allLocked) LpOrange else LpInk.copy(alpha = 0.7f),
             Modifier.size(Dimens.touchBig),
         ) { editor.toggleGroupLocked(row.id) }
         LpIcon(
@@ -978,7 +989,7 @@ private fun LpShapeRow(
 ) {
     val chosen = s.id in editor.selectedIds
     val bg by animateColorAsState(if (chosen) LpOrange else Color.Transparent, label = "lpRowBg")
-    val ink = if (chosen) Soft.ink else Soft.ink
+    val ink = if (chosen) Soft.ink else LpInk
     val startNow by rememberUpdatedState(onDragStart)
     val dragNow by rememberUpdatedState(onDrag)
     val endNow by rememberUpdatedState(onDragEnd)
@@ -1022,7 +1033,7 @@ private fun LpShapeRow(
         LpIcon(
             if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (chosen) Soft.ink else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            if (chosen) Soft.ink else if (s.locked) LpOrange else LpInk.copy(alpha = 0.7f),
             Modifier.size(Dimens.touchBig),
         ) { editor.toggleLocked(s.id) }
         LpIcon(
@@ -1081,7 +1092,7 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
         pressSpring(),
         label = "lpAction",
     )
-    val ink = if (enabled) Soft.ink else Soft.ink.copy(alpha = 0.5f)
+    val ink = if (enabled) LpInk else LpInk.copy(alpha = 0.6f)
     Row(
         Modifier
             .fillMaxWidth()
@@ -1090,13 +1101,13 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
                 scaleX = scale
                 scaleY = scale
             }
-            .background(Soft.tint, RoundedCornerShape(Dimens.radius))
+            .background(LpFaint, RoundedCornerShape(Dimens.radius))
             .clickable(interactionSource = source, indication = null, role = Role.Button) { if (enabled) onClick() }
             .padding(horizontal = Dimens.pad8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
     ) {
-        Icon(painterResource(res), null, tint = if (enabled) Soft.accentA else ink, modifier = Modifier.size(Dimens.icon))
+        Icon(painterResource(res), null, tint = if (enabled) LpOrange else ink, modifier = Modifier.size(Dimens.icon))
         Text(label, color = ink, fontSize = Dimens.textBody)
     }
 }
@@ -1120,9 +1131,9 @@ private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier)
     val b = editor.selectionBounds()
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
         if (b == null) {
-            Text("حدد شكلًا لإظهار قياساته", color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead, modifier = Modifier.padding(Dimens.pad4))
+            Text("حدد شكلًا لإظهار قياساته", color = LpInk.copy(alpha = 0.7f), fontSize = Dimens.textRead, modifier = Modifier.padding(Dimens.pad4))
         } else {
-            Text("${editor.selectedIds.size} محدد", color = Soft.ink, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad4))
+            Text("${editor.selectedIds.size} محدد", color = LpInk, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad4))
             // The fields follow the selection whenever it moves or changes size.
             val key = listOf(b.left, b.top, b.width(), b.height())
             var x by remember(key) { mutableStateOf(fmt(b.left)) }
@@ -1191,7 +1202,7 @@ private fun LpStyle(editor: Editor, open: (String) -> Unit, modifier: Modifier) 
     val has = editor.selectedIds.isNotEmpty()
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
         if (!has) {
-            Text("حدد شكلًا لتفعيل خيارات النمط", color = Soft.ink.copy(alpha = 0.6f), fontSize = Dimens.textRead, modifier = Modifier.padding(Dimens.pad4))
+            Text("حدد شكلًا لتفعيل خيارات النمط", color = LpInk.copy(alpha = 0.7f), fontSize = Dimens.textRead, modifier = Modifier.padding(Dimens.pad4))
         }
         LpAction(LucideR.drawable.lucide_ic_swatch_book, "مظهر", has) { open("appearance") }
         LpAction(LucideR.drawable.lucide_ic_palette, "اللون", has) { open("color") }
@@ -1209,7 +1220,7 @@ private fun LpLibrary(editor: Editor, open: (String) -> Unit, modifier: Modifier
         if (editor.symbols.isEmpty()) {
             Text(
                 "لا توجد رموز: حدد شكلًا ثم «إنشاء رمز من التحديد»",
-                color = Soft.ink.copy(alpha = 0.6f),
+                color = LpInk.copy(alpha = 0.7f),
                 fontSize = Dimens.textRead,
                 modifier = Modifier.padding(Dimens.pad4),
             )
