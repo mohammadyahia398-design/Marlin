@@ -14,10 +14,10 @@
 - `B-05` | منخفضة | لون حرفي `Color(0xFF05070A)` (`SCENE_SHADOW`) خارج Palette | Scene3D.kt:92 | مفتوح
 - `B-06` | منخفضة | غير مؤكد: `Color.White/Black/Gray` مباشرة (نحو 75 موضعًا) بدل Palette؛ ليس في Palette أبيض/أسود خالصان، وقد يكون مقبولًا | CanvasArea.kt وSoftUi.kt وLayersPanel.kt وColorPicker.kt وغيرها | مفتوح
 - `B-07` | منخفضة | غير مؤكد: `editor.dragging = false` بعد الحلقة فقط؛ إن أُلغيت الإيماءة أثناء السحب بقي `true` وتأجل `lpReliveAll` | CanvasArea.kt:111 | مفتوح
-- `B-10` | عالية | دائرة اللون والترس بلا اسم، والمنزلقان بلا دلالات وصول (مؤكد: لا contentDescription ولا semantics) | ColorDock.kt وProjects.kt وSideSliders.kt | مفتوح
+- `B-10` | عالية | دائرة اللون والترس بلا اسم، والمنزلقان بلا دلالات وصول (مؤكد: لا contentDescription ولا semantics) | ColorDock.kt وProjects.kt وSideSliders.kt | أُصلح في 0.236
 - `B-11` | عالية | أوامر التحديد (نمط/تحويل/ترتيب) مخفية حتى تُفتح «القائمة» | BottomDock.kt | مفتوح
 - `B-12` | عالية | أيقونات بلا أسماء، والضغط المطوّل في عمود الأدوات يفتح القائمة بدل الاسم الذي تعد به المساعدة | IconButtons.kt وToolRail.kt وMainActivity.kt | مفتوح
-- `B-13` | عالية | أهداف لمس أصغر من 48dp: الزر 40 وأزرار صف الطبقة 32 والمقبض 24 (مؤكد) | Dimens.kt وLayersPanel.kt | مفتوح
+- `B-13` | عالية | أهداف لمس أصغر من 48dp: الزر 40 وأزرار صف الطبقة 32 والمقبض 24 (مؤكد) | Dimens.kt وLayersPanel.kt | مفتوح (Compose يوسّع اللمس إلى 48dp تلقائيًا؛ التحقق على الجهاز)
 - `B-14` | عالية | مصطلحات مختلطة: لوحة ومشروع وبورد وطبقات | strings.xml وProjects.kt وTopBar.kt وToolRail.kt | مفتوح
 - `B-15` | عالية | «قيم» يفتح حوارين مختلفين (box وtransform) | LayersPanel.kt وSelectionMenus.kt | مفتوح
 - `B-16` | عالية | RTL غير مفعّل: لا android:supportsRtl (مؤكد)؛ تفعيله يتطلب تثبيت أشرطة الرسم في أماكنها وتحققًا على الجهاز | AndroidManifest.xml | مفتوح

@@ -1,6 +1,13 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-13 (PATCH 0.235)
+آخر تحديث: 2026-12-13 (PATCH 0.236)
+
+## PATCH 0.236 (وصول B-10؛ فوق 0.235 الأخضر)
+- versionName "0.236.$build". لم يُجرَّب البناء
+- `B-10`: `ColorDock.kt` دائرة اللون لها اسم «اللون» ودور زر وتسمية نقر «اختيار اللون»؛ `SideSliders.kt` (`VSlider`) فيه `semantics` (اسم، قيمة، نطاق 0..1، خطوات 5%، `setProgress`) والرقم المرئي مخفي عن القارئ منعًا للتكرار؛ `Projects.kt` زر الإعدادات صار أيقونة `lucide_ic_sliders_horizontal` بدل الترس، باسم «الإعدادات» ودور زر
+- `B-13` لم يُغيَّر فيه الكود عمدًا: Compose يوسّع منطقة اللمس والوصول تلقائيًا إلى 48dp (`ViewConfiguration.minimumTouchTargetSize`)، وتكبير `Dimens.touch` أو استعمال `minimumInteractiveComponentSize` يوسّع التخطيط ويضيّق أسماء الطبقات (اللوحة 300dp)؛ يبقى مفتوحًا للتحقق على الجهاز
+- نصوص جديدة: `color_dock_name` و`color_dock_pick`
+- الخطوة التالية: 0.237 = اكتشاف (B-11، B-12، B-17)
 
 ## PATCH 0.235 (إصلاح أمان B-08 وB-09؛ فوق 0.234)
 - versionName "0.235.$build". لم يُجرَّب البناء

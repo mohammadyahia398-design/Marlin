@@ -1,5 +1,9 @@
 package com.marlin.app
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -17,6 +21,8 @@ import androidx.compose.ui.unit.dp
 /** The color button of the bottom row: a dot in the fill color of the first selected shape, or in the color new shapes get when nothing is selected. */
 @Composable
 fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
+    val colorName = stringResource(R.string.color_dock_name)
+    val colorPick = stringResource(R.string.color_dock_pick)
     val first = editor.selectedShapes.firstOrNull()
     val ap = first?.appearance
     val fill: Long? = when {
@@ -28,7 +34,10 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
     OnDark {
         Box(Modifier.glass(CircleShape, elevation = Dimens.pad8).padding(Dimens.pad4)) {
             Box(
-                Modifier.size(Dimens.touch).clickable { open("color") },
+                Modifier
+                    .size(Dimens.touch)
+                    .semantics { contentDescription = colorName }
+                    .clickable(onClickLabel = colorPick, role = Role.Button) { open("color") },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(Dimens.iconLarge)) {

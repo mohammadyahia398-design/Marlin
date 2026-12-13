@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.semantics.Role
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -380,12 +381,17 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                     Box(
                         Modifier
                             .size(Dimens.touchBig)
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { settings = true },
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = stringResource(R.string.projects_settings_title),
+                                role = Role.Button,
+                            ) { settings = true },
                         contentAlignment = Alignment.Center,
                     ) {
                         androidx.compose.material3.Icon(
-                            androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_settings_2),
-                            null,
+                            androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_sliders_horizontal),
+                            stringResource(R.string.projects_settings_title),
                             tint = Soft.ink,
                             modifier = Modifier.size(Dimens.iconLarge),
                         )

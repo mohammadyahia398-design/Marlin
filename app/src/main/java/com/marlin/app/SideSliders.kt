@@ -1,5 +1,12 @@
 package com.marlin.app
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -104,6 +111,9 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
     }
 }
 
+/** TalkBack steps of 5% (19 values between the ends). */
+private const val SLIDER_STEPS = 19
+
 @Composable
 private fun VSlider(
     name: String,
@@ -116,11 +126,21 @@ private fun VSlider(
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
-        Text(shown, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)
+        Text(shown, Modifier.clearAndSetSemantics {}, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)
         Box(
             Modifier
                 .width(Dimens.touch)
                 .height(height)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = name
+                    stateDescription = shown
+                    progressBarRangeInfo = ProgressBarRangeInfo(t.coerceIn(0f, 1f), 0f..1f, SLIDER_STEPS)
+                    setProgress { v ->
+                        change(v.coerceIn(0f, 1f))
+                        done()
+                        true
+                    }
+                }
                 .pointerInput(Unit) {
                     detectTapGestures { p ->
                         change(sliderT(p.y, size.height.toFloat(), SLIDER_PAD.dp.toPx()))

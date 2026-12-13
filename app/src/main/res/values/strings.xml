@@ -257,6 +257,8 @@
     <string name="slider_width">السُمك</string>
     <string name="slider_size">الحجم</string>
     <string name="slider_opacity">الشفافية</string>
+    <string name="color_dock_name">اللون</string>
+    <string name="color_dock_pick">اختيار اللون</string>
     <string name="gradient_mid_title" formatted="false">نقاط وسطية (الموضع من 0 إلى 100 %)</string>
     <string name="gradient_position" formatted="false">الموضع %</string>
     <string name="gradient_add_stop">+ نقطة</string>
