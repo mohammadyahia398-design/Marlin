@@ -15,18 +15,18 @@ import com.composables.icons.lucide.R as LucideR
 
 /** What the «+» buttons can put on the canvas: the same dialogs the tool rail opens. */
 fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
-    MenuEntry("مستطيل") { open("rect") },
-    MenuEntry("قطع ناقص") { open("ellipse") },
-    MenuEntry("مضلع") { open("polygon") },
-    MenuEntry("نجمة") { open("star") },
-    MenuEntry("حلزون") { open("spiral") },
-    MenuEntry("ترس") { open("gear") },
-    MenuEntry("هلال") { open("crescent") },
-    MenuEntry("سكويركل") { open("squircle") },
-    MenuEntry("وردة") { open("flower") },
-    MenuEntry("سهم") { open("arrow") },
-    MenuEntry("صليب") { open("plus") },
-    MenuEntry("نص") { open("text") },
+    MenuEntry("مستطيل") { open("rect") }.shownAs(R.string.shape_rect),
+    MenuEntry("قطع ناقص") { open("ellipse") }.shownAs(R.string.shape_ellipse),
+    MenuEntry("مضلع") { open("polygon") }.shownAs(R.string.shape_polygon),
+    MenuEntry("نجمة") { open("star") }.shownAs(R.string.shape_star),
+    MenuEntry("حلزون") { open("spiral") }.shownAs(R.string.shape_spiral),
+    MenuEntry("ترس") { open("gear") }.shownAs(R.string.shape_gear),
+    MenuEntry("هلال") { open("crescent") }.shownAs(R.string.shape_crescent),
+    MenuEntry("سكويركل") { open("squircle") }.shownAs(R.string.shape_squircle),
+    MenuEntry("وردة") { open("flower") }.shownAs(R.string.shape_flower),
+    MenuEntry("سهم") { open("arrow") }.shownAs(R.string.shape_arrow),
+    MenuEntry("صليب") { open("plus") }.shownAs(R.string.shape_plus),
+    MenuEntry("نص") { open("text") }.shownAs(R.string.text_title),
 )
 
 /** The round floating «+» above the tool columns. */

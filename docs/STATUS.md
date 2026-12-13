@@ -1,6 +1,16 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-12 (PATCH 0.232)
+آخر تحديث: 2026-12-12 (PATCH 0.233)
+
+## PATCH 0.233 («نقل نصوص ToolsMenu وAddButton بأسلوب shownAs»؛ فوق 0.232 الأخضر)
+- versionName "0.233.$build". لم يُجرَّب البناء
+- U7: `AddButton.kt` (أحد عشر شكلًا بـ `shape_*`، و«نص» تعيد استعمال `text_title`) و`ToolsMenu.kt` («بحث» و«إعادة تلوين» والتكبير `tools_zoom_now` و`tools_zoom_to` بـ `%1$d%%`، ورسالتا `tools_need_one` و`tools_need_two`)؛ لا تغيير في السلوك
+- `Section` في `ToolsMenu.kt`: `need` صار معرّف نص، وأُضيف `nameRes`؛ عناوين «عرض» و«رمز» و«ملف» تعيد استعمال `bars_tab_view` و`bars_symbol` و`bars_tab_file`
+- `PopTabs` (في `PopMenu.kt`) صار فيه `names: Map<String, Int>` اختياريًا؛ المفتاح يبقى للأيقونة والاسم المعروض من strings.xml
+- `gated()` صار ينسخ `res` و`args` فلا تضيع التسميات المنقولة
+- مفاتيح «تحديد» و«دمج» و«نمط» بقيت عربية (من `ToolGroup`)؛ أسماؤها المعروضة تُنقل مع `SelectionMenus.kt`
+- أسماء جديدة (15): `shape_*` و`tools_*`
+- الخطوة التالية: `ToolRail.kt` ثم `LayersPanel.kt` ثم `ContextBar.kt`
 
 ## PATCH 0.232 («فصل مفتاح التسمية عن الاسم المعروض في MenuEntry ونقل نصوص Bars.kt»؛ فوق 0.231 الأخضر)
 - versionName "0.232.$build". لم يُجرَّب البناء

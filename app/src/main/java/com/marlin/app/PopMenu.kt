@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,9 +95,12 @@ fun PopMenu(
 
 /** The tabs of a menu: one icon each in a sideways row; the chosen one wears the disc. */
 @Composable
-fun PopTabs(titles: List<String>, chosen: String, onPick: (String) -> Unit) {
+fun PopTabs(titles: List<String>, chosen: String, names: Map<String, Int> = emptyMap(), onPick: (String) -> Unit) {
     ScrollRow(Modifier.width(Dimens.menuWidth), gap = Dimens.pad4) {
-        for (t in titles) IconTap(iconOf(t), t, onClick = { onPick(t) }, active = t == chosen)
+        for (t in titles) {
+            val shown = names[t]?.let { stringResource(it) } ?: t
+            IconTap(iconOf(t), shown, onClick = { onPick(t) }, active = t == chosen)
+        }
     }
     Spacer(Modifier.size(Dimens.pad8))
 }

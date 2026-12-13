@@ -1,9 +1,10 @@
 # Marlin مقابل vectorcraft: ما ينقص
 
-آخر تحديث: 2026-12-12 (PATCH 0.232)
+آخر تحديث: 2026-12-12 (PATCH 0.233)
 تُحدَّث مع كل دفعة: انقل البند المنجز من «ناقص» إلى «موجود» واذكر رقم الدفعة.
 
 ## موجود في Marlin
+- (0.233) U7: نصوص `ToolsMenu.kt` و`AddButton.kt` بـ `shownAs` في `strings.xml`
 - (0.232) U7: تصميم `MenuEntry.shownAs` ونصوص `Bars.kt` في `strings.xml`
 - (0.231) U7: نصوص `EffectsDialog.kt` و`StrokeArt.kt` و`Brushes.kt` وتسميات `FxKind` في `strings.xml`
 - (0.230) U7: نصوص `Lockup.kt` و`MixModes.kt` و`Scene3D.kt` و`CornerPanel.kt` في `strings.xml`

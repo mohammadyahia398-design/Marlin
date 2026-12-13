@@ -438,4 +438,19 @@
     <string name="bars_symbol">رمز</string>
     <string name="bars_window">نافذة</string>
     <string name="bars_recolor">إعادة تلوين</string>
+    <string name="shape_rect">مستطيل</string>
+    <string name="shape_ellipse">قطع ناقص</string>
+    <string name="shape_polygon">مضلع</string>
+    <string name="shape_star">نجمة</string>
+    <string name="shape_spiral">حلزون</string>
+    <string name="shape_gear">ترس</string>
+    <string name="shape_crescent">هلال</string>
+    <string name="shape_squircle">سكويركل</string>
+    <string name="shape_flower">وردة</string>
+    <string name="shape_arrow">سهم</string>
+    <string name="shape_plus">صليب</string>
+    <string name="tools_zoom_now">التكبير الآن: %1$d%%</string>
+    <string name="tools_zoom_to">تكبير %1$d%%</string>
+    <string name="tools_need_one">حدّد شكلًا أولًا</string>
+    <string name="tools_need_two">حدّد شكلين أولًا</string>
 </resources>

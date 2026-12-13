@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.R as LucideR
@@ -31,7 +32,7 @@ import kotlin.math.roundToInt
 private var openSection by mutableStateOf<String?>(null)
 
 /** A section as the menu shows it; [need] says what is missing when its commands cannot run yet. */
-private class Section(val title: String, val entries: List<MenuEntry>, val need: String? = null)
+private class Section(val title: String, val entries: List<MenuEntry>, val need: Int? = null, val nameRes: Int? = null)
 
 /** The entry as it is, but off unless [ok], and running [before] first. */
 private fun MenuEntry.gated(ok: Boolean, before: () -> Unit): MenuEntry {
@@ -39,7 +40,11 @@ private fun MenuEntry.gated(ok: Boolean, before: () -> Unit): MenuEntry {
     return MenuEntry(label, enabled && ok) {
         before()
         inner.onClick()
-    }.also { it.icon = inner.icon }
+    }.also {
+        it.icon = inner.icon
+        it.res = inner.res
+        it.args = inner.args
+    }
 }
 
 private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions): List<Section> {
@@ -55,27 +60,27 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions)
         }
         val entries = g.entries.map { it.gated(count >= least, toSelect) }.toMutableList()
         if (g.title == "نمط") {
-            entries.add(MenuEntry("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") })
+            entries.add(MenuEntry("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }.shownAs(R.string.bars_recolor))
         }
         val need = when {
             count >= least -> null
-            least == 2 -> "حدّد شكلين أولًا"
-            else -> "حدّد شكلًا أولًا"
+            least == 2 -> R.string.tools_need_two
+            else -> R.string.tools_need_one
         }
         Section(g.title, entries, need)
     }
     val zoom = listOf(
-        MenuEntry("التكبير الآن: ${(editor.scale * 100f).roundToInt()}%", false) {},
-        MenuEntry("تكبير 25%") { editor.zoomTo(0.25f) },
-        MenuEntry("تكبير 50%") { editor.zoomTo(0.5f) },
-        MenuEntry("تكبير 100%") { editor.zoomTo(1f) },
-        MenuEntry("تكبير 200%") { editor.zoomTo(2f) },
-        MenuEntry("تكبير 400%") { editor.zoomTo(4f) },
+        MenuEntry("التكبير الآن: ${(editor.scale * 100f).roundToInt()}%", false) {}.shownAs(R.string.tools_zoom_now, (editor.scale * 100f).roundToInt()),
+        MenuEntry("تكبير 25%") { editor.zoomTo(0.25f) }.shownAs(R.string.tools_zoom_to, 25),
+        MenuEntry("تكبير 50%") { editor.zoomTo(0.5f) }.shownAs(R.string.tools_zoom_to, 50),
+        MenuEntry("تكبير 100%") { editor.zoomTo(1f) }.shownAs(R.string.tools_zoom_to, 100),
+        MenuEntry("تكبير 200%") { editor.zoomTo(2f) }.shownAs(R.string.tools_zoom_to, 200),
+        MenuEntry("تكبير 400%") { editor.zoomTo(4f) }.shownAs(R.string.tools_zoom_to, 400),
     )
     return onSelection + listOf(
-        Section("عرض", zoom + viewEntries(editor, open)),
-        Section("رمز", symbolEntries(editor, open)),
-        Section("ملف", fileEntries(editor, open, files)),
+        Section("عرض", zoom + viewEntries(editor, open), nameRes = R.string.bars_tab_view),
+        Section("رمز", symbolEntries(editor, open), nameRes = R.string.bars_symbol),
+        Section("ملف", fileEntries(editor, open, files), nameRes = R.string.bars_tab_file),
     )
 }
 
@@ -83,12 +88,12 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions)
 @Composable
 fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: FileActions, onClose: () -> Unit) {
     PopMenu(shown, onClose) {
-        PopRow(MenuEntry("بحث") { open("search") }, onClose)
+        PopRow(MenuEntry("بحث") { open("search") }.shownAs(R.string.bars_search), onClose)
         Spacer(Modifier.size(Dimens.pad8))
         val all = sections(editor, open, files)
         val section = all.firstOrNull { it.title == openSection } ?: all.first()
-        PopTabs(all.map { it.title }, section.title) { openSection = it }
-        if (section.need != null) PopNote(section.need)
+        PopTabs(all.map { it.title }, section.title, all.mapNotNull { s -> s.nameRes?.let { s.title to it } }.toMap()) { openSection = it }
+        section.need?.let { PopNote(stringResource(it)) }
         for (entry in section.entries) PopRow(entry, onClose)
     }
 }
