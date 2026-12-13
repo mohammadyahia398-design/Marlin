@@ -132,7 +132,7 @@ object Dimens {
     val pad16: Dp = 16.dp
 
     /** The text scale: values, small text, body, titles and headings. */
-    val textValue: TextUnit = 10.sp
+    val textValue: TextUnit = 12.sp
     val textRead: TextUnit = 12.sp
     val textBody: TextUnit = 14.sp
     val textTitle: TextUnit = 18.sp

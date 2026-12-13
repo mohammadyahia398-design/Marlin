@@ -100,7 +100,7 @@ fun IconTap(
         else -> SolidColor(Color.Transparent)
     }
     val base = tint ?: if (onDark) Color.White else Soft.ink
-    val ink = if (enabled) base else base.copy(alpha = 0.32f)
+    val ink = if (enabled) base else base.copy(alpha = 0.5f)
     val minSide = if (big) Dimens.touchBig else Dimens.touch
     val iconSize = if (big) Dimens.iconLarge else Dimens.icon
     Box(
