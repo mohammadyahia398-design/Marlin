@@ -424,13 +424,13 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             if (current == null) stringResource(R.string.projects_empty_all) else stringResource(R.string.projects_empty_catalog),
-                            color = Soft.ink.copy(alpha = 0.6f),
+                            color = Soft.ink.copy(alpha = 0.7f),
                             fontSize = Dimens.textBody,
                         )
                     }
                 } else {
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
+                        columns = GridCells.Adaptive(Dimens.cardMin),
                         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                         verticalArrangement = Arrangement.spacedBy(Dimens.pad16),
                         contentPadding = PaddingValues(bottom = Dimens.touchBig + Dimens.pad16 + Dimens.pad16),
@@ -637,7 +637,7 @@ private fun ProjectCard(
             }
             Spacer(Modifier.height(Dimens.pad4))
             Text(p.name, color = Soft.ink, fontSize = Dimens.textBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(dateText(p.modified), color = Soft.ink.copy(alpha = 0.55f), fontSize = Dimens.textRead, maxLines = 1)
+            Text(dateText(p.modified), color = Soft.ink.copy(alpha = 0.7f), fontSize = Dimens.textRead, maxLines = 1)
         }
         // The same menu as the long press, in sight.
         Box(

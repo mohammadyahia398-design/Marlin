@@ -13,6 +13,9 @@ object Dimens {
     /** A big touch side: a bar button that must be easy to hit. */
     val touchBig: Dp = 48.dp
 
+    /** Narrowest project card in the projects grid: the grid fits as many columns of at least this width. */
+    val cardMin: Dp = 96.dp
+
     /** Icon sizes, three only: small (chevrons, inline), standard, and large (panel header). */
     val iconSmall: Dp = 16.dp
     val icon: Dp = 20.dp

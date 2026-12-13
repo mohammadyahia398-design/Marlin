@@ -63,8 +63,14 @@ import java.io.IOException
 import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        MotionPrefs.refresh(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MotionPrefs.refresh(this)
         enableEdgeToEdge()
         setContent {
             MaterialTheme {
