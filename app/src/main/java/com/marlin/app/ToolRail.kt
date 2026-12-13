@@ -217,12 +217,10 @@ private fun RailButton(
     label: String,
     selected: Boolean,
     more: Boolean = false,
-    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     IconTap(
         icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more,
-        onLongClick = onLongClick,
     )
 }
 

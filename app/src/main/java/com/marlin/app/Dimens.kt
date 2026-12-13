@@ -89,6 +89,9 @@ object Dimens {
     const val tapMs: Long = 350L
     const val landMs: Long = 200L
 
+    /** How long the name tip of a long-pressed button stays. */
+    const val tipMs: Long = 3000L
+
     /** The one motion: how a thing arrives (damping, stiffness), how it leaves (stiffness), and the pop of a press or a toggle (damping). */
     const val springDamp: Float = 0.8f
     const val springSlow: Float = 400f

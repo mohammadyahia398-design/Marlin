@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.composables.icons.lucide.R as LucideR
 
 /** Options of the current tool, or of the selection. */
@@ -188,7 +189,7 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
             val entries = rest.map { MenuEntry(it.label, it.enabled, it.onClick) }
             Searchable("", entries)
             Box {
-                IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { open = true }, outlined = true)
+                IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { open = true }, outlined = true)
                 PopMenu(open, entries) { open = false }
             }
         }
@@ -211,7 +212,7 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
             IconTap(iconOf("إلغاء التحديد"), "إلغاء التحديد", onClick = { editor.clearSelection() }, enabled = n > 0, outlined = true)
             IconTap(
                 iconOf("حذف"), "حذف", onClick = { editor.deleteSelected() },
-                enabled = n > 0, outlined = true, tint = Soft.danger.copy(alpha = 0.75f),
+                enabled = n > 0, outlined = true, tint = Soft.danger,
             )
             Searchable("", listOf(MenuEntry("حذف", n > 0) { editor.deleteSelected() }))
             MoreMenu(selectionMore(groups, sel.size))
@@ -283,7 +284,7 @@ private fun PointContext(editor: Editor, open: (String) -> Unit) {
         }
         IconTap(iconOf("عدة نقاط"), "عدة نقاط", onClick = { editor.togglePointMulti() }, active = editor.pointMulti, outlined = true)
         Box {
-            IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { more = true }, outlined = true)
+            IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { more = true }, outlined = true)
             PopMenu(more, rest) { more = false }
         }
     }
@@ -296,7 +297,7 @@ private fun MoreMenu(groups: List<ToolGroup>, shown: List<String> = emptyList())
     // A menu that cannot work now (as «دمج» with one shape) offers nothing to the search, as its button did.
     for (g in groups) if (g.title !in shown) Searchable(g.title, if (g.entries.none { it.enabled }) emptyList() else g.entries)
     Box {
-        IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { open = true }, outlined = true)
+        IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { open = true }, outlined = true)
         PopMenu(
             open,
             groups.flatMap { it.entries },

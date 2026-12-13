@@ -39,6 +39,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -82,6 +87,8 @@ fun IconTap(
     onLongClick: (() -> Unit)? = null,
     /** Replaces the white or ink color of the icon, as the faint red of «حذف». */
     tint: Color? = null,
+    /** What a reader says about the button's state beyond chosen or disabled (as a waiting selection). */
+    state: String? = null,
 ) {
     val onDark = dark || LocalOnDark.current
     var tip by remember { mutableStateOf(false) }
@@ -129,8 +136,13 @@ fun IconTap(
                 }
             }
             // Always clickable, so a disabled button can still tell its name.
-            .combinedClickable(interactionSource = source, indication = null, onLongClick = { if (onLongClick != null && enabled) onLongClick() else tip = true }) {
+            .combinedClickable(interactionSource = source, indication = null, role = Role.Button, onLongClick = { if (onLongClick != null && enabled) onLongClick() else tip = true }) {
                 if (enabled) onClick()
+            }
+            .semantics {
+                if (!enabled) disabled()
+                if (active) selected = true
+                if (state != null) stateDescription = state
             }
             .padding(horizontal = Dimens.pad4, vertical = Dimens.pad4),
         contentAlignment = Alignment.Center,
@@ -151,7 +163,7 @@ fun IconTap(
                 }
             }
             LaunchedEffect(Unit) {
-                delay(1500)
+                delay(Dimens.tipMs)
                 tip = false
             }
         }

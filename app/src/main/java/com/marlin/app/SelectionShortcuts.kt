@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
 import kotlin.math.roundToInt
@@ -63,11 +64,11 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
             )
             Row {
                 Shortcut("تكرار", LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
-                Shortcut("حذف", tint = Soft.danger.copy(alpha = 0.75f)) { editor.deleteSelected() }
+                Shortcut("حذف", tint = Soft.danger) { editor.deleteSelected() }
                 Shortcut("قلب أفقي") { editor.flipSelected(true) }
                 Shortcut("تدوير +90°", LucideR.drawable.lucide_ic_rotate_cw_square) { editor.rotateSelected(90f) }
                 Box {
-                    IconTap(R.drawable.ic_marlin_more, "المزيد", onClick = { more = true })
+                    IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { more = true })
                     PopMenu(more, rest) { more = false }
                 }
             }

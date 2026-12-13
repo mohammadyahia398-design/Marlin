@@ -57,7 +57,7 @@ fun TopBar(
         ),
     )
     OnDark {
-        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = if (LocalCompact.current) Dimens.pad4 else Dimens.pad4)) {
+        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = Dimens.pad4)) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -85,7 +85,7 @@ fun TopBar(
                                 MenuEntry(stringResource(R.string.common_paste), editor.canPaste) { editor.pasteClip() },
                                 MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
                                 MenuEntry(if (editor.showDims) stringResource(R.string.topbar_hide_dims) else stringResource(R.string.topbar_show_dims)) { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
-                                MenuEntry(stringResource(R.string.topbar_help)) { open("help") },
+                                MenuEntry(stringResource(R.string.topbar_help)) { open("help") }.withIcon(R.drawable.ic_marlin_help),
                             ),
                         ) { moreOpen = false }
                     }

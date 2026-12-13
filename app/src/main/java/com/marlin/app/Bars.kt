@@ -124,6 +124,7 @@ private fun ActionButtonCore(label: String, nameRes: Int?, enabled: Boolean, onC
         active = label.startsWith("✓ "),
         value = if (label.contains(": ")) label.substringAfter(": ") else null,
         outlined = true,
+        tint = if (label.startsWith("حذف")) Soft.danger else null,
     )
 }
 
@@ -184,7 +185,6 @@ fun windowEntries(editor: Editor, context: Context, open: (String) -> Unit): Lis
     MenuEntry(if (UiPrefs.railOn) "✓ الأدوات" else "الأدوات") { UiPrefs.toggleRail(context) }.shownAs(R.string.window_tools),
     MenuEntry(if (UiPrefs.slidersOn) "✓ المنزلقان" else "المنزلقان") { UiPrefs.toggleSliders(context) }.shownAs(R.string.window_sliders),
     MenuEntry(if (UiPrefs.loupeOn) "✓ المكبّر" else "المكبّر") { UiPrefs.toggleLoupe(context) }.shownAs(R.string.window_loupe),
-    MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() }.shownAs(R.string.view_rulers),
     MenuEntry("الطبقات") {
         editor.selectTool(Tool.Select)
         open("layers")
@@ -226,41 +226,16 @@ fun fileEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): L
     return file
 }
 
-/** The four tabs of the bottom bar: file, view, layers and colors. */
-private val MAIN_TABS = listOf(
-    R.string.bars_tab_file to LucideR.drawable.lucide_ic_folder,
-    R.string.bars_tab_view to LucideR.drawable.lucide_ic_eye,
-    R.string.bars_tab_layers to LucideR.drawable.lucide_ic_layers,
-    R.string.bars_tab_colors to LucideR.drawable.lucide_ic_palette,
-)
-
-/** The bottom bar that never changes: one row of search, four tabs and the open tab's buttons; every tab keeps its buttons composed so the command search finds them. */
+/** The bottom bar that never changes: one row of search, the five menus and recolor; every button is in sight, so no tab hides another. */
 @Composable
 fun MainBar(editor: Editor, open: (String) -> Unit, actions: FileActions) {
-    var tab by remember { mutableStateOf(0) }
     val context = LocalContext.current
-    // One row: search, the four tabs, then the buttons of the open tab (the others stay composed but take no room).
     ActionRow {
         IconTap(iconOf("بحث"), stringResource(R.string.bars_search), onClick = { open("search") }, outlined = true)
-        MAIN_TABS.forEachIndexed { i, (nameRes, icon) ->
-            IconTap(icon, stringResource(nameRes), onClick = { tab = i }, active = tab == i, outlined = tab != i)
-        }
-        Row(Modifier.dockKept(tab == 0), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
-            MenuButton("ملف", true, fileEntries(editor, open, actions), R.string.bars_tab_file)
-            MenuButton("رمز", true, symbolEntries(editor, open), R.string.bars_symbol)
-        }
-        Row(Modifier.dockKept(tab == 1), horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
-            MenuButton("عرض", true, viewEntries(editor, open), R.string.bars_tab_view)
-            MenuButton("نافذة", true, windowEntries(editor, context, open), R.string.bars_window)
-        }
-        Row(Modifier.dockKept(tab == 2)) {
-            ActionButtonRes("طبقات", R.string.bars_tab_layers, true) {
-                editor.selectTool(Tool.Select)
-                open("layers")
-            }
-        }
-        Row(Modifier.dockKept(tab == 3)) {
-            ActionButtonRes("إعادة تلوين", R.string.bars_recolor, editor.shapes.isNotEmpty()) { open("recolor") }
-        }
+        MenuButton("ملف", true, fileEntries(editor, open, actions), R.string.bars_tab_file)
+        MenuButton("رمز", true, symbolEntries(editor, open), R.string.bars_symbol)
+        MenuButton("عرض", true, viewEntries(editor, open), R.string.bars_tab_view)
+        MenuButton("نافذة", true, windowEntries(editor, context, open), R.string.bars_window)
+        ActionButtonRes("إعادة تلوين", R.string.bars_recolor, editor.shapes.isNotEmpty()) { open("recolor") }
     }
 }

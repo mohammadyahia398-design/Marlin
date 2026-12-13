@@ -28,6 +28,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 
@@ -110,7 +113,7 @@ fun PopTabs(titles: List<String>, chosen: String, names: Map<String, Int> = empt
 fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
     val active = entry.label.startsWith("✓ ")
     val shown = entry.shownText(LocalContext.current.resources)
-    val tint = Color.White.copy(alpha = if (entry.enabled) 1f else 0.35f)
+    val tint = Color.White.copy(alpha = if (entry.enabled) 1f else 0.5f)
     val shape = RoundedCornerShape(Dimens.radius)
     Row(
         Modifier
@@ -118,10 +121,11 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
             .heightIn(min = Dimens.touch)
             .clip(shape)
             .then(if (active) Modifier.background(Palette.activeDisc(true), shape) else Modifier)
-            .clickable(enabled = entry.enabled) {
+            .clickable(enabled = entry.enabled, role = Role.Button) {
                 onClose()
                 entry.onClick()
             }
+            .semantics { if (active) selected = true }
             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),

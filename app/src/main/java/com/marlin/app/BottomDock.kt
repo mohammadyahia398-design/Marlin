@@ -102,7 +102,7 @@ fun BottomDock(
 private fun DockRound(icon: Int, name: String, active: Boolean, badge: Boolean = false, onClick: () -> Unit) {
     OnDark {
         Box(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
-            IconTap(icon, name, onClick = onClick, active = active, big = true)
+            IconTap(icon, name, onClick = onClick, active = active, big = true, state = if (badge) stringResource(R.string.dock_menu_waiting) else null)
             if (badge) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
         }
     }

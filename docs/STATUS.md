@@ -1,6 +1,18 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-13 (PATCH 0.238)
+آخر تحديث: 2026-12-13 (PATCH 0.239)
+
+## PATCH 0.239 (مراجعة الواجهة impeccable، الدفعة 2 من 5: الأشرطة؛ فوق 0.238 الأخضر)
+- versionName "0.239.$build". لم يُجرَّب البناء
+- `IconTap`: `Role.Button`، و`disabled()` عند التعطيل، و`selected` عند الاختيار، ومعامل `state` اختياري لوصف الحالة؛ التلميح 3 ثوانٍ (`Dimens.tipMs`)
+- `PopRow`: دور زر و`selected`، والمعطّل 0.5 بدل 0.35
+- «حذف»: لون الخطر كاملًا في `ContextBar` و`SelectionShortcuts`، و`ActionButton` يلوّن ما يبدأ بـ«حذف»
+- `BottomDock`: نقطة «القائمة» لها حالة للقارئ (`dock_menu_waiting`)
+- `MainBar` (`Bars.kt`): صف واحد بلا تبويبات؛ حُذف تبويب «طبقات» (الطبقات في TopBar وقائمة «نافذة») و«المساطر والأدلة» من «نافذة» (باقية في «عرض»)
+- «المزيد» من `topbar_more` بدل نص حرفي (3 في `ContextBar` و1 في `SelectionShortcuts`)؛ أيقونة «مساعدة» (`ic_marlin_help`) في قائمة «…»
+- تنظيف: فرع ميت في `TopBar`، ومعامل `onLongClick` غير المستعمل في `ToolRail`
+- سُجّل `B-21..B-25` (مُصلَحة) و`S-17`؛ نُقل `B-04` إلى المُصلَحة؛ نص واحد جديد: `dock_menu_waiting`
+- الخطوة التالية: الدفعة 3 (اللوحات الجانبية: LayersPanel وColorDock وSideSliders وColorPicker) بعد «التالي»
 
 ## PATCH 0.238 (مراجعة الواجهة impeccable، الدفعة 1 من 5: الأساس؛ فوق 0.237 الأخضر)
 - versionName "0.238.$build". لم يُجرَّب البناء
