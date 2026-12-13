@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.Role
 import android.content.ClipData
 import android.content.Context
@@ -637,6 +638,26 @@ private fun ProjectCard(
             Spacer(Modifier.height(Dimens.pad4))
             Text(p.name, color = Soft.ink, fontSize = Dimens.textBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(dateText(p.modified), color = Soft.ink.copy(alpha = 0.55f), fontSize = Dimens.textRead, maxLines = 1)
+        }
+        // The same menu as the long press, in sight.
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .size(Dimens.touch)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = stringResource(R.string.topbar_more),
+                    role = Role.Button,
+                ) { menu = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Icon(
+                androidx.compose.ui.res.painterResource(R.drawable.ic_marlin_more),
+                stringResource(R.string.topbar_more),
+                tint = Soft.ink,
+                modifier = Modifier.background(Color.White.copy(alpha = 0.8f), CircleShape).padding(Dimens.pad4).size(Dimens.icon),
+            )
         }
         PopMenu(
             menu,

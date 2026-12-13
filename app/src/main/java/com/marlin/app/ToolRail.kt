@@ -203,7 +203,6 @@ private fun RailGroup(
         val shownIcon = iconOf(pick.label) ?: icon.res
         RailButton(
             shownIcon, pick.label, current != null, more = many,
-            onLongClick = if (many) ({ expanded = true }) else null,
         ) {
             // A second tap on the group in use opens its tools; the first one only picks.
             if (secondTap != null && current?.tool == Tool.Builder) secondTap() else if (many && current != null) expanded = true else pick.pick()

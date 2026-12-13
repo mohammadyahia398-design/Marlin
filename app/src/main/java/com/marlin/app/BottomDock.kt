@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,24 +81,29 @@ fun BottomDock(
             }
             Box(Modifier.weight(1f))
             ColorDockButton(editor, open)
-            DockRound(LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu), drawer == Drawer.Menu) {
+            // A dot tells that a selection waits for its commands inside «القائمة».
+            DockRound(
+                LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu), drawer == Drawer.Menu,
+                badge = drawer != Drawer.Menu && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty(),
+            ) {
                 drawer = if (drawer == Drawer.Menu) Drawer.None else Drawer.Menu
             }
             DockRound(
                 if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
                 if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen),
                 fullscreen,
-                onFullscreen,
+                onClick = onFullscreen,
             )
         }
     }
 }
 
 @Composable
-private fun DockRound(icon: Int, name: String, active: Boolean, onClick: () -> Unit) {
+private fun DockRound(icon: Int, name: String, active: Boolean, badge: Boolean = false, onClick: () -> Unit) {
     OnDark {
         Box(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
             IconTap(icon, name, onClick = onClick, active = active, big = true)
+            if (badge) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
         }
     }
 }
