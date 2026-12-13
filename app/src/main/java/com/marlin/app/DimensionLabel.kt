@@ -84,7 +84,7 @@ fun DimensionLabel(editor: Editor, left: Int, top: Int, bottom: Int, modifier: M
         Text(
             // Isolated left-to-right so the numbers keep their order on the Arabic screen.
             "\u2066$text\u2069",
-            color = Color.White,
+            color = Palette.white,
             fontSize = Dimens.textValue,
             maxLines = 1,
             modifier = Modifier

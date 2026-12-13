@@ -5,6 +5,10 @@ import androidx.compose.ui.graphics.Color
 /** Every fixed interface colour outside [Soft] in one place. Change a colour here, not in the files. ([Colors] is gradient logic, not a palette.) */
 object Palette {
     /** Greys: field and swatch borders, ruler and checker backgrounds, dark text, the dark preview back. */
+    val white = Color(0xFFFFFFFF)
+    val black = Color(0xFF000000)
+    /** The 3D floor shadow: near-black with a blue cast. */
+    val sceneShadow = Color(0xFF05070A)
     val gray100 = Color(0xFFF3F4F6)
     val gray300 = Color(0xFFD1D5DB)
     val gray400 = Color(0xFF9CA3AF)

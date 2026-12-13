@@ -50,7 +50,7 @@ fun PreviewDialog(shapes: List<Shape>, onClose: () -> Unit) {
         title = { Text(stringResource(R.string.preview_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (back in listOf(Color.White, Palette.gray900)) {
+                for (back in listOf(Palette.white, Palette.gray900)) {
                     Row(
                         Modifier
                             .fillMaxWidth()

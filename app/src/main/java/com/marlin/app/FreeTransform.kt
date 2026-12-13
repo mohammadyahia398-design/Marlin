@@ -189,7 +189,7 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
                 FtHandle.TL, FtHandle.TR, FtHandle.BR, FtHandle.BL -> {
                     drawCircle(shade, radius = corner + lift, center = c + drop)
                     drawCircle(shade, radius = corner + lift * 0.5f, center = c)
-                    drawCircle(Color.White, radius = corner, center = c)
+                    drawCircle(Palette.white, radius = corner, center = c)
                 }
                 FtHandle.T, FtHandle.B, FtHandle.L, FtHandle.R -> {
                     val flat = h == FtHandle.T || h == FtHandle.B
@@ -198,7 +198,7 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
                     val tl = Offset(c.x - w / 2f, c.y - t / 2f)
                     val round = CornerRadius(shortHalf, shortHalf)
                     drawRoundRect(shade, tl + drop, Size(w, t), round)
-                    drawRoundRect(Color.White, tl, Size(w, t), round)
+                    drawRoundRect(Palette.white, tl, Size(w, t), round)
                 }
                 FtHandle.Rot -> {
                     val rad = Dimens.pad4.toPx() * touch / s
@@ -218,7 +218,7 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
                     }
                     val line = Dimens.pad4.toPx() * 1.25f * touch / s
                     drawPath(bracket(drop), shade, style = Stroke(width = line + lift, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawPath(bracket(Offset.Zero), Color.White, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(bracket(Offset.Zero), Palette.white, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
         }

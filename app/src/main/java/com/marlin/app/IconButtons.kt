@@ -106,7 +106,7 @@ fun IconTap(
         outlined -> SolidColor(if (onDark) Palette.white12 else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
-    val base = tint ?: if (onDark) Color.White else Soft.ink
+    val base = tint ?: if (onDark) Palette.white else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.5f)
     val minSide = if (big) Dimens.touchBig else Dimens.touch
     val iconSize = if (big) Dimens.iconLarge else Dimens.icon
@@ -159,7 +159,7 @@ fun IconTap(
             val lift = with(LocalDensity.current) { Dimens.touch.roundToPx() }
             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -lift)) {
                 Box(Modifier.background(Soft.ink, RoundedCornerShape(50))) {
-                    Text(name, color = Color.White, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad8))
+                    Text(name, color = Palette.white, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad8))
                 }
             }
             LaunchedEffect(Unit) {

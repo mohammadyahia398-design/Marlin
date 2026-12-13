@@ -91,8 +91,8 @@ private fun hueAt(g: PickerGeo, p: Offset): Float {
 }
 
 private fun DrawScope.marker(p: Offset) {
-    drawCircle(Color.Black.copy(alpha = 0.55f), Dimens.pad8.toPx(), p, style = Stroke(Dimens.hairline.toPx()))
-    drawCircle(Color.White, (Dimens.pad8 - Dimens.pad4).toPx(), p, style = Stroke(Dimens.pad4.toPx()))
+    drawCircle(Palette.black.copy(alpha = 0.55f), Dimens.pad8.toPx(), p, style = Stroke(Dimens.hairline.toPx()))
+    drawCircle(Palette.white, (Dimens.pad8 - Dimens.pad4).toPx(), p, style = Stroke(Dimens.pad4.toPx()))
 }
 
 private fun hueColors(): List<Color> = List(7) { Color.hsv(it * 60f, 1f, 1f) }
@@ -176,7 +176,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         .semantics { selected = on },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(label), fontSize = Dimens.textBody, color = if (on) Color.White else Soft.inkNow)
+                    Text(stringResource(label), fontSize = Dimens.textBody, color = if (on) Palette.white else Soft.inkNow)
                 }
             }
         }
@@ -212,20 +212,20 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                 when (kind) {
                     0 -> {
                         drawCircle(Brush.sweepGradient(hueColors(), g.c), g.rOut, g.c)
-                        drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), g.c, g.rOut), g.rOut, g.c)
-                        drawCircle(Color.Black.copy(alpha = 1f - v), g.rOut, g.c)
+                        drawCircle(Brush.radialGradient(listOf(Palette.white, Color.Transparent), g.c, g.rOut), g.rOut, g.c)
+                        drawCircle(Palette.black.copy(alpha = 1f - v), g.rOut, g.c)
                         val rad = Math.toRadians(h.toDouble())
                         marker(g.c + Offset(cos(rad).toFloat(), sin(rad).toFloat()) * (s * g.rOut))
                     }
                     1 -> {
-                        drawRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(h, 1f, 1f))))
-                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+                        drawRect(Brush.horizontalGradient(listOf(Palette.white, Color.hsv(h, 1f, 1f))))
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Palette.black)))
                         marker(Offset(s * size.width, (1f - v) * size.height))
                     }
                     else -> {
                         drawCircle(Brush.sweepGradient(hueColors(), g.c), g.rOut - ring / 2f, g.c, style = Stroke(ring))
                         val verts = floatArrayOf(g.top.x, g.top.y, g.left.x, g.left.y, g.right.x, g.right.y)
-                        val cols = intArrayOf(Color.hsv(h, 1f, 1f).toArgb(), Color.White.toArgb(), Color.Black.toArgb())
+                        val cols = intArrayOf(Color.hsv(h, 1f, 1f).toArgb(), Palette.white.toArgb(), Palette.black.toArgb())
                         val paint = android.graphics.Paint().apply { isAntiAlias = true }
                         drawContext.canvas.nativeCanvas.drawVertices(
                             android.graphics.Canvas.VertexMode.TRIANGLES, 6, verts, 0, null, 0, cols, 0, null, 0, 0, paint,
@@ -240,7 +240,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
         when (kind) {
             0 -> {
                 Text(stringResource(R.string.picker_brightness), fontSize = Dimens.textRead)
-                BarSlider(stringResource(R.string.picker_brightness), v, listOf(Color.Black, Color.hsv(h, s, 1f))) { set(nv = it) }
+                BarSlider(stringResource(R.string.picker_brightness), v, listOf(Palette.black, Color.hsv(h, s, 1f))) { set(nv = it) }
             }
             1 -> {
                 Text(stringResource(R.string.picker_hue), fontSize = Dimens.textRead)

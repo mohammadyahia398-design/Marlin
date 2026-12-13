@@ -147,7 +147,7 @@ fun SoftDialog(
                 }
                 CompositionLocalProvider(
                     LocalSoftDark provides true,
-                    LocalContentColor provides Color.White,
+                    LocalContentColor provides Palette.white,
                     LocalTextStyle provides TextStyle(fontSize = Dimens.textBody),
                 ) {
                     if (title != null) {
@@ -191,15 +191,15 @@ fun SoftButton(
     val shape = RoundedCornerShape(Dimens.radius)
     val dark = LocalSoftDark.current
     val fill: Brush = when {
-        dark && primary -> SolidColor(if (enabled) Color.White else Palette.white20)
+        dark && primary -> SolidColor(if (enabled) Palette.white else Palette.white20)
         dark -> SolidColor(Palette.white12)
         primary -> if (enabled) Soft.accent else SolidColor(Soft.accentA.copy(alpha = 0.3f))
         else -> SolidColor(Soft.tint)
     }
     val base = when {
         dark && primary -> Soft.ink
-        dark -> Color.White
-        primary -> Color.White
+        dark -> Palette.white
+        primary -> Palette.white
         else -> Soft.accentA
     }
     val ink = if (enabled) base else base.copy(alpha = 0.4f)
@@ -266,7 +266,7 @@ fun SoftField(
             maxLines = maxLines,
             keyboardOptions = keyboardOptions,
             textStyle = TextStyle(color = ink, fontSize = Dimens.textBody),
-            cursorBrush = SolidColor(if (dark) Color.White else Soft.accentA),
+            cursorBrush = SolidColor(if (dark) Palette.white else Soft.accentA),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Box(
@@ -300,7 +300,7 @@ fun SoftNumberField(
     val dark = LocalSoftDark.current
     val ink = Soft.inkNow
     val trackColor = Soft.tintNow
-    val on: Brush = if (dark) SolidColor(Color.White) else Soft.accent
+    val on: Brush = if (dark) SolidColor(Palette.white) else Soft.accent
     val current = (parseNumber(value) ?: range.start).coerceIn(range.start, range.endInclusive)
     val span = (range.endInclusive - range.start).coerceAtLeast(0.0001f)
     val frac = (current - range.start) / span
@@ -445,7 +445,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
             }
             .then(
                 when {
-                    checked && dark -> Modifier.background(Color.White, shape)
+                    checked && dark -> Modifier.background(Palette.white, shape)
                     checked -> Modifier.background(Soft.accent, shape)
                     else -> Modifier.background(fillOff, shape).border(Dimens.rim, ink.copy(alpha = 0.3f), shape)
                 },
@@ -467,7 +467,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
                 tick.lineTo(size.width * 0.74f, size.height * 0.34f)
                 drawPath(
                     tick,
-                    (if (dark) Soft.ink else Color.White).copy(alpha = fill),
+                    (if (dark) Soft.ink else Palette.white).copy(alpha = fill),
                     style = Stroke(width = Dimens.iconCheck.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
@@ -485,7 +485,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
     )
     val source = remember { MutableInteractionSource() }
     val dark = LocalSoftDark.current
-    val on = if (dark) Color.White else Soft.accentA
+    val on = if (dark) Palette.white else Soft.accentA
     Box(
         modifier
             .size(Dimens.iconLarge)
@@ -506,7 +506,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
                     scaleX = dot
                     scaleY = dot
                 }
-                .then(if (dark) Modifier.background(Color.White, CircleShape) else Modifier.background(Soft.accent, CircleShape)),
+                .then(if (dark) Modifier.background(Palette.white, CircleShape) else Modifier.background(Soft.accent, CircleShape)),
         )
     }
 }
@@ -524,13 +524,13 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
     val shape = RoundedCornerShape(Dimens.radius)
     val dark = LocalSoftDark.current
     val fill: Brush = when {
-        selected && dark -> SolidColor(Color.White)
+        selected && dark -> SolidColor(Palette.white)
         selected -> Soft.accent
         else -> SolidColor(Soft.tintNow)
     }
     val ink = when {
         selected && dark -> Soft.ink
-        selected -> Color.White
+        selected -> Palette.white
         else -> Soft.inkNow
     }
     Box(

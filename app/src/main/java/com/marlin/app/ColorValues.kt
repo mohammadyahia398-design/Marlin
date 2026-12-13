@@ -114,7 +114,7 @@ fun ColorValues(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         .clickable { sys = i },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, fontSize = Dimens.textBody, color = if (on) Color.White else Soft.inkNow)
+                    Text(label, fontSize = Dimens.textBody, color = if (on) Palette.white else Soft.inkNow)
                 }
             }
         }

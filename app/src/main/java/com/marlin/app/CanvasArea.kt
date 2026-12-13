@@ -94,21 +94,25 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var lastUp = first.uptimeMillis
                     var most = 1
                     var moved = false
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        for (c in event.changes) {
-                            if (c.pressed && c.id !in starts) {
-                                starts[c.id] = c.position
-                                lastDown = c.uptimeMillis
+                    try {
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            for (c in event.changes) {
+                                if (c.pressed && c.id !in starts) {
+                                    starts[c.id] = c.position
+                                    lastDown = c.uptimeMillis
+                                }
+                                val from = starts[c.id]
+                                if (from != null && (c.position - from).getDistance() > slop) moved = true
                             }
-                            val from = starts[c.id]
-                            if (from != null && (c.position - from).getDistance() > slop) moved = true
-                        }
-                        most = maxOf(most, event.changes.count { it.pressed })
-                        lastUp = event.changes.first().uptimeMillis
-                        if (moved) editor.dragging = true
-                    } while (event.changes.any { it.pressed })
-                    editor.dragging = false
+                            most = maxOf(most, event.changes.count { it.pressed })
+                            lastUp = event.changes.first().uptimeMillis
+                            if (moved) editor.dragging = true
+                        } while (event.changes.any { it.pressed })
+                    } finally {
+                        // Also on cancel, so the bars never stay dimmed.
+                        editor.dragging = false
+                    }
                     val quick = !moved && lastUp - first.uptimeMillis <= Dimens.tapMs && lastDown - first.uptimeMillis <= Dimens.landMs
                     val fingers = most
                     if (quick && fingers in 2..3 && editor.perspCorners == null) {
@@ -454,7 +458,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             scale(s, s, Offset.Zero)
         }) {
             editor.boards.forEachIndexed { i, ab ->
-                drawRect(Color.White, topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
+                drawRect(Palette.white, topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
                 drawRect(
                     BoardBorder,
                     topLeft = Offset(ab.x, ab.y),
@@ -482,7 +486,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     if (shape.id in maskIds) {
                         // A mask is not painted; a dashed line shows where it is.
                         val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(Dimens.dashLong.toPx() / s, Dimens.dashMid.toPx() / s))
-                        drawPath(shape.path.asComposePath(), Color.Gray, style = Stroke(width = Dimens.rim.toPx() / s, pathEffect = dash))
+                        drawPath(shape.path.asComposePath(), Palette.gray400, style = Stroke(width = Dimens.rim.toPx() / s, pathEffect = dash))
                     } else {
                         if (hair == 0f && shape.layer in editor.outlineLayers) {
                             drawShape(shape, brushOf(shape), if (editor.inScope(orig)) 1f else 0.3f, Dimens.hairline.toPx() / s)
@@ -537,7 +541,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     drawRect(GuideColor, topLeft, box, style = Stroke(width = (if (picked) Dimens.strokeBold else Dimens.strokeMid).toPx() / s))
                     if (picked && i < editor.slices.size) {
                         for (c in listOf(topLeft, Offset(sl.right, sl.top), Offset(sl.right, sl.bottom), Offset(sl.left, sl.bottom))) {
-                            drawCircle(Color.White, radius = Dimens.markDotLarge.toPx() / s, center = c)
+                            drawCircle(Palette.white, radius = Dimens.markDotLarge.toPx() / s, center = c)
                             drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                         }
                     }
@@ -545,11 +549,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             }
 
             for (c in editor.curveEditPoints) {
-                drawCircle(Color.White, radius = Dimens.markDotLarge.toPx() / s, center = c)
+                drawCircle(Palette.white, radius = Dimens.markDotLarge.toPx() / s, center = c)
                 drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
             }
             editor.spiralHandle?.let { h ->
-                drawCircle(Color.White, radius = Dimens.markDotLarge.toPx() / s, center = h)
+                drawCircle(Palette.white, radius = Dimens.markDotLarge.toPx() / s, center = h)
                 drawCircle(SnapColor, radius = Dimens.markDotLarge.toPx() / s, center = h, style = Stroke(width = Dimens.strokeBold.toPx() / s))
             }
 
@@ -560,7 +564,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 quad.close()
                 drawPath(quad, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                 for (c in cs) {
-                    drawCircle(Color.White, radius = Dimens.markDotLarge.toPx() / s, center = c)
+                    drawCircle(Palette.white, radius = Dimens.markDotLarge.toPx() / s, center = c)
                     drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                 }
             }
@@ -569,7 +573,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 editor.measureLine?.let { (a, b) ->
                     drawLine(GuideColor, a, b, strokeWidth = Dimens.strokeMid.toPx() / s)
                     for (p in listOf(a, b)) {
-                        drawCircle(Color.White, radius = Dimens.markDotMid.toPx() / s, center = p)
+                        drawCircle(Palette.white, radius = Dimens.markDotMid.toPx() / s, center = p)
                         drawCircle(GuideColor, radius = Dimens.markDotMid.toPx() / s, center = p, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                     }
                 }
@@ -608,12 +612,12 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             for ((has, h) in listOf(a.hasIn to a.hIn, a.hasOut to a.hOut)) {
                                 if (!has) continue
                                 drawLine(SelectColor, a.p, h, strokeWidth = Dimens.rim.toPx() / s)
-                                drawCircle(Color.White, radius = Dimens.markDotBig.toPx() * touch / s, center = h)
+                                drawCircle(Palette.white, radius = Dimens.markDotBig.toPx() * touch / s, center = h)
                                 drawCircle(SnapColor, radius = Dimens.markDotBig.toPx() * touch / s, center = h, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                             }
                         }
                         val r = Dimens.pad8.toPx() * touch / s
-                        drawAnchorBox(if (chosen || AnchorRef(ci, ai) in many) SelectColor else Color.White, r, a.p, s)
+                        drawAnchorBox(if (chosen || AnchorRef(ci, ai) in many) SelectColor else Palette.white, r, a.p, s)
                     }
                 }
             } else if (editor.tool == Tool.Pen) {
@@ -623,7 +627,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             } else if (editor.tool == Tool.Corner) {
                 val picked = editor.activeCorner
                 editor.single?.cornerList?.forEachIndexed { i, it ->
-                    drawCircle(if (i == picked) SnapColor else Color.White, radius = Dimens.pad8.toPx() * touch / s, center = it.at)
+                    drawCircle(if (i == picked) SnapColor else Palette.white, radius = Dimens.pad8.toPx() * touch / s, center = it.at)
                     drawCircle(SnapColor, radius = Dimens.pad8.toPx() * touch / s, center = it.at, style = Stroke(width = Dimens.pad4.toPx() * 1.5f / s))
                 }
             } else if (editor.tool == Tool.Pencil) {
@@ -633,7 +637,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             } else {
                 editor.single?.let { sel ->
                     val r = Dimens.pad8.toPx() * touch / s
-                    drawCircle(Color.White, radius = r, center = sel.b)
+                    drawCircle(Palette.white, radius = r, center = sel.b)
                     drawCircle(SelectColor, radius = r, center = sel.b, style = Stroke(width = Dimens.pad4.toPx() * 1.5f / s))
                 }
             }
@@ -653,13 +657,13 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val wedge = cornerWedgePath(h, r * 2.6f)
                     drawPath(cornerWedgePath(h, r * 2.6f, Offset(0f, lift)), shade)
                     if (h.index in off) {
-                        drawPath(wedge, Color.White)
+                        drawPath(wedge, Palette.white)
                         drawPath(wedge, SelectColor.copy(alpha = 0.45f), style = round)
                     } else if (on) {
                         drawPath(wedge, SelectColor)
-                        drawPath(wedge, Color.White, style = round)
+                        drawPath(wedge, Palette.white, style = round)
                     } else {
-                        drawPath(wedge, Color.White)
+                        drawPath(wedge, Palette.white)
                         drawPath(wedge, SelectColor, style = round)
                     }
                 }
@@ -812,7 +816,7 @@ private fun DrawScope.drawRegions(
         val path = r.shape.path.asComposePath()
         when {
             mode == BuildMode.Paint && color != null -> drawPath(path, Color(color))
-            mode == BuildMode.Delete -> drawPath(path, Color.White.copy(alpha = 0.6f))
+            mode == BuildMode.Delete -> drawPath(path, Palette.white.copy(alpha = 0.6f))
             else -> {}
         }
         markPath(path, markStyle, mark, s, if (mode == BuildMode.Delete) dash else null)
@@ -856,7 +860,7 @@ private fun DrawScope.edgeMarks(
         if (style == BuildMark.Shade) {
             drawPath(path, mark.copy(alpha = 0.4f), style = Stroke(width = Dimens.strokeMid.toPx() * 4f / s))
         } else {
-            drawPath(path, Color.White, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
+            drawPath(path, Palette.white, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
             drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
         }
     }
@@ -880,7 +884,7 @@ private fun DrawScope.builderMarks(
         if (style == BuildMark.Shade) {
             drawPath(path, mark.copy(alpha = 0.25f))
         } else {
-            drawPath(path, Color.White, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
+            drawPath(path, Palette.white, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
             drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
         }
     }
@@ -890,7 +894,7 @@ private fun DrawScope.builderMarks(
         if (style == BuildMark.Shade) {
             drawPath(path, mark.copy(alpha = 0.25f))
         } else {
-            drawPath(path, Color.White, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
+            drawPath(path, Palette.white, style = Stroke(width = Dimens.strokeMid.toPx() * 2f / s))
             drawPath(path, mark, style = Stroke(width = Dimens.strokeMid.toPx() / s))
         }
     }
@@ -898,7 +902,7 @@ private fun DrawScope.builderMarks(
     val at = finger + Offset(0f, -Dimens.thumbBig.toPx() / s)
     val r = Dimens.thumbSmall.toPx() / 2f / s
     drawCircle(Color(color), radius = r, center = at)
-    drawCircle(Color.White, radius = r, center = at, style = Stroke(width = Dimens.rim.toPx() * 2f / s))
+    drawCircle(Palette.white, radius = r, center = at, style = Stroke(width = Dimens.rim.toPx() * 2f / s))
     drawCircle(BoardBorder, radius = r + Dimens.rim.toPx() / s, center = at, style = Stroke(width = Dimens.hairline.toPx() / s))
 }
 
@@ -1385,7 +1389,7 @@ private fun DrawScope.drawBoardDraft(editor: Editor, s: Float) {
     pts.forEachIndexed { i, p ->
         val first = i == 0
         val r = (if (first) 8 else 5).dp.toPx() / s
-        drawAnchorBox(if (first && pts.size >= 3) SnapColor else Color.White, r, p, s)
+        drawAnchorBox(if (first && pts.size >= 3) SnapColor else Palette.white, r, p, s)
     }
 }
 
@@ -1400,7 +1404,7 @@ private fun DrawScope.clipped(masks: List<Shape>, block: DrawScope.() -> Unit) {
 
 private fun DrawScope.drawShape(s: Shape, brush: Brush, alpha: Float, hair: Float = 0f, fade: Float = 1f) {
     if (hair > 0f) {
-        drawPath(s.path.asComposePath(), Color.Black, alpha, style = Stroke(width = hair))
+        drawPath(s.path.asComposePath(), Palette.black, alpha, style = Stroke(width = hair))
         return
     }
     if (s.mix != MixMode.Normal || fade < 1f) {
@@ -1436,7 +1440,7 @@ private fun DrawScope.drawShapeMasked(s: Shape, brush: Brush, alpha: Float) {
         c.saveLayer(big, androidx.compose.ui.graphics.Paint())
         drawShapeFx(s, brush, alpha)
         c.saveLayer(big, over)
-        drawRect(if (m.clip) Color.Black else Color.White, Offset(-1e6f, -1e6f), Size(2e6f, 2e6f))
+        drawRect(if (m.clip) Palette.black else Palette.white, Offset(-1e6f, -1e6f), Size(2e6f, 2e6f))
         drawShapeBody(m.art, brushOf(m.art), 1f)
         c.restore()
         c.restore()
@@ -1492,6 +1496,6 @@ private fun DrawScope.drawPenDraft(list: List<Anchor>, s: Float, handles: Boolea
     list.forEachIndexed { i, a ->
         val first = i == 0
         val r = (if (first) 8 else 6).dp.toPx() / s
-        drawAnchorBox(if (first && list.size >= 3) SnapColor else Color.White, r, a.p, s)
+        drawAnchorBox(if (first && list.size >= 3) SnapColor else Palette.white, r, a.p, s)
     }
 }

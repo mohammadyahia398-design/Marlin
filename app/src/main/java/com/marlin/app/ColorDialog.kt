@@ -98,7 +98,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                             .height(Dimens.thumb)
                             .clip(RoundedCornerShape(Dimens.pad8))
                             .background(if (mode == 2) Brush.radialGradient(*stops) else Brush.horizontalGradient(*stops))
-                            .border(Dimens.hairline, Color.Gray, RoundedCornerShape(Dimens.pad8)),
+                            .border(Dimens.hairline, Palette.gray400, RoundedCornerShape(Dimens.pad8)),
                     )
                 }
                 ColorPicker(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })

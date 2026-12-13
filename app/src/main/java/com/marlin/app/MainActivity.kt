@@ -548,7 +548,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 }
                 if (hint != null && !hintSeen && !viewBar && !(toolHint && hint in saidHints)) Text(
                     hint,
-                    color = Color.White,
+                    color = Palette.white,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         // While the corner panel is open the message sits under it, not over it.

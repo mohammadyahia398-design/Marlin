@@ -76,7 +76,7 @@ fun HarmonyRow(base: Long?, onPick: (Long) -> Unit, onSaveAll: (List<Long>) -> U
                         .size(Dimens.touch)
                         .clip(SquircleShape())
                         .background(Color(c))
-                        .border(Dimens.hairline, Color.Gray, SquircleShape())
+                        .border(Dimens.hairline, Palette.gray400, SquircleShape())
                         .clickable { onPick(c) },
                 )
             }

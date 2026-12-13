@@ -51,7 +51,7 @@ object Soft {
     val accent = Brush.linearGradient(listOf(accentA, accentB))
 
     /** Text and tint that follow the dialog: white on the dark sheet, ink elsewhere. */
-    val inkNow: Color @Composable get() = if (LocalSoftDark.current) Color.White else ink
+    val inkNow: Color @Composable get() = if (LocalSoftDark.current) Palette.white else ink
     val tintNow: Color @Composable get() = if (LocalSoftDark.current) Palette.white12 else tint
 }
 

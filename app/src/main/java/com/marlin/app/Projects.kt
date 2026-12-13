@@ -338,7 +338,7 @@ private fun CatalogChip(label: String, selected: Boolean, onClick: () -> Unit, o
             .padding(horizontal = Dimens.pad16, vertical = Dimens.pad8),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (selected) Color.White else Soft.accentA, fontSize = Dimens.textBody, maxLines = 1)
+        Text(label, color = if (selected) Palette.white else Soft.accentA, fontSize = Dimens.textBody, maxLines = 1)
     }
 }
 
@@ -620,7 +620,7 @@ private fun ProjectCard(
                     .aspectRatio(0.8f)
                     .floating(RoundedCornerShape(Dimens.radius), Dimens.pad4)
                     .clip(RoundedCornerShape(Dimens.radius))
-                    .background(Color.White),
+                    .background(Palette.white),
                 contentAlignment = Alignment.Center,
             ) {
                 val img = thumb
@@ -656,7 +656,7 @@ private fun ProjectCard(
                 androidx.compose.ui.res.painterResource(R.drawable.ic_marlin_more),
                 stringResource(R.string.topbar_more),
                 tint = Soft.ink,
-                modifier = Modifier.background(Color.White.copy(alpha = 0.8f), CircleShape).padding(Dimens.pad4).size(Dimens.icon),
+                modifier = Modifier.background(Palette.white.copy(alpha = 0.8f), CircleShape).padding(Dimens.pad4).size(Dimens.icon),
             )
         }
         PopMenu(

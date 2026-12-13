@@ -289,10 +289,6 @@ class Editor {
     var boardCorner by mutableIntStateOf(0)
         private set
 
-    fun cycleBoardCorner() {
-        boardCorner = (boardCorner + 1) % BOARD_CORNER_NAMES.size
-    }
-
     /** How much of the shorter side a rounded corner cuts, from [BOARD_CUT_MIN] to [BOARD_CUT_MAX]. */
     var boardCut by mutableFloatStateOf(BOARD_CUT_DEFAULT)
         private set
@@ -1065,15 +1061,9 @@ class Editor {
         setCornerKind(index, CornerKind.entries[(cur.ordinal + 1) % CornerKind.entries.size])
     }
 
-    fun setCornerRadius(index: Int, value: Float) = editCorners(index) { s, index, c ->
-        val r = value.coerceIn(0f, c.maxRadius)
-        if (r < value) message = "الحد الأقصى لهذه الزاوية: " + fmt(c.maxRadius)
-        s.copy(corners = s.corners + (index to r), cornersOff = s.cornersOff - index)
-    }
-
     private var cornerLive = false
 
-    /** Like [setCornerRadius] while a slider moves: only the first change of one gesture is undoable. */
+    /** Like the plain radius setter, while a slider moves: only the first change of one gesture is undoable. */
     fun setCornerRadiusLive(index: Int, value: Float) {
         editCorners(index, again = cornerLive) { s, i, c ->
             s.copy(corners = s.corners + (i to value.coerceIn(0f, c.maxRadius)), cornersOff = s.cornersOff - i)
@@ -3205,17 +3195,6 @@ class Editor {
         } else {
             selectedIds + id
         }
-    }
-
-    fun moveLayer(id: Long, up: Boolean) {
-        val i = shapes.indexOfFirst { it.id == id }
-        val j = if (up) i + 1 else i - 1
-        if (i < 0 || j !in shapes.indices) return
-        remember()
-        val list = shapes.toMutableList()
-        list[i] = shapes[j]
-        list[j] = shapes[i]
-        shapes = list
     }
 
     /**

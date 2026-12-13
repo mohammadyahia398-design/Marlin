@@ -115,7 +115,7 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
     val active = entry.label.startsWith("✓ ")
     val shown = entry.shownText(LocalContext.current.resources)
     val why = entry.why?.let { LocalContext.current.getString(it) }
-    val tint = Color.White.copy(alpha = if (entry.enabled) 1f else 0.5f)
+    val tint = Palette.white.copy(alpha = if (entry.enabled) 1f else 0.5f)
     val shape = RoundedCornerShape(Dimens.radius)
     Row(
         Modifier
@@ -150,7 +150,7 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
 fun PopNote(text: String) {
     Text(
         text,
-        color = Color.White.copy(alpha = 0.6f),
+        color = Palette.white.copy(alpha = 0.6f),
         fontSize = Dimens.textRead,
         modifier = Modifier.width(Dimens.menuWidth).padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
     )

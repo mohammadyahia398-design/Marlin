@@ -1,6 +1,16 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-13 (PATCH 0.243)
+آخر تحديث: 2026-12-13 (PATCH 0.244)
+
+## PATCH 0.244 (دفعة التنظيف والصقل: B-01..B-03 وB-05 وB-06 وB-07 وB-20؛ فوق 0.243 الأخضر)
+- versionName "0.244.$build". لم يُجرَّب البناء
+- حُذفت الدوال الميتة من `Editor.kt`: `cycleBoardCorner` و`setCornerRadius` و`moveLayer` (B-01..B-03)
+- `Palette`: جديد `white` و`black` و`sceneShadow`؛ `Scene3D.kt` يقرأ `Palette.sceneShadow` (B-05)
+- B-06: كل `Color.White` و`Color.Black` صارت `Palette.white` و`Palette.black` (64 موضعًا في 15 ملفًا)؛ `Color.Gray` صار `Palette.gray400` (3 مواضع: حدّا مربعين وخط متقطع؛ الرمادي أفتح قليلًا)
+- B-07: `CanvasArea.kt` يعيد `editor.dragging = false` في `finally`، فلا تبقى الأشرطة خافتة إن أُلغيت الإيماءة
+- B-20: أُغلق دون تغيير: الأيقونات الثلاث زخرفية بجانب نص، و`null` صحيح
+- B-19 بقي مفتوحًا (تصميم واجهة كبير)؛ سُجّل `S-23`
+- الخطوة التالية: على الجهاز فقط (B-13 وB-16)، ثم U7 (S-03 وS-19) بعد «التالي»
 
 ## PATCH 0.243 (دفعة التسميات: B-14 وB-15 وB-18؛ فوق 0.242 الأخضر)
 - versionName "0.243.$build". لم يُجرَّب البناء

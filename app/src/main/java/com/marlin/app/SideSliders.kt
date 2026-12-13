@@ -126,7 +126,7 @@ private fun VSlider(
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
-        Text(shown, Modifier.clearAndSetSemantics {}, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)
+        Text(shown, Modifier.clearAndSetSemantics {}, color = Palette.white, fontSize = Dimens.textValue, maxLines = 1)
         Box(
             Modifier
                 .width(Dimens.touch)
@@ -166,10 +166,10 @@ private fun VSlider(
                 val bottom = size.height - pad
                 val y = bottom - (size.height - 2f * pad) * t.coerceIn(0f, 1f)
                 drawLine(Palette.white40, Offset(cx, pad), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
-                drawLine(Color.White, Offset(cx, y), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
-                drawCircle(Color.White, Dimens.pad8.toPx(), Offset(cx, y))
+                drawLine(Palette.white, Offset(cx, y), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
+                drawCircle(Palette.white, Dimens.pad8.toPx(), Offset(cx, y))
             }
         }
-        Text(name, color = Color.White, fontSize = Dimens.textValue, maxLines = 1)
+        Text(name, color = Palette.white, fontSize = Dimens.textValue, maxLines = 1)
     }
 }
