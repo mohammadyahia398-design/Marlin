@@ -24,8 +24,8 @@ object Dimens {
     /** The one corner radius of bars, rows, chips, cards, tiles, thumbnails and swatches. Panels and dialogs keep their own. */
     val radius: Dp = 16.dp
 
-    /** A narrow touch width for the small toggles of a layer row (their height stays [touch]). */
-    val touchNarrow: Dp = 32.dp
+    /** A narrow touch width for the small toggles of a layer row; their height is [touchBig], the row height. */
+    val touchNarrow: Dp = 40.dp
 
     /** Thumbnails of the layer rows (standard and small). */
     val thumb: Dp = 32.dp

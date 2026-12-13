@@ -278,7 +278,7 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
     )
     Box(
         modifier
-            .size(Dimens.touch)
+            .size(Dimens.touchBig)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -393,7 +393,7 @@ private fun LpGrip(d: LpDragHandlers, ink: Color, content: @Composable () -> Uni
     val cancelNow by rememberUpdatedState(d.onCancel)
     Box(
         Modifier
-            .size(width = Dimens.iconLarge, height = Dimens.layerRow)
+            .size(width = Dimens.touchNarrow, height = Dimens.layerRow)
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { startNow() },
@@ -620,7 +620,7 @@ private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color, showFul
     Box {
         Box(
             Modifier
-                .size(Dimens.touch)
+                .size(Dimens.touchBig)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
                     if (free.isNotEmpty()) menu = true
                 },
@@ -639,7 +639,7 @@ private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
     Box {
         Box(
             Modifier
-                .size(Dimens.touchNarrow, Dimens.touch)
+                .size(Dimens.touchNarrow, Dimens.touchBig)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) { menu = true },
             contentAlignment = Alignment.Center,
         ) {
@@ -675,7 +675,7 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
             if (shown) LucideR.drawable.lucide_ic_eye else LucideR.drawable.lucide_ic_eye_off,
             Dimens.iconSmall,
             Soft.ink,
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchBig),
         ) {
             if (shown) last = reference.opacity
             reference.place(context, reference.size, reference.x, reference.y, if (shown) 0f else last)
@@ -701,7 +701,7 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
             Dimens.iconSmall,
             Soft.ink,
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchBig),
             onFold,
         )
         LpGroupThumb(editor.shapes, Dimens.thumbSmall)
@@ -771,7 +771,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
             Dimens.iconSmall,
             ink,
-            Modifier.size(Dimens.touchNarrow, Dimens.touch),
+            Modifier.size(Dimens.touchNarrow, Dimens.touchBig),
             onFold,
         )
         LpGroupThumb(editor.layerTreeShapes(layer.id), Dimens.thumbSmall)
@@ -791,13 +791,13 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
             if (chosen) Soft.ink else if (locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
-            Modifier.size(Dimens.touchNarrow, Dimens.touch),
+            Modifier.size(Dimens.touchNarrow, Dimens.touchBig),
         ) { editor.toggleLayerLocked(layer.id) }
         LpIcon(
             if (hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             Dimens.iconSmall,
             ink,
-            Modifier.size(Dimens.touchNarrow, Dimens.touch),
+            Modifier.size(Dimens.touchNarrow, Dimens.touchBig),
         ) { editor.toggleLayerHidden(layer.id) }
         // The grip drags the layer (onto another layer row to nest it). Long press opens the menu.
         LpGrip(drag, ink) {
@@ -907,7 +907,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
             Dimens.iconSmall,
             ink,
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchBig),
             onFold,
         )
         if (members.isEmpty()) {
@@ -928,13 +928,13 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
             if (chosen) Soft.ink else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchBig),
         ) { editor.toggleGroupLocked(row.id) }
         LpIcon(
             if (allHidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             Dimens.iconSmall,
             ink,
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchBig),
         ) { editor.toggleGroupHidden(row.id) }
         // The grip drags the whole group. Long press opens the menu.
         LpGrip(drag, ink) {
@@ -1023,13 +1023,13 @@ private fun LpShapeRow(
             if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
             if (chosen) Soft.ink else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchBig),
         ) { editor.toggleLocked(s.id) }
         LpIcon(
             if (s.hidden) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
             Dimens.iconSmall,
             ink,
-            Modifier.size(Dimens.touch),
+            Modifier.size(Dimens.touchBig),
         ) { editor.toggleHidden(s.id) }
         // The grip: drag it over the rows. Dropping on a group row enters it; dropping beside a row outside it leaves.
         Box(
