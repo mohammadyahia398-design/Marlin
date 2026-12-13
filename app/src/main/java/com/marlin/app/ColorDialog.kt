@@ -4,7 +4,7 @@ package com.marlin.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,7 +73,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                 extra?.invoke()
                 modes.forEachIndexed { i, label ->
                     Row(
-                        Modifier.fillMaxWidth().clickable {
+                        Modifier.fillMaxWidth().selectable(selected = mode == i, role = Role.RadioButton) {
                             mode = i
                             if (i == 0) editing = 0
                         },
@@ -123,6 +126,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                     }
                     MidStopsEditor(mids)
                 }
+                val activeHex = (if (editing == 1 && mode != 0) two else one).uppercase()
                 for (row in SwatchRows) {
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
@@ -134,8 +138,8 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                                     .size(Dimens.touch)
                                     .clip(SquircleShape())
                                     .background(Color(c))
-                                    .border(Dimens.hairline, Color.Gray, SquircleShape())
-                                    .clickable { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
+                                    .border(Dimens.hairline, Palette.gray400, SquircleShape())
+                                    .swatchTap(c, hexOf(c) == activeHex) { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
                             )
                         }
                     }
@@ -149,14 +153,17 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                                 .size(Dimens.touch)
                                 .clip(SquircleShape())
                                 .background(Color(c))
-                                .border(Dimens.hairline, Color.Gray, SquircleShape())
-                                .clickable { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
+                                .border(Dimens.hairline, Palette.gray400, SquircleShape())
+                                .swatchTap(c, hexOf(c) == activeHex) { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
                         )
                     }
                 }
                 Row {
+                    val saveWhy = if (current == null) stringResource(R.string.color_save_need) else stringResource(R.string.color_save_exists)
+                    val saveOn = current != null && !saved.contains(current)
                     SoftButton(
-                        enabled = current != null && !saved.contains(current),
+                        modifier = Modifier.semantics { if (!saveOn) stateDescription = saveWhy },
+                        enabled = saveOn,
                         onClick = {
                             current?.let {
                                 saved = (saved + it).takeLast(40)
@@ -164,8 +171,11 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                             }
                         },
                     ) { Text(stringResource(R.string.color_save)) }
+                    val dropOn = current != null && saved.contains(current)
+                    val dropWhy = stringResource(R.string.color_unsave_need)
                     SoftButton(
-                        enabled = current != null && saved.contains(current),
+                        modifier = Modifier.semantics { if (!dropOn) stateDescription = dropWhy },
+                        enabled = dropOn,
                         onClick = {
                             current?.let {
                                 saved = saved - it

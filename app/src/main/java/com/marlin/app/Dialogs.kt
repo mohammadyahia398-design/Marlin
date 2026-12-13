@@ -2,7 +2,6 @@ package com.marlin.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -246,7 +245,7 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                                     if (chosen) Palette.pink else Palette.gray400,
                                     CircleShape,
                                 )
-                                .clickable { dot = c },
+                                .swatchTap(c, chosen) { dot = c },
                         )
                     }
                 }

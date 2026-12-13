@@ -1,6 +1,18 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-13 (PATCH 0.240)
+آخر تحديث: 2026-12-13 (PATCH 0.241)
+
+## PATCH 0.241 (مراجعة الواجهة impeccable، الدفعة 4 من 5: الحوارات؛ فوق 0.240 الأخضر)
+- versionName "0.241.$build". لم يُجرَّب البناء
+- `SoftUi.kt`: `SoftButton` دور زر؛ `SoftChip` دور زر و`selected`؛ `SoftRadio` دور `RadioButton` و`selected`؛ عنوان `SoftDialog` `heading()`؛ دالة جديدة `Modifier.swatchTap(c, chosen, onPick)` (الرمز اسمًا، دور زر، `selected`)
+- `ColorDialog`: المربعات بـ `swatchTap`؛ صفوف الوضع `selectable` بدور `RadioButton`؛ «حفظ» و«حذف» المعطّلان يعلنان السبب (`stateDescription`)؛ حدود المربعات `Palette.gray400` بدل `Color.Gray`
+- `GridDialog` (`Dialogs.kt`): دوائر الألوان بـ `swatchTap`
+- حوار «مشاركة»: زر «إغلاق» بدل «إلغاء»
+- «تخصيص الشريط»: الرقاقات تعلن «ظاهر/مخفي»
+- U7: 47 عنوان حوار (`dlg_*`) في `MainActivity.kt` و`LayersPanel.kt` و`Outline.kt` و`TransformEach.kt`، ونصوص «مساعدة» و«تخصيص الشريط» و«مشاركة» و«تم»؛ تسميات الحقول بقيت حرفية (S-19)
+- تُرك: شريط السحب `white40` (زخرفة بلا نص)؛ `Color.White` في `SoftDialog` (B-06)
+- سُجّل `B-31..B-36` (مُصلَحة) و`S-19` و`S-20`؛ عُدّل `B-19`
+- الخطوة التالية: الدفعة 5 (شاشة المشاريع والحالات الفارغة وحركة الواجهة وRTL) بعد «التالي»
 
 ## PATCH 0.240 (مراجعة الواجهة impeccable، الدفعة 3 من 5: اللوحات الجانبية؛ فوق 0.239 الأخضر)
 - versionName "0.240.$build". لم يُجرَّب البناء

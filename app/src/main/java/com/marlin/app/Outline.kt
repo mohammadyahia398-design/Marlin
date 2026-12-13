@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -9,7 +10,7 @@ import androidx.compose.runtime.remember
 fun CreateOutlineDialog(editor: Editor, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { editor.clearGridPreview() } }
     NumberDialog(
-        title = "إنشاء حد",
+        title = stringResource(R.string.dlg_create_outline),
         labels = listOf(
             "السماكة (1 – 100)",
             "سدّ الفجوات (0 – 50)",
@@ -87,7 +88,7 @@ fun PlaceImageDialog(
         }
     }
     NumberDialog(
-        title = "إضافة صورة وتحويلها",
+        title = stringResource(R.string.dlg_place_image),
         labels = listOf(
             "الوضع (0 تلقائي، 1 شكل الصورة، 2 الداكن، 3 الفاتح)",
             "العتبة (0 – 255)",

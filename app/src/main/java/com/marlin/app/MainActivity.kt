@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import android.os.Bundle
@@ -570,14 +572,13 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "search" -> CommandSearch { dialog = null }
         "help" -> SoftDialog(
             onDismissRequest = { dialog = null },
-            confirmButton = { SoftButton(onClick = { dialog = null }) { Text("تم") } },
-            title = { Text("مساعدة", color = Soft.inkNow) },
+            confirmButton = { SoftButton(onClick = { dialog = null }) { Text(stringResource(R.string.common_done)) } },
+            title = { Text(stringResource(R.string.help_title), color = Soft.inkNow) },
             text = {
                 Column {
-                    Text("• اضغط مطوّلًا على أي زر لإظهار اسمه", color = Soft.inkNow, fontSize = Dimens.textBody)
-                    Text("• إصبعان للتكبير والتحريك، و«أدوات» (المفتاح) ثم «عرض» للتكبير الدقيق", color = Soft.inkNow, fontSize = Dimens.textBody)
-                    Text("• قص ونسخ ولصق من «المزيد» أعلى اللوحة", color = Soft.inkNow, fontSize = Dimens.textBody)
-                    Text("• «القائمة» ثم «بحث» يجد أي أمر", color = Soft.inkNow, fontSize = Dimens.textBody)
+                    for (id in listOf(R.string.help_1, R.string.help_2, R.string.help_3, R.string.help_4)) {
+                        Text(stringResource(id), color = Soft.inkNow, fontSize = Dimens.textBody)
+                    }
                 }
             },
         )
@@ -604,7 +605,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "radial" -> if (b != null) {
             val r = maxOf(maxOf(b.width(), b.height()) * 1.2f, 10f)
             NumberDialog(
-                title = "تكرار دائري",
+                title = stringResource(R.string.dlg_radial),
                 labels = listOf("عدد النسخ", "نصف القطر", "زاوية البداية", "زاوية النهاية", "مركز X", "مركز Y"),
                 initial = listOf("6", fmt(r), "0", "360", fmt(b.centerX()), fmt(b.centerY() + r)),
                 onOk = { v ->
@@ -615,7 +616,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             )
         }
         "flare" -> NumberDialog(
-            title = "توهج العدسة (Flare)",
+            title = stringResource(R.string.dlg_flare),
             labels = listOf("حجم القلب", "حجم الهالة", "عدد الأشعة (2 – 60)", "طول الأشعة", "عدد الحلقات (0 – 12)", "امتداد الحلقات", "زاوية الحلقات (درجة)"),
             initial = listOf("30", "160", "12", "220", "4", "320", "30"),
             onOk = { v ->
@@ -625,7 +626,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "tangents" -> NumberDialog(
-            title = "مماسات مشتركة",
+            title = stringResource(R.string.dlg_tangents),
             labels = listOf("النوع (1 خارجية، 2 داخلية، 0 الكل)"),
             initial = listOf("0"),
             onOk = { v ->
@@ -635,7 +636,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "tangentCircle" -> NumberDialog(
-            title = "دائرة مماس",
+            title = stringResource(R.string.dlg_tangent_circle),
             labels = listOf("نصف القطر", "الوضع (1 من الخارج، 0 تحيط بهما)", "رقم الحل (1 أو 2 …)"),
             initial = listOf("50", "1", "1"),
             onOk = { v ->
@@ -645,7 +646,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "bridge" -> NumberDialog(
-            title = "جسر ناعم",
+            title = stringResource(R.string.dlg_bridge),
             labels = listOf("الشدّ (% من المسافة)"),
             initial = listOf("40"),
             onOk = { v ->
@@ -655,7 +656,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "trimCross" -> NumberDialog(
-            title = "قص عند التقاطعات",
+            title = stringResource(R.string.dlg_trim_cross),
             labels = listOf("احذف القطع الطرفية الأقصر من"),
             initial = listOf("20"),
             onOk = { v ->
@@ -665,7 +666,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "extend" -> NumberDialog(
-            title = "تمديد المسار",
+            title = stringResource(R.string.dlg_extend),
             labels = listOf("الوضع (1 بطول، 2 إلى أقرب شكل، 3 التقاء خطين)", "الطول (للوضع 1، سالب يقصّر)", "الطرف (1 الأول، 2 الثاني، 0 الاثنان)"),
             initial = listOf("1", "50", "2"),
             onOk = { v ->
@@ -675,7 +676,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "dashSplit" -> NumberDialog(
-            title = "تقسيم لشرطات",
+            title = stringResource(R.string.dlg_dash_split),
             labels = listOf("طول الشرطة", "الفراغ", "بداية النمط"),
             initial = listOf("20", "10", "0"),
             onOk = { v ->
@@ -685,7 +686,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "onPath" -> NumberDialog(
-            title = "أشياء على مسار",
+            title = stringResource(R.string.dlg_on_path),
             labels = listOf("عدد النسخ (2 – 200)", "تدوير مع المسار (1 نعم، 0 لا)", "إزاحة البداية (% من الطول)"),
             initial = listOf("8", "1", "0"),
             onOk = { v ->
@@ -695,7 +696,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "spray" -> NumberDialog(
-            title = "رش الرموز",
+            title = stringResource(R.string.dlg_spray),
             labels = listOf("عدد النسخ (1 – 200)", "تفاوت الحجم (%)", "تدوير عشوائي (درجة)", "رقم العشوائية"),
             initial = listOf("20", "30", "180", "1"),
             onOk = { v ->
@@ -720,7 +721,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
         "simplify" -> if (editor.selectedIds.isNotEmpty()) {
             NumberDialog(
-                title = "تبسيط",
+                title = stringResource(R.string.dlg_simplify),
                 labels = listOf("التسامح (الأكبر = نقاط أقل)"),
                 initial = listOf("2"),
                 onOk = { v ->
@@ -735,7 +736,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             if (spec != null && editor.selectedIds.isNotEmpty()) EffectDialog(editor, spec) { dialog = null }
         }
         "slices" -> if (editor.slices.isNotEmpty()) NumberDialog(
-            title = "تصدير الشرائح",
+            title = stringResource(R.string.dlg_slices_export),
             labels = listOf("مضاعف الحجم (1 – 8)"),
             initial = listOf("2"),
             onOk = { v ->
@@ -834,7 +835,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
         "trace" -> if (reference.image != null) {
             NumberDialog(
-                title = "تتبع الصورة",
+                title = stringResource(R.string.dlg_trace),
                 labels = listOf(
                     "العتبة (0 – 255، الأكبر = مساحة أكثر)",
                     "تسامح التبسيط (0.5 – 5، الأكبر = نقاط أقل)",
@@ -876,7 +877,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             )
         }
         "newBoard" -> NumberDialog(
-            title = "لوحة جديدة",
+            title = stringResource(R.string.dlg_new_board),
             labels = listOf("العرض (50 – 5000)", "الارتفاع (50 – 5000)"),
             initial = listOf("1000", "1000"),
             onOk = { v ->
@@ -903,7 +904,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 }
             },
             onCancel = { dialog = null },
-            title = "رابط ملف SVG",
+            title = stringResource(R.string.dlg_svg_url),
         )
         "renameProject" -> RenameDialog(
             initial = projectName,
@@ -913,17 +914,24 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 projectName = ProjectStore.name(context.applicationContext, projectId)
             },
             onCancel = { dialog = null },
-            title = "اسم المشروع",
+            title = stringResource(R.string.dlg_project_name),
         )
         "railCustom" -> SoftDialog(
             onDismissRequest = { dialog = null },
-            confirmButton = { SoftButton(onClick = { dialog = null }) { Text("تم") } },
-            title = { Text("تخصيص الشريط", color = Soft.inkNow) },
+            confirmButton = { SoftButton(onClick = { dialog = null }) { Text(stringResource(R.string.common_done)) } },
+            title = { Text(stringResource(R.string.rail_custom_title), color = Soft.inkNow) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                    Text("المس زرًا لإظهاره أو إخفائه", color = Soft.inkNow, fontSize = Dimens.textBody)
+                    Text(stringResource(R.string.rail_custom_hint), color = Soft.inkNow, fontSize = Dimens.textBody)
                     for (name in QUICK_TOOLS) {
-                        SoftChip(selected = name !in UiPrefs.hiddenQuick, onClick = { UiPrefs.toggleQuick(context, name) }, label = { Text(name) })
+                        val shown = name !in UiPrefs.hiddenQuick
+                        val stateText = stringResource(if (shown) R.string.rail_on else R.string.rail_off)
+                        SoftChip(
+                            selected = shown,
+                            onClick = { UiPrefs.toggleQuick(context, name) },
+                            label = { Text(name) },
+                            modifier = Modifier.semantics { stateDescription = stateText },
+                        )
                     }
                 }
             },
@@ -956,12 +964,12 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 editor.renameActiveBoard(text)
             },
             onCancel = { dialog = null },
-            title = "اسم اللوحة",
+            title = stringResource(R.string.dlg_board_name),
         )
         "share" -> SoftDialog(
             onDismissRequest = { dialog = null },
-            confirmButton = { SoftButton(onClick = { dialog = null }) { Text("إلغاء") } },
-            title = { Text("مشاركة", color = Soft.inkNow) },
+            confirmButton = { SoftButton(onClick = { dialog = null }) { Text(stringResource(R.string.common_close)) } },
+            title = { Text(stringResource(R.string.share_title), color = Soft.inkNow) },
             text = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     for ((label, fmt) in listOf("PNG" to "png", "SVG" to "svg", "PDF" to "pdf")) {
@@ -995,7 +1003,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 editor.makeSymbol(text)
             },
             onCancel = { dialog = null },
-            title = "اسم الرمز",
+            title = stringResource(R.string.dlg_symbol_name),
         )
         "repeatGrid" -> if (b != null) GridDialog(editor, b.width(), b.height()) { dialog = null }
         "each" -> if (editor.selectedIds.isNotEmpty()) TransformEachDialog(editor) { dialog = null }
@@ -1011,7 +1019,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             )
         }
         "squares" -> NumberDialog(
-            title = "شبكة المربعات",
+            title = stringResource(R.string.dlg_squares_grid),
             labels = listOf("عدد الأعمدة (2 – 60)", "عدد الصفوف (2 – 60)"),
             initial = listOf("${editor.squares.cols}", "${editor.squares.rows}"),
             onOk = { v ->
@@ -1039,7 +1047,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
         "nodes" -> editor.activeAnchorData?.let {
             NumberDialog(
-                title = "أرقام النقطة",
+                title = stringResource(R.string.dlg_point_numbers),
                 labels = listOf("X", "Y", "طول المقبض الداخلي", "زاوية المقبض الداخلي (درجة)", "طول المقبض الخارجي", "زاوية المقبض الخارجي (درجة)"),
                 initial = editor.nodeInitial().map { fmt(it) },
                 onOk = { v ->
@@ -1054,7 +1062,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             )
         }
         "logoGrid" -> NumberDialog(
-            title = "شبكة الشعار",
+            title = stringResource(R.string.dlg_logo_grid),
             labels = listOf("عدد الدوائر (2 – 12)", "نصف القطر الأكبر", "النسبة (1.1 – 3)", "زاوية المحور (درجة)"),
             initial = listOf("6", fmt(ARTBOARD * 0.25f), "1.618", "45"),
             onOk = { v ->
@@ -1064,7 +1072,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "guideGrid" -> NumberDialog(
-            title = "شبكة الإنشاء",
+            title = stringResource(R.string.dlg_build_grid),
             labels = listOf("المسافة بين الخطوط (10 – 500)"),
             initial = listOf(fmt(editor.guideStep)),
             onOk = { v ->
@@ -1074,7 +1082,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "image" -> NumberDialog(
-            title = "ضبط الصورة",
+            title = stringResource(R.string.dlg_image_fit),
             labels = listOf("الحجم %", "مركز X", "مركز Y", "الوضوح % (0 = إخفاء)"),
             initial = listOf(fmt(reference.size), fmt(reference.x), fmt(reference.y), fmt(reference.opacity)),
             onOk = { v ->
@@ -1100,7 +1108,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         "opacity" -> editor.selectedShapes.firstOrNull()?.let { first ->
             val pct = Math.round(((first.color shr 24) and 0xFF).toFloat() / 2.55f).toFloat()
             NumberDialog(
-                title = "الشفافية",
+                title = stringResource(R.string.dlg_opacity),
                 labels = listOf("الوضوح % (0 – 100)"),
                 initial = listOf(fmt(pct)),
                 onOk = { v ->
@@ -1112,7 +1120,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
         "strokewidth" -> editor.borderWidth()?.let { w ->
             NumberDialog(
-                title = "سمك الحد",
+                title = stringResource(R.string.dlg_border_width),
                 labels = listOf("السمك (0.5 – 200)"),
                 initial = listOf(fmt(w)),
                 onOk = { v ->
@@ -1128,7 +1136,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
         "builderopts" -> BuilderOptionsDialog(editor, onClose = { dialog = null }, onGaps = { dialog = "gaps" })
         "gaps" -> NumberDialog(
-            title = "سدّ الفجوات",
+            title = stringResource(R.string.dlg_close_gaps),
             labels = listOf("أكبر فتحة تُسدّ (0 = إيقاف، حتى ${GAP_SIZE_MAX.toInt()})"),
             initial = listOf(fmt(if (editor.gapSize > 0f) editor.gapSize else 8f)),
             onOk = { v ->
@@ -1142,7 +1150,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onChange = { v -> editor.previewGapSize(v?.getOrNull(0)) },
         )
         "lpwidth" -> NumberDialog(
-            title = "سماكة الحد",
+            title = stringResource(R.string.dlg_border_thickness),
             labels = listOf("السماكة (1 – ${LP_WIDTH_MAX.toInt()})"),
             initial = listOf(fmt(editor.lpWidth)),
             onOk = { v ->
@@ -1152,7 +1160,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "pencil" -> NumberDialog(
-            title = "القلم الحر",
+            title = stringResource(R.string.dlg_freehand),
             labels = listOf("السُمك (1 – 200)", "التنعيم (0.5 – 30)"),
             initial = listOf(fmt(editor.pencilWidth), fmt(editor.pencilSmooth)),
             onOk = { v ->
@@ -1162,7 +1170,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "polygon" -> NumberDialog(
-            title = "مضلع",
+            title = stringResource(R.string.dlg_polygon),
             labels = listOf("عدد الأضلاع", "نصف القطر", "المركز X", "المركز Y"),
             initial = listOf("6", "200", "500", "500"),
             onOk = { v ->
@@ -1172,7 +1180,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "gear" -> NumberDialog(
-            title = "ترس",
+            title = stringResource(R.string.dlg_gear),
             labels = listOf("عدد الأسنان", "نصف القطر", "عمق السن %", "الفتحة الوسطى % (0 = بلا)", "المركز X", "المركز Y"),
             initial = listOf("12", "250", "18", "30", "500", "500"),
             onOk = { v ->
@@ -1182,7 +1190,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "crescent" -> NumberDialog(
-            title = "هلال",
+            title = stringResource(R.string.dlg_crescent),
             labels = listOf("نصف القطر", "حجم القطع %", "إزاحة القطع %", "المركز X", "المركز Y"),
             initial = listOf("250", "85", "40", "500", "500"),
             onOk = { v ->
@@ -1192,7 +1200,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "squircle" -> NumberDialog(
-            title = "سكويركل",
+            title = stringResource(R.string.dlg_squircle),
             labels = listOf("نصف العرض", "نصف الارتفاع", "الأس (2 قطع ناقص، 4 سكويركل)", "المركز X", "المركز Y"),
             initial = listOf("250", "250", "4", "500", "500"),
             onOk = { v ->
@@ -1202,7 +1210,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "flower" -> NumberDialog(
-            title = "وردة",
+            title = stringResource(R.string.dlg_rose),
             labels = listOf("عدد البتلات", "نصف القطر", "عمق التقعر %", "المركز X", "المركز Y"),
             initial = listOf("8", "250", "25", "500", "500"),
             onOk = { v ->
@@ -1212,7 +1220,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "arrow" -> NumberDialog(
-            title = "سهم",
+            title = stringResource(R.string.dlg_arrow),
             labels = listOf("الطول", "عرض الرأس", "سمك الساق", "طول الرأس %", "المركز X", "المركز Y"),
             initial = listOf("500", "200", "80", "35", "500", "500"),
             onOk = { v ->
@@ -1222,7 +1230,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "plus" -> NumberDialog(
-            title = "صليب",
+            title = stringResource(R.string.dlg_cross),
             labels = listOf("الحجم", "سمك الذراع", "المركز X", "المركز Y"),
             initial = listOf("400", "120", "500", "500"),
             onOk = { v ->
@@ -1232,7 +1240,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "star" -> NumberDialog(
-            title = "نجمة",
+            title = stringResource(R.string.dlg_star),
             labels = listOf("عدد الرؤوس", "نصف القطر الخارجي", "النسبة الداخلية %", "المركز X", "المركز Y"),
             initial = listOf("5", "250", "40", "500", "500"),
             onOk = { v ->
@@ -1242,7 +1250,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "rect" -> NumberDialog(
-            title = "مستطيل",
+            title = stringResource(R.string.dlg_rect),
             labels = listOf("العرض", "الارتفاع", "نصف قطر الزوايا (0 = حادة)", "المركز X", "المركز Y"),
             initial = listOf("400", "250", "0", "500", "500"),
             onOk = { v ->
@@ -1252,7 +1260,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "ellipse" -> NumberDialog(
-            title = "قطع ناقص",
+            title = stringResource(R.string.dlg_ellipse),
             labels = listOf("نصف القطر الأفقي", "نصف القطر العمودي", "المركز X", "المركز Y"),
             initial = listOf("250", "150", "500", "500"),
             onOk = { v ->
@@ -1262,7 +1270,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "arc" -> NumberDialog(
-            title = "قوس / قطاع",
+            title = stringResource(R.string.dlg_arc),
             labels = listOf(
                 "نصف القطر الخارجي", "النسبة الداخلية % (0 = قطاع كامل، أكثر = قوس بسُمك)",
                 "زاوية البداية (0 = يمين، موجب مع عقارب الساعة)", "زاوية المسح (1 – 359)",
@@ -1276,7 +1284,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             onCancel = { dialog = null },
         )
         "spiral" -> NumberDialog(
-            title = "حلزون",
+            title = stringResource(R.string.dlg_spiral),
             labels = listOf(
                 "نصف القطر الخارجي", "عدد اللفات (0.25 – 50)", "التباعد (1 = منتظم)",
                 "النسبة الداخلية % (0 – 99)", "سُمك الخط", "الاتجاه (1 = مع عقارب الساعة، -1 = عكسه)",
@@ -1291,7 +1299,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         )
         "rotate" -> if (editor.selectedIds.isNotEmpty()) {
             NumberDialog(
-                title = "تدوير",
+                title = stringResource(R.string.dlg_rotate),
                 labels = listOf("الزاوية بالدرجات (موجب = مع عقارب الساعة)"),
                 initial = listOf("90"),
                 onOk = { v ->
@@ -1303,7 +1311,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
         "mirror" -> if (b != null) {
             NumberDialog(
-                title = "تناظر",
+                title = stringResource(R.string.dlg_mirror),
                 labels = listOf("زاوية المحور (90 = عمودي)", "مركز X", "مركز Y"),
                 initial = listOf("90", fmt(b.right), fmt(b.centerY())),
                 onOk = { v ->
@@ -1326,7 +1334,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 else -> listOf(fmt(r.left), fmt(r.top), fmt(r.width()))
             }
             NumberDialog(
-                title = "الموضع والحجم",
+                title = stringResource(R.string.dlg_pos_size),
                 labels = labels,
                 initial = initial,
                 onOk = { v ->

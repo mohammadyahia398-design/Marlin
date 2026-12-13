@@ -39,6 +39,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
@@ -147,7 +152,7 @@ fun SoftDialog(
                 ) {
                     if (title != null) {
                         CompositionLocalProvider(LocalTextStyle provides TextStyle(fontSize = Dimens.textTitle, fontWeight = FontWeight.SemiBold)) {
-                            Box(Modifier.padding(bottom = Dimens.pad8)) { title() }
+                            Box(Modifier.padding(bottom = Dimens.pad8).semantics { heading() }) { title() }
                         }
                     }
                     if (text != null) {
@@ -212,7 +217,7 @@ fun SoftButton(
                 },
             )
             .background(fill, shape)
-            .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, interactionSource = source, indication = null, onClick = onClick)
             .defaultMinSize(minHeight = Dimens.touch)
             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
         horizontalArrangement = Arrangement.Center,
@@ -487,7 +492,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
             .border(Dimens.pad4, if (selected) on else Soft.inkNow.copy(alpha = 0.3f), CircleShape)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(interactionSource = source, indication = null) { onClick() }
+                    Modifier.semantics { this.selected = selected }.clickable(role = Role.RadioButton, interactionSource = source, indication = null) { onClick() }
                 } else {
                     Modifier
                 },
@@ -535,7 +540,8 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
                 scaleY = scale
             }
             .background(fill, shape)
-            .clickable(interactionSource = source, indication = null, onClick = onClick)
+            .semantics { this.selected = selected }
+            .clickable(role = Role.Button, interactionSource = source, indication = null, onClick = onClick)
             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
     ) {
         CompositionLocalProvider(
@@ -556,3 +562,12 @@ fun SoftSurface(
         CompositionLocalProvider(LocalContentColor provides Soft.ink) { content() }
     }
 }
+
+/** A tappable color swatch for the reader: its hex as the name, a button role, and whether it is the chosen one. */
+fun Modifier.swatchTap(c: Long, chosen: Boolean, onPick: () -> Unit): Modifier =
+    this
+        .semantics {
+            contentDescription = hexOf(c)
+            this.selected = chosen
+        }
+        .clickable(role = Role.Button, onClick = onPick)

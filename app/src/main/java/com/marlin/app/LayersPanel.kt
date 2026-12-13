@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
@@ -1061,7 +1062,7 @@ private fun LpShapeRow(
     if (renaming) {
         RenameDialog(
             initial = s.name,
-            title = "اسم الطبقة",
+            title = stringResource(R.string.dlg_layer_name),
             onOk = { text ->
                 renaming = false
                 editor.renameShape(s.id, text)

@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.Matrix
 import android.graphics.RectF
 import androidx.compose.runtime.Composable
@@ -58,7 +59,7 @@ internal fun transformEachMatrices(boxes: List<RectF>, v: List<Float>): List<Mat
 fun TransformEachDialog(editor: Editor, onClose: () -> Unit) {
     DisposableEffect(Unit) { onDispose { editor.clearEachPreview() } }
     NumberDialog(
-        title = "تحويل لكل شكل",
+        title = stringResource(R.string.dlg_transform_each),
         labels = listOf(
             "تكبير أفقي %",
             "تكبير عمودي %",
