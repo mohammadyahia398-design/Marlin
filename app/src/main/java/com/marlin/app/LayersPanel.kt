@@ -71,6 +71,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -233,7 +236,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                     for (t in PanelTab.values()) {
                         IconTap(
                             t.icon, t.label, onClick = { tab = t }, modifier = Modifier.weight(1f),
-                            value = t.label, outlined = tab == t,
+                            value = t.label, active = tab == t, outlined = tab != t,
                         )
                     }
                 }
@@ -279,7 +282,7 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
                 scaleX = scale
                 scaleY = scale
             }
-            .clickable(interactionSource = source, indication = null, onClick = onClick),
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(res), contentDescription = lpIconName(res), tint = tint, modifier = Modifier.size(size))
@@ -402,7 +405,7 @@ private fun LpGrip(d: LpDragHandlers, ink: Color, content: @Composable () -> Uni
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(Dimens.iconSmall))
+        Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.5f), modifier = Modifier.size(Dimens.iconSmall))
         content()
     }
 }
@@ -617,7 +620,7 @@ private fun LpPercent(editor: Editor, targets: List<Shape>, tint: Color, showFul
         Box(
             Modifier
                 .size(Dimens.touch)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
                     if (free.isNotEmpty()) menu = true
                 },
             contentAlignment = Alignment.Center,
@@ -636,7 +639,7 @@ private fun LpLayerPercent(editor: Editor, layer: Layer, tint: Color) {
         Box(
             Modifier
                 .size(Dimens.touchNarrow, Dimens.touch)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menu = true },
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) { menu = true },
             contentAlignment = Alignment.Center,
         ) {
             Text("${Math.round(layer.opacity * 100f)}%", color = tint, fontSize = Dimens.textValue, maxLines = 1)
@@ -659,7 +662,7 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
             .padding(top = Dimens.pad4)
             .height(Dimens.layerRow)
             .background(Soft.tint, RoundedCornerShape(Dimens.radius))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open("image") }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) { open("image") }
             .padding(horizontal = Dimens.pad8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
@@ -688,7 +691,7 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
             .padding(bottom = Dimens.pad4)
             .height(Dimens.layerRow)
             .background(LpPeach, RoundedCornerShape(Dimens.radius))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFold)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onFold)
             .padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
@@ -743,7 +746,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
     var renaming by remember { mutableStateOf(false) }
     var colorMenu by remember { mutableStateOf(false) }
     val bg by animateColorAsState(if (chosen) LpOrange else if (current) LpPeach else Soft.tint, label = "lpLayerBg")
-    val ink = if (chosen) Color.White else Soft.ink
+    val ink = if (chosen) Soft.ink else Soft.ink
     Row(
         Modifier
             .lpLift(drag)
@@ -752,9 +755,11 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
             .padding(start = lpIndent(depth))
             .background(bg, RoundedCornerShape(Dimens.radius))
             .lpMark(mark)
+            .semantics { selected = chosen }
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                role = Role.Button,
                 onLongClick = { menu = true },
             ) { editor.chooseLayer(layer.id) }
             .padding(horizontal = Dimens.pad4),
@@ -784,7 +789,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
         LpIcon(
             if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (chosen) Color.White else if (locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            if (chosen) Soft.ink else if (locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(Dimens.touchNarrow, Dimens.touch),
         ) { editor.toggleLayerLocked(layer.id) }
         LpIcon(
@@ -877,7 +882,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     val bg by animateColorAsState(if (chosen) LpOrange else if (holds) LpPeach else Soft.tint, label = "lpGroupBg")
-    val ink = if (chosen) Color.White else Soft.ink
+    val ink = if (chosen) Soft.ink else Soft.ink
     Row(
         Modifier
             .lpLift(drag)
@@ -886,9 +891,11 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             .padding(start = lpIndent(row.depth))
             .background(bg, RoundedCornerShape(Dimens.radius))
             .lpMark(mark)
+            .semantics { selected = chosen }
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                role = Role.Button,
                 onLongClick = { menu = true },
             ) { editor.selectGroup(row.id) }
             .padding(horizontal = Dimens.pad4),
@@ -903,7 +910,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
             onFold,
         )
         if (members.isEmpty()) {
-            Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (chosen) Color.White else Soft.accentA, modifier = Modifier.size(Dimens.iconSmall))
+            Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (chosen) Soft.ink else Soft.accentA, modifier = Modifier.size(Dimens.iconSmall))
         } else {
             LpGroupThumb(members)
         }
@@ -919,7 +926,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         LpIcon(
             if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (chosen) Color.White else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            if (chosen) Soft.ink else if (allLocked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(Dimens.touch),
         ) { editor.toggleGroupLocked(row.id) }
         LpIcon(
@@ -970,7 +977,7 @@ private fun LpShapeRow(
 ) {
     val chosen = s.id in editor.selectedIds
     val bg by animateColorAsState(if (chosen) LpOrange else Color.Transparent, label = "lpRowBg")
-    val ink = if (chosen) Color.White else Soft.ink
+    val ink = if (chosen) Soft.ink else Soft.ink
     val startNow by rememberUpdatedState(onDragStart)
     val dragNow by rememberUpdatedState(onDrag)
     val endNow by rememberUpdatedState(onDragEnd)
@@ -989,9 +996,11 @@ private fun LpShapeRow(
             .padding(start = lpIndent(depth))
             .background(bg, RoundedCornerShape(Dimens.radius))
             .lpMark(mark)
+            .semantics { selected = chosen }
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                role = Role.Button,
                 onLongClick = { menu = true },
             ) { editor.selectLayer(s.id) }
             .padding(horizontal = Dimens.pad4),
@@ -1012,7 +1021,7 @@ private fun LpShapeRow(
         LpIcon(
             if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             Dimens.iconSmall,
-            if (chosen) Color.White else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
+            if (chosen) Soft.ink else if (s.locked) Soft.accentA else Soft.ink.copy(alpha = 0.5f),
             Modifier.size(Dimens.touch),
         ) { editor.toggleLocked(s.id) }
         LpIcon(
@@ -1037,7 +1046,7 @@ private fun LpShapeRow(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.4f), modifier = Modifier.size(Dimens.iconSmall))
+            Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.5f), modifier = Modifier.size(Dimens.iconSmall))
             PopMenu(
                 menu,
                 listOf(
@@ -1071,7 +1080,7 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
         pressSpring(),
         label = "lpAction",
     )
-    val ink = if (enabled) Soft.ink else Soft.ink.copy(alpha = 0.35f)
+    val ink = if (enabled) Soft.ink else Soft.ink.copy(alpha = 0.5f)
     Row(
         Modifier
             .fillMaxWidth()
@@ -1081,7 +1090,7 @@ private fun LpAction(res: Int, label: String, enabled: Boolean, onClick: () -> U
                 scaleY = scale
             }
             .background(Soft.tint, RoundedCornerShape(Dimens.radius))
-            .clickable(interactionSource = source, indication = null) { if (enabled) onClick() }
+            .clickable(interactionSource = source, indication = null, role = Role.Button) { if (enabled) onClick() }
             .padding(horizontal = Dimens.pad8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),

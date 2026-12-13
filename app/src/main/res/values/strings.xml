@@ -462,4 +462,6 @@
     <string name="confirm_slices_title">مسح كل الشرائح؟</string>
     <string name="confirm_slices_msg">ستُمسح %1$d من الشرائح. لا يمكن التراجع.</string>
     <string name="dock_menu_waiting">يوجد تحديد ينتظر أوامره</string>
+    <string name="picker_area">منتقي اللون باللمس؛ يمكن كتابة الرمز في الحقل</string>
+    <string name="color_dock_none">بلا لون</string>
 </resources>

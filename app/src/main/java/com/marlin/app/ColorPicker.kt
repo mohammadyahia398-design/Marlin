@@ -36,6 +36,14 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.atan2
@@ -43,6 +51,9 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
+
+/** TalkBack steps of 5% on the two bars. */
+private const val BAR_STEPS = 19
 
 private val PickerKinds = listOf(R.string.picker_circle, R.string.picker_square, R.string.picker_triangle)
 
@@ -99,6 +110,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
     var v by remember { mutableFloatStateOf(1f) }
     val pick by rememberUpdatedState(onPick)
     val sync = remember { PickerSync() }
+    val areaName = stringResource(R.string.picker_area)
 
     // A color typed or chosen elsewhere moves the picker; its own picks do not bounce back.
     LaunchedEffect(hex) {
@@ -160,7 +172,8 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         .height(Dimens.touch)
                         .clip(RoundedCornerShape(Dimens.radius))
                         .background(if (on) Soft.accent else Brush.linearGradient(listOf(Soft.tintNow, Soft.tintNow)))
-                        .clickable { kind = i },
+                        .clickable(role = Role.Tab) { kind = i }
+                        .semantics { selected = on },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(stringResource(label), fontSize = Dimens.textBody, color = if (on) Color.White else Soft.inkNow)
@@ -171,12 +184,16 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
             Canvas(
                 Modifier
                     .size(Dimens.pickerSize)
+                    .semantics {
+                        contentDescription = areaName
+                        stateDescription = hex
+                    }
                     .pointerInput(kind) {
-                        val g = PickerGeo(size.width.toFloat(), Dimens.pad16.toPx())
+                        val g = PickerGeo(size.width.toFloat(), Dimens.iconLarge.toPx())
                         detectTapGestures { p -> touch(p, g, regionOf(p, g)) }
                     }
                     .pointerInput(kind) {
-                        val g = PickerGeo(size.width.toFloat(), Dimens.pad16.toPx())
+                        val g = PickerGeo(size.width.toFloat(), Dimens.iconLarge.toPx())
                         var region = 1
                         detectDragGestures(
                             onDragStart = { p ->
@@ -190,7 +207,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         )
                     },
             ) {
-                val ring = Dimens.pad16.toPx()
+                val ring = Dimens.iconLarge.toPx()
                 val g = PickerGeo(size.width, ring)
                 when (kind) {
                     0 -> {
@@ -223,23 +240,33 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
         when (kind) {
             0 -> {
                 Text(stringResource(R.string.picker_brightness), fontSize = Dimens.textRead)
-                BarSlider(v, listOf(Color.Black, Color.hsv(h, s, 1f))) { set(nv = it) }
+                BarSlider(stringResource(R.string.picker_brightness), v, listOf(Color.Black, Color.hsv(h, s, 1f))) { set(nv = it) }
             }
             1 -> {
                 Text(stringResource(R.string.picker_hue), fontSize = Dimens.textRead)
-                BarSlider(h / 360f, hueColors()) { set(nh = it * 360f) }
+                BarSlider(stringResource(R.string.picker_hue), h / 360f, hueColors()) { set(nh = it * 360f) }
             }
         }
     }
 }
 
 @Composable
-private fun BarSlider(t: Float, colors: List<Color>, onChange: (Float) -> Unit) {
+private fun BarSlider(name: String, t: Float, colors: List<Color>, onChange: (Float) -> Unit) {
     val change by rememberUpdatedState(onChange)
+    val shown = Math.round(t.coerceIn(0f, 1f) * 100f).toString() + "%"
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(Dimens.thumb)
+            .height(Dimens.touch)
+            .semantics {
+                contentDescription = name
+                stateDescription = shown
+                progressBarRangeInfo = ProgressBarRangeInfo(t.coerceIn(0f, 1f), 0f..1f, BAR_STEPS)
+                setProgress { v ->
+                    change(v.coerceIn(0f, 1f))
+                    true
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures { p -> change((p.x / size.width).coerceIn(0f, 1f)) }
             }

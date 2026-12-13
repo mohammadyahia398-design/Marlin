@@ -1,6 +1,7 @@
 package com.marlin.app
 
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
     val colorName = stringResource(R.string.color_dock_name)
     val colorPick = stringResource(R.string.color_dock_pick)
+    val colorNone = stringResource(R.string.color_dock_none)
     val first = editor.selectedShapes.firstOrNull()
     val ap = first?.appearance
     val fill: Long? = when {
@@ -31,12 +33,16 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
         first.style == PaintStyle.Fill -> first.color
         else -> first.color
     }
+    val colorState = fill?.let { hexOf(it) } ?: colorNone
     OnDark {
-        Box(Modifier.glass(CircleShape, elevation = Dimens.pad8).padding(Dimens.pad4)) {
+        Box(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
             Box(
                 Modifier
                     .size(Dimens.touch)
-                    .semantics { contentDescription = colorName }
+                    .semantics {
+                        contentDescription = colorName
+                        stateDescription = colorState
+                    }
                     .clickable(onClickLabel = colorPick, role = Role.Button) { open("color") },
                 contentAlignment = Alignment.Center,
             ) {
