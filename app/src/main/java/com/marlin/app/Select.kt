@@ -65,9 +65,9 @@ fun Editor.togglePick(mode: PickMode) {
     pick.mode = mode
     pick.lasso = emptyList()
     message = when (mode) {
-        PickMode.Wand -> "المس شكلًا لتحديد كل ما يشبهه"
-        PickMode.Path -> "اسحب خطًا فوق الأشكال لتحديد كل ما يلمسه"
-        else -> "ارسم حلقة بإصبعك حول الأشكال"
+        PickMode.Wand -> str(R.string.ed_316)
+        PickMode.Path -> str(R.string.ed_317)
+        else -> str(R.string.ed_318)
     }
 }
 
@@ -79,12 +79,12 @@ private fun Editor.applyPicked(ids: List<Long>) {
 fun Editor.wandPick(p: Offset, tolPx: Float) {
     val base = hitTest(p, tolPx)
     if (base == null) {
-        message = "لا يوجد شكل هنا"
+        message = str(R.string.ed_116)
         return
     }
     val like = pickable().filter { it.id == base.id || looksLike(base, it) }
     applyPicked(like.map { it.id })
-    message = if (like.size > 1) null else "لا شكل آخر يشبهه"
+    message = if (like.size > 1) null else str(R.string.ed_319)
 }
 
 /** Selects the shapes touched by the box [a]–[b] (world coordinates), or lying wholly inside it. */
@@ -106,7 +106,7 @@ fun Editor.marqueeSelect(a: Offset, b: Offset) {
         }
     }
     if (hit.isEmpty()) {
-        message = "لا شيء داخل المربع"
+        message = str(R.string.ed_320)
         return
     }
     applyPicked(hit.map { it.id })
@@ -116,7 +116,7 @@ fun Editor.marqueeSelect(a: Offset, b: Offset) {
 /** Selects the shapes inside or touched by the free loop [points] (world coordinates). */
 fun Editor.lassoSelect(points: List<Offset>) {
     if (points.size < 3) {
-        message = "الحلقة صغيرة جدًا"
+        message = str(R.string.ed_321)
         return
     }
     val loop = APath()
@@ -128,7 +128,7 @@ fun Editor.lassoSelect(points: List<Offset>) {
         out.op(s.path, loop, APath.Op.INTERSECT) && !out.isEmpty
     }
     if (hit.isEmpty()) {
-        message = "لا شيء داخل الحلقة"
+        message = str(R.string.ed_322)
         return
     }
     applyPicked(hit.map { it.id })
@@ -141,7 +141,7 @@ fun Editor.lassoSelect(points: List<Offset>) {
  */
 fun Editor.pathSelect(points: List<Offset>, halfWidth: Float) {
     if (points.size < 2) {
-        message = "الخط قصير جدًا"
+        message = str(R.string.ed_046)
         return
     }
     val line = APath()
@@ -170,7 +170,7 @@ fun Editor.pathSelect(points: List<Offset>, halfWidth: Float) {
         out.op(outline, band, APath.Op.INTERSECT) && !out.isEmpty
     }
     if (hit.isEmpty()) {
-        message = "الخط لا يلمس أي شكل"
+        message = str(R.string.ed_323)
         return
     }
     applyPicked(hit.map { it.id })

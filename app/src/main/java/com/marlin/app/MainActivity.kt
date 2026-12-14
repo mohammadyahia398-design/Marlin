@@ -125,6 +125,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     var dockH by remember { mutableIntStateOf(0) }
     var cornerH by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
+    editor.res = context.resources
     var projectName by remember { mutableStateOf(ProjectStore.name(context.applicationContext, projectId)) }
     val main = remember { Handler(Looper.getMainLooper()) }
     fun flash(msg: String) {

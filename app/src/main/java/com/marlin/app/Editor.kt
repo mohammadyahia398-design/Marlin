@@ -56,6 +56,15 @@ class Editor {
     val pick = PickState()
     var multiSelect by mutableStateOf(false)
         private set
+    /** The app's resources: set by the screen, so the messages this editor says come from `strings.xml`. */
+    var res: android.content.res.Resources? = null
+
+    /** The string [id] formatted with [a]; with no arguments it is read as it is, so a «%» in it stays. */
+    fun str(id: Int, vararg a: Any): String {
+        val r = res ?: return ""
+        return if (a.isEmpty()) r.getString(id) else r.getString(id, *a)
+    }
+
     private var messageText by mutableStateOf<String?>(null)
 
     /** Grows with every message, so the same words said again show again. */
@@ -81,7 +90,7 @@ class Editor {
 
     fun toggleSmartSnap() {
         smartSnapOn = !smartSnapOn
-        message = if (smartSnapOn) "التقاط ذكي: تقاطع ومماس ومنتصف" else "أُوقف التقاط ذكي"
+        message = if (smartSnapOn) str(R.string.ed_002) else str(R.string.ed_001)
     }
     var scale by mutableFloatStateOf(1f)
         private set
@@ -411,12 +420,12 @@ class Editor {
     fun rotateViewToSelection() {
         val s = selectedShapes.firstOrNull()
         if (s == null) {
-            message = "حدّد شكلًا أولًا"
+            message = str(R.string.ed_003)
             return
         }
         val a = longestEdgeAngle(s.path)
         if (a == null) {
-            message = "لا ضلع مستقيم في الشكل المحدد"
+            message = str(R.string.ed_004)
             return
         }
         rotateViewTo(-a)
@@ -484,11 +493,11 @@ class Editor {
     /** Adds a board [w] by [h] to the right of the last one and shows it. */
     fun addBoard(w: Float, h: Float) {
         if (boards.size >= MAX_BOARDS) {
-            message = "الحد الأقصى $MAX_BOARDS لوحات"
+            message = str(R.string.ed_005, MAX_BOARDS)
             return
         }
         if (w < BOARD_MIN || h < BOARD_MIN || w > BOARD_MAX || h > BOARD_MAX) {
-            message = "المقاس من ${BOARD_MIN.toInt()} إلى ${BOARD_MAX.toInt()}"
+            message = str(R.string.ed_006, BOARD_MIN.toInt(), BOARD_MAX.toInt())
             return
         }
         boards = boards + boardAfter(boards, w, h)
@@ -499,14 +508,14 @@ class Editor {
     /** Removes the current board; the shapes on it stay where they are. */
     fun deleteActiveBoard() {
         if (boards.size <= 1) {
-            message = "لا يمكن حذف اللوحة الوحيدة"
+            message = str(R.string.ed_007)
             return
         }
         val i = activeBoard.coerceIn(0, boards.size - 1)
         boards = boards.filterIndexed { k, _ -> k != i }
         activeBoard = i.coerceAtMost(boards.size - 1)
         fit()
-        message = "حُذفت اللوحة (الأشكال بقيت مكانها)"
+        message = str(R.string.ed_008)
     }
 
     /** Moves to the next ([step] = 1) or previous (-1) board and shows it. */
@@ -640,7 +649,7 @@ class Editor {
                 it.appearance == first.appearance && it.style == first.style
         }
         selectedIds = same.map { it.id }
-        message = if (same.size > 1) null else "لا شكل آخر بنفس المظهر"
+        message = if (same.size > 1) null else str(R.string.ed_009)
     }
 
     /** Moves the selection to the shape just above (or below) it in the stacking order. */
@@ -650,7 +659,7 @@ class Editor {
         if (at.isEmpty()) return
         val target = if (above) list.getOrNull(at.max() + 1) else list.getOrNull(at.min() - 1)
         if (target == null) {
-            message = if (above) "لا شيء فوق التحديد" else "لا شيء تحت التحديد"
+            message = if (above) str(R.string.ed_011) else str(R.string.ed_010)
             return
         }
         selectOnly(target.id)
@@ -917,12 +926,12 @@ class Editor {
             shapes = shapes.map {
                 if (it.id == s.id) s.copy(cornerKinds = s.cornerKinds + cornerGroup().associateWith { _ -> next }) else it
             }
-            if ((s.corners[one] ?: 0f) <= 0f) message = "اسحب هذه الزاوية نحو الداخل ليظهر النوع"
+            if ((s.corners[one] ?: 0f) <= 0f) message = str(R.string.ed_012)
             return
         }
         val next = CornerKind.entries[(s.cornerKind.ordinal + 1) % CornerKind.entries.size]
         shapes = shapes.map { if (it.id == s.id) s.copy(cornerKind = next, cornerKinds = emptyMap()) else it }
-        if (s.corners.isEmpty()) message = "اسحب نقطة الزاوية نحو الداخل ليظهر النوع"
+        if (s.corners.isEmpty()) message = str(R.string.ed_013)
     }
 
     // ---- live corner handles ----
@@ -943,7 +952,7 @@ class Editor {
         }
         val s = single
         if (s == null) {
-            message = "حدّد شكلًا واحدًا أولًا"
+            message = str(R.string.ed_014)
             return
         }
         cornerShape = s.id
@@ -1078,7 +1087,7 @@ class Editor {
 
     fun nudgeCornerRadius(index: Int, delta: Float) = editCorners(index) { s, i, c ->
         val want = (s.corners[i] ?: 0f) + delta
-        if (want > c.maxRadius) message = "الحد الأقصى لهذه الزاوية: " + fmt(c.maxRadius)
+        if (want > c.maxRadius) message = str(R.string.ed_015) + fmt(c.maxRadius)
         s.copy(corners = s.corners + (i to want.coerceIn(0f, c.maxRadius)), cornersOff = s.cornersOff - i)
     }
 
@@ -1178,12 +1187,12 @@ class Editor {
             return
         }
         if (selectedIds.isEmpty()) {
-            message = "حدّد شكلًا أو أكثر ثم اضغط «تحويل حر»"
+            message = str(R.string.ed_016)
             return
         }
         tool = Tool.Select
         freeTransformOn = true
-        message = "اسحب ركنًا للتحجيم، أو ضلعًا للتمديد، أو القوس عند الركن الأيمن السفلي للتدوير"
+        message = str(R.string.ed_017)
     }
 
     fun toggleTransformShear() {
@@ -1314,7 +1323,7 @@ class Editor {
         if (r.rotating) {
             single?.let {
                 setBoxAngle(it.id, a + r.deg)
-                message = "الزاوية " + Math.round(boxAngle) + "°"
+                message = str(R.string.ed_018) + Math.round(boxAngle) + "°"
             }
         }
     }
@@ -1333,15 +1342,15 @@ class Editor {
             return
         }
         if (selectedIds.isEmpty()) {
-            message = "حدّد شكلًا أولًا"
+            message = str(R.string.ed_003)
             return
         }
         selectTool(Tool.Select)
         spin = mode
         message = if (mode == SpinMode.Rotate) {
-            "اسحب في أي مكان لتدوير التحديد"
+            str(R.string.ed_019)
         } else {
-            "اسحب بعيدًا عن المركز للتكبير، ونحوه للتصغير"
+            str(R.string.ed_020)
         }
     }
 
@@ -1399,7 +1408,7 @@ class Editor {
         remember()
         shapes = shapes + customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR).copy(name = "بُعد")
         measureLine = null
-        message = "أُضيف خط البُعد كشكل. تحرّكه بأداة «تحديد»"
+        message = str(R.string.ed_021)
     }
 
     // ---- slices ----
@@ -1430,7 +1439,7 @@ class Editor {
         sliceDraft = null
         if (d.width < SLICE_MIN || d.height < SLICE_MIN) return
         if (slices.size >= SLICE_MAX) {
-            message = "الحد الأقصى $SLICE_MAX شريحة"
+            message = str(R.string.ed_022, SLICE_MAX)
             return
         }
         slices = slices + d
@@ -1528,7 +1537,7 @@ class Editor {
     fun startPerspective() {
         val b = selectionBounds()
         if (b == null || b.width() < 1f || b.height() < 1f) {
-            message = "حدّد شكلًا أولًا"
+            message = str(R.string.ed_003)
             return
         }
         selectTool(Tool.Select)
@@ -1539,7 +1548,7 @@ class Editor {
             Offset(b.right, b.bottom), Offset(b.left, b.bottom),
         )
         perspCorner = -1
-        message = "اسحب أي زاوية من الزوايا الأربع، ثم «تم»"
+        message = str(R.string.ed_023)
     }
 
     /** The corner within [radiusPx] screen pixels of [p], or -1. */
@@ -1740,7 +1749,7 @@ class Editor {
         )
         shapes = shapes.map { if (it.id == e.id) made else it }
         spiralEdit = SpiralEdit(e.id, r, turns, e.divergence, e.inner, e.width, e.cw, e.cx, e.cy, deg, shapes.firstOrNull { it.id == e.id } ?: made)
-        message = "اللفات " + fmt(turns) + "، نصف القطر " + fmt(r)
+        message = str(R.string.ed_025) + fmt(turns) + str(R.string.ed_024) + fmt(r)
     }
 
     fun spiralEnd() {
@@ -1777,7 +1786,7 @@ class Editor {
             deg = v[4]
         }
         if (sx <= 0f || sy <= 0f || sx > 1000f || sy > 1000f) {
-            message = "العرض والارتفاع أكبر من صفر"
+            message = str(R.string.ed_026)
             return
         }
         if (sx == 1f && sy == 1f && deg == 0f && tx == 0f && ty == 0f) return
@@ -1905,13 +1914,13 @@ class Editor {
             }
         }
         if (cs == s.nodes) {
-            message = "لا يمكن حذف المزيد من النقاط"
+            message = str(R.string.ed_027)
             return
         }
         remember()
         applyContours(s, cs)
         pointSet = emptySet()
-        if (refused) message = "بقيت بعض النقاط: كل مسار يحتاج حدًا أدنى منها"
+        if (refused) message = str(R.string.ed_028)
     }
 
     fun selectAnchor(ref: AnchorRef) {
@@ -1972,7 +1981,7 @@ class Editor {
         val path = contoursToPath(cs, s0.sharpPath.fillType)
         val ns = customShape(s0.id, path, s0.style, s0.color, s0.gradient, s0.appearance).copy(groups = s0.groups)
         shapes = shapes.map { if (it.id == s0.id) ns else it }
-        if (s0.corners.isNotEmpty()) message = "تم تصفير زوايا هذا الشكل بعد تعديل نقاطه"
+        if (s0.corners.isNotEmpty()) message = str(R.string.ed_029)
     }
 
     fun beginPointEdit() {
@@ -2028,12 +2037,12 @@ class Editor {
     fun addPointAfterActive() {
         val s = single ?: return
         val ref = activeAnchor ?: run {
-            message = "اختر نقطة أولًا"
+            message = str(R.string.ed_030)
             return
         }
         val c = s.nodes.getOrNull(ref.c) ?: return
         if (ref.i >= c.segmentCount) {
-            message = "لا مقطع بعد هذه النقطة"
+            message = str(R.string.ed_031)
             return
         }
         addPointAt(SegHit(ref.c, ref.i, 0.5f))
@@ -2046,7 +2055,7 @@ class Editor {
         val c = cs[ref.c]
         val least = if (c.closed) 3 else 2
         if (c.anchors.size <= least) {
-            message = "لا يمكن حذف المزيد من النقاط"
+            message = str(R.string.ed_027)
             return
         }
         remember()
@@ -2098,7 +2107,7 @@ class Editor {
             changed = true
         }
         if (!changed) {
-            message = "تعذّر جعل النقطة ناعمة"
+            message = str(R.string.ed_032)
             return
         }
         remember()
@@ -2165,7 +2174,7 @@ class Editor {
         val ref = activeAnchor ?: return
         val cs = nodeContours(s, ref, v)
         if (cs == null) {
-            message = "قيم غير صالحة: طول المقبض 0 فأكثر"
+            message = str(R.string.ed_033)
             return
         }
         remember()
@@ -2181,7 +2190,7 @@ class Editor {
         val s = single ?: return
         val refs = convertTargets()
         if (refs.isEmpty()) {
-            message = "اختر نقطة أولًا"
+            message = str(R.string.ed_030)
             return
         }
         val cs = s.nodes.toMutableList()
@@ -2193,12 +2202,12 @@ class Editor {
             done++
         }
         if (done == 0) {
-            message = "المساواة تحتاج مقبضين في النقطة"
+            message = str(R.string.ed_034)
             return
         }
         remember()
         applyContours(s, cs)
-        message = "تمت مساواة مقابض $done نقطة"
+        message = str(R.string.ed_035, done)
     }
 
     /** Deletes the chosen (or active) points; the curve is refitted across each gap so the shape stays. */
@@ -2206,7 +2215,7 @@ class Editor {
         val s = single ?: return
         val refs = convertTargets()
         if (refs.isEmpty()) {
-            message = "اختر نقطة أولًا"
+            message = str(R.string.ed_030)
             return
         }
         val cs = s.nodes.toMutableList()
@@ -2216,7 +2225,7 @@ class Editor {
             if (gone.isEmpty()) continue
             val r = cs[ci].withoutKeepingShape(gone)
             if (r == null) {
-                message = "لا يمكن حذف المزيد من النقاط"
+                message = str(R.string.ed_027)
                 return
             }
             cs[ci] = r
@@ -2226,7 +2235,7 @@ class Editor {
         applyContours(s, cs)
         pointSel = null
         pointSet = emptySet()
-        message = "حُذفت $done نقطة مع حفظ الشكل"
+        message = str(R.string.ed_036, done)
     }
 
     /** One chosen point: a point after it; several: a point in the middle of each segment between two neighbouring chosen points. */
@@ -2234,7 +2243,7 @@ class Editor {
         val s = single ?: return
         val refs = convertTargets()
         if (refs.isEmpty()) {
-            message = "اختر نقطة أولًا"
+            message = str(R.string.ed_030)
             return
         }
         val cs = s.nodes.toMutableList()
@@ -2255,14 +2264,14 @@ class Editor {
             cs[ci] = c
         }
         if (added == 0) {
-            message = "اختر نقطتين متجاورتين"
+            message = str(R.string.ed_037)
             return
         }
         remember()
         applyContours(s, cs)
         pointSel = null
         pointSet = emptySet()
-        message = "أُضيفت $added نقطة"
+        message = str(R.string.ed_038, added)
     }
 
     // ---- pen ----
@@ -2324,13 +2333,13 @@ class Editor {
     fun finishPen(closed: Boolean) {
         val list = if (curvature) curvatureSpline(curvePts, closed).anchors else penAnchors
         if (list.size < (if (closed) 3 else 2)) {
-            message = if (closed) "الإغلاق يحتاج 3 نقاط على الأقل" else "ضع نقطتين على الأقل"
+            message = if (closed) str(R.string.ed_040) else str(R.string.ed_039)
             return
         }
         val raw = contoursToPath(listOf(Contour(list, closed)), APath.FillType.WINDING)
         val outline = if (closed) raw else strokeOutline(raw)
         if (outline.isEmpty) {
-            message = "المسار فارغ"
+            message = str(R.string.ed_041)
             return
         }
         remember()
@@ -2343,9 +2352,9 @@ class Editor {
         penAnchors = emptyList()
         penPlaced = false
         message = when {
-            curvature -> "اسحب نقاط المنحنى لتعديله، أو ابدأ مسارًا جديدًا"
+            curvature -> str(R.string.ed_042)
             closed -> null
-            else -> "المسار المفتوح صار خطًا بسُمك الخط العادي"
+            else -> str(R.string.ed_043)
         }
     }
 
@@ -2375,7 +2384,7 @@ class Editor {
 
     fun toggleShaper() {
         shaperOn = !shaperOn
-        message = if (shaperOn) "Shaper: ارسم دائرة أو مربعًا أو مثلثًا أو نجمة بخط مغلق" else null
+        message = if (shaperOn) str(R.string.ed_044) else null
     }
 
     fun togglePencilMerge() {
@@ -2389,7 +2398,7 @@ class Editor {
 
     fun changePencil(width: Float, smooth: Float) {
         if (width < 1f || width > 200f || smooth < 0.5f || smooth > 30f) {
-            message = "السُمك من 1 إلى 200، والتنعيم من 0.5 إلى 30"
+            message = str(R.string.ed_045)
             return
         }
         pencilWidth = width
@@ -2435,14 +2444,14 @@ class Editor {
         val stroke = (if (profile != null) pressureOutline(raw) { t -> pencilWidth * profile(t) } else null)
             ?: strokeOutline(raw, pencilWidth)
         if (stroke.isEmpty || isSliver(stroke)) {
-            message = "الخط قصير جدًا"
+            message = str(R.string.ed_046)
             return
         }
         val target = single
         if (pencilMerge && target != null && target.touchable) {
             val path = combinePaths(listOf(target.path, stroke), BoolOp.Union)?.firstOrNull()
             if (path == null) {
-                message = "تعذّر الدمج، جرّب خطًا آخر"
+                message = str(R.string.ed_047)
                 return
             }
             remember()
@@ -2455,7 +2464,7 @@ class Editor {
         val s = customShape(nextId++, stroke, PaintStyle.Fill, SHAPE_COLOR)
         shapes = shapes + s
         selectedIds = listOf(s.id)
-        if (pencilMerge) message = "الخط التالي يندمج معه. «شكل جديد» لبدء شكل آخر"
+        if (pencilMerge) message = str(R.string.ed_048)
     }
 
     // ---- eraser, path eraser and blob brush (share the free-hand tool) ----
@@ -2467,17 +2476,17 @@ class Editor {
         brush.mode = mode
         message = when (mode) {
             BrushMode.Pencil -> null
-            BrushMode.Blob -> "ارسم قرب شكل ليلتحم به، أو بعيدًا عنه لشكل جديد"
-            BrushMode.Eraser -> "امسح بإصبعك على الأشكال. بلا تحديد يمسح من كل الأشكال"
-            BrushMode.PathEraser -> "اسحب على حدّ الشكل لحذف ذلك المقطع منه"
-            BrushMode.Scissors -> "المس حدّ شكل لقصّه عند تلك النقطة"
-            BrushMode.Scallop -> "اسحب على حدّ الشكل لتحويله إلى تقوّسات (تقشير)"
-            BrushMode.Crystallize -> "اسحب على حدّ الشكل لتحويله إلى أشواك (تبلور)"
-            BrushMode.Wrinkle -> "اسحب على حدّ الشكل لتجعيده"
-            BrushMode.Warp -> "اسحب على حدّ الشكل لدفع حدّه باتجاه السحب"
-            BrushMode.Twirl -> "اسحب على حدّ الشكل لتلويه كدوّامة"
-            BrushMode.Pucker -> "اسحب على حدّ الشكل لشدّ حدّه نحو الفرشاة (تقعير)"
-            BrushMode.Bloat -> "اسحب على حدّ الشكل لنفخ حدّه بعيدًا عن الفرشاة"
+            BrushMode.Blob -> str(R.string.ed_049)
+            BrushMode.Eraser -> str(R.string.ed_050)
+            BrushMode.PathEraser -> str(R.string.ed_051)
+            BrushMode.Scissors -> str(R.string.ed_052)
+            BrushMode.Scallop -> str(R.string.ed_053)
+            BrushMode.Crystallize -> str(R.string.ed_054)
+            BrushMode.Wrinkle -> str(R.string.ed_055)
+            BrushMode.Warp -> str(R.string.ed_056)
+            BrushMode.Twirl -> str(R.string.ed_057)
+            BrushMode.Pucker -> str(R.string.ed_058)
+            BrushMode.Bloat -> str(R.string.ed_059)
         }
         if (mode != BrushMode.Eraser) brush.invert = false
     }
@@ -2552,14 +2561,14 @@ class Editor {
                     edits[t.id] = rest.firstOrNull()?.let { tidy(it) }
                 }
                 if (edits.isEmpty()) {
-                    message = "لا شكل تحت الممحاة"
+                    message = str(R.string.ed_060)
                     return
                 }
                 applyBrushEdits(edits, false)
                 message = null
             }
             BrushMode.Scissors -> {
-                message = "المس حدّ شكل لقصّه (بلا سحب)"
+                message = str(R.string.ed_061)
             }
             BrushMode.Scallop, BrushMode.Crystallize, BrushMode.Wrinkle,
             BrushMode.Warp, BrushMode.Twirl, BrushMode.Pucker, BrushMode.Bloat -> {
@@ -2583,7 +2592,7 @@ class Editor {
                     edits[t.id] = contoursToPath(done, t.path.fillType)
                 }
                 if (edits.isEmpty()) {
-                    message = "لم تصل الفرشاة إلى حدّ أي شكل"
+                    message = str(R.string.ed_062)
                     return
                 }
                 applyBrushEdits(edits, false)
@@ -2601,11 +2610,11 @@ class Editor {
                     edits[t.id] = if (runs.isEmpty()) null else runsToOutline(runs)
                 }
                 if (edits.isEmpty()) {
-                    message = "لم يلمس الخط حدّ أي شكل"
+                    message = str(R.string.ed_063)
                     return
                 }
                 applyBrushEdits(edits, true)
-                message = "المقاطع المتبقية صارت خطوطًا بسُمك الخط العادي"
+                message = str(R.string.ed_064)
             }
             BrushMode.Blob -> {
                 val line = brushCenterline(pts) ?: return
@@ -2618,7 +2627,7 @@ class Editor {
                 }
                 val merged = blobMerge(target?.path, fitted, size)?.let { tidy(it) }
                 if (merged == null || merged.isEmpty || isSliver(merged)) {
-                    message = "تعذّر الرسم، جرّب خطًا آخر"
+                    message = str(R.string.ed_065)
                     return
                 }
                 remember()
@@ -2646,17 +2655,17 @@ class Editor {
         val usable = shapes.filter { it.touchable }
         val sources = if (picked.size >= 2) usable.filter { it.id in picked } else usable
         if (sources.isEmpty()) {
-            message = "ارسم أشكالًا متداخلة أولًا"
+            message = str(R.string.ed_066)
             return
         }
         if (sources.size > BUILD_MAX_SHAPES) {
-            message = "البنّاء يعمل على $BUILD_MAX_SHAPES شكلًا كحد أقصى (المحدد ${sources.size}): حدد بعضها أولًا"
+            message = str(R.string.ed_067, BUILD_MAX_SHAPES, sources.size)
             return
         }
         buildWalls = sources.filter { isWall(it) }.map { it.id }
         val state = builderStart(sources.map { it.id }.toSet(), gapSize)
         if (state == null) {
-            message = "تعذّر تحليل الأشكال: أكثر من $BUILD_MAX_REGIONS قطعة أو أشكال معقدة. قلّل عددها أو حرّك أحدها قليلًا"
+            message = str(R.string.ed_068, BUILD_MAX_REGIONS)
             return
         }
         build = state
@@ -2716,7 +2725,7 @@ class Editor {
     fun changeGapSize(v: Float) {
         buildTrial = null
         if (v < 0f || v > GAP_SIZE_MAX) {
-            message = "حجم الفجوة من 0 إلى ${GAP_SIZE_MAX.toInt()}"
+            message = str(R.string.ed_069, GAP_SIZE_MAX.toInt())
             return
         }
         val state = build
@@ -2726,12 +2735,12 @@ class Editor {
             return
         }
         if (state.changed) {
-            message = "اضغط «تم» أو «إلغاء» قبل تغيير حجم الفجوة"
+            message = str(R.string.ed_070)
             return
         }
         val next = builderStart(state.sources, v)
         if (next == null) {
-            message = "تعذّر سدّ الفجوات بهذا الحجم: جرّب حجمًا أصغر"
+            message = str(R.string.ed_071)
             return
         }
         gapSize = v
@@ -2781,7 +2790,7 @@ class Editor {
             return
         }
         if (state.changed) {
-            message = "اضغط «تم» أو «إلغاء» قبل تغيير هذا الخيار"
+            message = str(R.string.ed_072)
             return
         }
         val ids = state.sources + buildWalls
@@ -2792,7 +2801,7 @@ class Editor {
         if (next == null) {
             buildOpenClosed = !buildOpenClosed
             buildWalls = oldWalls
-            message = "تعذّر تحليل الأشكال بهذا الخيار"
+            message = str(R.string.ed_073)
             return
         }
         build = next
@@ -2963,12 +2972,12 @@ class Editor {
         buildPreview = null
         if (ids.isEmpty() && edgeIds.isEmpty()) return
         if (mode == BuildMode.Paint && color == null) {
-            message = "اختر لونًا من الدوائر أولًا"
+            message = str(R.string.ed_074)
             return
         }
         val next = if (edgeIds.isNotEmpty()) state.applyEdges(edgeIds, mode, color) else state.apply(ids, mode, color)
         if (next == null) {
-            message = "تعذّر الدمج، جرّب أجزاء أقل"
+            message = str(R.string.ed_075)
             return
         }
         buildStep(state, next)
@@ -2984,7 +2993,7 @@ class Editor {
         buildHeld = false
         val next = state.apply(ids, BuildMode.Merge, null)
         if (next == null) {
-            message = "تعذّر إزالة الحد، جرّب أجزاء أقل"
+            message = str(R.string.ed_076)
             return
         }
         buildStep(state, next)
@@ -2997,7 +3006,7 @@ class Editor {
             val saved = buildSaved
             message = null
             if (!buildCommit(next)) {
-                message = "تعذّر تطبيق النتيجة، لم يتغير الرسم"
+                message = str(R.string.ed_077)
                 return
             }
             if (build != null) {
@@ -3029,7 +3038,7 @@ class Editor {
         if (next == null) {
             cancelBuild()
             selectedIds = made
-            message = "انتهت جلسة البنّاء: لا أجزاء باقية"
+            message = str(R.string.ed_078)
             return true
         }
         build = next
@@ -3060,7 +3069,7 @@ class Editor {
         if (state == null || !state.changed) return
         val result = state.finish(shapes, nextId)
         if (result == null) {
-            message = "تعذّر تطبيق النتيجة، لم يتغير الرسم"
+            message = str(R.string.ed_077)
             return
         }
         val (list, made) = result
@@ -3098,11 +3107,11 @@ class Editor {
 
     fun resizeSquares(cols: Int, rows: Int) {
         if (cols !in SQUARES_MIN..SQUARES_MAX || rows !in SQUARES_MIN..SQUARES_MAX) {
-            message = "الأعمدة والصفوف من $SQUARES_MIN إلى $SQUARES_MAX"
+            message = str(R.string.ed_079, SQUARES_MIN, SQUARES_MAX)
             return
         }
         if (filled.isNotEmpty()) {
-            message = "اضغط «تم» أو «مسح» قبل تغيير الشبكة"
+            message = str(R.string.ed_080)
             return
         }
         squares = SquareGrid(cols, rows)
@@ -3168,12 +3177,12 @@ class Editor {
         if (solo) {
             selectTool(Tool.Select)
             selectedIds = if (made.size == 1) listOf(made[0].id) else emptyList()
-            message = if (made.size == 1) "المربع مستقل ومحدد: اسحب زواياه" else "صارت ${made.size} مربعات مستقلة. المس أي مربع ثم اسحب زواياه"
+            message = if (made.size == 1) str(R.string.ed_082) else str(R.string.ed_081, made.size)
         } else if (made.size == 1) {
             tool = Tool.Point
-            message = "اسحب الزوايا لتغيير الشكل، أو المس ضلعًا لإضافة نقطة"
+            message = str(R.string.ed_083)
         } else {
-            message = "صارت ${made.size} أشكال. لتعديل زوايا أحدها: «تحديد» ثم «نقاط»"
+            message = str(R.string.ed_084, made.size)
         }
     }
 
@@ -3323,7 +3332,7 @@ class Editor {
         val ids = selectedIds.toSet()
         val top = shapes.lastOrNull { it.id in ids }
         if (ids.size < 2 || top == null) {
-            message = "المفتاح يحتاج شكلين محدّدين"
+            message = str(R.string.ed_085)
             return
         }
         keyId = top.id
@@ -3333,11 +3342,11 @@ class Editor {
     fun holdKey(id: Long) {
         if (keyId == id && key != null) {
             keyId = null
-            message = "أُلغي مرجع المحاذاة"
+            message = str(R.string.ed_086)
             return
         }
         keyId = id
-        message = "صار مرجع المحاذاة: المحاذاة تحرّك الباقي إليه"
+        message = str(R.string.ed_087)
     }
 
     private fun alignToKey(edge: Edge, k: Shape) {
@@ -3378,20 +3387,20 @@ class Editor {
             }
             val out = APath()
             if (!out.op(seen, mask.path, APath.Op.INTERSECT)) {
-                message = "تعذّر القص، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+                message = str(R.string.ed_088)
                 return
             }
             if (!isSliver(out)) made[s.id] = customShape(s.id, out, PaintStyle.Fill, s.color, s.gradient).copy(groups = s.groups)
         }
         if (made.isEmpty()) {
-            message = "لا يوجد تداخل مع الشكل الأمامي (القناع)"
+            message = str(R.string.ed_089)
             return
         }
         remember()
         shapes = shapes.mapNotNull { if (it.id in ids) made[it.id] else it }
         selectedIds = made.keys.toList()
         multiSelect = false
-        message = "تم القص داخل الشكل الأمامي. «تراجع» يعيده"
+        message = str(R.string.ed_090)
     }
 
     // ---- opacity mask ----
@@ -3401,13 +3410,13 @@ class Editor {
         val ids = selectedIds.toSet()
         val list = shapes.filter { it.id in ids }
         if (list.size < 2) {
-            message = "قناع الشفافية يحتاج شكلين: الأمامي هو القناع"
+            message = str(R.string.ed_091)
             return
         }
         val art = list.last()
         val targets = list.dropLast(1)
         if (targets.any { it.mask != null }) {
-            message = "في المحدّد شكل له قناع شفافية، أطلقه أولًا"
+            message = str(R.string.ed_092)
             return
         }
         val mk = OpacityMask(art)
@@ -3422,7 +3431,7 @@ class Editor {
         }
         selectedIds = targets.map { it.id }
         multiSelect = false
-        message = "تم قناع الشفافية: الفاتح يُظهر والداكن يُخفي. «تراجع» يعيده"
+        message = str(R.string.ed_093)
     }
 
     /** Release Opacity Mask: the mask art comes back as a shape over its shape. */
@@ -3446,7 +3455,7 @@ class Editor {
         }
         shapes = out
         selectedIds = sel
-        message = "أُطلق قناع الشفافية"
+        message = str(R.string.ed_094)
     }
 
     /** Flips the mask's invert, or its clip, on the selected shapes that have one. */
@@ -3469,7 +3478,7 @@ class Editor {
         val s = single
         val mk = s?.mask
         if (s == null || mk == null) {
-            message = "حدد شكلًا واحدًا له قناع شفافية"
+            message = str(R.string.ed_095)
             return
         }
         val art = mk.art.copy(id = nextId++, groups = s.groups, layer = s.layer, hidden = false, locked = false)
@@ -3479,7 +3488,7 @@ class Editor {
         maskEdit = Triple(s.id, art.id, mk)
         selectedIds = listOf(art.id)
         multiSelect = false
-        message = "حرّك القناع أو عدّله، ثم «تم»"
+        message = str(R.string.ed_096)
     }
 
     /** Puts the edited art back as the mask. */
@@ -3518,11 +3527,11 @@ class Editor {
 
     fun changeGrid(kind: GridKind, step: Float, angle: Float) {
         if (step < 20f || step > 250f) {
-            message = "المسافة بين النقاط من 20 إلى 250"
+            message = str(R.string.ed_097)
             return
         }
         if (!angle.isFinite() || angle < -180f || angle > 180f) {
-            message = "الزاوية من -180 إلى 180"
+            message = str(R.string.ed_098)
             return
         }
         gridKind = kind
@@ -3550,7 +3559,7 @@ class Editor {
         if ((q - boardPoints.last()).getDistance() < 0.5f) return
         if ((q - first).getDistance() < 0.5f) {
             val curved = boardClosing != 0f || boardBulges.any { it != 0f }
-            if (boardPoints.size >= 3 || curved) finishBoard(true) else message = "الإغلاق يحتاج 3 نقاط على الأقل"
+            if (boardPoints.size >= 3 || curved) finishBoard(true) else message = str(R.string.ed_040)
             return
         }
         boardPoints = boardPoints + q
@@ -3626,7 +3635,7 @@ class Editor {
 
     fun finishBoard(closed: Boolean) {
         if (boardPoints.size < 2) {
-            message = "المس نقطتين على الأقل"
+            message = str(R.string.ed_099)
             return
         }
         val round = roundBoardCorners(boardPoints, boardBulges, closed, if (closed) boardClosing else 0f, boardCorner, boardCut)
@@ -3634,7 +3643,7 @@ class Editor {
         val raw = contoursToPath(listOf(contour), APath.FillType.WINDING)
         val outline = if (closed) raw else strokeOutline(raw)
         if (outline.isEmpty || (closed && isSliver(outline))) {
-            message = "الشكل بلا مساحة: أضف نقطة خارج الخط"
+            message = str(R.string.ed_100)
             return
         }
         remember()
@@ -3644,10 +3653,10 @@ class Editor {
         if (soloPick && closed) {
             selectTool(Tool.Select)
             selectedIds = listOf(made.id)
-            message = "الشكل مستقل ومحدد: اسحب زواياه. «بورد» لرسم غيره"
+            message = str(R.string.ed_101)
             return
         }
-        message = if (closed) "تم الشكل. ارسم غيره، أو عدّله بأداة «نقاط»" else "المسار المفتوح صار خطًا"
+        message = if (closed) str(R.string.ed_103) else str(R.string.ed_102)
     }
 
     // ---- text ----
@@ -3666,12 +3675,12 @@ class Editor {
         if (inArea) {
             val area = single
             if (area == null || area.kind == ShapeKind.Line) {
-                message = "حدد شكلًا مغلقًا واحدًا ليكون المساحة"
+                message = str(R.string.ed_104)
                 return
             }
             val res = textInArea(text, size, face, letters, area.path, margin)
             if (res.shapes.isEmpty()) {
-                message = "لا تتسع المساحة لهذا النص، صغّر الحجم أو كبّر الشكل"
+                message = str(R.string.ed_105)
                 return
             }
             leavePen()
@@ -3681,12 +3690,12 @@ class Editor {
             selectedIds = made.map { it.id }
             multiSelect = false
             tool = Tool.Select
-            message = if (res.complete) "وُضع النص داخل المساحة" else "لم يتسع النص كله، الباقي محذوف. صغّر الحجم لإظهاره"
+            message = if (res.complete) str(R.string.ed_107) else str(R.string.ed_106)
             return
         }
         val guide = if (onPath) single else null
         if (onPath && guide == null) {
-            message = "حدد شكلًا واحدًا ليكون المسار"
+            message = str(R.string.ed_108)
             return
         }
         val outlines = if (guide != null) {
@@ -3695,7 +3704,7 @@ class Editor {
             textOutlines(text, size, face, letters, ARTBOARD / 2f, ARTBOARD / 2f, place.tracking)
         }
         if (outlines.isEmpty()) {
-            message = if (guide != null) "لا يتسع المسار لهذا النص" else "لا يمكن تحويل هذا النص إلى أشكال"
+            message = if (guide != null) str(R.string.ed_110) else str(R.string.ed_109)
             return
         }
         leavePen()
@@ -3705,7 +3714,7 @@ class Editor {
         selectedIds = made.map { it.id }
         multiSelect = false
         tool = Tool.Select
-        message = "اسحب لتحريك النص كله، أو المس حرفًا لتحديده وحده"
+        message = str(R.string.ed_111)
     }
 
     // ---- construction grid ----
@@ -3757,7 +3766,7 @@ class Editor {
 
     fun guideNew(vertical: Boolean, at: Float): Int? {
         if (guidesLocked) {
-            message = "الأدلة مقفلة: افتح القفل من عرض"
+            message = str(R.string.ed_112)
             return null
         }
         val id = nextGuideId++
@@ -3784,11 +3793,11 @@ class Editor {
             return
         }
         if (selectedIds.isEmpty()) {
-            message = "حدّد شكلًا أولًا ثم اضغط القطارة"
+            message = str(R.string.ed_113)
             return
         }
         eyedropperOn = true
-        message = "المس الشكل أو الصورة المرجعية لنسخ المظهر أو اللون"
+        message = str(R.string.ed_114)
     }
 
     /**
@@ -3804,7 +3813,7 @@ class Editor {
             return
         }
         UiPrefs.keepShapeColor(src?.color ?: ref ?: return)
-        message = "لون الأشكال الجديدة"
+        message = str(R.string.ed_115)
     }
 
     /** Gives the selected shapes the look (color, gradient, borders, shadows, mixing) of the shape at [p]. */
@@ -3813,7 +3822,7 @@ class Editor {
         if (src == null) {
             val c = referenceSampler?.invoke(p)
             if (c == null) {
-                message = "لا يوجد شكل هنا"
+                message = str(R.string.ed_116)
                 return
             }
             val targets = selectedIds.toSet()
@@ -3826,13 +3835,13 @@ class Editor {
                     else -> s.copy(color = c, gradient = null, appearance = null)
                 }
             }
-            message = "تم أخذ اللون من الصورة"
+            message = str(R.string.ed_117)
             return
         }
         val ids = selectedIds.filter { it != src.id }
         eyedropperOn = false
         if (ids.isEmpty()) {
-            message = "هذا هو الشكل المحدد نفسه"
+            message = str(R.string.ed_118)
             return
         }
         remember()
@@ -3850,7 +3859,7 @@ class Editor {
                 )
             }
         }
-        message = "تم نسخ المظهر"
+        message = str(R.string.ed_119)
     }
 
     fun toggleGuideGrid() {
@@ -3860,7 +3869,7 @@ class Editor {
 
     fun changeGuideStep(v: Float) {
         if (v < 10f || v > 500f) {
-            message = "مسافة الشبكة من 10 إلى 500"
+            message = str(R.string.ed_120)
             return
         }
         guideStep = v
@@ -4016,7 +4025,7 @@ class Editor {
     fun distributeSelected(horizontal: Boolean) {
         val list = selectedShapes
         if (list.size < 3) {
-            message = "التوزيع يحتاج 3 أشكال على الأقل"
+            message = str(R.string.ed_121)
             return
         }
         val boxes = list.map { s ->
@@ -4076,11 +4085,11 @@ class Editor {
         val source = selectedShapes
         val bounds = selectionBounds() ?: return
         if (n < 1 || n > 100) {
-            message = "عدد النسخ من 1 إلى 100"
+            message = str(R.string.ed_122)
             return
         }
         if (n * source.size > 400) {
-            message = "العدد كبير: قلّل النسخ أو الأشكال"
+            message = str(R.string.ed_123)
             return
         }
         val matrices = radialMatrices(bounds, n, radius, cx, cy, start, end)
@@ -4152,18 +4161,18 @@ class Editor {
         val cols = v[0].toInt()
         val rows = v[1].toInt()
         if (cols !in 1..50 || rows !in 1..50 || cols * rows < 2) {
-            message = "الأعمدة والصفوف من 1 إلى 50، ونسختان على الأقل"
+            message = str(R.string.ed_124)
             return
         }
         if (cols * rows * source.size > 400) {
-            message = "العدد كبير: قلّل الأعمدة أو الصفوف أو الأشكال"
+            message = str(R.string.ed_125)
             return
         }
         val copies = gridCopies(v, { nextId++ }, true) ?: return
         val made = withNewGroup(copies, "تكرار شبكي")
         remember()
         replaceSelection(made)
-        message = "صارت النسخ مجموعة «تكرار شبكي». «فك التجميع» يحوّلها إلى نسخ عادية"
+        message = str(R.string.ed_126)
     }
 
 
@@ -4173,7 +4182,7 @@ class Editor {
         val rays = v[2].toInt()
         val rings = v[4].toInt()
         if (v[0] < 2f || v[1] < v[0] || rays !in 2..60 || v[3] < v[0] || rings !in 0..12) {
-            message = "القلب أصغر من الهالة، والأشعة من 2 إلى 60، والحلقات من 0 إلى 12"
+            message = str(R.string.ed_127)
             return
         }
         val b = selectionBounds()
@@ -4184,14 +4193,14 @@ class Editor {
         shapes = shapes + made
         selectedIds = made.map { it.id }
         multiSelect = false
-        message = "صار التوهج مجموعة «توهج العدسة». «فك التجميع» يفصل أجزاءه"
+        message = str(R.string.ed_128)
     }
 
     /** The frontmost selected shape (the path or area) and the shapes behind it (the source), or null with a message. */
     private fun sourceAndGuide(): Pair<List<Shape>, Shape>? {
         val ordered = shapes.filter { it.id in selectedIds }
         if (ordered.size < 2) {
-            message = "حدّد الشكل المراد تكراره، ثم المسار أو المساحة أمامه"
+            message = str(R.string.ed_129)
             return null
         }
         return ordered.dropLast(1) to ordered.last()
@@ -4200,7 +4209,7 @@ class Editor {
     /** Puts [matrices] copies of [source] on the canvas as one new group, selected. */
     private fun addSpread(source: List<Shape>, matrices: List<Matrix>, name: String) {
         if (matrices.isEmpty()) {
-            message = "لم تتكوّن نسخ: تحقق من المسار أو المساحة"
+            message = str(R.string.ed_130)
             return
         }
         val copies = ArrayList<Shape>()
@@ -4210,7 +4219,7 @@ class Editor {
         shapes = shapes + made
         selectedIds = made.map { it.id }
         multiSelect = false
-        message = "صارت النسخ مجموعة «$name». «فك التجميع» يحوّلها إلى نسخ عادية"
+        message = str(R.string.ed_131, name)
     }
 
     /** Objects on path: the frontmost selected shape is the path; the shapes behind it are copied along it. */
@@ -4219,7 +4228,7 @@ class Editor {
         val (source, guide) = sourceAndGuide() ?: return
         val n = v[0].toInt()
         if (n !in 2..200 || n * source.size > 400) {
-            message = "العدد من 2 إلى 200، وقلّله إن كثرت الأشكال"
+            message = str(R.string.ed_132)
             return
         }
         val b = RectF(boundsOf(source[0].path))
@@ -4233,7 +4242,7 @@ class Editor {
         val (source, guide) = sourceAndGuide() ?: return
         val n = v[0].toInt()
         if (n !in 1..200 || n * source.size > 400) {
-            message = "العدد من 1 إلى 200، وقلّله إن كثرت الأشكال"
+            message = str(R.string.ed_133)
             return
         }
         val b = RectF(boundsOf(source[0].path))
@@ -4261,32 +4270,32 @@ class Editor {
     fun commonTangentLines(v: List<Float>) {
         val sel = selectedShapes
         if (sel.size != 2 || sel.any { it.kind != ShapeKind.Circle }) {
-            message = "حدّد دائرتين"
+            message = str(R.string.ed_134)
             return
         }
         val kind = v.getOrNull(0)?.toInt() ?: 0
         val segs = commonTangents(discOf(sel[0]), discOf(sel[1]), kind != 2, kind != 1)
         if (segs.isEmpty()) {
-            message = "لا مماسات: الدائرتان متداخلتان أو متطابقتا المركز"
+            message = str(R.string.ed_135)
             return
         }
         val made = segs.map { (p, q) -> Shape(nextId++, ShapeKind.Line, p, q).copy(name = "مماس") }
-        addMade(made, "أُضيف ${made.size} من المماسات كخطوط عادية")
+        addMade(made, str(R.string.ed_136, made.size))
     }
 
     /** The circle inside ([inner]) or around the selected shape that has three corners. */
     fun triangleCircle(inner: Boolean) {
         val pts = single?.takeIf { it.kind == ShapeKind.Custom }?.cornerList?.map { it.at }
         if (pts == null || pts.size != 3) {
-            message = "حدّد شكلًا واحدًا بثلاثة رؤوس"
+            message = str(R.string.ed_137)
             return
         }
         val c = if (inner) incircle(pts[0], pts[1], pts[2]) else circumcircle(pts[0], pts[1], pts[2])
         if (c == null) {
-            message = "الرؤوس الثلاثة على خط واحد"
+            message = str(R.string.ed_138)
             return
         }
-        addMade(listOf(ring(c, if (inner) "دائرة محاطة" else "دائرة محيطة")), "أُضيفت الدائرة بحد وسط. «تعبئة» تملؤها")
+        addMade(listOf(ring(c, if (inner) "دائرة محاطة" else "دائرة محيطة")), str(R.string.ed_139))
     }
 
     /** True when the selection is two circles, or a circle and a line: what «دائرة مماس» works on. */
@@ -4301,12 +4310,12 @@ class Editor {
     fun tangentCircle(v: List<Float>) {
         if (v.size < 3) return
         if (!canTangentCircle) {
-            message = "حدّد دائرتين، أو دائرة وخطًا"
+            message = str(R.string.ed_140)
             return
         }
         val r = v[0]
         if (r < 0.5f || r > 100_000f) {
-            message = "نصف القطر من 0.5 إلى 100000"
+            message = str(R.string.ed_141)
             return
         }
         val sel = selectedShapes
@@ -4319,11 +4328,11 @@ class Editor {
             tangentCentres(discOf(circles[0]), line.a, line.b, r, around)
         }
         if (centres.isEmpty()) {
-            message = "لا دائرة بهذا النصف تمس الاثنين: غيّر نصف القطر أو الوضع"
+            message = str(R.string.ed_142)
             return
         }
         val k = ((v[2].toInt() - 1) % centres.size + centres.size) % centres.size
-        addMade(listOf(ring(Disc(centres[k], r), "دائرة مماس")), "الحل ${k + 1} من ${centres.size}. غيّر «رقم الحل» لترى الآخر")
+        addMade(listOf(ring(Disc(centres[k], r), "دائرة مماس")), str(R.string.ed_143, k + 1, centres.size))
     }
 
     /** Replaces shapes by their pieces, each set in the place of its source, as one undo step. */
@@ -4339,21 +4348,21 @@ class Editor {
     fun smoothBridge(v: List<Float>) {
         val sel = selectedShapes
         if (sel.size != 2 || sel.any { it.kind != ShapeKind.Line }) {
-            message = "حدّد خطين"
+            message = str(R.string.ed_144)
             return
         }
         val tension = v.getOrNull(0) ?: 40f
         if (tension < 5f || tension > 200f) {
-            message = "الشدّ من 5 إلى 200"
+            message = str(R.string.ed_145)
             return
         }
         val path = bridgeCurve(sel[0].a, sel[0].b, sel[1].a, sel[1].b, tension / 100f)
         if (path == null) {
-            message = "الطرفان متلاصقان: لا حاجة لجسر"
+            message = str(R.string.ed_146)
             return
         }
         val made = customShape(nextId++, strokeOutline(path), PaintStyle.Fill, sel[0].color).copy(name = "جسر")
-        addMade(listOf(made), "أُضيف الجسر كشكل عادي. الخطان باقيان")
+        addMade(listOf(made), str(R.string.ed_147))
     }
 
     /** Cuts the selected lines where they cross one another; pieces at the ends shorter than v[0] go. */
@@ -4361,11 +4370,11 @@ class Editor {
         val minLen = v.getOrNull(0) ?: 20f
         val lines = selectedShapes.filter { it.kind == ShapeKind.Line }
         if (lines.size < 2) {
-            message = "حدّد خطين أو أكثر"
+            message = str(R.string.ed_148)
             return
         }
         if (minLen < 0f || minLen > 100_000f) {
-            message = "الطول من 0 إلى 100000"
+            message = str(R.string.ed_149)
             return
         }
         val pieces = trimPieces(lines.map { it.a to it.b }, minLen)
@@ -4375,10 +4384,10 @@ class Editor {
             repl[s.id] = ps.map { (p, q) -> s.copy(id = nextId++, a = p, b = q) }
         }
         if (repl.isEmpty()) {
-            message = "لا تقاطعات: الخطوط لا تتقاطع"
+            message = str(R.string.ed_150)
             return
         }
-        swapShapes(repl, "قُصّت الخطوط عند التقاطعات")
+        swapShapes(repl, str(R.string.ed_151))
     }
 
     /** Lengthens the selected lines. v[0]: 1 by a length, 2 to the nearest line or circle, 3 two lines meet; v[1] length; v[2] end: 1 first, 2 second, 0 both. */
@@ -4389,26 +4398,26 @@ class Editor {
         val end = v[2].toInt()
         val lines = selectedShapes.filter { it.kind == ShapeKind.Line }
         if (lines.isEmpty()) {
-            message = "حدّد خطًا أو أكثر"
+            message = str(R.string.ed_152)
             return
         }
         if (mode !in 1..3 || end !in 0..2) {
-            message = "الوضع من 1 إلى 3، والطرف من 0 إلى 2"
+            message = str(R.string.ed_153)
             return
         }
         if (mode == 1 && (kotlin.math.abs(len) < 0.01f || kotlin.math.abs(len) > 100_000f)) {
-            message = "الطول من 0.01 إلى 100000 (سالب يقصّر)"
+            message = str(R.string.ed_154)
             return
         }
         val out = HashMap<Long, Shape>()
         if (mode == 3) {
             if (lines.size != 2) {
-                message = "حدّد خطين بالضبط"
+                message = str(R.string.ed_155)
                 return
             }
             val hit = segCross(lines[0].a, lines[0].b, lines[1].a, lines[1].b)
             if (hit == null) {
-                message = "الخطان متوازيان: لا التقاء"
+                message = str(R.string.ed_156)
                 return
             }
             val at = lines[0].a + (lines[0].b - lines[0].a) * hit.first
@@ -4436,12 +4445,12 @@ class Editor {
             }
         }
         if (out.isEmpty()) {
-            message = if (mode == 1) "لا شيء يتغير: الطول يُقصّر الخط إلى أقل من 1" else "لا شيء يُمدّ: لا خط أو دائرة في الطريق"
+            message = if (mode == 1) str(R.string.ed_158) else str(R.string.ed_157)
             return
         }
         remember()
         shapes = shapes.map { out[it.id] ?: it }
-        message = "مُدّ ${out.size} من الخطوط"
+        message = str(R.string.ed_159, out.size)
     }
 
     /** Breaks the selected lines and circles into separate dashes: v[0] dash, v[1] gap, v[2] where the pattern starts. */
@@ -4452,11 +4461,11 @@ class Editor {
         val start = v[2]
         val targets = selectedShapes.filter { it.kind == ShapeKind.Line || it.kind == ShapeKind.Circle }
         if (targets.isEmpty()) {
-            message = "حدّد خطًا أو دائرة"
+            message = str(R.string.ed_160)
             return
         }
         if (dash < 0.5f || gap < 0.5f || dash > 100_000f || gap > 100_000f) {
-            message = "الشرطة والفراغ من 0.5 إلى 100000"
+            message = str(R.string.ed_161)
             return
         }
         val period = dash + gap
@@ -4466,14 +4475,14 @@ class Editor {
             val rad = s.radius
             val total = if (s.kind == ShapeKind.Line) (s.b - s.a).getDistance() else 2f * Math.PI.toFloat() * rad
             if (total / period > 400f) {
-                message = "شرطات كثيرة جدًا: كبّر الشرطة أو الفراغ"
+                message = str(R.string.ed_162)
                 return
             }
             val runs = dashRuns(total, dash, gap, start)
             if (runs.isEmpty()) continue
             count += runs.size
             if (count > 800) {
-                message = "شرطات كثيرة جدًا: كبّر الشرطة أو الفراغ"
+                message = str(R.string.ed_162)
                 return
             }
             if (s.kind == ShapeKind.Line) {
@@ -4492,10 +4501,10 @@ class Editor {
             }
         }
         if (repl.isEmpty()) {
-            message = "لا شرطات: الشكل أقصر من الشرطة"
+            message = str(R.string.ed_163)
             return
         }
-        swapShapes(repl, "قُسّم إلى $count شرطة منفصلة")
+        swapShapes(repl, str(R.string.ed_164, count))
     }
 
     // ---- layers ----
@@ -4618,11 +4627,11 @@ class Editor {
         if (activeMasks()[id] == null) {
             val art = layerTreeShapes(id).filter { !it.hidden }
             if (art.size < 2) {
-                message = "القناع يحتاج شكلين ظاهرين على الأقل في الطبقة"
+                message = str(R.string.ed_165)
                 return
             }
             mask = art.last().id
-            message = "الشكل العلوي صار قناعًا (خط متقطع)"
+            message = str(R.string.ed_166)
         }
         layers = layers.map { if (it.id == l.id) it.copy(mask = mask) else it }
     }
@@ -4776,7 +4785,7 @@ class Editor {
             shapes = shapes + regroup(copies)
         }
         currentLayer = fresh.getValue(id)
-        message = "نُسخت الطبقة مع ${copies.size} شكلًا"
+        message = str(R.string.ed_167, copies.size)
     }
 
     /** Colour tag of the layer's row; 0 takes it off. Not an undo step. */
@@ -4835,7 +4844,7 @@ class Editor {
         val i = layers.indexOfFirst { it.id == id }
         if (i < 0) return
         if (layers.size <= 1) {
-            message = "تبقى طبقة واحدة على الأقل"
+            message = str(R.string.ed_168)
             return
         }
         layerGraveyard[id] = layers[i] to i
@@ -4976,11 +4985,11 @@ class Editor {
     fun makeSymbol(name: String) {
         val sel = selectedShapes
         if (sel.isEmpty()) {
-            message = "حدد شكلًا أو أكثر لإنشاء رمز"
+            message = str(R.string.ed_169)
             return
         }
         if (symbols.size >= SYMBOLS_MAX) {
-            message = "الحد الأقصى $SYMBOLS_MAX رمزًا"
+            message = str(R.string.ed_170, SYMBOLS_MAX)
             return
         }
         val b = unionBounds(sel) ?: return
@@ -4992,14 +5001,14 @@ class Editor {
         remember()
         symbols = symbols + SymbolDef(sid, clean, masterOf(sel, b), b.width(), b.height())
         shapes = shapes.map { s -> if (s.id in ids) s.copy(groups = s.groups.take(d) + ref) else s }
-        message = "صار التحديد نسخة من الرمز «$clean»"
+        message = str(R.string.ed_171, clean)
     }
 
     /** A new copy of the symbol, centered in the view. */
     fun insertSymbol(id: Long) {
         val def = symbols.firstOrNull { it.id == id } ?: return
         if (scope.isNotEmpty()) {
-            message = "اخرج من المجموعة أولًا"
+            message = str(R.string.ed_172)
             return
         }
         val c = toWorld(Offset(viewSize.width / 2f, viewSize.height / 2f))
@@ -5015,12 +5024,12 @@ class Editor {
     fun updateSymbol() {
         val ref = selectedShapes.firstNotNullOfOrNull { symbolRefOf(it) }
         if (ref == null) {
-            message = "حدد نسخة من رمز"
+            message = str(R.string.ed_173)
             return
         }
         val def = symbols.firstOrNull { it.id == ref.symbol }
         if (def == null) {
-            message = "الرمز غير موجود"
+            message = str(R.string.ed_174)
             return
         }
         val members = shapes.filter { s -> s.groups.any { it.id == ref.id } }
@@ -5036,7 +5045,7 @@ class Editor {
         shapes = list
         val alive = list.map { it.id }.toSet()
         selectedIds = selectedIds.filter { it in alive }
-        message = if (others.isEmpty()) "حُدّث الرمز" else "حُدّثت ${others.size} نسخة"
+        message = if (others.isEmpty()) str(R.string.ed_176) else str(R.string.ed_175, others.size)
     }
 
     /** One copy rebuilt from the symbol at the same center and place in the stack. */
@@ -5059,7 +5068,7 @@ class Editor {
     fun unlinkSymbol() {
         val gids = selectedShapes.mapNotNull { symbolRefOf(it)?.id }.toSet()
         if (gids.isEmpty()) {
-            message = "حدد نسخة من رمز"
+            message = str(R.string.ed_173)
             return
         }
         remember()
@@ -5070,7 +5079,7 @@ class Editor {
                 s
             }
         }
-        message = "فُكّ الربط: النسخة مجموعة عادية"
+        message = str(R.string.ed_177)
     }
 
     fun deleteSymbol(id: Long) {
@@ -5084,7 +5093,7 @@ class Editor {
                 s
             }
         }
-        message = "حُذف الرمز، وصارت نسخه مجموعات عادية"
+        message = str(R.string.ed_178)
     }
 
     // ---- recolor ----
@@ -5092,7 +5101,7 @@ class Editor {
     /** What recolor works on: the selection, or the whole drawing when nothing is selected. */
     private fun recolorTargets(): List<Shape> = selectedShapes.ifEmpty { shapes.filter { it.touchable } }
 
-    val recolorScope: String get() = if (selectedIds.isEmpty()) "كل الرسم" else "التحديد"
+    val recolorScope: String get() = if (selectedIds.isEmpty()) str(R.string.ed_180) else str(R.string.ed_179)
 
     fun recolorColors(): List<Long> = collectColors(recolorTargets())
 
@@ -5115,13 +5124,13 @@ class Editor {
         clearPreview()
         val changed = map.filter { it.key != it.value }
         if (changed.isEmpty()) {
-            message = "لم يتغير أي لون"
+            message = str(R.string.ed_181)
             return
         }
         val ids = recolorTargets().map { it.id }.toSet()
         remember()
         shapes = shapes.map { if (it.id in ids) it.recolored(changed) else it }
-        message = "تم تبديل ${changed.size} لونًا"
+        message = str(R.string.ed_182, changed.size)
     }
 
     // ---- brushes ----
@@ -5169,11 +5178,11 @@ class Editor {
         clearGridPreview()
         val parts = brushParts()
         if (parts == null) {
-            message = "حدد شكلين على الأقل: المسار ثم النمط في الأمام"
+            message = str(R.string.ed_183)
             return
         }
         if (v.size < BRUSH_FIELDS || v[0].toInt() !in 1..2) {
-            message = "النوع: 1 نثر أو 2 مُنحنٍ"
+            message = str(R.string.ed_184)
             return
         }
         val made = try {
@@ -5182,7 +5191,7 @@ class Editor {
             null
         }
         if (made.isNullOrEmpty()) {
-            message = "تعذّرت الفرشاة: العدد كبير أو المسار قصير"
+            message = str(R.string.ed_185)
             return
         }
         val prefix = parts.first.groups.take(scope.size)
@@ -5194,7 +5203,7 @@ class Editor {
         shapes = shapes.filter { it.id !in drop } + grouped
         selectedIds = grouped.map { it.id }
         multiSelect = false
-        message = "صارت الفرشاة ${grouped.size} شكلًا في مجموعة «فرشاة»"
+        message = str(R.string.ed_186, grouped.size)
     }
 
     /**
@@ -5204,7 +5213,7 @@ class Editor {
     fun importBrushSvg(text: String): Boolean {
         val sel = shapes.filter { it.id in selectedIds }
         if (sel.isEmpty()) {
-            message = "حدّد مسارًا أولًا"
+            message = str(R.string.ed_187)
             return false
         }
         val board = boards.getOrNull(activeBoard)?.rect ?: boards[0].rect
@@ -5214,7 +5223,7 @@ class Editor {
             null
         }
         if (made.isNullOrEmpty()) {
-            message = "تعذّر قراءة الفرشاة: لا أشكال مدعومة أو الملف غير صالح"
+            message = str(R.string.ed_188)
             return false
         }
         val merged = APath()
@@ -5225,12 +5234,12 @@ class Editor {
     /** A brush pattern traced from a Procreate/PNG stamp; see [brushPatternFromFile]. */
     fun importBrushPath(path: APath, note: String): Boolean {
         if (shapes.none { it.id in selectedIds }) {
-            message = "حدّد مسارًا أولًا"
+            message = str(R.string.ed_187)
             return false
         }
         val color = shapes.lastOrNull { it.id in selectedIds }?.color ?: SHAPE_COLOR
         if (!placeBrushPattern(path, color, null)) return false
-        message = "الفرشاة جاهزة$note"
+        message = str(R.string.ed_189, note)
         return true
     }
 
@@ -5240,7 +5249,7 @@ class Editor {
         val box = boundsOf(merged)
         val widest = maxOf(box.width(), box.height())
         if (widest.isNaN() || widest <= 0f) {
-            message = "تعذّر قراءة الفرشاة"
+            message = str(R.string.ed_190)
             return false
         }
         val k = 0.08f * minOf(board.width(), board.height()) / widest
@@ -5252,7 +5261,7 @@ class Editor {
         shapes = shapes + art
         selectedIds = sel.map { it.id } + art.id
         multiSelect = false
-        message = "الفرشاة من الملف جاهزة"
+        message = str(R.string.ed_191)
         return true
     }
 
@@ -5283,7 +5292,7 @@ class Editor {
     fun applyWidth(v: List<Float>) {
         clearPreview()
         val n = replaceSelected { widthShape(it, v) }
-        message = if (n == 0) "تعذّر العرض المتغير: النوع 1 إلى 3" else null
+        message = if (n == 0) str(R.string.ed_192) else null
     }
 
     fun previewArrows(v: List<Float>?) {
@@ -5308,7 +5317,7 @@ class Editor {
         clearGridPreview()
         val lines = selectedShapes.filter { it.kind == ShapeKind.Line }
         if (lines.isEmpty()) {
-            message = "اختر خطًا (أداة «خط») لإضافة رؤوس أسهم"
+            message = str(R.string.ed_193)
             return
         }
         val made = HashMap<Long, List<Shape>>()
@@ -5322,14 +5331,14 @@ class Editor {
             made[s.id] = withNewGroup(parts.map { it.copy(groups = s.groups) }, "سهم")
         }
         if (made.isEmpty()) {
-            message = "تعذّرت الأسهم: الخط قصير جدًا"
+            message = str(R.string.ed_194)
             return
         }
         remember()
         shapes = shapes.flatMap { old -> made[old.id] ?: listOf(old) }
         selectedIds = made.values.flatten().map { it.id }
         multiSelect = false
-        message = "أُضيفت رؤوس إلى ${made.size} خط"
+        message = str(R.string.ed_195, made.size)
     }
 
     /**
@@ -5340,7 +5349,7 @@ class Editor {
         val picked = shapes.filter { it.id in selectedIds && it.touchable }
         val sel = picked.mapNotNull { lpSource(it) }
         if (sel.size < 2) {
-            message = "حدد شكلين أو خطين متراكبين على الأقل"
+            message = str(R.string.ed_196)
             return
         }
         val made = try {
@@ -5349,7 +5358,7 @@ class Editor {
             null
         }
         if (made.isNullOrEmpty()) {
-            message = "تعذّر التقسيم: عدد المناطق كبير أو الأشكال معقدة"
+            message = str(R.string.ed_197)
             return
         }
         val ids = picked.map { it.id }.toSet()
@@ -5365,7 +5374,7 @@ class Editor {
         selectedIds = grouped.map { it.id }
         multiSelect = false
         selectTool(Tool.LivePaint)
-        message = "صارت ${made.size} منطقة: اختر لونًا ثم المس منطقة أو حدًّا. تحريك شكل من المجموعة يعيد التقسيم"
+        message = str(R.string.ed_198, made.size)
     }
 
     /** True when [n] is not drawn where ink [o] was: another place, outline or border. */
@@ -5420,7 +5429,7 @@ class Editor {
             null
         }
         if (cut.isNullOrEmpty()) {
-            message = "تعذّر إعادة تقسيم Live Paint: المناطق كثيرة أو الأشكال معقدة"
+            message = str(R.string.ed_199)
             return
         }
         val boxes = faces.map { boundsOf(it.path) }
@@ -5441,7 +5450,7 @@ class Editor {
         shapesState = settle(kept.take(at) + made + kept.drop(at))
         val alive = shapesState.map { it.id }.toHashSet()
         selectedIds = selectedIds.filter { it in alive }
-        if (edges.isNotEmpty()) message = "أُعيد تقسيم Live Paint، وأُزيلت الحدود الملوّنة"
+        if (edges.isNotEmpty()) message = str(R.string.ed_200)
     }
 
     /** The face or edge the finger now on the canvas would paint or clear; null when nothing is there. */
@@ -5479,7 +5488,7 @@ class Editor {
 
     fun changeLpWidth(v: Float) {
         if (v < 1f || v > LP_WIDTH_MAX) {
-            message = "سماكة الحد من 1 إلى ${LP_WIDTH_MAX.toInt()}"
+            message = str(R.string.ed_201, LP_WIDTH_MAX.toInt())
             return
         }
         lpWidth = v
@@ -5490,12 +5499,12 @@ class Editor {
     fun livePaintTap(p: Offset, tolPx: Float) {
         val color = buildColor
         if (lpMode != LivePaintMode.Clear && color == null) {
-            message = "اختر لونًا من الدوائر أولًا"
+            message = str(R.string.ed_074)
             return
         }
         val faces = shapes.filter { lpIsFace(it) && it.touchable }
         if (faces.isEmpty()) {
-            message = "لا مناطق بعد: حدد أشكالًا ثم «تقسيم المحدد»"
+            message = str(R.string.ed_202)
             return
         }
         val reach = tolPx / scale
@@ -5504,7 +5513,7 @@ class Editor {
                 val c = color ?: return
                 val hit = faces.lastOrNull { it.contains(p, 0f) }
                 if (hit == null) {
-                    message = "المس داخل منطقة"
+                    message = str(R.string.ed_203)
                     return
                 }
                 remember()
@@ -5514,7 +5523,7 @@ class Editor {
                 val c = color ?: return
                 val found = lpEdgeAt(faces, p, reach, lpWidth)
                 if (found == null) {
-                    message = "المس حدًّا بين منطقتين"
+                    message = str(R.string.ed_204)
                     return
                 }
                 val old = shapes.filter { lpGroupOf(it) == found.group && it.name == LP_EDGE_NAME && it.contains(p, reach) }.map { it.id }.toSet()
@@ -5528,7 +5537,7 @@ class Editor {
             LivePaintMode.Clear -> {
                 val gone = shapes.filter { lpGroupOf(it) != null && it.name == LP_EDGE_NAME && it.touchable && it.contains(p, reach) }.map { it.id }.toSet()
                 if (gone.isEmpty()) {
-                    message = "لا حدّ ملوّنًا هنا"
+                    message = str(R.string.ed_205)
                     return
                 }
                 remember()
@@ -5543,14 +5552,14 @@ class Editor {
     fun applyMesh(t: List<String>) {
         val s = single
         if (s == null) {
-            message = "حدد شكلًا واحدًا"
+            message = str(R.string.ed_206)
             return
         }
         val rows = parseNumber(t.getOrElse(0) { "" })?.toInt()
         val cols = parseNumber(t.getOrElse(1) { "" })?.toInt()
         val cs = (2..5).map { parseHex(t.getOrElse(it) { "" }) }
         if (rows == null || cols == null || cs.any { it == null }) {
-            message = "أدخل أعدادًا صحيحة وألوان HEX مثل #3B82F6"
+            message = str(R.string.ed_207)
             return
         }
         val made = try {
@@ -5559,7 +5568,7 @@ class Editor {
             null
         }
         if (made.isNullOrEmpty()) {
-            message = "تعذّر التدرج: الصفوف والأعمدة حتى 20 (400 خلية)"
+            message = str(R.string.ed_208)
             return
         }
         val grouped = withNewGroup(made.map { it.copy(groups = s.groups) }, "تدرج شبكة")
@@ -5567,7 +5576,7 @@ class Editor {
         shapes = shapes.flatMap { if (it.id == s.id) grouped else listOf(it) }
         selectedIds = grouped.map { it.id }
         multiSelect = false
-        message = "صار التدرج ${grouped.size} خلية في مجموعة «تدرج شبكة»"
+        message = str(R.string.ed_209, grouped.size)
     }
 
     /** A chart of the typed values in the middle of the current board, as ordinary shapes in one group. */
@@ -5579,7 +5588,7 @@ class Editor {
             null
         }
         if (made.isNullOrEmpty()) {
-            message = "تعذّر الرسم: تحقق من النوع (1 إلى 3) والقيم (حتى 40)"
+            message = str(R.string.ed_210)
             return
         }
         val grouped = withNewGroup(made.map { it.copy(groups = emptyList()) }, "رسم بياني")
@@ -5587,7 +5596,7 @@ class Editor {
         shapes = shapes + grouped
         selectedIds = grouped.map { it.id }
         multiSelect = false
-        message = "أُنشئ الرسم: ${grouped.size} شكلًا"
+        message = str(R.string.ed_211, grouped.size)
     }
 
     /** The drawing of an SVG file, fitted to the current board as ordinary shapes in one group. */
@@ -5599,7 +5608,7 @@ class Editor {
             null
         }
         if (made.isNullOrEmpty()) {
-            message = "تعذّر استيراد SVG: لا أشكال مدعومة أو الملف غير صالح"
+            message = str(R.string.ed_212)
             return
         }
         val grouped = withNewGroup(made, "SVG")
@@ -5607,7 +5616,7 @@ class Editor {
         shapes = shapes + grouped
         selectedIds = grouped.map { it.id }
         multiSelect = false
-        message = "استُورد SVG: ${grouped.size} شكلًا (الصور والمرشحات لا تُستورد)"
+        message = str(R.string.ed_213, grouped.size)
     }
 
     // ---- groups ----
@@ -5655,7 +5664,7 @@ class Editor {
     fun groupSelected() {
         val sel = selectedShapes
         if (sel.map { unitKey(it) }.distinct().size < 2) {
-            message = "حدد عنصرين أو أكثر للتجميع"
+            message = str(R.string.ed_214)
             return
         }
         val ids = sel.map { it.id }.toSet()
@@ -5667,14 +5676,14 @@ class Editor {
         shapes = rest.take(at) + members + rest.drop(at)
         selectedIds = members.map { it.id }
         multiSelect = false
-        message = "تم التجميع"
+        message = str(R.string.ed_215)
     }
 
     /** Takes the selection out of the group it sits in (the outermost one at this depth). */
     fun ungroupSelected() {
         val d = scope.size
         if (selectedShapes.none { it.groups.size > d }) {
-            message = "لا توجد مجموعة محددة"
+            message = str(R.string.ed_216)
             return
         }
         val ids = selectedIds.toSet()
@@ -5682,18 +5691,18 @@ class Editor {
         shapes = shapes.map { s ->
             if (s.id in ids && s.groups.size > d) s.copy(groups = s.groups.take(d) + s.groups.drop(d + 1)) else s
         }
-        message = "تم فك التجميع"
+        message = str(R.string.ed_217)
     }
 
     /** Isolation mode: only the members of the selected group can be touched. */
     fun enterGroup() {
         val g = commonGroup()
         if (g == null) {
-            message = "حدد مجموعة للدخول إليها"
+            message = str(R.string.ed_218)
             return
         }
         entered = scope + g.id
-        message = "داخل المجموعة «${g.name}»: الأشكال الأخرى باهتة"
+        message = str(R.string.ed_219, g.name)
     }
 
     fun exitGroup() {
@@ -5753,7 +5762,7 @@ class Editor {
         entered = first.groups.take(i + 1).map { it.id }
         selectedIds = members.filter { it.touchable }.map { it.id }
         multiSelect = false
-        message = "داخل المجموعة «${first.groups[i].name}»: الأشكال الأخرى باهتة"
+        message = str(R.string.ed_219, first.groups[i].name)
     }
 
     /** Layers list: selects [ids] (the ones that can be touched) and brings them into view. */
@@ -5779,25 +5788,25 @@ class Editor {
         val ids = selectedIds.toSet()
         val sel = shapes.filter { it.id in ids }
         if (sel.size < 2) {
-            message = "حدد شكلين أو أكثر للدمج"
+            message = str(R.string.ed_220)
             return
         }
         val into = sel.last().groups
         if (into.isEmpty()) {
-            message = "الدمج يذهب إلى مجموعة الشكل الأمامي، وهو ليس داخل مجموعة"
+            message = str(R.string.ed_221)
             return
         }
         if (into.any { it.symbol != 0L } || sel.any { s -> s.groups.any { it.symbol != 0L } }) {
-            message = "لا يُدمج من نسخة رمز ولا إليها"
+            message = str(R.string.ed_222)
             return
         }
         if (sel.all { it.groups == into }) {
-            message = "كلها في المجموعة نفسها"
+            message = str(R.string.ed_223)
             return
         }
         remember()
         shapes = shapes.map { if (it.id in ids) it.copy(groups = into) else it }
-        message = "تم الدمج في مجموعة الشكل الأمامي"
+        message = str(R.string.ed_224)
     }
 
     /**
@@ -5812,7 +5821,7 @@ class Editor {
             .values
             .filter { it.size >= 2 }
         if (buckets.isEmpty()) {
-            message = "حدد شكلين أو أكثر في المجموعة نفسها"
+            message = str(R.string.ed_225)
             return
         }
         remember()
@@ -5822,7 +5831,7 @@ class Editor {
             for ((k, item) in b.withIndex()) out[item.index] = nodes[k]
         }
         shapes = out
-        message = "تم عكس الترتيب"
+        message = str(R.string.ed_226)
     }
 
     /** Flatten Artwork (vectorcraft layer.flatten): every group opens up, hidden shapes are discarded. */
@@ -5830,7 +5839,7 @@ class Editor {
         val hidden = shapes.count { it.hidden }
         val grouped = shapes.any { s -> s.groups.any { it.symbol == 0L } }
         if (hidden == 0 && !grouped) {
-            message = "لا شيء لتسطيحه"
+            message = str(R.string.ed_227)
             return
         }
         remember()
@@ -5839,7 +5848,7 @@ class Editor {
         }
         selectedIds = selectedIds.filter { id -> shapes.firstOrNull { it.id == id }?.touchable == true }
         entered = emptyList()
-        message = if (hidden > 0) "تم التسطيح وحُذف $hidden مخفيًا. «تراجع» يعيده" else "تم التسطيح. «تراجع» يعيده"
+        message = if (hidden > 0) str(R.string.ed_229, hidden) else str(R.string.ed_228)
     }
 
     /** Layers list: hides every shape outside [keep]. */
@@ -5949,7 +5958,7 @@ class Editor {
     fun makeCompound() {
         val source = selectedShapes.sortedBy { s -> shapes.indexOfFirst { it.id == s.id } }
         if (source.size < 2) {
-            message = "حدد شكلين أو أكثر"
+            message = str(R.string.ed_230)
             return
         }
         val base = source.first()
@@ -5960,7 +5969,7 @@ class Editor {
         remember()
         val made = customShape(nextId++, p, style, base.color, base.gradient, base.appearance).copy(groups = base.groups)
         replaceSelection(listOf(made))
-        message = "صار مسارًا مركبًا: الأجزاء المتداخلة تصير ثقوبًا. «فك المسار المركب» يعيدها"
+        message = str(R.string.ed_231)
     }
 
     /** Each outline of a compound path becomes a shape of its own, with the same paint. */
@@ -5988,13 +5997,13 @@ class Editor {
             if (s.id in ids) sel.add(s.id)
         }
         if (released == 0) {
-            message = "لا يوجد مسار مركب في التحديد"
+            message = str(R.string.ed_232)
             return
         }
         remember()
         shapes = result
         selectedIds = sel
-        message = "فُكّ المسار المركب إلى أجزاء مستقلة"
+        message = str(R.string.ed_233)
     }
 
     /** Even-Odd or Non-Zero for the selected free-form shapes (it decides which parts are holes). */
@@ -6009,33 +6018,33 @@ class Editor {
             changed[s.id] = s.copy(base = b)
         }
         if (changed.isEmpty()) {
-            message = "لا شكل حرّ يحتاج تغيير القاعدة"
+            message = str(R.string.ed_234)
             return
         }
         remember()
         shapes = shapes.map { changed[it.id] ?: it }
-        message = if (evenOdd) "قاعدة التعبئة: Even-Odd" else "قاعدة التعبئة: Non-Zero"
+        message = if (evenOdd) str(R.string.ed_236) else str(R.string.ed_235)
     }
 
     /** The shapes in front cut holes in the back-most selected shape, in one tap. */
     fun punchHole() {
         val source = selectedShapes.sortedBy { s -> shapes.indexOfFirst { it.id == s.id } }
         if (source.size < 2) {
-            message = "حدد الشكل الخلفي ثم الشكل الذي سيثقبه"
+            message = str(R.string.ed_237)
             return
         }
         val back = source.first()
         if (!back.isFilled()) {
-            message = "الشكل الخلفي يجب أن يكون معبّأ"
+            message = str(R.string.ed_238)
             return
         }
         val results = combinePaths(listOf(back.path) + source.drop(1).map { it.path }, BoolOp.Difference)
         if (results == null) {
-            message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+            message = str(R.string.ed_239)
             return
         }
         if (results.isEmpty()) {
-            message = "النتيجة فارغة: تأكد من تداخل الأشكال"
+            message = str(R.string.ed_240)
             return
         }
         remember()
@@ -6043,7 +6052,7 @@ class Editor {
             customShape(nextId++, path, back.style, back.color, back.gradient, back.appearance).copy(groups = back.groups)
         }
         replaceSelection(made)
-        message = "تم الثقب. «تراجع» يعيده"
+        message = str(R.string.ed_241)
     }
 
     /** Sets position and size of the single selected shape from typed numbers. */
@@ -6051,7 +6060,7 @@ class Editor {
         val s = single ?: return
         val updated = s.withBox(values)
         if (updated == null) {
-            message = "قيم غير صالحة"
+            message = str(R.string.ed_242)
             return
         }
         remember()
@@ -6100,7 +6109,7 @@ class Editor {
         val nw = w ?: b.width()
         val nh = h ?: b.height()
         if (nw <= 0f || nh <= 0f || nw > 1e6f || nh > 1e6f) {
-            message = "قيم غير صالحة"
+            message = str(R.string.ed_242)
             return
         }
         val sx = if (b.width() > 0f) nw / b.width() else 1f
@@ -6304,7 +6313,7 @@ class Editor {
         val n = replaceSelected { s ->
             offsetPath(s.path, delta, miter)?.let { customShape(s.id, it, s.style, s.color, s.gradient, s.appearance) }
         }
-        message = if (n == 0) "تعذّرت الإزاحة: جرّب مسافة أصغر" else null
+        message = if (n == 0) str(R.string.ed_243) else null
     }
 
     /** The selection bent as one block: all outlines share one box. */
@@ -6348,12 +6357,12 @@ class Editor {
             // The parts are only measured, so their ids are throwaway.
             val parts = pathParts(s) { spare-- }
             if (parts == null) {
-                message = "تعذّر حساب شكل المحدد"
+                message = str(R.string.ed_244)
                 return null
             }
             for (part in parts) {
                 all = safeOp(all, part.path, APath.Op.UNION) ?: run {
-                    message = "تعذّر الدمج: حرّك أحد الأشكال قليلًا"
+                    message = str(R.string.ed_245)
                     return null
                 }
             }
@@ -6372,14 +6381,14 @@ class Editor {
         shapes = shapes.subList(0, at) + made + shapes.subList(at, shapes.size)
         selectedIds = listOf(made.id)
         multiSelect = false
-        message = "أُضيف $name خلف المحدد، غيّر لونه من «اللون»"
+        message = str(R.string.ed_246, name)
     }
 
     fun addOutlineBehind(width: Float) {
         val body = selectionSilhouette() ?: return
         val grown = offsetPath(body, width, false)
         if (grown == null) {
-            message = "تعذّر الحد: جرّب سماكة أصغر"
+            message = str(R.string.ed_247)
             return
         }
         addBehind(grown, 0xFFF09A38, "حد خارجي")
@@ -6421,7 +6430,7 @@ class Editor {
         val body = selectionSilhouette() ?: return
         val pair = createdOutline(body, v)
         if (pair == null) {
-            message = "تعذّر الحد: جرّب سماكة أصغر"
+            message = str(R.string.ed_247)
             return
         }
         addBehind(pair.second, 0xFFF09A38, "حد")
@@ -6437,7 +6446,7 @@ class Editor {
         // Cut: only what falls outside the art is kept.
         val cut = safeOp(moved, body, APath.Op.DIFFERENCE)
         if (cut == null || cut.isEmpty) {
-            message = "تعذّر الظل: غيّر المسافة"
+            message = str(R.string.ed_248)
             return
         }
         addBehind(cut, 0xFF6B7280, "ظل مقطوع")
@@ -6449,7 +6458,7 @@ class Editor {
         if (gap > 0f) {
             val sealed = offsetPath(body, gap / 2f, false)?.let { offsetPath(it, -gap / 2f, false) }
             if (sealed == null) {
-                message = "تعذّر سدّ الفجوات: غيّر القيمة"
+                message = str(R.string.ed_249)
                 return
             }
             body = sealed
@@ -6463,7 +6472,7 @@ class Editor {
         ).copy(layer = low.layer, name = low.name)
         remember()
         replaceSelection(listOf(made))
-        message = "صار المحدد شكلًا واحدًا"
+        message = str(R.string.ed_250)
     }
 
     /** A flat side behind the selection: the outline swept [depth] units towards [angle]. */
@@ -6479,14 +6488,14 @@ class Editor {
             val moved = APath(swept)
             moved.transform(m)
             swept = safeOp(swept, moved, APath.Op.UNION) ?: run {
-                message = "تعذّر البروز: حرّك أحد الأشكال قليلًا"
+                message = str(R.string.ed_251)
                 return
             }
             step *= 2f
         }
         val side = safeOp(swept, body, APath.Op.DIFFERENCE)
         if (side == null || side.isEmpty) {
-            message = "تعذّر البروز: غيّر العمق"
+            message = str(R.string.ed_252)
             return
         }
         addBehind(side, 0xFF4B5563, "بروز")
@@ -6513,14 +6522,14 @@ class Editor {
         for (s in picked) {
             val parts = pathParts(s) { nextId++ }
             if (parts == null) {
-                message = "تعذّر حساب شكل المحدد"
+                message = str(R.string.ed_244)
                 return
             }
             val cut = ArrayList<Shape>()
             for (part in parts) {
                 val out = safeOp(part.path, bars, APath.Op.DIFFERENCE)
                 if (out == null) {
-                    message = "تعذّر القص: غيّر السماكة أو الزاوية"
+                    message = str(R.string.ed_253)
                     return
                 }
                 if (out.isEmpty) continue
@@ -6568,7 +6577,7 @@ class Editor {
             var parts = pathParts(s) { nextId++ }
             if (parts == null) {
                 if (clips.isNotEmpty()) {
-                    message = "تعذّر تطبيق قناع القص: لم يتغير شيء"
+                    message = str(R.string.ed_254)
                     return
                 }
                 left++
@@ -6583,7 +6592,7 @@ class Editor {
                 parts = parts!!.mapNotNull { part ->
                     val out = safeOp(part.path, clip, APath.Op.INTERSECT)
                     if (out == null) {
-                        message = "تعذّر تطبيق قناع القص: لم يتغير شيء"
+                        message = str(R.string.ed_254)
                         return
                     }
                     if (out.isEmpty) {
@@ -6602,9 +6611,9 @@ class Editor {
                 part.copy(groups = if (ref == null) groups else groups + ref)
             }
         }
-        val notes = (if (plain > 0) " · $plain مسار أصلًا" else "") + (if (left > 0) " · $left لم يتحوّل" else "")
+        val notes = (if (plain > 0) str(R.string.ed_256, plain) else "") + (if (left > 0) str(R.string.ed_255, left) else "")
         if (made.isEmpty() && used.isEmpty()) {
-            message = "لا شيء لتحويله" + notes
+            message = str(R.string.ed_257) + notes
             return
         }
         remember()
@@ -6614,14 +6623,14 @@ class Editor {
         // The mask shape goes; its layer then has nothing to clip with, and undo brings both back.
         shapes = shapes.flatMap { old -> if (old.id in used) emptyList() else made[old.id] ?: listOf(old) }
         selectedIds = picked
-        message = "حُوّل $done" + notes + (if (used.isNotEmpty()) " · طُبّق قناع القص" else "")
+        message = str(R.string.ed_259, done) + notes + (if (used.isNotEmpty()) str(R.string.ed_258) else "")
     }
 
     fun outlineSelected() {
         val made = LinkedHashMap<Long, List<Shape>>()
         for (s in selectedShapes) outlinedParts(s)?.let { made[s.id] = it }
         if (made.isEmpty()) {
-            message = "اختر خطًا أو شكلًا له حد (حد داخلي أو وسط أو خارجي)"
+            message = str(R.string.ed_260)
             return
         }
         remember()
@@ -6630,7 +6639,7 @@ class Editor {
         shapes = shapes.flatMap { old -> made[old.id] ?: listOf(old) }
         val ids = made.values.flatten().map { it.id }
         selectedIds = selectedIds.filter { it !in made.keys } + ids
-        message = if (ids.size == made.size) "صار الحد شكلًا مستقلًا" else "صارت المظاهر " + ids.size + " أشكال في مجموعة"
+        message = if (ids.size == made.size) str(R.string.ed_263) else str(R.string.ed_262) + ids.size + str(R.string.ed_261)
     }
 
     /**
@@ -6685,7 +6694,7 @@ class Editor {
                 customShape(s.id, contoursToPath(out, s.path.fillType), s.style, s.color, s.gradient, s.appearance)
             }
         }
-        message = if (n == 0) "تعذّر التبسيط" else "النقاط: $before ← $after"
+        message = if (n == 0) str(R.string.ed_265) else str(R.string.ed_264, before, after)
     }
 
     /** [s] with the effect [key] applied to its outline; null when it cannot be done. */
@@ -6732,7 +6741,7 @@ class Editor {
         remember()
         shapes = shapes + s
         selectedIds = listOf(s.id)
-        message = "تم التتبع: ${cs.sumOf { it.anchors.size }} نقطة"
+        message = str(R.string.ed_266, cs.sumOf { it.anchors.size })
     }
 
     /** Applies the effect to every selected shape as one undo step. */
@@ -6764,7 +6773,7 @@ class Editor {
         if (ids.isEmpty()) return
         remember()
         shapes = shapes.map { if (it.id in ids) it.copy(shadows = list.take(SHADOWS_MAX)) else it }
-        message = if (list.isEmpty()) "أُزيلت الظلال والتوهج" else null
+        message = if (list.isEmpty()) str(R.string.ed_267) else null
     }
 
     // ---- mix modes ----
@@ -6834,17 +6843,17 @@ class Editor {
         clearBlendPreview()
         val pair = blendPair()
         if (pair == null || v.size < 2) {
-            message = "حدد شكلين فقط للتمازج"
+            message = str(R.string.ed_268)
             return
         }
         val steps = v[0].toInt()
         if (steps !in 1..BLEND_MAX) {
-            message = "الخطوات من 1 إلى $BLEND_MAX"
+            message = str(R.string.ed_269, BLEND_MAX)
             return
         }
         val made = blendShapes(pair.first, pair.second, steps, v[1]) { nextId++ }
         if (made == null) {
-            message = "تعذّر التمازج: الشكلان بلا مسار"
+            message = str(R.string.ed_270)
             return
         }
         val grouped = withNewGroup(made, "تمازج")
@@ -6853,7 +6862,7 @@ class Editor {
         shapes = shapes.take(at) + grouped + shapes.drop(at)
         selectedIds = grouped.map { it.id }
         multiSelect = false
-        message = "صارت الخطوات مجموعة «تمازج». «فك التجميع» يحوّلها إلى أشكال عادية"
+        message = str(R.string.ed_271)
     }
 
     /** Closes the open path that holds the active point; the last point merges into the first if they coincide. */
@@ -6863,11 +6872,11 @@ class Editor {
         val cs = s.nodes.toMutableList()
         val c = cs[ref.c]
         if (c.closed) {
-            message = "المسار مغلق أصلًا"
+            message = str(R.string.ed_272)
             return
         }
         if (c.anchors.size < 3) {
-            message = "الإغلاق يحتاج 3 نقاط على الأقل"
+            message = str(R.string.ed_040)
             return
         }
         val first = c.anchors.first()
@@ -6878,14 +6887,14 @@ class Editor {
             c.anchors
         }
         if (anchors.size < 3) {
-            message = "الإغلاق يحتاج 3 نقاط على الأقل"
+            message = str(R.string.ed_040)
             return
         }
         remember()
         cs[ref.c] = Contour(anchors, true)
         applyContours(s, cs)
         pointSel = null
-        message = "أُغلق المسار"
+        message = str(R.string.ed_273)
     }
 
     /** Cuts the selected point open: the shape becomes a line as thick as a pen line. */
@@ -6893,12 +6902,12 @@ class Editor {
         val s = single ?: return
         val ref = activeAnchor ?: return
         if (s.nodes.size != 1) {
-            message = "المقص للأشكال ذات المسار الواحد"
+            message = str(R.string.ed_274)
             return
         }
         val open = cutAt(s.nodes[0], ref.i)
         if (open == null) {
-            message = "المسار مفتوح أصلًا"
+            message = str(R.string.ed_275)
             return
         }
         val outline = strokeOutline(contoursToPath(listOf(open), s.sharpPath.fillType))
@@ -6906,13 +6915,13 @@ class Editor {
         val ns = customShape(s.id, outline, PaintStyle.Fill, s.color, s.gradient).copy(groups = s.groups)
         shapes = shapes.map { if (it.id == s.id) ns else it }
         pointSel = null
-        message = "صار الشكل خطًّا مفتوحًا بسُمك الخط"
+        message = str(R.string.ed_276)
     }
 
     /** Eraser: keep what the stroke covers instead of removing it. */
     fun toggleEraserInvert() {
         brush.invert = !brush.invert
-        message = if (brush.invert) "عكس الممحاة: يبقى ما تمسحه فقط" else "الممحاة العادية: يُحذف ما تمسحه"
+        message = if (brush.invert) str(R.string.ed_278) else str(R.string.ed_277)
     }
 
     /** Scissors: a tap on an outline cuts the shape there (vectorcraft path.split). */
@@ -6930,12 +6939,12 @@ class Editor {
         }
         val s = target
         if (s == null) {
-            message = "المس حدّ شكل ذي مسار واحد لقصّه"
+            message = str(R.string.ed_279)
             return
         }
         val pieces = scissorsSplit(s.nodes[0], p, tol * 0.5f)
         if (pieces == null) {
-            message = "لا يُقصّ المسار عند طرفه"
+            message = str(R.string.ed_280)
             return
         }
         val fill = s.sharpPath.fillType
@@ -6949,7 +6958,7 @@ class Editor {
         shapes = shapes.flatMap { if (it.id == s.id) made else listOf(it) }
         selectedIds = made.map { it.id }
         pointSel = null
-        message = if (made.size == 1) "صار الشكل خطًّا مفتوحًا بسُمك الخط" else "انقسم الخط إلى شكلين"
+        message = if (made.size == 1) str(R.string.ed_276) else str(R.string.ed_281)
     }
 
     // ---- transform each ----
@@ -6981,7 +6990,7 @@ class Editor {
         if (ts.isEmpty() || v.size < 7) return
         val ms = transformEachMatrices(ts.map { boundsOf(it.path) }, v)
         if (ms == null) {
-            message = "التكبير لا يكون صفرًا"
+            message = str(R.string.ed_282)
             return
         }
         val copy = v[6] != 0f
@@ -7004,7 +7013,7 @@ class Editor {
         val ok = chosen.size == 2 && chosen[0].c == chosen[1].c
         val joined = if (ok) joinAdjacent(s.nodes[chosen[0].c], chosen[0].i, chosen[1].i) else null
         if (joined == null) {
-            message = "اختر نقطتين متجاورتين من المسار نفسه"
+            message = str(R.string.ed_283)
             return
         }
         remember()
@@ -7055,7 +7064,7 @@ class Editor {
         endGesture()
         val targets = selectedShapes
         if (targets.isEmpty()) {
-            message = "المس شكلًا لتحديده ثم اسحب لتحديد اتجاه التدرج"
+            message = str(R.string.ed_284)
             return
         }
         if (line == null) return
@@ -7130,7 +7139,7 @@ class Editor {
         endGesture()
         val targets = selectedShapes
         if (targets.isEmpty()) {
-            message = "المس شكلًا لتحديده ثم اسحب لقصّه"
+            message = str(R.string.ed_285)
             return
         }
         val made = HashMap<Long, List<Shape>>()
@@ -7142,7 +7151,7 @@ class Editor {
             }
         }
         if (made.isEmpty()) {
-            message = "مرّر السكين من خارج الخط إلى خارجه من الجهة الأخرى"
+            message = str(R.string.ed_286)
             return
         }
         remember()
@@ -7158,7 +7167,7 @@ class Editor {
             }
         }
         selectedIds = ids
-        message = "تم القص: حرّك أي قطعة"
+        message = str(R.string.ed_287)
     }
 
     /** One selected line cuts the other selected shapes in two along its direction. */
@@ -7167,7 +7176,7 @@ class Editor {
         val cutter = sel.singleOrNull { it.kind == ShapeKind.Line }
         val targets = sel.filter { it.kind != ShapeKind.Line }
         if (cutter == null || targets.isEmpty()) {
-            message = "اختر خطًا واحدًا مع الأشكال المراد قصها"
+            message = str(R.string.ed_288)
             return
         }
         val made = HashMap<Long, List<Shape>>()
@@ -7178,7 +7187,7 @@ class Editor {
             made[t.id] = pieces.map { customShape(next++, it, t.style, t.color, t.gradient, t.appearance) }
         }
         if (made.isEmpty()) {
-            message = "الخط لا يقطع أي شكل"
+            message = str(R.string.ed_289)
             return
         }
         remember()
@@ -7199,7 +7208,7 @@ class Editor {
         shapes = out
         selectedIds = newIds
         multiSelect = false
-        message = "تم القص: حرّك أي قطعة"
+        message = str(R.string.ed_287)
     }
 
     private fun addGenerated(path: APath) {
@@ -7213,7 +7222,7 @@ class Editor {
 
     fun addPolygon(n: Int, r: Float, cx: Float, cy: Float) {
         if (n < 3 || n > 60 || r < 1f) {
-            message = "عدد الأضلاع من 3 إلى 60 ونصف القطر 1 فأكثر"
+            message = str(R.string.ed_290)
             return
         }
         addGenerated(regularPolygon(n, r, cx, cy, null))
@@ -7221,7 +7230,7 @@ class Editor {
 
     fun addStar(n: Int, r: Float, innerPercent: Float, cx: Float, cy: Float) {
         if (n < 3 || n > 60 || r < 1f || innerPercent < 5f || innerPercent > 95f) {
-            message = "الرؤوس من 3 إلى 60، والنسبة الداخلية من 5 إلى 95"
+            message = str(R.string.ed_291)
             return
         }
         addGenerated(regularPolygon(n, r, cx, cy, innerPercent / 100f))
@@ -7230,7 +7239,7 @@ class Editor {
     /** Rectangle with optional rounding; the radius is capped at what each corner allows. */
     fun addRectangle(w: Float, h: Float, radius: Float, cx: Float, cy: Float) {
         if (w < 1f || h < 1f || radius < 0f) {
-            message = "العرض والارتفاع 1 فأكثر، ونصف قطر الزوايا 0 فأكثر"
+            message = str(R.string.ed_292)
             return
         }
         val base = customShape(nextId, rectanglePath(w, h, cx, cy), PaintStyle.Fill, SHAPE_COLOR)
@@ -7244,7 +7253,7 @@ class Editor {
 
     fun addEllipse(rx: Float, ry: Float, cx: Float, cy: Float) {
         if (rx < 1f || ry < 1f) {
-            message = "نصفا القطر 1 فأكثر"
+            message = str(R.string.ed_293)
             return
         }
         addGenerated(ellipsePath(rx, ry, cx, cy))
@@ -7254,7 +7263,7 @@ class Editor {
         if (n < 3 || n > 60 || r < 1f || depthPercent < 5f || depthPercent > 60f ||
             holePercent < 0f || holePercent > 100f - depthPercent - 5f
         ) {
-            message = "الأسنان 3 إلى 60، والعمق 5 إلى 60، والفتحة من 0 إلى أقل من (95 - العمق)"
+            message = str(R.string.ed_294)
             return
         }
         addGenerated(gearPath(n, r, depthPercent, holePercent, cx, cy))
@@ -7262,12 +7271,12 @@ class Editor {
 
     fun addCrescent(r: Float, cutPercent: Float, shiftPercent: Float, cx: Float, cy: Float) {
         if (r < 1f || cutPercent < 10f || cutPercent > 200f || shiftPercent < 0f || shiftPercent > 200f) {
-            message = "حجم القطع من 10 إلى 200، والإزاحة من 0 إلى 200"
+            message = str(R.string.ed_295)
             return
         }
         val path = crescentPath(r, cutPercent, shiftPercent, cx, cy)
         if (path == null) {
-            message = "لم يبقَ شيء: صغّر القطع أو زد الإزاحة"
+            message = str(R.string.ed_296)
             return
         }
         addGenerated(path)
@@ -7275,7 +7284,7 @@ class Editor {
 
     fun addSquircle(rx: Float, ry: Float, n: Float, cx: Float, cy: Float) {
         if (rx < 1f || ry < 1f || n < 1f || n > 20f) {
-            message = "الأبعاد 1 فأكثر، والأس من 1 إلى 20 (2 قطع ناقص، 4 سكويركل)"
+            message = str(R.string.ed_297)
             return
         }
         addGenerated(squirclePath(rx, ry, n, cx, cy))
@@ -7283,7 +7292,7 @@ class Editor {
 
     fun addFlower(n: Int, r: Float, depthPercent: Float, cx: Float, cy: Float) {
         if (n < 2 || n > 40 || r < 1f || depthPercent < 1f || depthPercent > 95f) {
-            message = "البتلات 2 إلى 40، والعمق 1 إلى 95"
+            message = str(R.string.ed_298)
             return
         }
         addGenerated(flowerPath(n, r, depthPercent, cx, cy))
@@ -7291,7 +7300,7 @@ class Editor {
 
     fun addArrow(length: Float, headWidth: Float, shaft: Float, headPercent: Float, cx: Float, cy: Float) {
         if (length < 2f || shaft < 1f || headWidth < shaft || headPercent < 5f || headPercent > 95f) {
-            message = "الطول 2 فأكثر، وعرض الرأس لا يقل عن الساق، والرأس 5 إلى 95%"
+            message = str(R.string.ed_299)
             return
         }
         addGenerated(arrowPath(length, headWidth, shaft, headPercent, cx, cy))
@@ -7299,7 +7308,7 @@ class Editor {
 
     fun addPlus(size: Float, arm: Float, cx: Float, cy: Float) {
         if (size < 2f || arm < 0.5f || arm >= size) {
-            message = "الحجم 2 فأكثر، وسمك الذراع أقل من الحجم"
+            message = str(R.string.ed_300)
             return
         }
         addGenerated(plusPath(size, arm, cx, cy))
@@ -7307,7 +7316,7 @@ class Editor {
 
     fun addSector(r: Float, innerPercent: Float, start: Float, sweep: Float, cx: Float, cy: Float) {
         if (r < 1f || innerPercent < 0f || innerPercent > 95f || sweep < 1f || sweep > 359f) {
-            message = "نصف القطر 1 فأكثر، والنسبة الداخلية 0 إلى 95، والمسح 1 إلى 359"
+            message = str(R.string.ed_301)
             return
         }
         addGenerated(sectorPath(r, innerPercent, start, sweep, cx, cy))
@@ -7321,7 +7330,7 @@ class Editor {
         if (r < 1f || turns < 0.25f || turns > 50f || divergence < 0.05f || divergence > 20f ||
             innerPercent < 0f || innerPercent > 99f || width < 1f
         ) {
-            message = "نصف القطر والسُمك 1 فأكثر، واللفات 0.25 إلى 50، والتباعد 0.05 إلى 20، والنسبة الداخلية 0 إلى 99"
+            message = str(R.string.ed_302)
             return
         }
         val line = spiralPath(cx, cy, r, turns, divergence, innerPercent, direction >= 0f)
@@ -7330,7 +7339,7 @@ class Editor {
         addGenerated(outline)
         val s = shapes.lastOrNull() ?: return
         spiralEdit = SpiralEdit(s.id, r, turns, divergence, innerPercent, width, direction >= 0f, cx, cy, 0f, s)
-        message = "اسحب المقبض: بعيدًا للتكبير، وحول المركز لتغيير اللفات"
+        message = str(R.string.ed_303)
     }
 
     /** Logo grid: touching circles, each smaller by the ratio, with guide lines, in its own locked layer (hide it before export). */
@@ -7402,7 +7411,7 @@ class Editor {
         val t = exactTarget
         val made = (t ?: exactNew())?.let { exactShape(it, v) }
         if (made == null) {
-            message = "قيم غير صالحة: الطول أو نصف القطر 0.5 فأكثر"
+            message = str(R.string.ed_304)
             return
         }
         if (t != null) {
@@ -7423,7 +7432,7 @@ class Editor {
         val r0 = v[1]
         val ratio = v[2]
         if (n < 2 || n > 12 || ratio < 1.1f || ratio > 3f || r0 < 5f) {
-            message = "عدد الدوائر 2 – 12، والنسبة 1.1 – 3، ونصف القطر 5 فأكثر"
+            message = str(R.string.ed_305)
             return
         }
         val board = boards.getOrNull(activeBoard)?.rect ?: boards[0].rect
@@ -7437,7 +7446,7 @@ class Editor {
         val made = paths.map { customShape(nextId++, it, PaintStyle.Fill, LOGO_GRID_COLOR).copy(locked = true) }
         shapes = shapes + made
         chooseLayer(back)
-        message = "شبكة الشعار في طبقة مقفلة؛ أخفِ الطبقة قبل التصدير"
+        message = str(R.string.ed_306)
     }
 
     private fun addShape(s: Shape) {
@@ -7467,7 +7476,7 @@ class Editor {
         val source = selectedShapes
         if (source.size < 2) return
         if (type == BoolOp.Split && source.size > 4) {
-            message = "التقسيم يعمل على 4 أشكال كحد أقصى"
+            message = str(R.string.ed_307)
             return
         }
         // Minus Back: the front-most selected shape minus the ones behind it.
@@ -7480,11 +7489,11 @@ class Editor {
         val nudgedBefore = nudgeCount
         val results = combinePaths(ordered.map { it.path }, effective)
         if (results == null) {
-            message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+            message = str(R.string.ed_239)
             return
         }
         if (results.isEmpty()) {
-            message = "النتيجة فارغة: تأكد من تداخل الأشكال"
+            message = str(R.string.ed_240)
             return
         }
         remember()
@@ -7511,9 +7520,9 @@ class Editor {
         multiSelect = false
         val nudged = nudgeCount != nudgedBefore
         if (type == BoolOp.Split) {
-            message = if (nudged) "تم التقسيم بعد إزاحة حافة بمقدار ضئيل: حرّك أو احذف أي قطعة" else "تم التقسيم: حرّك أو احذف أي قطعة"
+            message = if (nudged) str(R.string.ed_309) else str(R.string.ed_308)
         } else if (nudged) {
-            message = "أُزيحت حافة بمقدار ضئيل لإتمام العملية"
+            message = str(R.string.ed_310)
         }
     }
 
@@ -7522,7 +7531,7 @@ class Editor {
         val source = selectedShapes
         if (source.size < 2) return null
         if (source.any { !it.isFilled() }) {
-            message = "هذه العملية للأشكال المعبّأة فقط"
+            message = str(R.string.ed_311)
             return null
         }
         return source.sortedBy { s -> shapes.indexOfFirst { it.id == s.id } }
@@ -7543,16 +7552,16 @@ class Editor {
         val ordered = fillsBackToFront() ?: return
         val result = trimShapes(ordered)
         if (result == null) {
-            message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+            message = str(R.string.ed_239)
             return
         }
         if (!result.changed) {
-            message = "لا يوجد تداخل: لا شيء يُزال"
+            message = str(R.string.ed_312)
             return
         }
         remember()
         replaceSelection(result.shapes)
-        message = "أُزيل المخفي: كل شكل بقي بلونه"
+        message = str(R.string.ed_313)
     }
 
     /** Trims, then joins the touching pieces that have the same paint into one shape. */
@@ -7560,12 +7569,12 @@ class Editor {
         val ordered = fillsBackToFront() ?: return
         val made = mergeShapes(ordered) { nextId++ }
         if (made == null) {
-            message = "تعذّرت العملية، حرّك أحد الأشكال قليلًا وأعد المحاولة"
+            message = str(R.string.ed_239)
             return
         }
         remember()
         replaceSelection(made)
-        message = "تم دمج الأجزاء المتشابهة اللون"
+        message = str(R.string.ed_314)
     }
 
     // ---- drawing ----
@@ -7667,6 +7676,6 @@ class Editor {
         val closed = customShape(nextId++, outline, PaintStyle.Fill, SHAPE_COLOR)
         shapes = shapes.filter { it.id !in ids } + closed
         selectedIds = listOf(closed.id)
-        message = "أُغلقت الخطوط وصارت شكلًا واحدًا"
+        message = str(R.string.ed_315)
     }
 }
