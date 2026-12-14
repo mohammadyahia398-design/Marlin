@@ -1,6 +1,18 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-14 (PATCH 0.256)
+آخر تحديث: 2026-12-14 (PATCH 0.257)
+
+## PATCH 0.257 (S-18 دفعة 4ب من 3: تذييل «الشفافية %» ثابت؛ فوق 0.256 الأخضر)
+- versionName "0.257.$build". لم يُجرَّب البناء
+- مؤكد من المستخدم: 0.256 أخضر
+- المرجع: صورة `opacity slider panel footer` (Affinity): عنوان يسارًا والنسبة يمينًا، مقبض حلقة مفرغة، مسار فاتح حتى المقبض؛ والقرار المثبت (بلور بلا Material) يغلب
+- `LayersPanel.kt`: `LpOpacityFooter` أسفل قائمة تبويب الطبقات خارج التمرير: `SoftNumberField` الموجود (شريط + رقم يُكتب) داخل سطح البلور الداكن، بعنوان «الشفافية %» (`layers_opacity_pct`)؛ يعرض شفافية أول شكل محدد ويطبّقها على المحدد كله (`editor.setOpacity`)؛ خطوة تراجع واحدة لكل لمسة (قيمة حية أثناء السحب ثم تثبيت عند الرفع)؛ دون تحديد: معطّل بشفافية 40% ولا يقبل لمسًا ودلالة `disabled`
+- دلالات الشريط: `stateDescription` («N%») و`progressBarRangeInfo` و`setProgress` (بديل عن السحب لقارئ الشاشة، 19 خطوة)
+- ما قرأته (كاملًا): impeccable (`SKILL.md` و`references/design-principles.md` و`anti-patterns.md` و`templates/`)؛ لا `PRODUCT.md` ولا `DESIGN.md` في المستودع (يُقترح `init` لاحقًا)؛ `slop_detector.py` فشل بخطأ صياغة في سطر 54 (وهو للويب أصلًا، فلم يُشغَّل). UI UX Pro Max: `SKILL.md` و`quick-reference.md` كله و`data/stacks/jetpack-compose.csv` (52 قاعدة) و`app-interface.csv` و`motion.csv`؛ `search.py`: stack «semantics» و«hoist»، وux «dragging alternative» (بديل لقارئ الشاشة عن السحب: نُفِّذ) و«disabled state opacity» (التعطيل 0.38–0.5 مع دلالة: نُفِّذ 0.4)، وweb «touch target size» (48dp: الشريط 40dp، يُعالج في 4ج مع B-13)، وstyle «dark glass translucent»، و`--design-system -p Marlin` (موجّه للويب فتُجوهل)
+- ملاحظة: `nav-label-icon` (تبويبات بأيقونة واسم) يخالف قرار المستخدم (أيقونات فقط)؛ القرار يغلب
+- لم يتغير: الترويسة والصفوف؛ شكل مقبض الشريط من `SoftNumberField` كما هو (حلقة مفرغة في المرجع: يُنظر في 4ج)
+- يلزم فحص الجهاز: ارتفاع التذييل على الهاتف الضيق، تباين الأبيض على البلور، شفافية مجموعة متعددة القيم (يُعرض أول شكل)، TalkBack (الشريط بلا قيمة دلالية بعد)
+- الخطوة التالية بعد «ابدأ»: 4ج (صقل: فاصل خفيف، دلالات الشريط، 48dp)؛ كلمة الصور بعد «تم»
 
 ## PATCH 0.256 (S-18 دفعة 4أ من 3: ترويسة لوحة الطبقات؛ فوق 0.255، و0.254 أخضر مؤكد)
 - versionName "0.256.$build". لم يُجرَّب البناء

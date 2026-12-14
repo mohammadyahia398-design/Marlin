@@ -26,6 +26,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +79,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -251,6 +256,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                             LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
                         }
                         if (reference != null && !filter.active) LpReferenceRow(reference, open)
+                        LpOpacityFooter(editor)
                     }
                     PanelTab.Select -> LpSelect(editor, open, Modifier.weight(1f))
                     PanelTab.Style -> LpStyle(editor, open, Modifier.weight(1f))
@@ -356,6 +362,45 @@ private fun lpIconName(res: Int): String? = when (res) {
     LucideR.drawable.lucide_ic_lock -> "فتح القفل"
     LucideR.drawable.lucide_ic_lock_open -> "قفل"
     else -> null
+}
+
+/** The footer never scrolls: the opacity of the selected shapes as a slider with its percent. One history step per touch. */
+@Composable
+private fun LpOpacityFooter(editor: Editor) {
+    val targets = editor.selectedShapes
+    val has = targets.isNotEmpty()
+    val saved = if (has) lpOpacity(targets.first()).toFloat() else 100f
+    var live by remember { mutableStateOf<Float?>(null) }
+    val shown = Math.round(live ?: saved).toFloat()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = Dimens.pad4)
+            .alpha(if (has) 1f else 0.4f)
+            .semantics(mergeDescendants = true) {
+                // A screen reader gets the value and a non-drag way to change it.
+                stateDescription = "${shown.toInt()}%"
+                progressBarRangeInfo = ProgressBarRangeInfo(shown, 0f..100f, 19)
+                setProgress { v ->
+                    if (has) editor.setOpacity(v.coerceIn(0f, 100f))
+                    has
+                }
+                if (!has) disabled()
+            },
+    ) {
+        SoftNumberField(
+            value = fmt(shown),
+            onValueChange = { t -> parseNumber(t)?.let { live = it.coerceIn(0f, 100f) } },
+            range = 0f..100f,
+            label = { Text(stringResource(R.string.layers_opacity_pct)) },
+            onFinished = {
+                live?.let { editor.setOpacity(it) }
+                live = null
+            },
+        )
+        // Nothing selected: the footer shows but does not take touches.
+        if (!has) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+    }
 }
 
 @Composable
