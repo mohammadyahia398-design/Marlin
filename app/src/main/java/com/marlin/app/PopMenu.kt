@@ -63,7 +63,8 @@ fun PopMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, content
                             .widthIn(max = Dimens.popupMax)
                             .heightIn(max = Dimens.popupMaxHeight)
                             .shadow(Dimens.elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
-                            .background(Palette.glassDark, shape)
+                            // A menu is a window of its own with nothing to blur, so it keeps its denser fill.
+                            .background(Palette.glassDark.copy(alpha = 0.7f), shape)
                             .clip(shape)
                             .verticalScroll(rememberScrollState())
                             .padding(Dimens.pad8),

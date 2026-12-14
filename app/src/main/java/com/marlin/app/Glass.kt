@@ -66,7 +66,7 @@ fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.el
         .drawBehind {
             if (back != null) {
                 back.touch()
-                val radius = Dimens.radius.toPx()
+                val radius = Dimens.blur.toPx()
                 blurred.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
                 blurred.record {
                     translate(back.origin.x - position.x, back.origin.y - position.y) { drawLayer(back.layer) }
