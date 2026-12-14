@@ -11,14 +11,14 @@ object Dimens {
     val touch: Dp = 48.dp
 
     /** A big touch side: a bar button that must be easy to hit. */
-    val touchBig: Dp = 48.dp
+    val touchBig: Dp = 40.dp
 
     /** Narrowest project card in the projects grid: the grid fits as many columns of at least this width. */
     val cardMin: Dp = 96.dp
 
     /** Icon sizes, three only: small (chevrons, inline), standard, and large (panel header). */
     val iconSmall: Dp = 16.dp
-    val icon: Dp = 20.dp
+    val icon: Dp = 18.dp
     val iconLarge: Dp = 24.dp
 
     /** The one corner radius of bars, rows, chips, cards, tiles, thumbnails and swatches. Panels and dialogs keep their own. */
@@ -60,7 +60,7 @@ object Dimens {
     val popupMax: Dp = 280.dp
     val popupMaxHeight: Dp = 520.dp
     val menuWidth: Dp = 220.dp
-    val elevation: Dp = 12.dp
+    val elevation: Dp = 8.dp
     val fieldTall: Dp = 56.dp
 
     /** Canvas marks: line widths, dot radii and dash lengths drawn over the artboard (before dividing by the zoom). */

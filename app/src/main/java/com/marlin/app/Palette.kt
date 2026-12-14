@@ -36,7 +36,7 @@ object Palette {
     val coral = Color(0xFFD9534F)
 
     /** Glass bars: dark and light fills, translucent whites for rims and tracks, the ink track on light glass. */
-    val glassDark = Color(0x661C1826)
+    val glassDark = Color(0x991C1826)
     val glassLight = Color(0x66FFFFFF)
     val white12 = Color(0x1FFFFFFF)
     val white20 = Color(0x33FFFFFF)
