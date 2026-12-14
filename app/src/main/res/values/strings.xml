@@ -86,6 +86,8 @@
     <string name="color_recent_clear">مسح</string>
     <string name="color_recent_empty">لا ألوان أخيرة بعد؛ تظهر هنا عند «موافق»</string>
     <string name="color_add_mine">حفظ اللون الحالي في ألواني</string>
+    <string name="color_section_values">القيم والانسجام</string>
+    <string name="color_section_presets">الألوان الجاهزة</string>
     <string name="color_save">+ حفظ اللون</string>
     <string name="color_delete_saved">حذف من المحفوظة</string>
     <string name="color_gradient_angle">زاوية التدرج (0 = أفقي، 90 = عمودي)</string>

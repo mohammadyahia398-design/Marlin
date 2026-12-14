@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import com.composables.icons.lucide.R as LucideR
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -143,7 +144,6 @@ fun ColorDialog(
                     alpha = if (opacity) alpha else null,
                     onAlpha = { alpha = it },
                 )
-                ColorValues(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
                 HexField(if (mode == 0) stringResource(R.string.color_hex) else stringResource(R.string.color_hex_first), one, editing == 0, { editing = 0 }) {
                     one = it
                     editing = 0
@@ -154,27 +154,22 @@ fun ColorDialog(
                         editing = 1
                     }
                 }
-                GamutRow(
-                    if (editing == 1 && mode != 0) c2 else c1,
-                    { if (editing == 1 && mode != 0) two = hexOf(it) else one = hexOf(it) },
-                )
-                HarmonyRow(
-                    if (editing == 1 && mode != 0) c2 else c1,
-                    { if (editing == 1 && mode != 0) two = hexOf(it) else one = hexOf(it) },
-                    { list ->
-                        saved = (saved + list.filter { it !in saved }).takeLast(40)
-                        Swatches.save(ctx, saved)
-                    },
-                )
                 if (mode != 0) MidStopsEditor(mids)
+                if (mode == 1) {
+                    SoftField(
+                        value = angle,
+                        onValueChange = { angle = it.take(5) },
+                        label = { Text(stringResource(R.string.color_gradient_angle)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                    )
+                }
                 val activeHex = (if (editing == 1 && mode != 0) two else one).uppercase()
+                val current = if (editing == 1 && mode != 0) c2 else c1
+                // Recent and mine sit right under the hex; the numbers, harmony and ready colors follow.
                 val recentWhy = stringResource(R.string.color_recent_empty)
-                Row(
-                    Modifier.fillMaxWidth().padding(top = Dimens.pad8),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.color_recent), fontSize = Dimens.textBody)
+                SectionHeader(stringResource(R.string.color_recent)) {
                     val clearOn = recent.isNotEmpty()
                     SoftButton(
                         modifier = Modifier.semantics { if (!clearOn) stateDescription = recentWhy },
@@ -194,45 +189,7 @@ fun ColorDialog(
                         }
                     }
                 }
-                for (row in SwatchRows) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        for (c in row) {
-                            Box(
-                                Modifier
-                                    .size(Dimens.touch)
-                                    .clip(SquircleShape())
-                                    .background(Color(c))
-                                    .border(Dimens.hairline, Palette.gray400, SquircleShape())
-                                    .swatchTap(c, hexOf(c) == activeHex) { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
-                            )
-                        }
-                    }
-                }
-                val current = if (editing == 1 && mode != 0) c2 else c1
-                if (current != null) {
-                    val shown = Color(current)
-                    Text(
-                        stringResource(
-                            R.string.color_contrast,
-                            String.format(Locale.US, "%.1f", contrastRatio(shown, Palette.white)),
-                            String.format(Locale.US, "%.1f", contrastRatio(shown, Palette.black)),
-                        ),
-                        fontSize = Dimens.textBody,
-                        modifier = Modifier.padding(top = Dimens.pad8),
-                    )
-                }
-                picture?.let { image ->
-                    SoftButton(
-                        onClick = {
-                            saved = (saved + mainColors(image).filter { it !in saved }).takeLast(40)
-                            Swatches.save(ctx, saved)
-                        },
-                    ) { Text(stringResource(R.string.color_from_picture)) }
-                }
-                Text(stringResource(R.string.color_my_colors), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
+                SectionHeader(stringResource(R.string.color_my_colors))
                 val saveWhy = if (current == null) stringResource(R.string.color_save_need) else stringResource(R.string.color_save_exists)
                 val saveOn = current != null && !saved.contains(current)
                 ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
@@ -260,15 +217,57 @@ fun ColorDialog(
                         },
                     ) { Text(stringResource(R.string.color_delete_saved)) }
                 }
-                if (mode == 1) {
-                    SoftField(
-                        value = angle,
-                        onValueChange = { angle = it.take(5) },
-                        label = { Text(stringResource(R.string.color_gradient_angle)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                picture?.let { image ->
+                    SoftButton(
+                        onClick = {
+                            saved = (saved + mainColors(image).filter { it !in saved }).takeLast(40)
+                            Swatches.save(ctx, saved)
+                        },
+                    ) { Text(stringResource(R.string.color_from_picture)) }
+                }
+                SectionHeader(stringResource(R.string.color_section_values))
+                ColorValues(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
+                GamutRow(
+                    if (editing == 1 && mode != 0) c2 else c1,
+                    { if (editing == 1 && mode != 0) two = hexOf(it) else one = hexOf(it) },
+                )
+                HarmonyRow(
+                    if (editing == 1 && mode != 0) c2 else c1,
+                    { if (editing == 1 && mode != 0) two = hexOf(it) else one = hexOf(it) },
+                    { list ->
+                        saved = (saved + list.filter { it !in saved }).takeLast(40)
+                        Swatches.save(ctx, saved)
+                    },
+                )
+                if (current != null) {
+                    val shown = Color(current)
+                    Text(
+                        stringResource(
+                            R.string.color_contrast,
+                            String.format(Locale.US, "%.1f", contrastRatio(shown, Palette.white)),
+                            String.format(Locale.US, "%.1f", contrastRatio(shown, Palette.black)),
+                        ),
+                        fontSize = Dimens.textBody,
+                        modifier = Modifier.padding(top = Dimens.pad8),
                     )
+                }
+                SectionHeader(stringResource(R.string.color_section_presets))
+                for (row in SwatchRows) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        for (c in row) {
+                            Box(
+                                Modifier
+                                    .size(Dimens.touch)
+                                    .clip(SquircleShape())
+                                    .background(Color(c))
+                                    .border(Dimens.hairline, Palette.gray400, SquircleShape())
+                                    .swatchTap(c, hexOf(c) == activeHex) { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -389,5 +388,20 @@ private fun AddTile(enabled: Boolean, why: String, name: String, onAdd: () -> Un
             colorFilter = ColorFilter.tint(ink),
             modifier = Modifier.size(Dimens.iconLarge),
         )
+    }
+}
+
+/** A group title in the color panel: a hairline above it, the name as a heading for the reader, and an optional action at the end. */
+@Composable
+private fun SectionHeader(title: String, trailing: (@Composable () -> Unit)? = null) {
+    val dark = LocalSoftDark.current
+    Box(Modifier.fillMaxWidth().padding(top = Dimens.pad8).height(Dimens.hairline).background(if (dark) Palette.white20 else Palette.inkTrack))
+    Row(
+        Modifier.fillMaxWidth().padding(top = Dimens.pad8),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, fontSize = Dimens.textBody, modifier = Modifier.semantics { heading() })
+        trailing?.invoke()
     }
 }
