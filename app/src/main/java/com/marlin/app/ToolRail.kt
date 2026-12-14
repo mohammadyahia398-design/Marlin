@@ -64,7 +64,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         Column(
             Modifier.width(railWidth()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Dimens.pad4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
         AddButton(open)
         Column(
@@ -76,7 +76,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = Dimens.pad4),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Dimens.pad4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
             RailGroup(
                 editor, RailIcon.Select, "تحديد",

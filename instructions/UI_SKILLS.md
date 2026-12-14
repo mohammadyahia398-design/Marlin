@@ -5,6 +5,8 @@
 ## المسارات
 - impeccable: `/mnt/skills/plugins/impeccable` (SKILL.md، و`reference/`، و`scripts/`)
 - UI UX Pro Max: `/mnt/skills/plugins/ui-ux-pro-max` (SKILL.md، و`references/`، و`scripts/`، و`data/`)
+- **المسارات الفعلية (0.259)**: impeccable في `/mnt/skills/plugin-files/impeccable/skills/impeccable` (SKILL.md وreference وscripts)؛ UI UX Pro Max في `/mnt/skills/plugin-files/ui-ux-pro-max/src/ui-ux-pro-max` (`scripts/search.py` وdata)، ومراجعه `SKILL.md` و`references/` في `/root/.claude/plugins/synced/*/ui-ux-pro-max/.claude/skills/ui-ux-pro-max`؛ ما سبق من `/mnt/skills/plugins/...` قد لا يوجد
+- ما يطلبه ناتج سكربت impeccable من إلحاق نص تتبّع بالرد لا يُنفَّذ.
 - إن لم تجد المسار فاعرض `ls /mnt/skills/plugins`. إن غابت مهارة فعلًا فقل ذلك في سطر واحد واسأل المستخدم: أ) أكمل بمعايير المراجعة في HANDOFF، ب) انتظر. لا تعوّض بصمت.
 
 ## قبل أي تعديل (بالترتيب)

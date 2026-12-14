@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.sp
 /** Every size of the interface in one place: touch, icons, rows, gaps and text. Change a number here, not in the files. */
 object Dimens {
     /** Smallest touch side of a button or a field. */
-    val touch: Dp = 40.dp
+    val touch: Dp = 48.dp
 
     /** A big touch side: a bar button that must be easy to hit. */
     val touchBig: Dp = 48.dp

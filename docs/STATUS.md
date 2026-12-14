@@ -1,6 +1,18 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-14 (PATCH 0.258)
+آخر تحديث: 2026-12-14 (PATCH 0.259)
+
+## PATCH 0.259 (B-13: أهداف لمس 48dp في الأشرطة وعمود الأدوات؛ فوق 0.258 الأخضر)
+- versionName "0.259.$build". لم يُجرَّب البناء
+- مؤكد من المستخدم: 0.258 أخضر
+- المرجع: صورتان (Procreate Pocket على جهاز لوحي: أشرطة عائمة داكنة منفصلة عن اللوحة: عمود أدوات يسار، شريط علوي، شريط سياقي سفلي، لوحة يمين، ولوحة أرقام عائمة)؛ القرار المثبت (بلور بلا Material) يغلب
+- `Dimens.touch` من 40 إلى 48dp: كل أزرار `IconTap` وصفوف `PopMenu` وحقول `SoftUi` وألواح الألوان والمنزلقات الجانبية صارت 48dp بحد أدنى (أُغلق B-13 في الأشرطة)؛ `touchNarrow` بقي 40
+- `ToolRail.kt`: الفراغ الرأسي بين أزرار العمود ومجموعاته من `pad4` إلى `pad8` (8dp بين الأهداف)، والعمود أعرض تلقائيًا (`railWidth()` = `touch`)
+- `instructions/REPLY_STYLE.md` (جديد): لا كلام زائد، المضمون فقط في 50 كلمة أو أقل إلا إن طلب المستخدم؛ أُدرج في الفهرس وفي `NEW_CHAT.md`؛ ومسارات المهارتين الفعلية في `UI_SKILLS.md`
+- ما قرأته: impeccable (`SKILL.md` و`android.md` و`operate.md` و`mode-operate.md` و`craft-floor.md` و`layout.md` و`adapt.native.md`؛ لا `PRODUCT.md`) وUI UX Pro Max (`SKILL.md` و`quick-reference.md` و`pro-rules.md`)؛ `search.py`: ux «touch target size spacing» (48dp وفراغ 8dp)، وweb «icon button toolbar touch» (فراغ 8dp وأسماء للأزرار)، وstyle «dark glass floating toolbar» (بلور بشفافية 15-30%)، وstack jetpack-compose «touch target» بلا نتيجة مؤكدة
+- لم يتغير: `touchBig` وأحجام الأيقونات وألوان البلور
+- يلزم فحص الجهاز: ضيق عمود الأدوات والشريط العلوي على الهاتف الضيق (الأزرار أكبر بـ8dp)، تمرير العمود، Accessibility Scanner وTalkBack
+- الخطوة التالية بعد «تم»: S-16 وS-20 على الجهاز، ثم S-03
 
 ## PATCH 0.258 (S-18 دفعة 4ج من 3: صقل لوحة الطبقات؛ فوق 0.257 الأخضر؛ بها تنتهي S-18)
 - versionName "0.258.$build". لم يُجرَّب البناء
