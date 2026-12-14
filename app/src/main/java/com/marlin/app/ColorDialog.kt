@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -67,22 +69,27 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
     var saved by remember { mutableStateOf(Swatches.load(ctx)) }
     val picture = LocalPicture.current
 
+    CompositionLocalProvider(LocalSoftFloating provides true) {
     SoftDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.color_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 extra?.invoke()
-                modes.forEachIndexed { i, label ->
-                    Row(
-                        Modifier.fillMaxWidth().selectable(selected = mode == i, role = Role.RadioButton) {
-                            mode = i
-                            if (i == 0) editing = 0
-                        },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SoftRadio(selected = mode == i, onClick = null, modifier = Modifier.padding(Dimens.pad8))
-                        Text(label)
+                // The three kinds as tabs of one row, each 48dp tall.
+                Row(Modifier.fillMaxWidth().padding(bottom = Dimens.pad8), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                    modes.forEachIndexed { i, label ->
+                        SoftChip(
+                            selected = mode == i,
+                            onClick = {
+                                mode = i
+                                if (i == 0) editing = 0
+                            },
+                            label = {
+                                Box(Modifier.fillMaxWidth().heightIn(min = Dimens.thumb), contentAlignment = Alignment.Center) { Text(label, maxLines = 1) }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
                 if (valid) {
@@ -235,6 +242,7 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
         },
         dismissButton = { SoftButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
     )
+    }
 }
 
 @Composable

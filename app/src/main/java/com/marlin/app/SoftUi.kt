@@ -91,6 +91,9 @@ val LocalSoftPrimary = compositionLocalOf { false }
 /** True inside a dialog's sheet: the soft parts turn light on dark. */
 val LocalSoftDark = compositionLocalOf { false }
 
+/** True when the next [SoftDialog] is a floating panel: rounded on every corner, beside the tool column, canvas undimmed. */
+val LocalSoftFloating = compositionLocalOf { false }
+
 /**
  * Marlin's own dialog: a dark sheet that rises from the bottom, so the canvas above it stays in view.
  * Same slots as the platform dialog, so a call site only changes its name.
@@ -105,6 +108,7 @@ fun SoftDialog(
     text: @Composable (() -> Unit)? = null,
 ) {
     val direction = LocalLayoutDirection.current
+    val floating = LocalSoftFloating.current
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -112,7 +116,7 @@ fun SoftDialog(
         CompositionLocalProvider(LocalLayoutDirection provides direction) {
             val window = (LocalView.current.parent as? DialogWindowProvider)?.window
             SideEffect {
-                window?.setDimAmount(Dimens.sheetDim)
+                window?.setDimAmount(if (floating) 0f else Dimens.sheetDim)
                 window?.setGravity(Gravity.BOTTOM)
                 window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             }
@@ -123,17 +127,19 @@ fun SoftDialog(
                 enterSpring(),
                 label = "sheet-rise",
             )
-            val shape = RoundedCornerShape(topStart = Dimens.radiusDialog, topEnd = Dimens.radiusDialog)
+            val shape = if (floating) RoundedCornerShape(Dimens.radiusPanel) else RoundedCornerShape(topStart = Dimens.radiusDialog, topEnd = Dimens.radiusDialog)
             BoxWithConstraints(
                 Modifier
                     .fillMaxSize()
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismissRequest() },
-                contentAlignment = Alignment.BottomCenter,
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismissRequest() }
+                    // A floating panel leaves the tool column in sight and keeps a gap from the screen edge.
+                    .then(if (floating) Modifier.padding(start = Dimens.touch + Dimens.pad8, end = Dimens.pad8, bottom = Dimens.pad8) else Modifier),
+                contentAlignment = if (floating) Alignment.BottomStart else Alignment.BottomCenter,
             ) {
                 val most = maxHeight * Dimens.sheetHeight
                 Column(
                     modifier
-                        .widthIn(max = Dimens.dialogMax)
+                        .widthIn(max = if (floating) Dimens.panelWidth else Dimens.dialogMax)
                         .fillMaxWidth()
                         .heightIn(max = most)
                         .graphicsLayer {
@@ -147,7 +153,7 @@ fun SoftDialog(
                 ) {
                     // The grip: a short pale bar on top, so the sheet reads as one that rose from below.
                     Box(Modifier.fillMaxWidth().padding(vertical = Dimens.pad8), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(width = Dimens.touch, height = Dimens.pad4).background(Palette.white40, CircleShape))
+                        if (!floating) Box(Modifier.size(width = Dimens.touch, height = Dimens.pad4).background(Palette.white40, CircleShape))
                     }
                     CompositionLocalProvider(
                         LocalSoftDark provides true,
