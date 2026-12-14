@@ -39,6 +39,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,6 +137,16 @@ fun ColorDialog(
                     onAlpha = { alpha = it },
                 )
                 ColorValues(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
+                HexField(if (mode == 0) stringResource(R.string.color_hex) else stringResource(R.string.color_hex_first), one, editing == 0, { editing = 0 }) {
+                    one = it
+                    editing = 0
+                }
+                if (mode != 0) {
+                    HexField(stringResource(R.string.color_hex_second), two, editing == 1, { editing = 1 }) {
+                        two = it
+                        editing = 1
+                    }
+                }
                 GamutRow(
                     if (editing == 1 && mode != 0) c2 else c1,
                     { if (editing == 1 && mode != 0) two = hexOf(it) else one = hexOf(it) },
@@ -143,17 +159,7 @@ fun ColorDialog(
                         Swatches.save(ctx, saved)
                     },
                 )
-                HexField(if (mode == 0) stringResource(R.string.color_hex) else stringResource(R.string.color_hex_first), one, editing == 0, { editing = 0 }) {
-                    one = it
-                    editing = 0
-                }
-                if (mode != 0) {
-                    HexField(stringResource(R.string.color_hex_second), two, editing == 1, { editing = 1 }) {
-                        two = it
-                        editing = 1
-                    }
-                    MidStopsEditor(mids)
-                }
+                if (mode != 0) MidStopsEditor(mids)
                 val activeHex = (if (editing == 1 && mode != 0) two else one).uppercase()
                 for (row in SwatchRows) {
                     Row(
@@ -265,17 +271,61 @@ fun ColorDialog(
     }
 }
 
+/**
+ * The hex under the color values: a fixed "#" and six digits. Pasting "#ff00aa", "ff 00 aa" or
+ * "F0A" works; the error shows only after the field is left, the digits stay, and the reason sits under it.
+ */
 @Composable
 private fun HexField(label: String, value: String, active: Boolean, onPick: () -> Unit, onChange: (String) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SoftRadio(selected = active, onClick = onPick)
-        SoftField(
-            value = value,
-            onValueChange = { onChange(it.take(7)) },
-            label = { Text(label) },
-            singleLine = true,
-            isError = parseHex(value) == null,
-            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-        )
+    var text by remember { mutableStateOf(value.removePrefix("#").uppercase()) }
+    var focused by remember { mutableStateOf(false) }
+    var left by remember { mutableStateOf(false) }
+    // A color changed elsewhere (picker, swatch) refills the digits; digits that already mean this color stay.
+    LaunchedEffect(value) {
+        val typed = parseHex(text)
+        if (typed == null || hexOf(typed) != value.uppercase()) text = value.removePrefix("#").uppercase()
+    }
+    val bad = left && !focused && parseHex(text) == null
+    val why = stringResource(R.string.color_hex_bad)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = Dimens.pad4)
+            .onFocusChanged {
+                if (focused && !it.hasFocus) left = true
+                focused = it.hasFocus
+            },
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.height(Dimens.touch), contentAlignment = Alignment.Center) { SoftRadio(selected = active, onClick = onPick) }
+            Box(Modifier.height(Dimens.touch).padding(horizontal = Dimens.pad8).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+                Text("#", fontSize = Dimens.textBody, color = Soft.inkNow.copy(alpha = 0.6f))
+            }
+            SoftField(
+                value = text,
+                onValueChange = { raw ->
+                    val digits = raw.filter { it in "0123456789abcdefABCDEF" }.uppercase().take(6)
+                    text = digits
+                    parseHex(digits)?.let { onChange(hexOf(it)) }
+                },
+                label = { Text(label) },
+                singleLine = true,
+                isError = bad,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    keyboardType = KeyboardType.Ascii,
+                    imeAction = ImeAction.Done,
+                ),
+                modifier = Modifier.weight(1f).semantics { if (bad) error(why) },
+            )
+        }
+        if (bad) {
+            Text(
+                why,
+                fontSize = Dimens.textRead,
+                color = Soft.danger,
+                modifier = Modifier.padding(start = Dimens.touch + Dimens.pad8, top = Dimens.pad4),
+            )
+        }
     }
 }

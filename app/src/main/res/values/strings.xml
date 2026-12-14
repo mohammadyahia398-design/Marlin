@@ -80,6 +80,7 @@
     <string name="color_hex">رمز اللون HEX</string>
     <string name="color_hex_first">اللون الأول HEX</string>
     <string name="color_hex_second">اللون الثاني HEX</string>
+    <string name="color_hex_bad">غير صالح: 6 خانات من 0-9 وA-F؛ يبقى اللون السابق</string>
     <string name="color_my_colors">ألواني</string>
     <string name="color_save">+ حفظ اللون</string>
     <string name="color_delete_saved">حذف من المحفوظة</string>
