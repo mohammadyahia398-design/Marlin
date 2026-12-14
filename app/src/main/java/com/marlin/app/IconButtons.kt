@@ -104,7 +104,8 @@ fun IconTap(
     val shape: Shape = if (icon != null) (if (active) CircleShape else SquircleShape(4.0)) else RoundedCornerShape(Dimens.radius)
     val fill: Brush = when {
         active -> SolidColor(Palette.activeDisc(onDark))
-        outlined -> SolidColor(if (onDark) Palette.white12 else Soft.tint)
+        // On glass an icon button wears no plate of its own; a text button keeps one so it still reads as a button.
+        outlined -> SolidColor(if (onDark) (if (icon == null) Palette.white12 else Color.Transparent) else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
     val base = tint ?: if (onDark) Palette.white else Soft.ink

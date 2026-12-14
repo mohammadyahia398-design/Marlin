@@ -79,20 +79,20 @@ internal fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry
     }
 }
 
-/** The one row of a bar: a single line that scrolls sideways when its buttons do not fit. */
+/** The one row of a bar: a glass capsule that hugs its buttons, centered, and scrolls sideways when they do not fit. */
 @Composable
 internal fun ActionRow(content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(Dimens.radiusPanel)
     OnDark {
-        ScrollRow(
-            Modifier
-                .fillMaxWidth()
-                .padding(Dimens.pad4)
-                .glass(shape)
-                .padding(Dimens.pad4),
-            gap = Dimens.pad4,
-            align = Alignment.Center,
-        ) { content() }
+        Box(Modifier.fillMaxWidth().padding(Dimens.pad4), contentAlignment = Alignment.Center) {
+            ScrollRow(
+                Modifier
+                    .glass(shape)
+                    .padding(Dimens.pad4),
+                gap = Dimens.pad8,
+                align = Alignment.Center,
+            ) { content() }
+        }
     }
 }
 
