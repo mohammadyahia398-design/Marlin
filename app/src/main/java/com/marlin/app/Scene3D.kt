@@ -829,7 +829,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                 color = if (face) faceColor else sideColor,
                 gradient = if (face) faceGrad else sideGrad,
             ),
-            onOk = { color, gradient ->
+            onOk = { color, gradient, _ ->
                 if (face) {
                     faceColor = color
                     faceGrad = gradient
@@ -840,6 +840,7 @@ fun Scene3DDialog(editor: Editor, onClose: () -> Unit) {
                 pick = 0
             },
             onCancel = { pick = 0 },
+            opacity = false,
         )
     }
 }

@@ -268,6 +268,8 @@
     <string name="picker_brightness">السطوع</string>
     <string name="picker_saturation">التشبع</string>
     <string name="picker_hue">الصبغة</string>
+    <string name="picker_board">لوح</string>
+    <string name="picker_opacity">الشفافية</string>
     <string name="picker_less">تقليل %1$s</string>
     <string name="picker_more">زيادة %1$s</string>
     <string name="newlook_title">الشكل الجديد</string>

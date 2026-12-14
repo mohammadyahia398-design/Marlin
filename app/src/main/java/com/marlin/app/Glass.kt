@@ -1,6 +1,6 @@
 package com.marlin.app
 
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * What the glass bars blur: the canvas as last drawn and where it sits in the window.
+ * What the glass bars blur: the canvas as last drawn and where it sits on the screen (a dialog is a window of its own).
  * [watch] reads the view state, so a bar redraws when the canvas under it moves.
  */
 class Backdrop(val layer: GraphicsLayer, private val watch: () -> Unit) {
@@ -45,7 +45,7 @@ val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /** Records the content over [color] into [back], then draws it as usual. */
 fun Modifier.backdropSource(back: Backdrop, color: Color): Modifier =
-    this.onGloballyPositioned { back.origin = it.positionInWindow() }
+    this.onGloballyPositioned { back.origin = it.positionOnScreen() }
         .drawWithContent {
             back.layer.record {
                 drawRect(color)
@@ -63,7 +63,7 @@ fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.el
     val fill = if (dark) Palette.glassDark else Palette.glassLight
     return this.shadow(elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
         .clip(shape)
-        .onGloballyPositioned { position = it.positionInWindow() }
+        .onGloballyPositioned { position = it.positionOnScreen() }
         .drawBehind {
             if (back != null) {
                 back.touch()

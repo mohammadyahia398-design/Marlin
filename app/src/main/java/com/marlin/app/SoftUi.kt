@@ -146,8 +146,10 @@ fun SoftDialog(
                             translationY = (1f - rise) * size.height
                             alpha = rise.coerceIn(0f, 1f)
                         }
-                        .clip(shape)
-                        .background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape)
+                        .then(
+                            // The floating panel is glass: the canvas behind it shows blurred.
+                            if (floating) Modifier.glass(shape) else Modifier.clip(shape).background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape),
+                        )
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                         .padding(start = Dimens.pad16, end = Dimens.pad16, bottom = Dimens.pad16),
                 ) {

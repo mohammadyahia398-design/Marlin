@@ -59,7 +59,7 @@ import kotlin.math.sin
 /** TalkBack steps of 5% on the bars. */
 private const val BAR_STEPS = 19
 
-private val PickerKinds = listOf(R.string.picker_circle, R.string.picker_square, R.string.picker_triangle)
+private val PickerKinds = listOf(R.string.picker_circle, R.string.picker_square, R.string.picker_triangle, R.string.picker_board)
 
 private fun hsvLong(h: Float, s: Float, v: Float): Long =
     android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)).toLong() and 0xFFFFFFFFL
@@ -189,10 +189,17 @@ private fun hueColors(): List<Color> = List(7) { Color.hsv(it * 60f, 1f, 1f) }
  * Picks a color by touch inside a hue ring, in one of three shapes: a disc or a square turned 45 degrees
  * (saturation across, brightness up) or a triangle that turns with the hue. The bars step the hue, and for
  * the disc also saturation and brightness; each has a − and a + button for fine steps.
- * [hex] is the color now; [onPick] gets each new "#RRGGBB".
+ * A fourth shape is a plain board. [hex] is the color now; [onPick] gets each new "#RRGGBB".
+ * With [alpha] set (0 clear to 1 solid) an opacity bar follows and [onAlpha] gets its changes.
  */
 @Composable
-fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+fun ColorPicker(
+    hex: String,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    alpha: Float? = null,
+    onAlpha: (Float) -> Unit = {},
+) {
     var kind by remember { mutableIntStateOf(0) }
     var h by remember { mutableFloatStateOf(0f) }
     var s by remember { mutableFloatStateOf(1f) }
@@ -277,7 +284,9 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
             }
         }
         Box(Modifier.fillMaxWidth().padding(vertical = Dimens.pad8), contentAlignment = Alignment.Center) {
-            Canvas(
+            if (kind == 3) {
+                Board(h, s, v, areaName, hex) { ns, nv -> set(ns = ns, nv = nv) }
+            } else Canvas(
                 Modifier
                     .size(Dimens.pickerSize)
                     .semantics {
@@ -351,21 +360,78 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                 }
             }
         }
-        Text(stringResource(R.string.picker_hue), fontSize = Dimens.textRead)
-        BarSlider(stringResource(R.string.picker_hue), h / 360f, hueColors(), 1f / 360f) { set(nh = it * 360f) }
+        BarSlider(stringResource(R.string.picker_hue), h / 360f, hueColors(), 1f / 360f, degrees = true) { set(nh = it * 360f) }
         if (kind == 0) {
-            Text(stringResource(R.string.picker_saturation), fontSize = Dimens.textRead)
             BarSlider(stringResource(R.string.picker_saturation), s, listOf(Palette.white, Color.hsv(h, 1f, 1f))) { set(ns = it) }
-            Text(stringResource(R.string.picker_brightness), fontSize = Dimens.textRead)
             BarSlider(stringResource(R.string.picker_brightness), v, listOf(Palette.black, Color.hsv(h, s, 1f))) { set(nv = it) }
+        }
+        if (alpha != null) {
+            val solid = Color.hsv(h, s, v)
+            BarSlider(stringResource(R.string.picker_opacity), alpha, listOf(solid.copy(alpha = 0f), solid), checked = true, onChange = onAlpha)
         }
     }
 }
 
+/** The plain board: saturation across, brightness up. */
 @Composable
-private fun BarSlider(name: String, t: Float, colors: List<Color>, step: Float = 0.01f, onChange: (Float) -> Unit) {
+private fun Board(h: Float, s: Float, v: Float, name: String, hex: String, onPick: (Float, Float) -> Unit) {
+    val pick by rememberUpdatedState(onPick)
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(Dimens.pickerSize * 0.66f)
+            .semantics {
+                contentDescription = name
+                stateDescription = hex
+            }
+            .pointerInput(Unit) {
+                detectTapGestures { p -> pick((p.x / size.width).coerceIn(0f, 1f), (1f - p.y / size.height).coerceIn(0f, 1f)) }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures { c, _ ->
+                    c.consume()
+                    pick((c.position.x / size.width).coerceIn(0f, 1f), (1f - c.position.y / size.height).coerceIn(0f, 1f))
+                }
+            },
+    ) {
+        val corner = androidx.compose.ui.geometry.CornerRadius(Dimens.pad8.toPx())
+        drawRoundRect(Brush.horizontalGradient(listOf(Palette.white, Color.hsv(h, 1f, 1f))), cornerRadius = corner)
+        drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, Palette.black)), cornerRadius = corner)
+        marker(Offset(s * size.width, (1f - v) * size.height))
+    }
+}
+
+/** Grey and white squares under a see-through color. */
+fun DrawScope.checker(top: Float, height: Float) {
+    val cell = Dimens.pad4.toPx()
+    drawRect(Palette.white, Offset(0f, top), Size(size.width, height))
+    var row = 0
+    while (row * cell < height) {
+        var x = (row % 2) * cell
+        while (x < size.width) {
+            drawRect(Palette.gray400, Offset(x, top + row * cell), Size(minOf(cell, size.width - x), minOf(cell, height - row * cell)))
+            x += 2f * cell
+        }
+        row++
+    }
+}
+
+@Composable
+private fun BarSlider(
+    name: String,
+    t: Float,
+    colors: List<Color>,
+    step: Float = 0.01f,
+    degrees: Boolean = false,
+    checked: Boolean = false,
+    onChange: (Float) -> Unit,
+) {
     val change by rememberUpdatedState(onChange)
-    val shown = Math.round(t.coerceIn(0f, 1f) * 100f).toString() + "%"
+    val shown = if (degrees) Math.round(t.coerceIn(0f, 1f) * 360f).toString() + "°" else Math.round(t.coerceIn(0f, 1f) * 100f).toString() + "%"
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(name, fontSize = Dimens.textRead)
+        Text(shown, fontSize = Dimens.textRead)
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconTap(
             LucideR.drawable.lucide_ic_minus,
@@ -398,6 +464,7 @@ private fun BarSlider(name: String, t: Float, colors: List<Color>, step: Float =
         ) {
             val bar = Dimens.pad8.toPx()
             val top = (size.height - bar) / 2f
+            if (checked) checker(top, bar)
             drawRoundRect(
                 Brush.horizontalGradient(colors),
                 topLeft = Offset(0f, top),

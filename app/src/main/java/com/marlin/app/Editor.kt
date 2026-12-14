@@ -3941,25 +3941,25 @@ class Editor {
         }
     }
 
-    fun paintSelected(color: Long, gradient: Gradient?) {
+    fun paintSelected(color: Long, gradient: Gradient?, alpha: Long? = null) {
         val ids = selectedIds
         if (ids.isEmpty()) return
         remember()
-        // A new color keeps the opacity each shape already has.
+        // A new color keeps the opacity each shape already has, unless [alpha] sets one.
         fun keep(c: Long, alpha: Long): Long = (c and 0x00FFFFFFL) or (alpha shl 24)
         shapes = shapes.map { s ->
             if (s.id !in ids) {
                 s
             } else {
-                val a = (s.color shr 24) and 0xFFL
+                val a = alpha ?: ((s.color shr 24) and 0xFFL)
                 val g = gradient?.mapColors { c -> keep(c, a) }
                 // A shape with its own layers keeps them: the first fill and the first border take the color
                 // (each keeps its own opacity); widths, positions and the other layers stay.
                 val ap = s.appearance
                 val next = ap?.let { old ->
                     Appearance(
-                        old.fills.mapIndexed { i, f -> if (i == 0) f.copy(color = keep(color, (f.color shr 24) and 0xFFL), gradient = g) else f },
-                        old.borders.mapIndexed { i, b -> if (i == 0) b.copy(color = keep(color, (b.color shr 24) and 0xFFL), gradient = g) else b },
+                        old.fills.mapIndexed { i, f -> if (i == 0) f.copy(color = keep(color, alpha ?: ((f.color shr 24) and 0xFFL)), gradient = g) else f },
+                        old.borders.mapIndexed { i, b -> if (i == 0) b.copy(color = keep(color, alpha ?: ((b.color shr 24) and 0xFFL)), gradient = g) else b },
                     )
                 }
                 s.copy(
@@ -3972,7 +3972,7 @@ class Editor {
     }
 
     /** Which layer of the selected shapes the color dialog changes: the first border or the first fill. */
-    fun paintLayer(color: Long, border: Boolean, width: Float? = null) {
+    fun paintLayer(color: Long, border: Boolean, width: Float? = null, alpha: Long? = null) {
         val ids = selectedIds
         if (ids.isEmpty()) return
         remember()
@@ -3981,7 +3981,8 @@ class Editor {
                 s
             } else {
                 val ap = s.appearanceOrDefault()
-                val a = (color shr 24) and 0xFFL
+                val old = if (border) ap.borders.firstOrNull()?.color else ap.fills.firstOrNull()?.color
+                val a = alpha ?: (((old ?: color) shr 24) and 0xFFL)
                 val c = (color and 0x00FFFFFFL) or (a shl 24)
                 val next = if (border) {
                     val first = ap.borders.firstOrNull()

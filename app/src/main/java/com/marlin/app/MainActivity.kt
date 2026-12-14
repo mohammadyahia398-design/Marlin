@@ -825,9 +825,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 if (first != null) {
                     ColorDialog(
                         first = first,
-                        onOk = { color, gradient ->
+                        onOk = { color, gradient, alpha ->
                             dialog = null
-                            editor.paintSelected(color, gradient)
+                            editor.paintSelected(color, gradient, alpha)
                         },
                         onCancel = { dialog = null },
                     )
@@ -835,9 +835,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     // Nothing selected: the color is the one new shapes get (a gradient is not kept).
                     ColorDialog(
                         first = Shape(0L, ShapeKind.Square, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset.Zero),
-                        onOk = { color, _ ->
+                        onOk = { color, _, alpha ->
                             dialog = null
-                            UiPrefs.keepShapeColor(color)
+                            UiPrefs.keepShapeColor(if (alpha == null) color else (color and 0x00FFFFFFL) or (alpha shl 24))
                             editor.message = "لون الأشكال الجديدة"
                         },
                         onCancel = { dialog = null },

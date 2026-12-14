@@ -55,11 +55,11 @@ fun LayerColorDialog(editor: Editor, border: Boolean, onDone: () -> Unit) {
         var widthText by remember { mutableStateOf(fmt(startWidth)) }
         ColorDialog(
             first = first.copy(color = editor.layerColor(border) ?: first.color, gradient = null),
-            onOk = { color, _ ->
+            onOk = { color, _, alpha ->
                 onDone()
                 val typed = parseNumber(widthText)
                 val changed = if (border && typed != null && widthText != fmt(startWidth)) typed.coerceIn(0.5f, 200f) else null
-                editor.paintLayer(color, border, changed)
+                editor.paintLayer(color, border, changed, alpha)
             },
             onCancel = onDone,
             extra = {

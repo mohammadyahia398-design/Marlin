@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -49,8 +51,16 @@ private val SwatchRows: List<List<Long>> = listOf(
 )
 
 @Composable
-fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> Unit, extra: (@Composable () -> Unit)? = null) {
+fun ColorDialog(
+    first: Shape,
+    onOk: (Long, Gradient?, Long?) -> Unit,
+    onCancel: () -> Unit,
+    extra: (@Composable () -> Unit)? = null,
+    opacity: Boolean = true,
+) {
     val g = first.gradient
+    val startAlpha = ((first.color shr 24) and 0xFFL) / 255f
+    var alpha by remember { mutableFloatStateOf(startAlpha) }
     val modes = listOf(stringResource(R.string.color_mode_single), stringResource(R.string.color_mode_linear), stringResource(R.string.color_mode_radial))
     var mode by remember { mutableIntStateOf(if (g == null) 0 else if (g.radial) 2 else 1) }
     var one by remember { mutableStateOf(hexOf(first.color)) }
@@ -106,11 +116,20 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                             .padding(vertical = Dimens.pad8)
                             .height(Dimens.thumb)
                             .clip(RoundedCornerShape(Dimens.pad8))
-                            .background(if (mode == 2) Brush.radialGradient(*stops) else Brush.horizontalGradient(*stops))
+                            .drawBehind { checker(0f, size.height) }
+                            .background(
+                                if (mode == 2) Brush.radialGradient(*stops) else Brush.horizontalGradient(*stops),
+                                alpha = if (opacity) alpha else 1f,
+                            )
                             .border(Dimens.hairline, Palette.gray400, RoundedCornerShape(Dimens.pad8)),
                     )
                 }
-                ColorPicker(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
+                ColorPicker(
+                    if (editing == 1 && mode != 0) two else one,
+                    { if (editing == 1 && mode != 0) two = it else one = it },
+                    alpha = if (opacity) alpha else null,
+                    onAlpha = { alpha = it },
+                )
                 ColorValues(if (editing == 1 && mode != 0) two else one, { if (editing == 1 && mode != 0) two = it else one = it })
                 GamutRow(
                     if (editing == 1 && mode != 0) c2 else c1,
@@ -236,7 +255,8 @@ fun ColorDialog(first: Shape, onOk: (Long, Gradient?) -> Unit, onCancel: () -> U
                         val deg = angle.trim().toIntOrNull()?.toFloat() ?: 0f
                         Gradient(mode == 2, c2 ?: color, deg, midValues ?: emptyList())
                     }
-                    onOk(color, gradient)
+                    // Null while the bar is untouched, so each shape keeps its own opacity.
+                    onOk(color, gradient, if (alpha != startAlpha) Math.round(alpha * 255f).toLong() else null)
                 },
             ) { Text(stringResource(R.string.common_ok)) }
         },
