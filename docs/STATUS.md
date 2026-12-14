@@ -1,6 +1,18 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-13 (PATCH 0.255)
+آخر تحديث: 2026-12-14 (PATCH 0.256)
+
+## PATCH 0.256 (S-18 دفعة 4أ من 3: ترويسة لوحة الطبقات؛ فوق 0.255، و0.254 أخضر مؤكد)
+- versionName "0.256.$build". لم يُجرَّب البناء
+- مؤكد من المستخدم: 0.254 أخضر
+- الدفعة 4 قُسمت بطلبه إلى 3: 4أ الترويسة (هذه)، 4ب تذييل «الشفافية %» ثابت، 4ج صقل (فاصل خفيف، دلالات، 48dp)
+- المرجع: صورة `layers panel header footer` (Procreate): عنوان «Layers» و«+» بلا إطار، لوحة داكنة شفافة بحد رفيع، بلا تذييل أزرار؛ القرار المثبت (تكرار وحذف ثابتان) يغلب
+- `LayersPanel.kt` (`LpHeader`): سطر الترويسة: «الطبقات» يبدأ من البداية، ثم تكرار وحذف (أيقونات Lucide بلا إطار، 48dp، يتبعان التحديد: معطّلان بنسبة 40% ولا يُلمسان دون تحديد) ثم «+» ثم إغلاق؛ «تحديد» والبحث نزلا إلى سطر هادئ تحت الترويسة (العرض لا يتسع لستة أزرار)
+- `LpIcon` و`LpRound`: معامل `enabled` (شفافية 40% ومنع اللمس)؛ `lpIconName` صارت `@Composable` وتقرأ اسمي «تكرار» و«حذف» من `strings.xml` (`layers_duplicate` و`layers_delete`)
+- ما قرأته: impeccable (`SKILL.md` و`design-principles.md` و`anti-patterns.md`؛ لا `reference/android.md` ولا `craft-floor.md` ولا سكربت `context` في هذه النسخة) وUI UX Pro Max (`SKILL.md` و`quick-reference.md`؛ ولا `pro-rules.md`)؛ `search.py`: stack jetpack-compose «pinned header footer list» بلا نتيجة، وux «slider label value fixed footer» (موضع ثابت دون تغطية المحتوى)، وicons «icon only button add» (اسم وصول لكل زر أيقوني)، وstyle «glassmorphism dark header» (تباين 4.5:1)
+- لم يتغير: التبويبات، الصفوف، التذييل (4ب)
+- يلزم فحص الجهاز: ازدحام الترويسة على 290dp (اسم + 4 × 48)، ارتفاع السطر الجديد، وضوح المعطّل، TalkBack
+- الخطوة التالية بعد «ابدأ»: 4ب (تذييل «الشفافية %» ثابت)؛ كلمة الصور بعد «تم»
 
 ## PATCH 0.255 (توثيق فقط: أمر المحادثة الجديدة؛ فوق 0.254 غير المؤكد)
 - versionName "0.255.$build". لا تغيير في السلوك

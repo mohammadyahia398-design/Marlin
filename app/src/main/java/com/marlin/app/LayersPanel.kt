@@ -292,6 +292,12 @@ private fun LpIcon(res: Int, size: Dp, tint: Color, modifier: Modifier = Modifie
 /** A row button: the icon alone, or inside a thin ring when [ring] is set (the lock, as in the reference). A screen reader hears its state too. */
 @Composable
 private fun LpRound(res: Int, size: Dp, tint: Color, ring: Color, modifier: Modifier, onClick: () -> Unit) {
+    LpRoundBase(res, size, tint, ring, modifier, true, onClick)
+}
+
+/** [LpRound] that can be switched off: dimmed to 40% and not touchable. */
+@Composable
+private fun LpRoundBase(res: Int, size: Dp, tint: Color, ring: Color, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -306,9 +312,10 @@ private fun LpRound(res: Int, size: Dp, tint: Color, ring: Color, modifier: Modi
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
+                alpha = if (enabled) 1f else 0.4f
             }
             .semantics { if (state != null) stateDescription = state }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = source, indication = null, role = Role.Button, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (ring == Color.Unspecified) {
@@ -332,10 +339,13 @@ private fun lpStateName(res: Int): String? = when (res) {
 }
 
 /** What a panel button does, for screen readers; the icon alone says nothing. */
+@Composable
 private fun lpIconName(res: Int): String? = when (res) {
     LucideR.drawable.lucide_ic_x -> "إغلاق"
     LucideR.drawable.lucide_ic_search -> "بحث"
     LucideR.drawable.lucide_ic_plus -> "إضافة"
+    LucideR.drawable.lucide_ic_copy -> stringResource(R.string.layers_duplicate)
+    LucideR.drawable.lucide_ic_trash_2 -> stringResource(R.string.layers_delete)
     LucideR.drawable.lucide_ic_list_checks -> "تصفية"
     LucideR.drawable.lucide_ic_eye -> "إخفاء"
     LucideR.drawable.lucide_ic_eye_off -> "إظهار"
@@ -352,13 +362,12 @@ private fun lpIconName(res: Int): String? = when (res) {
 private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean, filter: LpFilter, onClose: () -> Unit, onSearch: (Boolean, LpFilter) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var fmenu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(bottom = Dimens.pad4), verticalAlignment = Alignment.CenterVertically) {
-        SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text("تحديد") })
-        Text(PanelTab.Layers.label, Modifier.weight(1f), color = LpInk, fontSize = Dimens.textBody, textAlign = TextAlign.Center, maxLines = 1)
-        // Closing the search clears it.
-        LpIcon(LucideR.drawable.lucide_ic_search, Dimens.iconLarge, if (searching) LpOrange else LpInk) {
-            onSearch(!searching, LpFilter())
-        }
+    // The header never scrolls: title on the start side, then the fixed actions (duplicate and delete follow the selection), add, close.
+    val has = editor.selectedIds.isNotEmpty()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(PanelTab.Layers.label, Modifier.weight(1f).padding(start = Dimens.pad8), color = LpInk, fontSize = Dimens.textBody, maxLines = 1)
+        LpRoundBase(LucideR.drawable.lucide_ic_copy, Dimens.iconLarge, LpInk, Color.Unspecified, Modifier, has) { editor.duplicateSelected() }
+        LpRoundBase(LucideR.drawable.lucide_ic_trash_2, Dimens.iconLarge, LpInk, Color.Unspecified, Modifier, has) { editor.deleteSelected() }
         Box {
             LpIcon(LucideR.drawable.lucide_ic_plus, Dimens.iconLarge, LpInk) { menu = true }
             PopMenu(
@@ -373,6 +382,14 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
             ) { menu = false }
         }
         LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, LpInk, onClick = onClose)
+    }
+    // Select mode and search sit on a quiet line under the header. Closing the search clears it.
+    Row(Modifier.fillMaxWidth().padding(bottom = Dimens.pad4), verticalAlignment = Alignment.CenterVertically) {
+        SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text("تحديد") })
+        Box(Modifier.weight(1f))
+        LpIcon(LucideR.drawable.lucide_ic_search, Dimens.iconLarge, if (searching) LpOrange else LpInk) {
+            onSearch(!searching, LpFilter())
+        }
     }
     if (searching) {
         Row(
