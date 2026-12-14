@@ -86,6 +86,8 @@ fun PopMenu(
     entries: List<MenuEntry>,
     beside: Boolean = false,
     sections: List<Pair<String, List<String>>> = emptyList(),
+    /** The shown name of a section title (a string resource); the title stays the key. */
+    sectionNames: Map<String, Int> = emptyMap(),
     menu: String = "",
     onClose: () -> Unit,
 ) {
@@ -95,7 +97,7 @@ fun PopMenu(
         } else {
             val titles = sections.map { it.first }
             val tab = LastTab[menu]?.takeIf { it in titles } ?: titles.first()
-            PopTabs(titles, tab) { LastTab[menu] = it }
+            PopTabs(titles, tab, sectionNames) { LastTab[menu] = it }
             for (label in sections.first { it.first == tab }.second) {
                 val e = entries.firstOrNull { plainName(it.label) == label } ?: continue
                 PopRow(e, onClose)
