@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * Three glass capsules over the canvas: back, the layers panel and hide; the project name (a tap renames it);
+ * Glass capsules over the canvas: back, the layers panel, hide and the project name (plain text, a tap renames it);
  * the wrench (every command, in sections) and «…» (project name, clipboard, dimensions, help).
  */
 @Composable
@@ -68,9 +69,10 @@ fun TopBar(
     )
     OnDark {
         BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad4, vertical = Dimens.pad4)) {
+            val nameMax = maxWidth * 0.4f
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Dimens.pad8, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Capsule {
@@ -82,12 +84,11 @@ fun TopBar(
                         })
                         IconTap(LucideR.drawable.lucide_ic_eye_off, stringResource(R.string.topbar_hide), onClick = onHide)
                     }
-                }
-                // The name takes the room left between the two capsules and ends in «…» when it is long.
-                val nameLabel = stringResource(R.string.topbar_project_name, projectName)
-                Capsule(Modifier.weight(1f, fill = false)) {
+                    // The name is plain text at the end of the first group (a tap renames it), cut with «…» when long.
+                    val nameLabel = stringResource(R.string.topbar_project_name, projectName)
                     Box(
                         Modifier
+                            .widthIn(max = nameMax)
                             .heightIn(min = Dimens.touch)
                             .clickable(onClickLabel = nameLabel, role = Role.Button, onClick = onRename)
                             .padding(horizontal = Dimens.pad8),
@@ -101,6 +102,7 @@ fun TopBar(
                         )
                     }
                 }
+                Box(Modifier.weight(1f))
                 Capsule {
                     Box {
                         IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true })
