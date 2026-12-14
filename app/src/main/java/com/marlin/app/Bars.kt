@@ -31,6 +31,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
 
+/** A string argument that is itself a string resource: [resText] reads it as that text. */
+class StrRes(val id: Int)
+
+/** The string [id] formatted with [args]; an argument of type [StrRes] becomes its text. */
+fun resText(r: Resources, id: Int, args: List<Any>): String =
+    if (args.isEmpty()) r.getString(id) else r.getString(id, *args.map { if (it is StrRes) r.getString(it.id) else it }.toTypedArray())
+
 class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () -> Unit) {
     /** A Lucide drawable shown before the label, or null. */
     var icon: Int? = null
@@ -55,7 +62,7 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     /** The name as shown: from `strings.xml` when [res] is set, else the key without its «✓ » mark. */
     fun shownText(r: Resources): String {
         val id = res ?: return label.removePrefix("✓ ")
-        return if (args.isEmpty()) r.getString(id) else r.getString(id, *args.toTypedArray())
+        return resText(r, id, args)
     }
 
     fun asHeader(): MenuEntry {
@@ -120,22 +127,24 @@ fun ScrollRow(
 }
 
 @Composable
-internal fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit) = ActionButtonCore(label, null, enabled, onClick)
+internal fun ActionButton(label: String, enabled: Boolean, onClick: () -> Unit) = ActionButtonCore(label, null, enabled, emptyList(), onClick)
 
 /** As [ActionButton], but the name shown is the string [nameRes] and [label] stays the key. */
 @Composable
-internal fun ActionButtonRes(label: String, nameRes: Int, enabled: Boolean, onClick: () -> Unit) = ActionButtonCore(label, nameRes, enabled, onClick)
+internal fun ActionButtonRes(label: String, nameRes: Int, enabled: Boolean, args: List<Any> = emptyList(), onClick: () -> Unit) =
+    ActionButtonCore(label, nameRes, enabled, args, onClick)
 
 @Composable
-private fun ActionButtonCore(label: String, nameRes: Int?, enabled: Boolean, onClick: () -> Unit) {
-    Searchable("", listOf(MenuEntry(label, enabled, onClick).also { it.res = nameRes }))
+private fun ActionButtonCore(label: String, nameRes: Int?, enabled: Boolean, args: List<Any>, onClick: () -> Unit) {
+    Searchable("", listOf(MenuEntry(label, enabled, onClick).also { it.res = nameRes; it.args = args }))
+    val name = if (nameRes != null) resText(LocalContext.current.resources, nameRes, args) else label.removePrefix("✓ ")
     IconTap(
         iconOf(label),
-        if (nameRes != null) stringResource(nameRes) else label.removePrefix("✓ "),
+        name,
         onClick = onClick,
         enabled = enabled,
         active = label.startsWith("✓ "),
-        value = if (label.contains(": ")) label.substringAfter(": ") else null,
+        value = if (name.contains(": ")) name.substringAfter(": ") else null,
         outlined = true,
         tint = if (label.startsWith("حذف")) Soft.danger else null,
     )

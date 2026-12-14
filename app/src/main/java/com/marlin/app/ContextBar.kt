@@ -15,25 +15,29 @@ import com.composables.icons.lucide.R as LucideR
 fun ContextBar(editor: Editor, open: (String) -> Unit) {
     if (editor.perspCorners != null) {
         ActionRow {
-            ActionButton("تم", true) { editor.applyPerspective() }
-            ActionButton("إلغاء", true) { editor.cancelPerspective() }
+            ActionButtonRes("تم", R.string.common_done, true) { editor.applyPerspective() }
+            ActionButtonRes("إلغاء", R.string.common_cancel, true) { editor.cancelPerspective() }
         }
         return
     }
     if (editor.maskEdit != null) {
         ActionRow {
-            ActionButton("تم", true) { editor.maskEditDone() }
+            ActionButtonRes("تم", R.string.common_done, true) { editor.maskEditDone() }
         }
         return
     }
     when (editor.tool) {
         Tool.Corner -> ActionBar {
-            add(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا") { editor.toggleAllCorners() }
+            add(if (editor.allCorners) "✓ كل الزوايا" else "كل الزوايا", nameRes = R.string.ctx_all_corners) { editor.toggleAllCorners() }
             val shown = editor.activeCorner?.let { editor.single?.cornerKinds?.get(it) } ?: editor.single?.cornerKind ?: CornerKind.Round
-            add((if (editor.activeCorner != null && !editor.allCorners) "نوع الزاوية: " else "النوع: ") + shown.label, editor.single != null) {
+            val own = editor.activeCorner != null && !editor.allCorners
+            add(
+                (if (own) "نوع الزاوية: " else "النوع: ") + shown.label, editor.single != null,
+                nameRes = if (own) R.string.ctx_corner_kind_own else R.string.ctx_corner_kind, args = listOf(StrRes(shown.strRes())),
+            ) {
                 editor.cycleCornerKind()
             }
-            add("زوايا حادة", editor.single?.corners?.isNotEmpty() == true) { editor.sharpenCorners() }
+            add("زوايا حادة", editor.single?.corners?.isNotEmpty() == true, nameRes = R.string.ctx_sharp_corners) { editor.sharpenCorners() }
             shapeActions(editor)
         }
         Tool.Point -> PointContext(editor, open)
@@ -42,104 +46,107 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             val palette = builderPalette(LocalContext.current.applicationContext)
             ActionBar(9) {
                 for (m in BuildMode.entries) {
-                    add(if (editor.buildMode == m) "✓ ${m.label}" else m.label) { editor.chooseBuildMode(m) }
+                    add(if (editor.buildMode == m) "✓ ${m.label}" else m.label, nameRes = m.strRes()) { editor.chooseBuildMode(m) }
                 }
                 for ((name, v) in GAP_PRESETS) {
-                    add(if (editor.gapSize == v) "✓ فجوات: $name" else "فجوات: $name") { editor.pickGapPreset(v) }
+                    add(if (editor.gapSize == v) "✓ فجوات: $name" else "فجوات: $name", nameRes = R.string.ctx_gap_preset, args = listOf(StrRes(sizeNameRes(name)))) { editor.pickGapPreset(v) }
                 }
-                more(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات") { open("gaps") }
-                more("اللون السابق") { editor.cycleBuildColor(palette, -1) }
-                more("اللون التالي") { editor.cycleBuildColor(palette, 1) }
-                more(if (editor.buildMergeSwatch) "لون الدمج: الحوامل" else "لون الدمج: الرسم") { editor.toggleBuildMergeSwatch() }
-                more(if (editor.buildStraight) "✓ خط مستقيم" else "خط مستقيم") { editor.toggleBuildStraight() }
-                more(if (editor.buildInstant) "✓ تطبيق فوري" else "تطبيق فوري") { editor.toggleBuildInstant() }
-                more(if (editor.buildOpenClosed) "✓ المسار المفتوح المملوء مغلق" else "المسار المفتوح المملوء مغلق") { editor.toggleBuildOpenClosed() }
-                more("خيارات البنّاء") { open("builderopts") }
-                add("تم", pinned = true) { editor.finishBuild() }
-                add("إلغاء", pinned = true) { editor.cancelBuild() }
+                more(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات", nameRes = if (editor.gapSize > 0f) R.string.ctx_close_gaps_value else R.string.ctx_close_gaps, args = listOf(fmt(editor.gapSize))) { open("gaps") }
+                more("اللون السابق", nameRes = R.string.ctx_prev_color) { editor.cycleBuildColor(palette, -1) }
+                more("اللون التالي", nameRes = R.string.ctx_next_color) { editor.cycleBuildColor(palette, 1) }
+                more(if (editor.buildMergeSwatch) "لون الدمج: الحوامل" else "لون الدمج: الرسم", nameRes = if (editor.buildMergeSwatch) R.string.ctx_merge_color_swatch else R.string.ctx_merge_color_draw) { editor.toggleBuildMergeSwatch() }
+                more(if (editor.buildStraight) "✓ خط مستقيم" else "خط مستقيم", nameRes = R.string.builder_straight) { editor.toggleBuildStraight() }
+                more(if (editor.buildInstant) "✓ تطبيق فوري" else "تطبيق فوري", nameRes = R.string.ctx_instant) { editor.toggleBuildInstant() }
+                more(if (editor.buildOpenClosed) "✓ المسار المفتوح المملوء مغلق" else "المسار المفتوح المملوء مغلق", nameRes = R.string.ctx_open_filled_closed) { editor.toggleBuildOpenClosed() }
+                more("خيارات البنّاء", nameRes = R.string.ctx_builder_options) { open("builderopts") }
+                add("تم", pinned = true, nameRes = R.string.common_done) { editor.finishBuild() }
+                add("إلغاء", pinned = true, nameRes = R.string.common_cancel) { editor.cancelBuild() }
             }
         }
         Tool.LivePaint -> {
             ActionRow { BuilderSwatches(editor) }
             ActionBar(8) {
                 for (m in LivePaintMode.entries) {
-                    add(if (editor.lpMode == m) "✓ ${m.label}" else m.label) { editor.chooseLivePaintMode(m) }
+                    add(if (editor.lpMode == m) "✓ ${m.label}" else m.label, nameRes = m.strRes()) { editor.chooseLivePaintMode(m) }
                 }
-                add("سماكة الحد: ${fmt(editor.lpWidth)}") { open("lpwidth") }
-                add("تقسيم المحدد", editor.selectedIds.size >= 2) { editor.livePaint() }
-                add(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات") { open("gaps") }
-                add("تم", pinned = true) { editor.selectTool(Tool.Select) }
+                add("سماكة الحد: ${fmt(editor.lpWidth)}", nameRes = R.string.ctx_lp_width, args = listOf(fmt(editor.lpWidth))) { open("lpwidth") }
+                add("تقسيم المحدد", editor.selectedIds.size >= 2, nameRes = R.string.ctx_lp_split) { editor.livePaint() }
+                add(if (editor.gapSize > 0f) "سدّ الفجوات: ${fmt(editor.gapSize)}" else "سدّ الفجوات", nameRes = if (editor.gapSize > 0f) R.string.ctx_close_gaps_value else R.string.ctx_close_gaps, args = listOf(fmt(editor.gapSize))) { open("gaps") }
+                add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
             }
         }
         Tool.Squares -> ActionBar {
             val any = editor.filled.isNotEmpty()
-            add("الشبكة: ${editor.squares.cols} × ${editor.squares.rows}", !any) { open("squares") }
-            add(if (editor.erasing) "✓ ممحاة" else "ممحاة") { editor.toggleErasing() }
-            add("مسح", any) { editor.clearSquares() }
-            add(if (editor.soloPick) "✓ كل مربع وحده" else "كل مربع وحده") { editor.toggleSoloPick() }
-            add("تم", pinned = true) { editor.finishSquares() }
-            add("إلغاء", pinned = true) { editor.cancelSquares() }
+            add("الشبكة: ${editor.squares.cols} × ${editor.squares.rows}", !any, nameRes = R.string.ctx_squares_grid, args = listOf(editor.squares.cols, editor.squares.rows)) { open("squares") }
+            add(if (editor.erasing) "✓ ممحاة" else "ممحاة", nameRes = R.string.ctx_eraser) { editor.toggleErasing() }
+            add("مسح", any, nameRes = R.string.ctx_clear) { editor.clearSquares() }
+            add(if (editor.soloPick) "✓ كل مربع وحده" else "كل مربع وحده", nameRes = R.string.ctx_solo_square) { editor.toggleSoloPick() }
+            add("تم", pinned = true, nameRes = R.string.common_done) { editor.finishSquares() }
+            add("إلغاء", pinned = true, nameRes = R.string.common_cancel) { editor.cancelSquares() }
         }
         Tool.Pencil -> ActionBar(6) {
             if (editor.brush.mode == BrushMode.Pencil) {
                 add(if (editor.shaperOn) "✓ Shaper" else "Shaper") { editor.toggleShaper() }
-                add(if (editor.pencilPressureOn) "✓ الضغط والميل" else "الضغط والميل") { editor.togglePencilPressure() }
-                add(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد") { editor.togglePencilMerge() }
-                add("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
-                add("السُمك: ${fmt(editor.pencilWidth)}") { open("pencil") }
-                add("لون", editor.selectedIds.isNotEmpty()) { open("color") }
+                add(if (editor.pencilPressureOn) "✓ الضغط والميل" else "الضغط والميل", nameRes = R.string.ctx_pressure) { editor.togglePencilPressure() }
+                add(if (editor.pencilMerge) "✓ دمج مع المحدد" else "دمج مع المحدد", nameRes = R.string.ctx_merge_selected) { editor.togglePencilMerge() }
+                add("شكل جديد", editor.selectedIds.isNotEmpty(), nameRes = R.string.ctx_new_shape) { editor.newPencilShape() }
+                add("السُمك: ${fmt(editor.pencilWidth)}", nameRes = R.string.ctx_width_value, args = listOf(fmt(editor.pencilWidth))) { open("pencil") }
+                add("لون", editor.selectedIds.isNotEmpty(), nameRes = R.string.ctx_color) { open("color") }
             } else {
                 if (editor.brush.mode != BrushMode.Scissors) {
-                    add("الحجم: ${editor.brushSizeLabel()}") { editor.cycleBrushSize() }
+                    add("الحجم: ${editor.brushSizeLabel()}", nameRes = R.string.ctx_size_value, args = listOf(brushSizeArg(editor))) { editor.cycleBrushSize() }
                 }
                 if (editor.brush.mode == BrushMode.Eraser) {
-                    add(if (editor.brush.invert) "✓ عكس" else "عكس") { editor.toggleEraserInvert() }
+                    add(if (editor.brush.invert) "✓ عكس" else "عكس", nameRes = R.string.ctx_invert) { editor.toggleEraserInvert() }
                 }
                 if (editor.brush.mode == BrushMode.Blob) {
-                    add("شكل جديد", editor.selectedIds.isNotEmpty()) { editor.newPencilShape() }
+                    add("شكل جديد", editor.selectedIds.isNotEmpty(), nameRes = R.string.ctx_new_shape) { editor.newPencilShape() }
                 }
-                add("تم", pinned = true) { editor.selectTool(Tool.Select) }
+                add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
             }
         }
         Tool.Knife -> ActionBar {
-            add(if (editor.knifeFree) "مستقيم" else "✓ مستقيم") { editor.toggleKnifeFree(false) }
-            add(if (editor.knifeFree) "✓ حر" else "حر") { editor.toggleKnifeFree(true) }
-            add("تم", pinned = true) { editor.selectTool(Tool.Select) }
-            add("حذف الشكل", editor.selectedIds.isNotEmpty()) { editor.deleteSelected() }
+            add(if (editor.knifeFree) "مستقيم" else "✓ مستقيم", nameRes = R.string.ctx_knife_straight) { editor.toggleKnifeFree(false) }
+            add(if (editor.knifeFree) "✓ حر" else "حر", nameRes = R.string.ctx_knife_free) { editor.toggleKnifeFree(true) }
+            add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
+            add("حذف الشكل", editor.selectedIds.isNotEmpty(), nameRes = R.string.ctx_delete_shape) { editor.deleteSelected() }
         }
         Tool.Gradient -> ActionBar {
-            add(if (editor.gradRadial) "خطي" else "✓ خطي") { editor.setGradientRadial(false) }
-            add(if (editor.gradRadial) "✓ دائري" else "دائري") { editor.setGradientRadial(true) }
-            add("إزالة التدرج", editor.selectedShapes.any { it.gradient != null }) { editor.removeGradient() }
-            add("تم", pinned = true) { editor.selectTool(Tool.Select) }
+            add(if (editor.gradRadial) "خطي" else "✓ خطي", nameRes = R.string.ctx_grad_linear) { editor.setGradientRadial(false) }
+            add(if (editor.gradRadial) "✓ دائري" else "دائري", nameRes = R.string.ctx_grad_radial) { editor.setGradientRadial(true) }
+            add("إزالة التدرج", editor.selectedShapes.any { it.gradient != null }, nameRes = R.string.ctx_grad_remove) { editor.removeGradient() }
+            add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
         }
         Tool.Slice -> ActionBar {
             val any = editor.slices.isNotEmpty()
-            add("تصدير الشرائح: ${editor.slices.size}", any) { open("slices") }
-            add("حذف الشريحة", editor.sliceSel in editor.slices.indices) { editor.deleteSlice() }
-            add("مسح الكل", any) { open("confirmClearSlices") }
-            add("تم", pinned = true) { editor.selectTool(Tool.Select) }
+            add("تصدير الشرائح: ${editor.slices.size}", any, nameRes = R.string.ctx_slices_export, args = listOf(editor.slices.size)) { open("slices") }
+            add("حذف الشريحة", editor.sliceSel in editor.slices.indices, nameRes = R.string.ctx_slice_delete) { editor.deleteSlice() }
+            add("مسح الكل", any, nameRes = R.string.ctx_clear_all) { open("confirmClearSlices") }
+            add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
         }
         Tool.Measure -> ActionBar {
             val has = editor.measureLine != null
-            add("تثبيت البعد", has) { editor.pinDimension() }
-            add("مسح القياس", has) { editor.restoreMeasure(null) }
-            add("تم", pinned = true) { editor.selectTool(Tool.Select) }
+            add("تثبيت البعد", has, nameRes = R.string.ctx_pin_dimension) { editor.pinDimension() }
+            add("مسح القياس", has, nameRes = R.string.ctx_clear_measure) { editor.restoreMeasure(null) }
+            add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
         }
         Tool.Pen -> ActionBar {
             val n = editor.penAnchors.size
-            add("إنهاء", n >= 2) { editor.finishPen(false) }
-            add("إغلاق", n >= 3) { editor.finishPen(true) }
-            add("إلغاء", n >= 1) { editor.cancelPen() }
+            add("إنهاء", n >= 2, nameRes = R.string.ctx_finish) { editor.finishPen(false) }
+            add("إغلاق", n >= 3, nameRes = R.string.common_close) { editor.finishPen(true) }
+            add("إلغاء", n >= 1, nameRes = R.string.common_cancel) { editor.cancelPen() }
         }
         Tool.Board -> ActionBar {
             val n = editor.boardPoints.size
-            add("إنهاء", n >= 2) { editor.finishBoard(false) }
-            add("إغلاق", n >= 3) { editor.finishBoard(true) }
-            add("إلغاء", n >= 1) { editor.cancelBoard() }
-            add(if (editor.soloPick) "✓ كل شكل وحده" else "كل شكل وحده") { editor.toggleSoloPick() }
-            add("الشبكة: ${editor.gridKind.label}", n == 0) { open("grid") }
-            add("الزوايا: ${BOARD_CORNER_NAMES[editor.boardCorner]} ${fmt(editor.boardCut * 100f)}%") { open("boardCorner") }
+            add("إنهاء", n >= 2, nameRes = R.string.ctx_finish) { editor.finishBoard(false) }
+            add("إغلاق", n >= 3, nameRes = R.string.common_close) { editor.finishBoard(true) }
+            add("إلغاء", n >= 1, nameRes = R.string.common_cancel) { editor.cancelBoard() }
+            add(if (editor.soloPick) "✓ كل شكل وحده" else "كل شكل وحده", nameRes = R.string.ctx_solo_shape) { editor.toggleSoloPick() }
+            add("الشبكة: ${editor.gridKind.label}", n == 0, nameRes = R.string.ctx_board_grid, args = listOf(StrRes(editor.gridKind.strRes()))) { open("grid") }
+            add(
+                "الزوايا: ${BOARD_CORNER_NAMES[editor.boardCorner]} ${fmt(editor.boardCut * 100f)}%",
+                nameRes = R.string.ctx_board_corner, args = listOf(StrRes(boardCornerRes(editor.boardCorner)), fmt(editor.boardCut * 100f)),
+            ) { open("boardCorner") }
         }
         else -> SelectionBar(editor, open)
     }
@@ -151,19 +158,67 @@ private fun ActionList.shapeActions(editor: Editor) {
     add("حذف الشكل", any) { editor.deleteSelected() }
 }
 
+private fun BuildMode.strRes(): Int = when (this) {
+    BuildMode.Merge -> R.string.ctx_build_merge
+    BuildMode.Delete -> R.string.ctx_build_delete
+    BuildMode.Paint -> R.string.ctx_build_paint
+}
+
+private fun LivePaintMode.strRes(): Int = when (this) {
+    LivePaintMode.Fill -> R.string.ctx_lp_fill
+    LivePaintMode.Edge -> R.string.ctx_lp_edge
+    LivePaintMode.Clear -> R.string.ctx_lp_clear
+}
+
+private fun CornerKind.strRes(): Int = when (this) {
+    CornerKind.Round -> R.string.ctx_corner_round
+    CornerKind.Chamfer -> R.string.ctx_corner_chamfer
+    CornerKind.Inverted -> R.string.ctx_corner_inverted
+}
+
+private fun GridKind.strRes(): Int = when (this) {
+    GridKind.Square -> R.string.ctx_grid_square
+    GridKind.Triangle -> R.string.ctx_grid_triangle
+    GridKind.Hex -> R.string.ctx_grid_hex
+}
+
+/** The name of a gap preset in [GAP_PRESETS] (its Arabic key), as a string resource. */
+private fun sizeNameRes(key: String): Int = when (key) {
+    "صغير" -> R.string.ctx_size_small
+    "متوسط" -> R.string.ctx_size_medium
+    else -> R.string.ctx_size_large
+}
+
+private fun boardCornerRes(i: Int): Int = when (i) {
+    0 -> R.string.ctx_bcorner_square
+    1 -> R.string.ctx_bcorner_quarter
+    else -> R.string.ctx_bcorner_half
+}
+
+/** The brush size as shown: a named size, or its number when it is none of them. */
+private fun brushSizeArg(editor: Editor): Any = when (BRUSH_SIZES.indexOf(editor.brush.size)) {
+    0 -> StrRes(R.string.ctx_size_small)
+    1 -> StrRes(R.string.ctx_size_mid)
+    2 -> StrRes(R.string.ctx_size_large)
+    else -> editor.brushSizeLabel()
+}
+
 /** The buttons of a context bar, listed in order; [pinned] ones (like «تم») always stay in sight. */
 internal class ActionList {
-    class Item(val label: String, val enabled: Boolean, val pinned: Boolean, val onClick: () -> Unit, val later: Boolean = false, val nameRes: Int? = null)
+    class Item(
+        val label: String, val enabled: Boolean, val pinned: Boolean, val onClick: () -> Unit,
+        val later: Boolean = false, val nameRes: Int? = null, val args: List<Any> = emptyList(),
+    )
 
     val items = ArrayList<Item>()
 
-    fun add(label: String, enabled: Boolean = true, pinned: Boolean = false, nameRes: Int? = null, onClick: () -> Unit) {
-        items.add(Item(label, enabled, pinned, onClick, nameRes = nameRes))
+    fun add(label: String, enabled: Boolean = true, pinned: Boolean = false, nameRes: Int? = null, args: List<Any> = emptyList(), onClick: () -> Unit) {
+        items.add(Item(label, enabled, pinned, onClick, nameRes = nameRes, args = args))
     }
 
     /** A button that always waits under «⋯». */
-    fun more(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-        items.add(Item(label, enabled, false, onClick, later = true))
+    fun more(label: String, enabled: Boolean = true, nameRes: Int? = null, args: List<Any> = emptyList(), onClick: () -> Unit) {
+        items.add(Item(label, enabled, false, onClick, later = true, nameRes = nameRes, args = args))
     }
 }
 
@@ -186,7 +241,7 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
                 if (e.pinned || (!e.later && room-- > 0)) shown.add(e) else rest.add(e)
             }
             for (e in shown) ActionItem(e)
-            val entries = rest.map { i -> MenuEntry(i.label, i.enabled, i.onClick).also { it.res = i.nameRes } }
+            val entries = rest.map { i -> MenuEntry(i.label, i.enabled, i.onClick).also { it.res = i.nameRes; it.args = i.args } }
             Searchable("", entries)
             Box {
                 IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { open = true }, outlined = true)
@@ -198,7 +253,7 @@ internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
 
 @Composable
 private fun ActionItem(e: ActionList.Item) {
-    if (e.nameRes != null) ActionButtonRes(e.label, e.nameRes, e.enabled, e.onClick) else ActionButton(e.label, e.enabled, e.onClick)
+    if (e.nameRes != null) ActionButtonRes(e.label, e.nameRes, e.enabled, e.args, e.onClick) else ActionButton(e.label, e.enabled, e.onClick)
 }
 
 @Composable
