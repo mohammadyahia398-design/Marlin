@@ -115,7 +115,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     val config = LocalConfiguration.current
     val wide = config.screenWidthDp >= 600
     val compact = config.screenHeightDp < 480
-    var panel by remember(wide) { mutableStateOf(wide) }
+    var panel by remember(wide, compact) { mutableStateOf(wide && !compact) }
     var note by remember { mutableStateOf<String?>(null) }
     // Sizes of the floating pieces, so the ones that move (shortcuts, hint, corner panel) keep clear of them.
     var railW by remember { mutableIntStateOf(0) }
@@ -485,7 +485,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height },
                 )
                 CornerPanel(editor, top = topGap) { cornerH = it }
-                if (!wide) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
+                if (!wide || compact) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
                 val cornerOpen = cornerPanelShown(editor)
                 val underTop = if (cornerOpen) topGap + with(LocalDensity.current) { cornerH.toDp() } + Dimens.pad4 else topGap
                 ViewBar(editor, viewBar, { viewBar = it }, Modifier.align(Alignment.TopCenter).padding(top = underTop))
@@ -567,7 +567,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     fontSize = Dimens.textRead,
                 )
             }
-            if (wide) SidePanel(editor, panel, { panel = false }, pinned = true, title = projectName, reference = reference) { dialog = it }
+            if (wide && !compact) SidePanel(editor, panel, { panel = false }, pinned = true, title = projectName, reference = reference) { dialog = it }
         }
     }
     }
