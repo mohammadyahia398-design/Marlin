@@ -31,8 +31,8 @@ object Dimens {
     val thumb: Dp = 32.dp
     val thumbSmall: Dp = 28.dp
 
-    /** The layers panel: its corner radius, its width on a wide screen and its widest on a phone. */
-    val radiusPanel: Dp = 26.dp
+    /** The layers panel: its corner radius (the same as a dialog's), its width on a wide screen and its widest on a phone. */
+    val radiusPanel: Dp = 28.dp
     val panelWidth: Dp = 300.dp
     val panelWidthPhone: Dp = 290.dp
     /** The layers panel on a short, wide screen (compact): narrower so the canvas keeps its room. */
@@ -45,6 +45,9 @@ object Dimens {
     val railTopCompact: Dp = 46.dp
     val sliderTrack: Dp = 116.dp
     val sliderTrackCompact: Dp = 84.dp
+
+    /** How strongly the glass blurs what is under it. */
+    val blur: Dp = 24.dp
 
     /** The thinnest line. */
     val hairline: Dp = 1.dp

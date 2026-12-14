@@ -33,7 +33,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.animateFloatAsState
@@ -415,7 +416,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         Modifier
             .fillMaxSize()
             .background(Palette.canvasBack)
-            .systemBarsPadding(),
+            .clearOfSides(),
     ) {
         Row(Modifier.weight(1f).fillMaxWidth()) {
             Box(
@@ -467,7 +468,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
-                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }, dock = dock, panelOpen = panel) {
+                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }.navigationBarsPadding(), fullscreen = full, onFullscreen = { full = !full }, dock = dock, panelOpen = panel) {
                     MainBar(editor, { dialog = it }, files)
                 }
                 if (barsOn) TopBar(
@@ -482,7 +483,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     fullscreen = full,
                     onFullscreen = { full = !full },
                     trailing = if (compact) ({ DockControls(editor, { dialog = it }, dock, full, { full = !full }) }) else null,
-                    modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height },
+                    modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height }.statusBarsPadding(),
                 )
                 CornerPanel(editor, top = topGap) { cornerH = it }
                 if (!wide || compact) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }

@@ -36,8 +36,8 @@ object Palette {
     val coral = Color(0xFFD9534F)
 
     /** Glass bars: dark and light fills, translucent whites for rims and tracks, the ink track on light glass. */
-    val glassDark = Color(0xB31C1826)
-    val glassLight = Color(0xB8FFFFFF)
+    val glassDark = Color(0x661C1826)
+    val glassLight = Color(0x66FFFFFF)
     val white12 = Color(0x1FFFFFFF)
     val white20 = Color(0x33FFFFFF)
     val white40 = Color(0x66FFFFFF)
@@ -48,7 +48,7 @@ object Palette {
     /** The one disc behind a chosen button: translucent white on dark glass, faint ink on light. */
     fun activeDisc(onDark: Boolean): Color = if (onDark) white20 else Soft.ink.copy(alpha = Dimens.activeInk)
 
-    /** The layers panel's warm accent and its light back. */
-    val layerOrange = Color(0xFFF09A38)
-    val layerPeach = Color(0xFFFBE8C8)
+    /** The layers panel's accent (the chosen row, the lit icons) and the soft tint of the current layer; the same cyan as a chosen tool. */
+    val layerAccent = cyan
+    val layerTint = Color(0x3306B6D4)
 }

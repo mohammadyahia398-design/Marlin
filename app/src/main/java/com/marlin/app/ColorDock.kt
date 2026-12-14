@@ -59,7 +59,6 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit, glassed: Boolean = t
                         )
                     } else {
                         drawCircle(Color(fill), r)
-                        drawCircle(edge, r, style = Stroke(Dimens.hairline.toPx()))
                     }
                 }
             }

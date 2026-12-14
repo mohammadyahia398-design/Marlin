@@ -3,6 +3,13 @@ package com.marlin.app
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -27,3 +34,11 @@ fun setFullscreen(context: Context, on: Boolean) {
         controller.show(WindowInsetsCompat.Type.systemBars())
     }
 }
+
+/** The canvas runs under the status and navigation bars; what floats over it keeps clear of them with this. */
+@Composable
+fun Modifier.clearOfBars(): Modifier = this.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Vertical))
+
+/** The sides of the screen (a side navigation bar, a notch) stay clear in a wide screen. */
+@Composable
+fun Modifier.clearOfSides(): Modifier = this.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
