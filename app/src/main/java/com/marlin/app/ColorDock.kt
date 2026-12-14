@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 /** The color button of the bottom row: a dot in the fill color of the first selected shape, or in the color new shapes get when nothing is selected. */
 @Composable
-fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
+fun ColorDockButton(editor: Editor, open: (String) -> Unit, glassed: Boolean = true) {
     val colorName = stringResource(R.string.color_dock_name)
     val colorPick = stringResource(R.string.color_dock_pick)
     val colorNone = stringResource(R.string.color_dock_none)
@@ -35,7 +35,7 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit) {
     }
     val colorState = fill?.let { hexOf(it) } ?: colorNone
     OnDark {
-        Box(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
+        Box(if (glassed) Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4) else Modifier) {
             Box(
                 Modifier
                     .size(Dimens.touch)

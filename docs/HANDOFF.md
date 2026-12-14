@@ -1,9 +1,10 @@
 # Marlin: ملخص النقل (HANDOFF)
 
-آخر تحديث: 2026-12-14 (PATCH 0.271)
+آخر تحديث: 2026-12-14 (PATCH 0.272)
 الحالة الدقيقة في `docs/STATUS.md` (المرجع الأصدق). هذا الملف للقواعد والطريقة فقط؛ يُحدَّث مع كل PATCH.
 
 ## الحالة السريعة
+- 0.272 (وضع مضغوط للأفقي: دمج الأشرطة وتصغير الطبقات) لم يُجرَّب؛ التالي: ازدحام العمودي
 - آخر بناء أخضر مؤكد: 0.270 (الإعدادات: بلور وتقليل الحركة). 0.271 (حوارات الرموز الرقمية إلى خيارات مرئية) لم يُجرَّب؛ التالية: الجهاز (S-16 وS-20)، ثم الترجمة S-03
 - ردّ على المستخدم بلا كلام زائد: المضمون فقط في 50 كلمة أو أقل إلا إن طلب (`instructions/REPLY_STYLE.md`)
 - مسارا المهارتين الفعليان (0.270): `/mnt/skills/plugins/impeccable:impeccable` (`SKILL.md` و`references/anti-patterns.md` و`design-principles.md` و`scripts/slop_detector.py`؛ بلا سكربت `context`) و`/mnt/skills/plugins/ui-ux-pro-max` (`SKILL.md` و`references/quick-reference.md` و`scripts/search.py`؛ بلا `pro-rules.md`)؛ المساران الآخران في الملفات القديمة غير موجودين

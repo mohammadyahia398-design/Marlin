@@ -402,6 +402,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
+    val dock = remember { DockState() }
     // Hidden: the bars fade away and leave the canvas alone; a tap on it, or Back, brings them back.
     var hidden by remember { mutableStateOf(false) }
     BackHandler(hidden) { hidden = false }
@@ -447,7 +448,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 // Under the top bar by its measured height, not by a guessed number.
                 val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapTopCompact else Dimens.edgeGap
-                val bottomGap = if (dockH > 0) (with(LocalDensity.current) { dockH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapBottomCompact else Dimens.edgeGap
+                val bottomGap = if (dockH > 0 || compact) (with(LocalDensity.current) { dockH.toDp() } + Dimens.pad4) else Dimens.edgeGap
                 // The bars fade while a finger drags on the canvas; they still take touches.
                 val barAlpha by animateFloatAsState(if (hidden) 0f else if (editor.dragging) Dimens.barDim else 1f, tween(Dimens.dimMs), label = "barDim")
                 val barsOn = !hidden || barAlpha > 0.01f
@@ -466,7 +467,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
-                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }) {
+                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }, dock = dock) {
                     MainBar(editor, { dialog = it }, files)
                 }
                 if (barsOn) TopBar(
@@ -478,6 +479,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     open = { dialog = it },
                     files = files,
                     onHide = { hidden = true },
+                    trailing = if (compact) ({ DockControls(editor, { dialog = it }, dock, full, { full = !full }) }) else null,
                     modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height },
                 )
                 CornerPanel(editor, top = topGap) { cornerH = it }

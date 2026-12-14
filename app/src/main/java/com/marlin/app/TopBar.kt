@@ -46,6 +46,8 @@ fun TopBar(
     files: FileActions,
     modifier: Modifier = Modifier,
     onHide: () -> Unit = {},
+    /** Compact screens: one more capsule at the end (undo, redo, color, menu, full screen). */
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val hasSel = editor.selectedIds.isNotEmpty()
     var toolsOpen by remember { mutableStateOf(false) }
@@ -115,6 +117,7 @@ fun TopBar(
                         ) { moreOpen = false }
                     }
                 }
+                if (trailing != null) Capsule { trailing() }
             }
         }
     }

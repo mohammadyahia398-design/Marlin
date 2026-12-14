@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -26,7 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.R as LucideR
 
-private enum class Drawer { None, Menu }
+/** Whether the menu drawer is open; held by the screen so the top bar (compact) and the dock (roomy) share it. */
+class DockState {
+    var menu by mutableStateOf(false)
+}
 
 /**
  * Keeps the content composed (so the command search still finds its buttons) but, when not [shown],
@@ -52,9 +56,11 @@ fun BottomDock(
     modifier: Modifier = Modifier,
     fullscreen: Boolean = false,
     onFullscreen: () -> Unit = {},
+    dock: DockState = remember { DockState() },
     mainBar: @Composable () -> Unit,
 ) {
-    var drawer by remember { mutableStateOf(Drawer.None) }
+    val compact = LocalCompact.current
+    val menuOpen = dock.menu
     // Select and points keep their options behind a button; the other tools need theirs in sight.
     val optional = editor.tool == Tool.Select || editor.tool == Tool.Point
     // A mode that is switched off from those options keeps them in sight too.
@@ -64,11 +70,20 @@ fun BottomDock(
         editor.tool == Tool.Point && (editor.pointMulti || editor.single != null)
     }
     // «القائمة» also opens the selection commands; the other tools keep «تم» and «إلغاء» in sight with it.
-    val context = drawer == Drawer.Menu || !optional || busy
+    val context = menuOpen || !optional || busy
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
-        Column(Modifier.dockKept(drawer == Drawer.Menu)) { mainBar() }
-        Row(
+        // Compact (a short, wide screen): the context bar and the main bar share one line instead of two stacked ones.
+        if (compact && context && menuOpen) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { ContextBar(editor, open) }
+                Column(Modifier.weight(1f)) { mainBar() }
+            }
+        } else {
+            Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
+            Column(Modifier.dockKept(menuOpen)) { mainBar() }
+        }
+        // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
+        if (!compact) Row(
             Modifier.fillMaxWidth().padding(start = Dimens.pad4, end = Dimens.pad4, bottom = Dimens.pad4),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
@@ -83,10 +98,10 @@ fun BottomDock(
             ColorDockButton(editor, open)
             // A dot tells that a selection waits for its commands inside «القائمة».
             DockRound(
-                LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu), drawer == Drawer.Menu,
-                badge = drawer != Drawer.Menu && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty(),
+                LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu), menuOpen,
+                badge = !menuOpen && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty(),
             ) {
-                drawer = if (drawer == Drawer.Menu) Drawer.None else Drawer.Menu
+                dock.menu = !dock.menu
             }
             DockRound(
                 if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
@@ -96,6 +111,28 @@ fun BottomDock(
             )
         }
     }
+}
+
+/** Compact screens: undo, redo, color, menu and full screen as one group inside the top bar's glass capsule. */
+@Composable
+fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockState, fullscreen: Boolean, onFullscreen: () -> Unit) {
+    val waiting = !dock.menu && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
+    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo)
+    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo)
+    ColorDockButton(editor, open, glassed = false)
+    Box {
+        IconTap(
+            LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
+            onClick = { dock.menu = !dock.menu }, active = dock.menu,
+            state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
+        )
+        if (waiting) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
+    }
+    IconTap(
+        if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
+        if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen),
+        onClick = onFullscreen, active = fullscreen,
+    )
 }
 
 @Composable

@@ -276,11 +276,12 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
             enter = expandHorizontally(enterSpring()) + fadeIn(),
             exit = shrinkHorizontally(exitSpring()) + fadeOut(),
         ) {
-            body(Modifier.padding(Dimens.pad8).width(Dimens.panelWidth).fillMaxHeight())
+            body(Modifier.padding(Dimens.pad8).width(if (LocalCompact.current) Dimens.panelWidthCompact else Dimens.panelWidth).fillMaxHeight())
         }
     } else {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            val w = if (maxWidth * 0.8f < Dimens.panelWidthPhone) maxWidth * 0.8f else Dimens.panelWidthPhone
+            val cap = if (LocalCompact.current) Dimens.panelWidthCompact else Dimens.panelWidthPhone
+            val w = if (maxWidth * 0.8f < cap) maxWidth * 0.8f else cap
             AnimatedVisibility(
                 visible = visible,
                 enter = slideInHorizontally(enterSpring()) { it } + fadeIn(),

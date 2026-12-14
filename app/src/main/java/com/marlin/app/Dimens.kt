@@ -35,6 +35,8 @@ object Dimens {
     val radiusPanel: Dp = 26.dp
     val panelWidth: Dp = 300.dp
     val panelWidthPhone: Dp = 290.dp
+    /** The layers panel on a short, wide screen (compact): narrower so the canvas keeps its room. */
+    val panelWidthCompact: Dp = 240.dp
 
     /** Cards of the projects screen, the colour picker's square, the tool rail's top gap and the side slider's track. */
     val thumbBig: Dp = 64.dp
