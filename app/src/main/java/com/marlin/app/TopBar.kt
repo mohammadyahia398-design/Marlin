@@ -136,7 +136,7 @@ fun TopBar(
 @Composable
 private fun Capsule(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.glass(RoundedCornerShape(Dimens.radiusPanel)).padding(Dimens.pad4),
+        modifier.glass(CircleShape).padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

@@ -2,6 +2,7 @@ package com.marlin.app
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +47,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
     }
     if (!shown) return
     Row(
-        modifier.glass(RoundedCornerShape(Dimens.radiusPanel), dark = true).padding(horizontal = Dimens.pad4, vertical = Dimens.pad4),
+        modifier.glass(CircleShape, dark = true).padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTap(null, "${(editor.scale * 100f).roundToInt()}%", dark = true, state = stringResource(R.string.rotate_fit_hint), onClick = {

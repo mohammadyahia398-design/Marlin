@@ -220,7 +220,7 @@ private fun RailButton(
     onClick: () -> Unit,
 ) {
     IconTap(
-        icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more,
+        icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more, inkOnly = true,
     )
 }
 

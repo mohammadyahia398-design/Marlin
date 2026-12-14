@@ -35,7 +35,7 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit, glassed: Boolean = t
     }
     val colorState = fill?.let { hexOf(it) } ?: colorNone
     OnDark {
-        Box(if (glassed) Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4) else Modifier) {
+        Box(if (glassed) Modifier.glass(CircleShape, elevation = Dimens.elevation) else Modifier) {
             Box(
                 Modifier
                     .size(Dimens.touch)

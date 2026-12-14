@@ -91,7 +91,7 @@ fun BottomDock(
             horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
             OnDark {
-                Row(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
+                Row(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(horizontal = Dimens.pad4)) {
                     IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, big = true)
                     IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, big = true)
                 }
@@ -145,7 +145,7 @@ fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockStat
 @Composable
 private fun DockRound(icon: Int, name: String, active: Boolean, badge: Boolean = false, onClick: () -> Unit) {
     OnDark {
-        Box(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(Dimens.pad4)) {
+        Box(Modifier.glass(CircleShape, elevation = Dimens.elevation)) {
             IconTap(icon, name, onClick = onClick, active = active, big = true, state = if (badge) stringResource(R.string.dock_menu_waiting) else null)
             if (badge) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
         }

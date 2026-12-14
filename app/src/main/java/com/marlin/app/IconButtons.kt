@@ -93,6 +93,8 @@ fun IconTap(
     tint: Color? = null,
     /** What a reader says about the button's state beyond chosen or disabled (as a waiting selection). */
     state: String? = null,
+    /** A chosen button shows it by the color of its icon only, with no disc behind it. */
+    inkOnly: Boolean = false,
 ) {
     val onDark = dark || LocalOnDark.current
     var tip by remember { mutableStateOf(false) }
@@ -106,12 +108,13 @@ fun IconTap(
     // The chosen button wears a soft round disc, never the accent color.
     val shape: Shape = if (icon != null) (if (active) CircleShape else SquircleShape(4.0)) else RoundedCornerShape(Dimens.radius)
     val fill: Brush = when {
+        active && inkOnly -> SolidColor(Color.Transparent)
         active -> SolidColor(Palette.activeDisc(onDark))
         // On glass an icon button wears no plate of its own; a text button keeps one so it still reads as a button.
         outlined -> SolidColor(if (onDark) (if (icon == null) Palette.white12 else Color.Transparent) else Soft.tint)
         else -> SolidColor(Color.Transparent)
     }
-    val base = tint ?: if (onDark) Palette.white else Soft.ink
+    val base = tint ?: if (active && inkOnly) Palette.cyan else if (onDark) Palette.white else Soft.ink
     val ink = if (enabled) base else base.copy(alpha = 0.5f)
     val minSide = if (big) Dimens.touchBig else Dimens.touch
     val iconSize = if (big) Dimens.iconLarge else Dimens.icon

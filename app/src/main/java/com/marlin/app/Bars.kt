@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.DropdownMenu
@@ -82,14 +83,14 @@ internal fun MenuButton(label: String, enabled: Boolean, entries: List<MenuEntry
 /** The one row of a bar: a glass capsule that hugs its buttons, centered, and scrolls sideways when they do not fit. */
 @Composable
 internal fun ActionRow(content: @Composable RowScope.() -> Unit) {
-    val shape = RoundedCornerShape(Dimens.radiusPanel)
+    val shape = CircleShape
     OnDark {
         Box(Modifier.fillMaxWidth().padding(Dimens.pad4), contentAlignment = Alignment.Center) {
             ScrollRow(
                 Modifier
                     .fillMaxWidth()
                     .glass(shape)
-                    .padding(Dimens.pad4),
+                    .padding(horizontal = Dimens.pad4),
                 gap = Dimens.pad8,
                 align = Alignment.Center,
             ) { content() }

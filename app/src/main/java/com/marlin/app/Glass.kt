@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -54,7 +53,7 @@ fun Modifier.backdropSource(back: Backdrop, color: Color): Modifier =
             drawLayer(back.layer)
         }
 
-/** A frosted capsule: the blurred canvas under a translucent fill, a faint edge and a soft shadow. */
+/** A frosted capsule: the blurred canvas under a translucent fill, no edge line and a soft shadow. */
 @Composable
 fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.elevation): Modifier {
     val back = LocalBackdrop.current
@@ -76,7 +75,6 @@ fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.el
             }
         }
         .background(fill, shape)
-        .border(Dimens.hairline, if (dark) Palette.white20 else Palette.white60, shape)
 }
 
 /** A thin divider between groups of buttons inside a glass bar. */
