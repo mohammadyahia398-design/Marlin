@@ -91,28 +91,28 @@ private fun stampIsLight(src: Bitmap): Boolean {
  * Shape.png of the first brush). The picture is traced into one path in picture pixels (holes kept).
  * Returns the path and a note for the user, or null with a reason in the note. Slow: call off the main thread.
  */
-fun brushPatternFromFile(bytes: ByteArray): Pair<APath?, String> {
+fun brushPatternFromFile(ctx: android.content.Context, bytes: ByteArray): Pair<APath?, String> {
     val pic: ByteArray
     var note = ""
     if (isZip(bytes)) {
         val files = try {
             zipPictures(bytes)
         } catch (e: Exception) {
-            return null to "تعذّر فتح ملف الفرشاة"
+            return null to ctx.getString(R.string.brush_t_01)
         }
         val count = brushShapeCount(files)
-        pic = pickShape(files) ?: return null to "لا صورة شكل داخل الملف"
-        if (count > 1) note = " (أُخذت أول فرشاة من $count)"
+        pic = pickShape(files) ?: return null to ctx.getString(R.string.brush_t_02)
+        if (count > 1) note = ctx.getString(R.string.brush_took_first, count)
     } else if (isPicture(bytes)) {
         pic = bytes
     } else {
-        return null to "صيغة غير مدعومة: استعمل .brush أو .brushset أو PNG"
+        return null to ctx.getString(R.string.brush_t_03)
     }
     val bmp = try {
         decodePicture(pic)
     } catch (e: Exception) {
         null
-    } ?: return null to "تعذّر قراءة صورة الشكل"
+    } ?: return null to ctx.getString(R.string.brush_t_04)
     val light = stampIsLight(bmp)
     for (invert in listOf(light, !light)) {
         val cs = try {
@@ -122,5 +122,5 @@ fun brushPatternFromFile(bytes: ByteArray): Pair<APath?, String> {
         }
         if (!cs.isNullOrEmpty()) return contoursToPath(cs, APath.FillType.EVEN_ODD) to note
     }
-    return null to "لم أجد شكلًا في الصورة"
+    return null to ctx.getString(R.string.brush_t_05)
 }

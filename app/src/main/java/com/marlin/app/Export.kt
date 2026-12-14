@@ -571,9 +571,9 @@ fun exportAll(
         if (ok) saved++ else failed++
     }
     return when {
-        failed == 0 -> "تم حفظ $saved ملف في $FOLDER"
-        saved == 0 -> "تعذّر التصدير"
-        else -> "حُفظ $saved وتعذّر $failed (المجلد $FOLDER)"
+        failed == 0 -> ctx.getString(R.string.exp_saved_files, saved, FOLDER)
+        saved == 0 -> ctx.getString(R.string.exp_t_01)
+        else -> ctx.getString(R.string.exp_partial, saved, failed, FOLDER)
     }
 }
 
@@ -600,9 +600,9 @@ fun exportSlices(ctx: Context, shapes: List<Shape>, slices: List<SliceArea>, fac
         if (ok) saved++ else failed++
     }
     return when {
-        failed == 0 -> "تم حفظ $saved شريحة في $FOLDER"
-        saved == 0 -> "تعذّر التصدير"
-        else -> "حُفظ $saved وتعذّر $failed (المجلد $FOLDER)"
+        failed == 0 -> ctx.getString(R.string.exp_saved_slices, saved, FOLDER)
+        saved == 0 -> ctx.getString(R.string.exp_t_01)
+        else -> ctx.getString(R.string.exp_partial, saved, failed, FOLDER)
     }
 }
 

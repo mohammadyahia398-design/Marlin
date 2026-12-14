@@ -141,9 +141,9 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 val msg = try {
                     val out = resolver.openOutputStream(uri, "wt") ?: throw IOException("no stream")
                     out.use { it.write(bytes) }
-                    "تم حفظ المشروع"
+                    context.getString(R.string.main_t_01)
                 } catch (e: Exception) {
-                    "تعذّر حفظ المشروع"
+                    context.getString(R.string.main_t_02)
                 }
                 main.post { flash(msg) }
             }
@@ -154,7 +154,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     ) { uri ->
         if (uri != null) {
             val resolver = context.contentResolver
-            note = "جارٍ الفتح…"
+            note = context.getString(R.string.main_t_03)
             thread {
                 var openedGuides = emptyList<RulerGuide>()
                 var openedLayers = emptyList<Layer>()
@@ -179,7 +179,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 }
                 main.post {
                     if (loaded == null) {
-                        flash("ملف غير صالح: اختر ملف مشروع Marlin")
+                        flash(context.getString(R.string.main_t_04))
                     } else {
                         editor.loadBoards(loaded.second)
                         editor.loadSymbols(loaded.third)
@@ -189,7 +189,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         editor.loadBoxAngles(openedAngles)
                         editor.loadViewAngle(openedView)
                         editor.loadSlices(openedSlices)
-                        flash("تم فتح المشروع (يمكنك التراجع)")
+                        flash(context.getString(R.string.main_t_05))
                     }
                 }
             }
@@ -201,7 +201,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     ) { uri ->
         if (uri != null) {
             val resolver = context.contentResolver
-            note = "جارٍ قراءة SVG…"
+            note = context.getString(R.string.main_t_06)
             thread {
                 val text = try {
                     val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
@@ -211,10 +211,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 }
                 main.post {
                     if (text == null) {
-                        flash("تعذّر قراءة الملف (الحد 5 ميجابايت)")
+                        flash(context.getString(R.string.main_t_07))
                     } else {
                         editor.importSvg(text)
-                        flash(editor.message ?: "تم استيراد SVG")
+                        flash(editor.message ?: context.getString(R.string.main_t_08))
                     }
                 }
             }
@@ -226,7 +226,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     ) { uri ->
         if (uri != null) {
             val resolver = context.contentResolver
-            note = "جارٍ قراءة الفرشاة…"
+            note = context.getString(R.string.main_t_09)
             thread {
                 val bytes = try {
                     resolver.openInputStream(uri)?.use { it.readBytes() }?.takeIf { it.size <= 40_000_000 }
@@ -235,11 +235,11 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 }
                 val binary = bytes != null && bytes.size > 4 &&
                     (bytes[0] == 0x50.toByte() || bytes[0] == 0x89.toByte() || bytes[0] == 0xFF.toByte())
-                val pattern = if (binary) brushPatternFromFile(bytes!!) else null
+                val pattern = if (binary) brushPatternFromFile(context.applicationContext, bytes!!) else null
                 val text = if (bytes != null && !binary && bytes.size <= 5_000_000) String(bytes, Charsets.UTF_8) else null
                 main.post {
                     if (bytes == null) {
-                        flash("تعذّر قراءة الملف (الحد 40 ميجابايت)")
+                        flash(context.getString(R.string.main_t_10))
                     } else if (pattern != null) {
                         val path = pattern.first
                         if (path == null) {
@@ -247,14 +247,14 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         } else if (editor.importBrushPath(path, pattern.second)) {
                             dialog = "brush"
                         } else {
-                            flash(editor.message ?: "تعذّر قراءة الفرشاة")
+                            flash(editor.message ?: context.getString(R.string.main_t_11))
                         }
                     } else if (text == null) {
-                        flash("تعذّر قراءة الملف (SVG حتى 5 ميجابايت)")
+                        flash(context.getString(R.string.main_t_12))
                     } else if (editor.importBrushSvg(text)) {
                         dialog = "brush"
                     } else {
-                        flash(editor.message ?: "تعذّر قراءة الفرشاة")
+                        flash(editor.message ?: context.getString(R.string.main_t_11))
                     }
                 }
             }
@@ -266,16 +266,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     ) { uri ->
         if (uri != null) {
             val app = context.applicationContext
-            note = "جارٍ فتح الصورة…"
+            note = context.getString(R.string.main_t_13)
             thread {
                 val bitmap = importReference(app, uri, projectId)
                 main.post {
                     if (bitmap == null) {
-                        flash("تعذّر فتح الصورة (الحد 30 ميجابايت)")
+                        flash(context.getString(R.string.main_t_14))
                     } else {
                         reference.show(bitmap)
                         reference.place(app, 100f, ARTBOARD / 2f, ARTBOARD / 2f, 40f)
-                        flash("الصورة خلف الرسم، ولا تظهر في التصدير")
+                        flash(context.getString(R.string.main_t_15))
                     }
                 }
             }
@@ -288,13 +288,13 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     ) { uri ->
         if (uri != null) {
             val app = context.applicationContext
-            note = "جارٍ فتح الصورة…"
+            note = context.getString(R.string.main_t_13)
             thread {
                 val bitmap = decodePicked(app, uri)
                 main.post {
                     note = null
                     if (bitmap == null) {
-                        flash("تعذّر فتح الصورة (الحد 30 ميجابايت)")
+                        flash(context.getString(R.string.main_t_14))
                     } else {
                         placeBmp = bitmap
                         dialog = "placeimage"
@@ -308,16 +308,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     ) { uri ->
         if (uri != null) {
             val app = context.applicationContext
-            note = "جارٍ فتح PDF…"
+            note = context.getString(R.string.main_t_16)
             thread {
                 val bitmap = importPdfReference(app, uri, projectId)
                 main.post {
                     if (bitmap == null) {
-                        flash("تعذّر فتح PDF (الحد 30 ميجابايت)")
+                        flash(context.getString(R.string.main_t_17))
                     } else {
                         reference.show(bitmap)
                         reference.place(app, 100f, ARTBOARD / 2f, ARTBOARD / 2f, 40f)
-                        flash("الصفحة الأولى خلف الرسم كصورة، ولا تظهر في التصدير")
+                        flash(context.getString(R.string.main_t_18))
                     }
                 }
             }
@@ -327,7 +327,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     var pdfPick by remember { mutableStateOf<Pair<android.net.Uri, Int>?>(null) }
     fun tracePdf(uri: android.net.Uri, page: Int) {
         val app = context.applicationContext
-        note = "جارٍ تتبع PDF…"
+        note = context.getString(R.string.main_t_19)
         thread {
             val r = pdfPageContours(app, uri, page)
             main.post {
@@ -347,7 +347,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     ) { uri ->
         if (uri != null) {
             val app = context.applicationContext
-            note = "جارٍ قراءة PDF…"
+            note = context.getString(R.string.main_t_20)
             thread {
                 val c = pdfPageCount(app, uri)
                 main.post {
@@ -498,55 +498,55 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 else !compact || editor.tool != Tool.Select || note != null || editor.message != null
                 val hint = if (!hintShown) null else note ?: editor.message ?: when {
                         editor.tool == Tool.Corner -> when {
-                            editor.single == null -> "المس شكلًا لإظهار زواياه"
-                            editor.single?.cornerList.isNullOrEmpty() -> "هذا الشكل لا يحتوي زوايا"
-                            else -> "اسحب نقطة الزاوية نحو الداخل لتدويرها"
+                            editor.single == null -> context.getString(R.string.main_t_21)
+                            editor.single?.cornerList.isNullOrEmpty() -> context.getString(R.string.main_t_22)
+                            else -> context.getString(R.string.main_t_23)
                         }
                         editor.tool == Tool.Measure ->
-                            if (editor.measureLine == null) "اسحب من نقطة إلى نقطة لقياس المسافة. إصبعان للتكبير" else "«تثبيت البعد» يرسمه على اللوحة، أو اسحب لقياس جديد"
+                            if (editor.measureLine == null) context.getString(R.string.main_t_24) else context.getString(R.string.main_t_25)
                         editor.tool == Tool.Slice ->
-                            if (editor.slices.isEmpty()) "اسحب على اللوحة لرسم شريحة. كل شريحة تُصدَّر صورة PNG مستقلة. إصبعان للتكبير" else "المس شريحة لتحديدها، أو اسحب لرسم أخرى، ثم «تصدير الشرائح»"
-                        editor.tool == Tool.Squares -> "المس أو اسحب لتعبئة المربعات، ثم «تم». إصبعان للتكبير"
+                            if (editor.slices.isEmpty()) context.getString(R.string.main_t_26) else context.getString(R.string.main_t_27)
+                        editor.tool == Tool.Squares -> context.getString(R.string.main_t_28)
                         editor.tool == Tool.Builder -> when (editor.buildActing) {
-                            BuildMode.Merge -> "اسحب فوق الأجزاء أو حواف الخطوط لدمجها، أو المس جزءًا أو حافة لفصله. ضغطة طويلة ثم سحب: حذف مؤقت. ثم «تم»"
-                            BuildMode.Delete -> if (editor.buildHeld) "حذف مؤقت: اسحب فوق الأجزاء أو الحواف، والرفع يعيد الوضع السابق" else "المس أو اسحب فوق الأجزاء والحواف لحذفها، أو المس الحد بين جزأين لإزالته"
-                            BuildMode.Paint -> "اختر لونًا ثم المس الأجزاء (تلوين الملء) أو الحواف (تلوين الحد)"
+                            BuildMode.Merge -> context.getString(R.string.main_t_29)
+                            BuildMode.Delete -> if (editor.buildHeld) context.getString(R.string.main_t_30) else context.getString(R.string.main_t_31)
+                            BuildMode.Paint -> context.getString(R.string.main_t_32)
                         }
                         editor.tool == Tool.Point && editor.pointMulti && editor.single != null ->
-                            "المس النقاط لتحديدها، واسحب إحداها لتحريكها معًا"
+                            context.getString(R.string.main_t_33)
                         editor.tool == Tool.Point -> when {
-                            editor.single == null -> "المس شكلًا لإظهار نقاطه"
-                            editor.activeAnchor == null -> "اسحب نقطة، أو المس مقطعًا لإضافة نقطة"
-                            else -> "اسحب النقطة أو مقبضها. المس مقطعًا لإضافة نقطة"
+                            editor.single == null -> context.getString(R.string.main_t_34)
+                            editor.activeAnchor == null -> context.getString(R.string.main_t_35)
+                            else -> context.getString(R.string.main_t_36)
                         }
                         editor.tool == Tool.LivePaint -> when (editor.lpMode) {
-                            LivePaintMode.Fill -> "اختر لونًا ثم المس منطقة لتلوينها. «تقسيم المحدد» يصنع المناطق من الأشكال والخطوط. إصبعان للتكبير"
-                            LivePaintMode.Edge -> "اختر لونًا ثم المس حدًّا بين منطقتين (أو حدّ منطقة) لتلوينه. «سماكة الحد» تغيّر عرضه"
-                            LivePaintMode.Clear -> "المس حدًّا ملوّنًا لمحوه"
+                            LivePaintMode.Fill -> context.getString(R.string.main_t_37)
+                            LivePaintMode.Edge -> context.getString(R.string.main_t_38)
+                            LivePaintMode.Clear -> context.getString(R.string.main_t_39)
                         }
                         editor.tool == Tool.Gradient ->
-                            if (editor.selectedIds.isEmpty()) "المس شكلًا لتحديده" else "اسحب على اللوحة لتحديد اتجاه التدرج. إصبعان للتكبير"
+                            if (editor.selectedIds.isEmpty()) context.getString(R.string.main_t_40) else context.getString(R.string.main_t_41)
                         editor.tool == Tool.Knife ->
-                            if (editor.selectedIds.isEmpty()) "المس شكلًا لتحديده" else "اسحب عبر الجزء المراد قطعه: يُقصّ مكان السحبة فقط. إصبعان للتكبير"
+                            if (editor.selectedIds.isEmpty()) context.getString(R.string.main_t_40) else context.getString(R.string.main_t_42)
                         editor.tool == Tool.Pencil -> when (editor.brush.mode) {
-                            BrushMode.Eraser -> "امسح بإصبعك على الأشكال. بلا تحديد يمسح من الكل. إصبعان للتكبير"
-                            BrushMode.PathEraser -> "اسحب على حدّ الشكل لحذف ذلك المقطع. إصبعان للتكبير"
-                            BrushMode.Scissors -> "المس حدّ شكل لقصّه عند تلك النقطة. إصبعان للتكبير"
-                            BrushMode.Scallop -> "اسحب على حدّ الشكل لتقوّسه. إصبعان للتكبير"
-                            BrushMode.Crystallize -> "اسحب على حدّ الشكل لتشويكه. إصبعان للتكبير"
-                            BrushMode.Wrinkle -> "اسحب على حدّ الشكل لتجعيده. إصبعان للتكبير"
-                            BrushMode.Warp -> "اسحب على حدّ الشكل لدفعه. إصبعان للتكبير"
-                            BrushMode.Twirl -> "اسحب على حدّ الشكل لتلويه. إصبعان للتكبير"
-                            BrushMode.Pucker -> "اسحب على حدّ الشكل لتقعيره. إصبعان للتكبير"
-                            BrushMode.Bloat -> "اسحب على حدّ الشكل لنفخه. إصبعان للتكبير"
-                            BrushMode.Blob -> "ارسم قرب شكل ليلتحم به، أو بعيدًا لشكل جديد. إصبعان للتكبير"
-                            BrushMode.Pencil -> "ارسم بإصبعك. الخط يندمج مع الشكل المحدد، والمس شكلًا لتحديده، وإصبعان للتكبير"
+                            BrushMode.Eraser -> context.getString(R.string.main_t_43)
+                            BrushMode.PathEraser -> context.getString(R.string.main_t_44)
+                            BrushMode.Scissors -> context.getString(R.string.main_t_45)
+                            BrushMode.Scallop -> context.getString(R.string.main_t_46)
+                            BrushMode.Crystallize -> context.getString(R.string.main_t_47)
+                            BrushMode.Wrinkle -> context.getString(R.string.main_t_48)
+                            BrushMode.Warp -> context.getString(R.string.main_t_49)
+                            BrushMode.Twirl -> context.getString(R.string.main_t_50)
+                            BrushMode.Pucker -> context.getString(R.string.main_t_51)
+                            BrushMode.Bloat -> context.getString(R.string.main_t_52)
+                            BrushMode.Blob -> context.getString(R.string.main_t_53)
+                            BrushMode.Pencil -> context.getString(R.string.main_t_54)
                         }
-                        editor.tool == Tool.Pen -> if (editor.curvature) "المس لوضع نقطة والمنحنى يمرّ بها تلقائيًا، واسحب لتحريكها. المس النقطة الأولى للإغلاق" else "المس لوضع نقطة، واسحب لعمل منحنى. المس النقطة الأولى للإغلاق"
-                        editor.tool == Tool.Board -> "المس النقاط بالتتابع. ضغطة مطوّلة على خط = قوس (اسحب لتغييره)"
-                        editor.multiSelect -> "المس الأشكال لتحديدها، والأول (البرتقالي) هو الأساس في الطرح"
-                        editor.tool != Tool.Select -> "اسحب على اللوحة للرسم"
-                        else -> "ضغطة مطوّلة على أداة بزاوية صغيرة تُظهر بدائلها. وللدمج أو القص: فعّل «تحديد متعدد»"
+                        editor.tool == Tool.Pen -> if (editor.curvature) context.getString(R.string.main_t_55) else context.getString(R.string.main_t_56)
+                        editor.tool == Tool.Board -> context.getString(R.string.main_t_57)
+                        editor.multiSelect -> context.getString(R.string.main_t_58)
+                        editor.tool != Tool.Select -> context.getString(R.string.main_t_59)
+                        else -> context.getString(R.string.main_t_60)
                     }
 
                 // A hint says its piece, then leaves; a new one, a new tool or the same message again brings it back.
@@ -608,7 +608,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 hasSelection = editor.selectedIds.isNotEmpty(),
                 onOk = { o ->
                     dialog = null
-                    note = "جارٍ التصدير…"
+                    note = context.getString(R.string.main_t_61)
                     val picked = editor.selectedIds.toHashSet()
                     val shapes = if (o.selectedOnly && picked.isNotEmpty()) editor.artShapes.filter { it.id in picked } else editor.artShapes
                     val boards = editor.boards
@@ -729,7 +729,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             "grow", "shrink" -> if (editor.selectedIds.isNotEmpty()) {
                 val grow = dialog == "grow"
                 NumberDialog(
-                    title = if (grow) "توسيع" else "تضييق",
+                    title = if (grow) context.getString(R.string.main_t_62) else context.getString(R.string.main_t_63),
                     labels = listOf(stringResource(R.string.field_70), stringResource(R.string.field_71)),
                     initial = listOf("10", "0"),
                     choices = mapOf(1 to listOf(NumberChoice(0f, R.string.choice_round), NumberChoice(1f, R.string.choice_sharp))),
@@ -763,7 +763,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 initial = listOf("2"),
                 onOk = { v ->
                     dialog = null
-                    note = "جارٍ التصدير…"
+                    note = context.getString(R.string.main_t_61)
                     val areas = editor.slices
                     val shapes = editor.artShapes
                     val factor = v[0].coerceIn(1f, 8f)
@@ -791,7 +791,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onApply = { v ->
                         dialog = null
                         placeBmp = null
-                        note = "جارٍ التتبع…"
+                        note = context.getString(R.string.main_t_64)
                         thread {
                             val cs = try {
                                 traceForPlacement(bmp, v)
@@ -801,7 +801,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                             main.post {
                                 note = null
                                 if (cs.isNullOrEmpty()) {
-                                    flash("لم يُنتج التتبع شيئًا: غيّر الوضع أو العتبة")
+                                    flash(context.getString(R.string.main_t_65))
                                 } else {
                                     editor.addTraced(cs)
                                 }
@@ -848,7 +848,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         onOk = { color, _, alpha ->
                             dialog = null
                             UiPrefs.keepShapeColor(if (alpha == null) color else (color and 0x00FFFFFFL) or (alpha shl 24))
-                            editor.message = "لون الأشكال الجديدة"
+                            editor.message = context.getString(R.string.main_t_66)
                         },
                         onCancel = { dialog = null },
                         extra = { NewShapeLookRows() },
@@ -881,7 +881,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                             val opts = TraceOptions(
                                 v[0].toInt().coerceIn(0, 255), v[1], v[2].coerceAtLeast(0f), v[3] >= 0.5f, v[4] >= 0.5f,
                             )
-                            note = "جارٍ التتبع…"
+                            note = context.getString(R.string.main_t_64)
                             thread {
                                 val cs = try {
                                     traceBitmap(bmp, opts, ox, oy, k)
@@ -890,7 +890,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                                 }
                                 main.post {
                                     if (cs == null) {
-                                        flash("لم يُنتج التتبع شيئًا: غيّر العتبة، أو زد التسامح إن كانت التفاصيل كثيرة")
+                                        flash(context.getString(R.string.main_t_67))
                                     } else {
                                         note = null
                                         editor.addTraced(cs)
@@ -916,15 +916,15 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 initial = "https://",
                 onOk = { link ->
                     dialog = null
-                    note = "جارٍ التحميل…"
+                    note = context.getString(R.string.main_t_68)
                     thread {
                         val text = downloadSvg(link.trim())
                         main.post {
                             if (text == null) {
-                                flash("تعذّر التحميل: رابط https مباشر لملف SVG (الحد 5 ميجابايت)")
+                                flash(context.getString(R.string.main_t_69))
                             } else {
                                 editor.importSvg(text)
-                                flash(editor.message ?: "تم استيراد SVG")
+                                flash(editor.message ?: context.getString(R.string.main_t_08))
                             }
                         }
                     }
@@ -1023,7 +1023,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             "chart" -> ChartDialog(editor) { dialog = null }
             "symbols" -> SymbolsDialog(editor) { dialog = null }
             "symbolNew" -> RenameDialog(
-                initial = "رمز ${editor.symbols.size + 1}",
+                initial = context.getString(R.string.main_symbol_n, editor.symbols.size + 1),
                 onOk = { text ->
                     dialog = null
                     editor.makeSymbol(text)
@@ -1057,7 +1057,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             "exact" -> editor.exactKind?.let { kind ->
                 val circle = kind == ShapeKind.Circle
                 NumberDialog(
-                    title = if (circle) "أرقام الدائرة" else "أرقام الخط",
+                    title = if (circle) context.getString(R.string.main_t_70) else context.getString(R.string.main_t_71),
                     labels = if (circle) listOf(stringResource(R.string.field_12), stringResource(R.string.field_13), stringResource(R.string.field_28)) else listOf(stringResource(R.string.field_56), stringResource(R.string.field_57), stringResource(R.string.field_23), stringResource(R.string.field_58)),
                     initial = editor.exactInitial().map { fmt(it) },
                     onOk = { v ->

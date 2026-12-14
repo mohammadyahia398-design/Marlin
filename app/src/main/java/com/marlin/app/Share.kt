@@ -50,9 +50,9 @@ fun shareDrawing(ctx: Context, editor: Editor, format: String = "png") {
                 clipData = ClipData.newRawUri(null, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            main.post { ctx.startActivity(Intent.createChooser(send, "مشاركة")) }
+            main.post { ctx.startActivity(Intent.createChooser(send, ctx.getString(R.string.share_t_01))) }
         } catch (e: Throwable) {
-            main.post { editor.message = "تعذّرت المشاركة" }
+            main.post { editor.message = ctx.getString(R.string.share_t_02) }
         }
     }
 }

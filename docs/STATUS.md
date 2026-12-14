@@ -1,6 +1,17 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-15 (PATCH 0.290)
+آخر تحديث: 2026-12-15 (PATCH 0.291)
+
+## PATCH 0.291 (S-03، الدفعة 5: `MainActivity.kt` والملفات الصغيرة؛ فوق 0.290)
+- versionName "0.291.$build". لم يُجرَّب البناء؛ 0.290 أُكِّد أخضر («تم»)
+- حلقة الصور: لا حاجة (نقل نصوص بلا تغيير شكل)
+- `MainActivity.kt`: كل الملاحظات (`note`) والرسائل (`flash`) وتلميحات الأدوات وعناوين الحوارات بـ`context.getString(R.string.main_*)`؛ «رمز %1$d»
+- `PdfImport.kt` و`Export.kt` و`Share.kt` و`BrushImport.kt`: رسائلها بـ`ctx.getString`؛ `brushPatternFromFile` صار يأخذ `ctx` أولًا
+- `Recolor.kt` و`Harmony.kt` و`BuilderBar.kt`: نصوص الحوارات بـ`stringResource`
+- باقٍ عمدًا للدفعة 6 مع `Editor.kt`: `Select.kt` (رسائل `Editor.message`)، لأن `Editor` بلا `Resources`؛ وتسميات التعدادات والبيانات (`Arrange` و`Board` و`Builder` و`Corners` و`Golden` و`Harmony` أسماء المخططات و`Fonts` و`Model` و`Templates` و`LivePaint` و`Flare` و`Shaper` و`Artboards`)
+- `strings.xml`: +112 نصًا (`main_*` و`pdf_*` و`brush_*` و`exp_*` و`share_*` و`recolor_*` و`harmony_*` و`builder_*`)
+- يلزم فحص الجهاز: رسائل الحفظ والفتح والاستيراد والتصدير والمشاركة، وتلميحات الأدوات، وحوارات إعادة التلوين وتناغم الألوان وشريط البنّاء كما كانت
+- الخطوة التالية بعد «تم»: S-03 الدفعة 6 (`Editor.kt`، ومعها `Select.kt` والتعدادات)
 
 ## PATCH 0.290 (S-03، الدفعة 4: `LayersPanel.kt`؛ فوق 0.289)
 - versionName "0.290.$build". لم يُجرَّب البناء؛ 0.289 أُكِّد أخضر («تم»)

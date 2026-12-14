@@ -15,13 +15,13 @@ private const val PDF_SIDE = 1200
 /** How many pages the PDF has, or null with a reason in the note. Call off the main thread. */
 fun pdfPageCount(ctx: Context, uri: Uri): Pair<Int?, String> {
     return try {
-        val fd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: return Pair(null, "تعذّر فتح PDF")
+        val fd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: return Pair(null, ctx.getString(R.string.pdf_t_01))
         try {
-            if (fd.statSize > PDF_MAX_BYTES) return Pair(null, "ملف PDF أكبر من 30 ميجابايت")
+            if (fd.statSize > PDF_MAX_BYTES) return Pair(null, ctx.getString(R.string.pdf_t_02))
             val renderer = PdfRenderer(fd)
             try {
                 val n = renderer.pageCount
-                if (n < 1) Pair(null, "ملف PDF فارغ") else Pair(n, "")
+                if (n < 1) Pair(null, ctx.getString(R.string.pdf_t_03)) else Pair(n, "")
             } finally {
                 renderer.close()
             }
@@ -29,7 +29,7 @@ fun pdfPageCount(ctx: Context, uri: Uri): Pair<Int?, String> {
             fd.close()
         }
     } catch (e: Throwable) {
-        Pair(null, "تعذّر قراءة PDF")
+        Pair(null, ctx.getString(R.string.pdf_t_04))
     }
 }
 
@@ -39,13 +39,13 @@ fun pdfPageCount(ctx: Context, uri: Uri): Pair<Int?, String> {
  */
 fun pdfPageContours(ctx: Context, uri: Uri, page: Int = 0): Pair<List<Contour>?, String> {
     val bmp: Bitmap = try {
-        val fd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: return null to "تعذّر فتح PDF"
+        val fd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: return null to ctx.getString(R.string.pdf_t_01)
         try {
-            if (fd.statSize > PDF_MAX_BYTES) return null to "ملف PDF أكبر من 30 ميجابايت"
+            if (fd.statSize > PDF_MAX_BYTES) return null to ctx.getString(R.string.pdf_t_02)
             val renderer = PdfRenderer(fd)
             try {
-                if (renderer.pageCount < 1) return null to "ملف PDF فارغ"
-                if (page !in 0 until renderer.pageCount) return null to "رقم الصفحة خارج الملف"
+                if (renderer.pageCount < 1) return null to ctx.getString(R.string.pdf_t_03)
+                if (page !in 0 until renderer.pageCount) return null to ctx.getString(R.string.pdf_t_05)
                 val pg = renderer.openPage(page)
                 try {
                     val k = PDF_SIDE.toFloat() / maxOf(pg.width, pg.height).coerceAtLeast(1)
@@ -65,7 +65,7 @@ fun pdfPageContours(ctx: Context, uri: Uri, page: Int = 0): Pair<List<Contour>?,
             fd.close()
         }
     } catch (e: Throwable) {
-        return null to "تعذّر قراءة PDF"
+        return null to ctx.getString(R.string.pdf_t_04)
     }
     val k = ARTBOARD / maxOf(bmp.width, bmp.height)
     val ox = (ARTBOARD - bmp.width * k) / 2f
@@ -75,6 +75,6 @@ fun pdfPageContours(ctx: Context, uri: Uri, page: Int = 0): Pair<List<Contour>?,
     } catch (e: Throwable) {
         null
     }
-    if (cs.isNullOrEmpty()) return null to "لم يُنتج التتبع شيئًا: الصفحة بلا حبر داكن"
-    return cs to "الصفحة ${page + 1}"
+    if (cs.isNullOrEmpty()) return null to ctx.getString(R.string.pdf_t_06)
+    return cs to ctx.getString(R.string.pdf_page_n, page + 1)
 }

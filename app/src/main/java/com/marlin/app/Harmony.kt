@@ -2,6 +2,7 @@
 
 package com.marlin.app
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,7 +62,7 @@ fun harmonyOf(base: Long, rule: Int): List<Long> {
 @Composable
 fun HarmonyRow(base: Long?, onPick: (Long) -> Unit, onSaveAll: (List<Long>) -> Unit) {
     var rule by remember { mutableIntStateOf(0) }
-    Text("تناغم الألوان", fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
+    Text(stringResource(R.string.harmony_t_01), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
     ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
         HarmonyRules.forEachIndexed { i, (label, _) ->
             SoftChip(selected = rule == i, onClick = { rule = i }, label = { Text(label) })
@@ -81,6 +82,6 @@ fun HarmonyRow(base: Long?, onPick: (Long) -> Unit, onSaveAll: (List<Long>) -> U
                 )
             }
         }
-        SoftButton(onClick = { onSaveAll(colors) }) { Text("+ حفظها في «ألواني»") }
+        SoftButton(onClick = { onSaveAll(colors) }) { Text(stringResource(R.string.harmony_t_02)) }
     }
 }

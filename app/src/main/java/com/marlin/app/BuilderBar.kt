@@ -75,7 +75,7 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
         title = { Text(stringResource(R.string.builder_options_title), color = Soft.inkNow) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-                OptionTitle("سدّ الفجوات")
+                OptionTitle(stringResource(R.string.builder_t_01))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     for ((name, v) in GAP_PRESETS) {
                         SoftChip(selected = editor.gapSize == v, onClick = { editor.pickGapPreset(v) }, label = { Text(name) })
@@ -84,25 +84,25 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
                     SoftChip(
                         selected = custom,
                         onClick = onGaps,
-                        label = { Text(if (editor.gapSize > 0f) "مخصص: ${fmt(editor.gapSize)}" else "مخصص") },
+                        label = { Text(if (editor.gapSize > 0f) stringResource(R.string.builder_custom_value, fmt(editor.gapSize)) else stringResource(R.string.builder_custom)) },
                     )
                 }
-                OptionTitle("السحب")
+                OptionTitle(stringResource(R.string.builder_t_02))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     SoftChip(selected = editor.buildStraight, onClick = { editor.toggleBuildStraight() }, label = { Text(stringResource(R.string.builder_straight)) })
                     SoftChip(selected = editor.buildInstant, onClick = { editor.toggleBuildInstant() }, label = { Text(stringResource(R.string.builder_instant)) })
                 }
-                OptionTitle("لون الدمج")
+                OptionTitle(stringResource(R.string.builder_t_03))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     SoftChip(selected = editor.buildMergeSwatch, onClick = { if (!editor.buildMergeSwatch) editor.toggleBuildMergeSwatch() }, label = { Text(stringResource(R.string.builder_from_swatches)) })
                     SoftChip(selected = !editor.buildMergeSwatch, onClick = { if (editor.buildMergeSwatch) editor.toggleBuildMergeSwatch() }, label = { Text(stringResource(R.string.builder_from_drawing)) })
                 }
-                OptionTitle("المسار المفتوح المملوء")
+                OptionTitle(stringResource(R.string.builder_t_04))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     SoftChip(selected = editor.buildOpenClosed, onClick = { if (!editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text(stringResource(R.string.builder_open_closed)) })
                     SoftChip(selected = !editor.buildOpenClosed, onClick = { if (editor.buildOpenClosed) editor.toggleBuildOpenClosed() }, label = { Text(stringResource(R.string.builder_open_line)) })
                 }
-                OptionTitle("حدّ الشظايا")
+                OptionTitle(stringResource(R.string.builder_t_05))
                 var sliverText by remember { mutableStateOf(fmtLimit(UiPrefs.sliverLimit)) }
                 SoftNumberField(
                     value = sliverText,
@@ -115,13 +115,13 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
                     step = 0.1f,
                     label = { Text(stringResource(R.string.builder_sliver_label)) },
                 )
-                OptionTitle("الإبراز")
+                OptionTitle(stringResource(R.string.builder_t_06))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
                     for (m in BuildMark.entries) {
                         SoftChip(selected = editor.buildMark == m, onClick = { editor.chooseBuildMark(m) }, label = { Text(m.label) })
                     }
                 }
-                OptionTitle("لون الإبراز")
+                OptionTitle(stringResource(R.string.builder_t_07))
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),

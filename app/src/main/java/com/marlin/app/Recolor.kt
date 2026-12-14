@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.Color as AColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -142,13 +143,13 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
 
     SoftDialog(
         onDismissRequest = onClose,
-        title = { Text("إعادة تلوين (${editor.recolorScope})", fontSize = Dimens.textTitle) },
+        title = { Text(stringResource(R.string.recolor_title, editor.recolorScope.toString()), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(0.05f) }
                 if (rows.isEmpty()) {
-                    Text("لا توجد ألوان")
+                    Text(stringResource(R.string.recolor_t_01))
                 }
                 rows.forEachIndexed { i, from ->
                     Row(
@@ -169,14 +170,14 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(invertedColor(c)) } }) { Text("عكس") }
-                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(grayColor(c)) } }) { Text("رمادي") }
-                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(c) } }) { Text("إعادة") }
+                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(invertedColor(c)) } }) { Text(stringResource(R.string.recolor_t_02)) }
+                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(grayColor(c)) } }) { Text(stringResource(R.string.recolor_t_03)) }
+                    SoftButton(onClick = { rows.forEachIndexed { i, c -> texts[i] = hexOf(c) } }) { Text(stringResource(R.string.recolor_t_04)) }
                 }
                 for ((label, value, set) in listOf(
-                    Triple("إزاحة الصبغة (درجة)", hue, { v: String -> hue = v }),
-                    Triple("التشبّع (%)", sat, { v: String -> sat = v }),
-                    Triple("السطوع (%)", light, { v: String -> light = v }),
+                    Triple(stringResource(R.string.recolor_t_05), hue, { v: String -> hue = v }),
+                    Triple(stringResource(R.string.recolor_t_06), sat, { v: String -> sat = v }),
+                    Triple(stringResource(R.string.recolor_t_07), light, { v: String -> light = v }),
                 )) {
                     SoftField(
                         value = value,
@@ -197,8 +198,8 @@ fun RecolorDialog(editor: Editor, onClose: () -> Unit) {
                     editor.applyRecolor(m)
                 },
                 enabled = rows.isNotEmpty(),
-            ) { Text("تطبيق") }
+            ) { Text(stringResource(R.string.recolor_t_08)) }
         },
-        dismissButton = { SoftButton(onClick = onClose) { Text("إلغاء") } },
+        dismissButton = { SoftButton(onClick = onClose) { Text(stringResource(R.string.recolor_t_09)) } },
     )
 }
