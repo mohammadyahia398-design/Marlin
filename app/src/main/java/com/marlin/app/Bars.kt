@@ -87,6 +87,7 @@ internal fun ActionRow(content: @Composable RowScope.() -> Unit) {
         Box(Modifier.fillMaxWidth().padding(Dimens.pad4), contentAlignment = Alignment.Center) {
             ScrollRow(
                 Modifier
+                    .fillMaxWidth()
                     .glass(shape)
                     .padding(Dimens.pad4),
                 gap = Dimens.pad8,
