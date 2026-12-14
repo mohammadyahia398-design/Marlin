@@ -56,7 +56,7 @@ import kotlin.math.max
 import kotlin.math.sqrt
 import kotlin.math.sin
 
-/** TalkBack steps of 5% on the two bars. */
+/** TalkBack steps of 5% on the bars. */
 private const val BAR_STEPS = 19
 
 private val PickerKinds = listOf(R.string.picker_circle, R.string.picker_square, R.string.picker_triangle)
@@ -64,7 +64,7 @@ private val PickerKinds = listOf(R.string.picker_circle, R.string.picker_square,
 private fun hsvLong(h: Float, s: Float, v: Float): Long =
     android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)).toLong() and 0xFFFFFFFFL
 
-/** The picker's shapes for a canvas [w] wide: the disc or ring, and the triangle or the diamond inside the ring. */
+/** The picker's shapes for a canvas [w] wide: the hue ring, and the disc, diamond or triangle inside it. */
 private class PickerGeo(val w: Float, val ring: Float) {
     val c = Offset(w / 2f, w / 2f)
     val rOut = w / 2f
@@ -72,6 +72,8 @@ private class PickerGeo(val w: Float, val ring: Float) {
     private val r = rIn * 0.92f
     /** Side of the square turned 45 degrees inside the ring: its four corners sit [r] from the center. */
     val side = r * sqrt(2f)
+    /** Radius of the saturation and brightness disc inside the ring. */
+    val disc = r
 
     /** A corner of the triangle, [turn] degrees round from the hue's own direction [h]: 0 hue, 120 white, 240 black. */
     fun corner(h: Float, turn: Float): Offset {
@@ -113,6 +115,63 @@ private fun diamondPoint(g: PickerGeo, s: Float, v: Float): Offset {
     return g.c + Offset(x * k - y * k, x * k + y * k)
 }
 
+/**
+ * A point [p] to saturation and brightness on the disc. The disc is a square bent round (elliptical grid
+ * mapping), so every pair has its own place: white up left, the hue up right, black along the bottom.
+ */
+private fun discAt(g: PickerGeo, p: Offset): Pair<Float, Float> {
+    var u = (p.x - g.c.x) / g.disc
+    var v = (p.y - g.c.y) / g.disc
+    val d = hypot(u, v)
+    if (d > 1f) {
+        u /= d
+        v /= d
+    }
+    val k = 2f * sqrt(2f)
+    fun root(a: Float) = sqrt(max(a, 0f))
+    val x = (root(2f + u * u - v * v + k * u) - root(2f + u * u - v * v - k * u)) / 2f
+    val y = (root(2f - u * u + v * v + k * v) - root(2f - u * u + v * v - k * v)) / 2f
+    return Pair(((x + 1f) / 2f).coerceIn(0f, 1f), ((1f - y) / 2f).coerceIn(0f, 1f))
+}
+
+/** The canvas point of saturation [s] and brightness [v] on the disc. */
+private fun discPoint(g: PickerGeo, s: Float, v: Float): Offset {
+    val x = 2f * s - 1f
+    val y = 1f - 2f * v
+    return g.c + Offset(x * sqrt(1f - y * y / 2f), y * sqrt(1f - x * x / 2f)) * g.disc
+}
+
+/** Cells along each side of the mesh that paints the disc. */
+private const val DISC_CELLS = 32
+
+/** Paints the disc for hue [h] as a bent mesh, so each place shows the very color a touch there picks. */
+private fun DrawScope.disc(g: PickerGeo, h: Float) {
+    val n = DISC_CELLS + 1
+    val verts = FloatArray(n * n * 2)
+    val cols = IntArray(n * n * 2)
+    for (row in 0 until n) for (col in 0 until n) {
+        val s = col / DISC_CELLS.toFloat()
+        val v = 1f - row / DISC_CELLS.toFloat()
+        val i = row * n + col
+        val at = discPoint(g, s, v)
+        verts[i * 2] = at.x
+        verts[i * 2 + 1] = at.y
+        cols[i] = hsvLong(h, s, v).toInt() or (0xFF shl 24)
+    }
+    val index = ShortArray(DISC_CELLS * DISC_CELLS * 6)
+    var k = 0
+    for (row in 0 until DISC_CELLS) for (col in 0 until DISC_CELLS) {
+        val a = row * n + col
+        for (j in intArrayOf(a, a + 1, a + n, a + 1, a + n + 1, a + n)) index[k++] = j.toShort()
+    }
+    val paint = android.graphics.Paint().apply { isAntiAlias = true }
+    drawContext.canvas.nativeCanvas.drawVertices(
+        android.graphics.Canvas.VertexMode.TRIANGLES, verts.size, verts, 0, null, 0, cols, 0, index, 0, index.size, paint,
+    )
+    // The mesh edge is not smoothed by the system; a thin dark rim hides the steps.
+    drawCircle(Palette.black.copy(alpha = 0.55f), g.disc, g.c, style = Stroke(Dimens.hairline.toPx()))
+}
+
 private fun hueAt(g: PickerGeo, p: Offset): Float {
     val d = p - g.c
     val deg = Math.toDegrees(atan2(d.y.toDouble(), d.x.toDouble())).toFloat()
@@ -127,9 +186,9 @@ private fun DrawScope.marker(p: Offset) {
 private fun hueColors(): List<Color> = List(7) { Color.hsv(it * 60f, 1f, 1f) }
 
 /**
- * Picks a color by touch in one of three ways: a disc (hue round, saturation outward, brightness by
- * a bar), a square turned 45 degrees inside a hue ring (saturation across, brightness up, a bar steps
- * the hue) or a hue ring with a triangle that turns with the hue. The bars have a − and a + button for fine steps.
+ * Picks a color by touch inside a hue ring, in one of three shapes: a disc or a square turned 45 degrees
+ * (saturation across, brightness up) or a triangle that turns with the hue. The bars step the hue, and for
+ * the disc also saturation and brightness; each has a − and a + button for fine steps.
  * [hex] is the color now; [onPick] gets each new "#RRGGBB".
  */
 @Composable
@@ -167,13 +226,15 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
     }
 
     fun regionOf(p: Offset, g: PickerGeo): Int =
-        if (kind != 0 && hypot(p.x - g.c.x, p.y - g.c.y) > g.rIn) 0 else 1
+        if (hypot(p.x - g.c.x, p.y - g.c.y) > g.rIn) 0 else 1
 
     fun touch(p: Offset, g: PickerGeo, region: Int) {
         when (kind) {
-            0 -> {
-                val d = p - g.c
-                set(nh = hueAt(g, p), ns = (hypot(d.x, d.y) / g.rOut).coerceIn(0f, 1f))
+            0 -> if (region == 0) {
+                set(nh = hueAt(g, p))
+            } else {
+                val (ns, nv) = discAt(g, p)
+                set(ns = ns, nv = nv)
             }
             1 -> if (region == 0) {
                 set(nh = hueAt(g, p))
@@ -246,11 +307,11 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                 val g = PickerGeo(size.width, ring)
                 when (kind) {
                     0 -> {
-                        drawCircle(Brush.sweepGradient(hueColors(), g.c), g.rOut, g.c)
-                        drawCircle(Brush.radialGradient(listOf(Palette.white, Color.Transparent), g.c, g.rOut), g.rOut, g.c)
-                        drawCircle(Palette.black.copy(alpha = 1f - v), g.rOut, g.c)
+                        drawCircle(Brush.sweepGradient(hueColors(), g.c), g.rOut - ring / 2f, g.c, style = Stroke(ring))
+                        disc(g, h)
                         val rad = Math.toRadians(h.toDouble())
-                        marker(g.c + Offset(cos(rad).toFloat(), sin(rad).toFloat()) * (s * g.rOut))
+                        marker(g.c + Offset(cos(rad).toFloat(), sin(rad).toFloat()) * (g.rOut - ring / 2f))
+                        marker(discPoint(g, s, v))
                     }
                     1 -> {
                         drawCircle(Brush.sweepGradient(hueColors(), g.c), g.rOut - ring / 2f, g.c, style = Stroke(ring))
@@ -290,15 +351,13 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                 }
             }
         }
-        when (kind) {
-            0 -> {
-                Text(stringResource(R.string.picker_brightness), fontSize = Dimens.textRead)
-                BarSlider(stringResource(R.string.picker_brightness), v, listOf(Palette.black, Color.hsv(h, s, 1f))) { set(nv = it) }
-            }
-            1, 2 -> {
-                Text(stringResource(R.string.picker_hue), fontSize = Dimens.textRead)
-                BarSlider(stringResource(R.string.picker_hue), h / 360f, hueColors(), 1f / 360f) { set(nh = it * 360f) }
-            }
+        Text(stringResource(R.string.picker_hue), fontSize = Dimens.textRead)
+        BarSlider(stringResource(R.string.picker_hue), h / 360f, hueColors(), 1f / 360f) { set(nh = it * 360f) }
+        if (kind == 0) {
+            Text(stringResource(R.string.picker_saturation), fontSize = Dimens.textRead)
+            BarSlider(stringResource(R.string.picker_saturation), s, listOf(Palette.white, Color.hsv(h, 1f, 1f))) { set(ns = it) }
+            Text(stringResource(R.string.picker_brightness), fontSize = Dimens.textRead)
+            BarSlider(stringResource(R.string.picker_brightness), v, listOf(Palette.black, Color.hsv(h, s, 1f))) { set(nv = it) }
         }
     }
 }
