@@ -28,10 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,10 +48,12 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.R as LucideR
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.sqrt
 import kotlin.math.sin
 
 /** TalkBack steps of 5% on the two bars. */
@@ -60,15 +64,20 @@ private val PickerKinds = listOf(R.string.picker_circle, R.string.picker_square,
 private fun hsvLong(h: Float, s: Float, v: Float): Long =
     android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)).toLong() and 0xFFFFFFFFL
 
-/** The picker's shapes for a canvas [w] wide: the disc or ring, and the triangle inside the ring. */
+/** The picker's shapes for a canvas [w] wide: the disc or ring, and the triangle or the diamond inside the ring. */
 private class PickerGeo(val w: Float, val ring: Float) {
     val c = Offset(w / 2f, w / 2f)
     val rOut = w / 2f
     val rIn = rOut - ring
     private val r = rIn * 0.92f
-    val top = Offset(c.x, c.y - r)
-    val left = Offset(c.x - 0.866f * r, c.y + 0.5f * r)
-    val right = Offset(c.x + 0.866f * r, c.y + 0.5f * r)
+    /** Side of the square turned 45 degrees inside the ring: its four corners sit [r] from the center. */
+    val side = r * sqrt(2f)
+
+    /** A corner of the triangle, [turn] degrees round from the hue's own direction [h]: 0 hue, 120 white, 240 black. */
+    fun corner(h: Float, turn: Float): Offset {
+        val a = Math.toRadians((h + turn).toDouble())
+        return c + Offset(cos(a).toFloat(), sin(a).toFloat()) * r
+    }
 }
 
 /** The last hexes this picker sent up, so a late echo of one is not taken for an outside change. */
@@ -76,12 +85,32 @@ private class PickerSync {
     val recent = ArrayDeque<String>()
 }
 
-/** Weights of the hue corner, the white corner and the black corner for a point [p]. */
-private fun bary(g: PickerGeo, p: Offset): Triple<Float, Float, Float> {
-    val den = (g.left.y - g.right.y) * (g.top.x - g.right.x) + (g.right.x - g.left.x) * (g.top.y - g.right.y)
-    val a = ((g.left.y - g.right.y) * (p.x - g.right.x) + (g.right.x - g.left.x) * (p.y - g.right.y)) / den
-    val b = ((g.right.y - g.top.y) * (p.x - g.right.x) + (g.top.x - g.right.x) * (p.y - g.right.y)) / den
+/** Weights of the hue corner, the white corner and the black corner for a point [p], the triangle turned to hue [h]. */
+private fun bary(g: PickerGeo, h: Float, p: Offset): Triple<Float, Float, Float> {
+    val top = g.corner(h, 0f)
+    val left = g.corner(h, 120f)
+    val right = g.corner(h, 240f)
+    val den = (left.y - right.y) * (top.x - right.x) + (right.x - left.x) * (top.y - right.y)
+    val a = ((left.y - right.y) * (p.x - right.x) + (right.x - left.x) * (p.y - right.y)) / den
+    val b = ((right.y - top.y) * (p.x - right.x) + (top.x - right.x) * (p.y - right.y)) / den
     return Triple(a, b, 1f - a - b)
+}
+
+/** A canvas point [p] to saturation and brightness on the diamond: the point turned back 45 degrees, kept inside the square. */
+private fun diamondAt(g: PickerGeo, p: Offset): Pair<Float, Float> {
+    val d = p - g.c
+    val k = 0.70710678f
+    val x = d.x * k + d.y * k
+    val y = -d.x * k + d.y * k
+    return Pair(((x + g.side / 2f) / g.side).coerceIn(0f, 1f), (1f - (y + g.side / 2f) / g.side).coerceIn(0f, 1f))
+}
+
+/** The canvas point of saturation [s] and brightness [v] on the diamond. */
+private fun diamondPoint(g: PickerGeo, s: Float, v: Float): Offset {
+    val x = (s - 0.5f) * g.side
+    val y = (0.5f - v) * g.side
+    val k = 0.70710678f
+    return g.c + Offset(x * k - y * k, x * k + y * k)
 }
 
 private fun hueAt(g: PickerGeo, p: Offset): Float {
@@ -99,7 +128,8 @@ private fun hueColors(): List<Color> = List(7) { Color.hsv(it * 60f, 1f, 1f) }
 
 /**
  * Picks a color by touch in one of three ways: a disc (hue round, saturation outward, brightness by
- * a bar), a square (saturation across, brightness up, hue by a bar) or a hue ring with a triangle.
+ * a bar), a square turned 45 degrees inside a hue ring (saturation across, brightness up, a bar steps
+ * the hue) or a hue ring with a triangle that turns with the hue. The bars have a − and a + button for fine steps.
  * [hex] is the color now; [onPick] gets each new "#RRGGBB".
  */
 @Composable
@@ -137,7 +167,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
     }
 
     fun regionOf(p: Offset, g: PickerGeo): Int =
-        if (kind == 2 && hypot(p.x - g.c.x, p.y - g.c.y) > g.rIn) 0 else 1
+        if (kind != 0 && hypot(p.x - g.c.x, p.y - g.c.y) > g.rIn) 0 else 1
 
     fun touch(p: Offset, g: PickerGeo, region: Int) {
         when (kind) {
@@ -145,11 +175,16 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                 val d = p - g.c
                 set(nh = hueAt(g, p), ns = (hypot(d.x, d.y) / g.rOut).coerceIn(0f, 1f))
             }
-            1 -> set(ns = (p.x / g.w).coerceIn(0f, 1f), nv = (1f - p.y / g.w).coerceIn(0f, 1f))
+            1 -> if (region == 0) {
+                set(nh = hueAt(g, p))
+            } else {
+                val (ns, nv) = diamondAt(g, p)
+                set(ns = ns, nv = nv)
+            }
             else -> if (region == 0) {
                 set(nh = hueAt(g, p))
             } else {
-                var (a, b, c) = bary(g, p)
+                var (a, b, c) = bary(g, h, p)
                 a = max(a, 0f)
                 b = max(b, 0f)
                 c = max(c, 0f)
@@ -218,13 +253,31 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         marker(g.c + Offset(cos(rad).toFloat(), sin(rad).toFloat()) * (s * g.rOut))
                     }
                     1 -> {
-                        drawRect(Brush.horizontalGradient(listOf(Palette.white, Color.hsv(h, 1f, 1f))))
-                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Palette.black)))
-                        marker(Offset(s * size.width, (1f - v) * size.height))
+                        drawCircle(Brush.sweepGradient(hueColors(), g.c), g.rOut - ring / 2f, g.c, style = Stroke(ring))
+                        val half = g.side / 2f
+                        val topLeft = Offset(g.c.x - half, g.c.y - half)
+                        rotate(45f, g.c) {
+                            drawRect(
+                                Brush.horizontalGradient(listOf(Palette.white, Color.hsv(h, 1f, 1f)), topLeft.x, topLeft.x + g.side),
+                                topLeft,
+                                Size(g.side, g.side),
+                            )
+                            drawRect(
+                                Brush.verticalGradient(listOf(Color.Transparent, Palette.black), topLeft.y, topLeft.y + g.side),
+                                topLeft,
+                                Size(g.side, g.side),
+                            )
+                        }
+                        val rad = Math.toRadians(h.toDouble())
+                        marker(g.c + Offset(cos(rad).toFloat(), sin(rad).toFloat()) * (g.rOut - ring / 2f))
+                        marker(diamondPoint(g, s, v))
                     }
                     else -> {
                         drawCircle(Brush.sweepGradient(hueColors(), g.c), g.rOut - ring / 2f, g.c, style = Stroke(ring))
-                        val verts = floatArrayOf(g.top.x, g.top.y, g.left.x, g.left.y, g.right.x, g.right.y)
+                        val tip = g.corner(h, 0f)
+                        val white = g.corner(h, 120f)
+                        val dark = g.corner(h, 240f)
+                        val verts = floatArrayOf(tip.x, tip.y, white.x, white.y, dark.x, dark.y)
                         val cols = intArrayOf(Color.hsv(h, 1f, 1f).toArgb(), Palette.white.toArgb(), Palette.black.toArgb())
                         val paint = android.graphics.Paint().apply { isAntiAlias = true }
                         drawContext.canvas.nativeCanvas.drawVertices(
@@ -232,7 +285,7 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                         )
                         val rad = Math.toRadians(h.toDouble())
                         marker(g.c + Offset(cos(rad).toFloat(), sin(rad).toFloat()) * (g.rOut - ring / 2f))
-                        marker(g.top * (s * v) + g.left * ((1f - s) * v) + g.right * (1f - v))
+                        marker(tip * (s * v) + white * ((1f - s) * v) + dark * (1f - v))
                     }
                 }
             }
@@ -242,49 +295,63 @@ fun ColorPicker(hex: String, onPick: (String) -> Unit, modifier: Modifier = Modi
                 Text(stringResource(R.string.picker_brightness), fontSize = Dimens.textRead)
                 BarSlider(stringResource(R.string.picker_brightness), v, listOf(Palette.black, Color.hsv(h, s, 1f))) { set(nv = it) }
             }
-            1 -> {
+            1, 2 -> {
                 Text(stringResource(R.string.picker_hue), fontSize = Dimens.textRead)
-                BarSlider(stringResource(R.string.picker_hue), h / 360f, hueColors()) { set(nh = it * 360f) }
+                BarSlider(stringResource(R.string.picker_hue), h / 360f, hueColors(), 1f / 360f) { set(nh = it * 360f) }
             }
         }
     }
 }
 
 @Composable
-private fun BarSlider(name: String, t: Float, colors: List<Color>, onChange: (Float) -> Unit) {
+private fun BarSlider(name: String, t: Float, colors: List<Color>, step: Float = 0.01f, onChange: (Float) -> Unit) {
     val change by rememberUpdatedState(onChange)
     val shown = Math.round(t.coerceIn(0f, 1f) * 100f).toString() + "%"
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(Dimens.touch)
-            .semantics {
-                contentDescription = name
-                stateDescription = shown
-                progressBarRangeInfo = ProgressBarRangeInfo(t.coerceIn(0f, 1f), 0f..1f, BAR_STEPS)
-                setProgress { v ->
-                    change(v.coerceIn(0f, 1f))
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                detectTapGestures { p -> change((p.x / size.width).coerceIn(0f, 1f)) }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { c, _ ->
-                    c.consume()
-                    change((c.position.x / size.width).coerceIn(0f, 1f))
-                }
-            },
-    ) {
-        val bar = Dimens.pad8.toPx()
-        val top = (size.height - bar) / 2f
-        drawRoundRect(
-            Brush.horizontalGradient(colors),
-            topLeft = Offset(0f, top),
-            size = androidx.compose.ui.geometry.Size(size.width, bar),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconTap(
+            LucideR.drawable.lucide_ic_minus,
+            stringResource(R.string.picker_less, name),
+            { change((t - step).coerceIn(0f, 1f)) },
+            enabled = t > 0f,
         )
-        marker(Offset(t.coerceIn(0f, 1f) * size.width, size.height / 2f))
+        Canvas(
+            Modifier
+                .weight(1f)
+                .height(Dimens.touch)
+                .semantics {
+                    contentDescription = name
+                    stateDescription = shown
+                    progressBarRangeInfo = ProgressBarRangeInfo(t.coerceIn(0f, 1f), 0f..1f, BAR_STEPS)
+                    setProgress { v ->
+                        change(v.coerceIn(0f, 1f))
+                        true
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures { p -> change((p.x / size.width).coerceIn(0f, 1f)) }
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures { c, _ ->
+                        c.consume()
+                        change((c.position.x / size.width).coerceIn(0f, 1f))
+                    }
+                },
+        ) {
+            val bar = Dimens.pad8.toPx()
+            val top = (size.height - bar) / 2f
+            drawRoundRect(
+                Brush.horizontalGradient(colors),
+                topLeft = Offset(0f, top),
+                size = Size(size.width, bar),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
+            )
+            marker(Offset(t.coerceIn(0f, 1f) * size.width, size.height / 2f))
+        }
+        IconTap(
+            LucideR.drawable.lucide_ic_plus,
+            stringResource(R.string.picker_more, name),
+            { change((t + step).coerceIn(0f, 1f)) },
+            enabled = t < 1f,
+        )
     }
 }
