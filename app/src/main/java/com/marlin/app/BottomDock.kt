@@ -85,30 +85,39 @@ fun BottomDock(
             Column(Modifier.dockKept(menuOpen)) { mainBar() }
         }
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
+        // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu) and a round full screen button.
         if (!compact) Row(
-            Modifier.fillMaxWidth().padding(start = Dimens.pad4, end = Dimens.pad4, bottom = Dimens.pad4),
+            Modifier.fillMaxWidth().padding(start = Dimens.edgeTight, end = Dimens.edgeTight, bottom = Dimens.edgeTight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             OnDark {
-                Row(Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(horizontal = Dimens.pad4)) {
-                    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, big = true)
-                    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, big = true)
+                Row(
+                    Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(horizontal = Dimens.pad4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ColorDockButton(editor, open, glassed = false)
+                    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
+                    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
+                    // Narrow portrait: the layers button lives here, so the top bar has room for the project name.
+                    if (narrow) IconTap(
+                        LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = Modifier.size(Dimens.touchBar),
+                        onClick = {
+                            editor.selectTool(Tool.Select)
+                            open("layers")
+                        },
+                    )
+                    // A dot tells that a selection waits for its commands inside «القائمة».
+                    val waiting = !menuOpen && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
+                    Box {
+                        IconTap(
+                            LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
+                            onClick = { dock.menu = !dock.menu }, active = menuOpen, modifier = Modifier.size(Dimens.touchBar),
+                            state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
+                        )
+                        if (waiting) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
+                    }
                 }
-            }
-            Box(Modifier.weight(1f))
-            ColorDockButton(editor, open)
-            // Narrow portrait: the layers button lives here, so the top bar has room for the project name.
-            if (narrow) DockRound(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), panelOpen) {
-                editor.selectTool(Tool.Select)
-                open("layers")
-            }
-            // A dot tells that a selection waits for its commands inside «القائمة».
-            DockRound(
-                LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu), menuOpen,
-                badge = !menuOpen && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty(),
-            ) {
-                dock.menu = !dock.menu
             }
             if (!narrow) DockRound(
                 if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
