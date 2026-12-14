@@ -121,6 +121,13 @@
     <string name="projects_delete_msg">سيُحذف «%1$s» نهائيًا ولا يمكن استرجاعه.</string>
     <string name="projects_settings_title">الإعدادات</string>
     <string name="projects_version">الإصدار %1$s</string>
+    <string name="settings_section_display">العرض</string>
+    <string name="settings_section_about">حول</string>
+    <string name="settings_motion">تقليل الحركة</string>
+    <string name="settings_motion_auto">تلقائي</string>
+    <string name="settings_motion_on">تشغيل</string>
+    <string name="settings_motion_off">إيقاف</string>
+    <string name="settings_motion_hint">«تلقائي» يتبع إعداد النظام لإزالة الرسوم المتحركة</string>
     <string name="projects_legacy_name">مشروعي</string>
     <string name="projects_unnamed">بلا اسم</string>
     <string name="projects_default_name">مشروع</string>

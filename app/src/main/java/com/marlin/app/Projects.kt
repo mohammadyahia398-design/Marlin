@@ -2,6 +2,13 @@ package com.marlin.app
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -364,10 +371,14 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
     var renamingCatalog by remember { mutableStateOf<CatalogInfo?>(null) }
     var deletingCatalog by remember { mutableStateOf<CatalogInfo?>(null) }
     var catalogMenu by remember { mutableStateOf<String?>(null) }
+    // What the Settings glass blurs: this screen as last drawn.
+    val backLayer = rememberGraphicsLayer()
+    val backdrop = remember(backLayer) { Backdrop(backLayer) { version } }
 
     Box(
         Modifier
             .fillMaxSize()
+            .backdropSource(backdrop, Soft.cream)
             .background(Soft.cream)
             .systemBarsPadding(),
     ) {
@@ -551,12 +562,62 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
     }
     if (settings) {
         val versionName = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty() }
-        SoftDialog(
-            onDismissRequest = { settings = false },
-            title = { Text(stringResource(R.string.projects_settings_title), fontSize = Dimens.textTitle) },
-            text = { Text(stringResource(R.string.projects_version, versionName), color = Soft.inkNow, fontSize = Dimens.textBody) },
-            confirmButton = { SoftButton(onClick = { settings = false }) { Text(stringResource(R.string.common_close)) } },
-        )
+        var motionMode by remember { mutableIntStateOf(MotionPrefs.mode) }
+        CompositionLocalProvider(LocalBackdrop provides backdrop) {
+            SoftDialog(
+                onDismissRequest = { settings = false },
+                blur = true,
+                title = { Text(stringResource(R.string.projects_settings_title), fontSize = Dimens.textTitle) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        SettingsSection(stringResource(R.string.settings_section_display))
+                        Text(
+                            stringResource(R.string.settings_motion),
+                            fontSize = Dimens.textBody,
+                            modifier = Modifier.padding(top = Dimens.pad8),
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = Dimens.pad8).selectableGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                        ) {
+                            listOf(
+                                MotionPrefs.AUTO to R.string.settings_motion_auto,
+                                MotionPrefs.ON to R.string.settings_motion_on,
+                                MotionPrefs.OFF to R.string.settings_motion_off,
+                            ).forEach { (mode, label) ->
+                                SoftChip(
+                                    selected = motionMode == mode,
+                                    onClick = {
+                                        motionMode = mode
+                                        MotionPrefs.setMode(ctx, mode)
+                                    },
+                                    label = {
+                                        Box(
+                                            Modifier.fillMaxWidth().heightIn(min = Dimens.touch - Dimens.pad8 * 2),
+                                            contentAlignment = Alignment.Center,
+                                        ) { Text(stringResource(label), fontSize = Dimens.textBody) }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                        Text(
+                            stringResource(R.string.settings_motion_hint),
+                            color = Palette.white80,
+                            fontSize = Dimens.textRead,
+                            modifier = Modifier.padding(top = Dimens.pad8),
+                        )
+                        SettingsSection(stringResource(R.string.settings_section_about), Modifier.padding(top = Dimens.pad16))
+                        Text(
+                            stringResource(R.string.projects_version, versionName),
+                            fontSize = Dimens.textBody,
+                            modifier = Modifier.padding(top = Dimens.pad8),
+                        )
+                    }
+                },
+                confirmButton = { SoftButton(onClick = { settings = false }) { Text(stringResource(R.string.common_close)) } },
+            )
+        }
     }
     renaming?.let { p ->
         RenameDialog(
@@ -669,5 +730,19 @@ private fun ProjectCard(
                 MenuEntry(stringResource(R.string.common_delete)) { onDelete() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
             ),
         ) { menu = false }
+    }
+}
+
+/** A group title in the Settings sheet: a hairline above a heading the screen reader can jump to. */
+@Composable
+private fun SettingsSection(title: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(Dimens.hairline).background(Palette.white20))
+        Text(
+            title,
+            fontSize = Dimens.textBody,
+            color = Palette.white80,
+            modifier = Modifier.padding(top = Dimens.pad8).semantics { heading() },
+        )
     }
 }

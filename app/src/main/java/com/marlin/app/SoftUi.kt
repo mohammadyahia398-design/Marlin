@@ -106,6 +106,7 @@ fun SoftDialog(
     dismissButton: @Composable (() -> Unit)? = null,
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
+    blur: Boolean = false,
 ) {
     val direction = LocalLayoutDirection.current
     val floating = LocalSoftFloating.current
@@ -147,8 +148,8 @@ fun SoftDialog(
                             alpha = rise.coerceIn(0f, 1f)
                         }
                         .then(
-                            // The floating panel is glass: the canvas behind it shows blurred.
-                            if (floating) Modifier.glass(shape) else Modifier.clip(shape).background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape),
+                            // The floating panel (or a sheet asked for [blur]) is glass: what is behind it shows blurred.
+                            if (floating || blur) Modifier.glass(shape) else Modifier.clip(shape).background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape),
                         )
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                         .padding(start = Dimens.pad16, end = Dimens.pad16, bottom = Dimens.pad16),

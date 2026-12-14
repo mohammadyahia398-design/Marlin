@@ -6,13 +6,32 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 
-/** True when the system's "remove animations" setting is on (animator scale 0): every motion then jumps to its end. */
+/** Whether every motion jumps to its end: the person's choice in Settings, or (when automatic) the system's "remove animations". */
 object MotionPrefs {
+    const val AUTO = 0
+    const val ON = 1
+    const val OFF = 2
+    private const val FILE = "marlin_ui"
+    private const val KEY = "motion_mode"
+
+    @Volatile
+    var mode: Int = AUTO
+
     @Volatile
     var reduced: Boolean = false
 
     fun refresh(ctx: Context) {
-        reduced = Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        mode = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt(KEY, AUTO)
+        reduced = when (mode) {
+            ON -> true
+            OFF -> false
+            else -> Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }
+    }
+
+    fun setMode(ctx: Context, value: Int) {
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putInt(KEY, value).apply()
+        refresh(ctx)
     }
 }
 
