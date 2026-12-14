@@ -723,6 +723,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     title = if (grow) "توسيع" else "تضييق",
                     labels = listOf(stringResource(R.string.field_70), stringResource(R.string.field_71)),
                     initial = listOf("10", "0"),
+                    choices = mapOf(1 to listOf(NumberChoice(0f, R.string.choice_round), NumberChoice(1f, R.string.choice_sharp))),
                     onOk = { v ->
                         dialog = null
                         val d = kotlin.math.abs(v[0])
@@ -856,6 +857,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         stringResource(R.string.field_67),
                     ),
                     initial = listOf("128", "1.5", "12", "1", "0"),
+                    choices = mapOf(
+                        3 to listOf(NumberChoice(1f, R.string.choice_curves), NumberChoice(0f, R.string.choice_straight)),
+                        4 to listOf(NumberChoice(0f, R.string.choice_dark), NumberChoice(1f, R.string.choice_light)),
+                    ),
                     onOk = { v ->
                         dialog = null
                         val img = reference.image
@@ -1303,6 +1308,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     stringResource(R.string.field_12), stringResource(R.string.field_13),
                 ),
                 initial = listOf("250", "3", "1", "0", "8", "1", "500", "500"),
+                choices = mapOf(5 to listOf(NumberChoice(1f, R.string.choice_clockwise), NumberChoice(-1f, R.string.choice_counter))),
                 onOk = { v ->
                     dialog = null
                     editor.addSpiral(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7])

@@ -70,6 +70,10 @@ fun TransformEachDialog(editor: Editor, onClose: () -> Unit) {
             stringResource(R.string.field_113),
         ),
         initial = listOf("100", "100", "0", "0", "0", "0", "0"),
+        choices = mapOf(
+            5 to CHOICE_YES_NO,
+            6 to listOf(NumberChoice(1f, R.string.choice_copy), NumberChoice(0f, R.string.choice_edit_original)),
+        ),
         onOk = { v ->
             onClose()
             editor.applyTransformEach(v)

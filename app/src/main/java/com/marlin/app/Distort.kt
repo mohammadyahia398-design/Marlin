@@ -319,6 +319,7 @@ class EffectSpec(
     val nameRes: Int,
     val labelRes: List<Int>,
     val initial: List<String>,
+    val choices: Map<Int, List<NumberChoice>> = emptyMap(),
 )
 
 val EFFECTS = listOf(
@@ -336,11 +337,13 @@ val EFFECTS = listOf(
         "zigzag", R.string.effect_zigzag_title, R.string.effect_zigzag_name,
         listOf(R.string.effect_size, R.string.effect_zigzag_count, R.string.effect_corners),
         listOf("8", "4", "0"),
+        mapOf(2 to CHOICE_CORNERS_SHARP_SMOOTH),
     ),
     EffectSpec(
         "roughen", R.string.effect_roughen_title, R.string.effect_roughen_name,
         listOf(R.string.effect_size, R.string.effect_roughen_detail, R.string.effect_corners, R.string.effect_roughen_seed),
         listOf("4", "2", "0", "1"),
+        mapOf(2 to CHOICE_CORNERS_SHARP_SMOOTH),
     ),
     EffectSpec(
         "twist", R.string.effect_twist_title, R.string.effect_twist_name,

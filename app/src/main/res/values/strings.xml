@@ -127,6 +127,19 @@
     <string name="settings_motion_auto">تلقائي</string>
     <string name="settings_motion_on">تشغيل</string>
     <string name="settings_motion_off">إيقاف</string>
+    <string name="choice_yes">نعم</string>
+    <string name="choice_no">لا</string>
+    <string name="choice_sharp">حادة</string>
+    <string name="choice_smooth">ناعمة</string>
+    <string name="choice_round">مدوّرة</string>
+    <string name="choice_curves">منحنيات ناعمة</string>
+    <string name="choice_straight">أضلاع مستقيمة</string>
+    <string name="choice_dark">الداكن</string>
+    <string name="choice_light">الفاتح</string>
+    <string name="choice_copy">نسخ</string>
+    <string name="choice_edit_original">تعديل الأصل</string>
+    <string name="choice_clockwise">مع عقارب الساعة</string>
+    <string name="choice_counter">عكس العقارب</string>
     <string name="settings_motion_hint">«تلقائي» يتبع إعداد النظام لإزالة الرسوم المتحركة</string>
     <string name="projects_legacy_name">مشروعي</string>
     <string name="projects_unnamed">بلا اسم</string>
@@ -236,7 +249,7 @@
     <string name="effect_pucker_name">التقعير والانتفاخ</string>
     <string name="effect_size">الحجم</string>
     <string name="effect_zigzag_count">عدد التعرّجات لكل مقطع (1 – 30)</string>
-    <string name="effect_corners">الزوايا (0 = حادة، 1 = ناعمة)</string>
+    <string name="effect_corners">الزوايا</string>
     <string name="effect_zigzag_title">تعرّج (Zig Zag)</string>
     <string name="effect_zigzag_name">التعرّج</string>
     <string name="effect_roughen_detail">التفاصيل (نقاط إضافية لكل مقطع، 1 – 20)</string>
@@ -572,7 +585,7 @@
     <string name="field_08">التباعد (1 = منتظم)</string>
     <string name="field_09" formatted="false">النسبة الداخلية % (0 – 99)</string>
     <string name="field_10">سُمك الخط</string>
-    <string name="field_11">الاتجاه (1 = مع عقارب الساعة، -1 = عكسه)</string>
+    <string name="field_11">الاتجاه</string>
     <string name="field_12">المركز X</string>
     <string name="field_13">المركز Y</string>
     <string name="field_14" formatted="false">النسبة الداخلية % (0 = قطاع كامل، أكثر = قوس بسُمك)</string>
@@ -627,12 +640,12 @@
     <string name="field_63">العتبة (0 – 255، الأكبر = مساحة أكثر)</string>
     <string name="field_64">تسامح التبسيط (0.5 – 5، الأكبر = نقاط أقل)</string>
     <string name="field_65">تجاهل البقع الأصغر من (بكسل)</string>
-    <string name="field_66">منحنيات ناعمة (1 = نعم، 0 = أضلاع مستقيمة)</string>
-    <string name="field_67">عكس (1 = تتبّع الفاتح بدل الداكن)</string>
+    <string name="field_66">نوع الخطوط</string>
+    <string name="field_67">التتبّع</string>
     <string name="field_68">مضاعف الحجم (1 – 8)</string>
     <string name="field_69">التسامح (الأكبر = نقاط أقل)</string>
     <string name="field_70">المسافة</string>
-    <string name="field_71">الزوايا (0 = مدوّرة، 1 = حادة)</string>
+    <string name="field_71">الزوايا</string>
     <string name="field_72">عدد النسخ (1 – 200)</string>
     <string name="field_73" formatted="false">تفاوت الحجم (%)</string>
     <string name="field_74">تدوير عشوائي (درجة)</string>
@@ -673,8 +686,8 @@
     <string name="field_109">إزاحة أفقية</string>
     <string name="field_110">إزاحة عمودية</string>
     <string name="field_111">تدوير بالدرجات (موجب = مع عقارب الساعة)</string>
-    <string name="field_112">عشوائي (1 = نعم، 0 = لا)</string>
-    <string name="field_113">نسخ (1 = نسخ، 0 = تعديل الأصل)</string>
+    <string name="field_112">عشوائي</string>
+    <string name="field_113">الناتج</string>
     <string name="color_contrast">التباين: مع الأبيض %1$s:1، مع الأسود %2$s:1</string>
     <string name="color_from_picture">ألوان من الصورة</string>
 </resources>

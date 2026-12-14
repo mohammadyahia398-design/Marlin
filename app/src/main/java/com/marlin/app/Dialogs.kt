@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +42,38 @@ import java.util.Locale
 fun fmt(v: Float): String =
     if (v == v.toInt().toFloat()) v.toInt().toString() else String.format(Locale.US, "%.1f", v)
 
+/** One named choice for a number field that really picks between a few values (yes or no, sharp or smooth). */
+class NumberChoice(val value: Float, val labelRes: Int)
+
+val CHOICE_YES_NO = listOf(NumberChoice(1f, R.string.choice_yes), NumberChoice(0f, R.string.choice_no))
+val CHOICE_CORNERS_SHARP_SMOOTH = listOf(NumberChoice(0f, R.string.choice_sharp), NumberChoice(1f, R.string.choice_smooth))
+
+/** A row of named chips for a field with a few possible values; the chosen one is written into the field as its number. */
+@Composable
+private fun ChoiceField(label: String, options: List<NumberChoice>, current: Float?, onPick: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
+        Text(label, color = Soft.inkNow, fontSize = Dimens.textRead)
+        Row(
+            Modifier.fillMaxWidth().padding(top = Dimens.pad4).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+        ) {
+            for (o in options) {
+                SoftChip(
+                    selected = current == o.value,
+                    onClick = { onPick(o.value) },
+                    label = {
+                        Box(
+                            Modifier.fillMaxWidth().heightIn(min = Dimens.touch - Dimens.pad8 * 2),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(stringResource(o.labelRes), fontSize = Dimens.textBody) }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
 /** Accepts English and Arabic-Indic digits and both decimal separators. */
 fun parseNumber(s: String): Float? {
     val t = buildString {
@@ -66,6 +100,8 @@ fun NumberDialog(
     /** Called with the numbers on every edit (null while a field is not a number): a live preview. */
     onChange: ((List<Float>?) -> Unit)? = null,
     okLabel: String = stringResource(R.string.common_ok),
+    /** Fields (by position) that pick between named values instead of taking a typed number. */
+    choices: Map<Int, List<NumberChoice>> = emptyMap(),
 ) {
     val texts = remember { mutableStateListOf<String>().apply { addAll(initial) } }
     var bad by remember { mutableStateOf(false) }
@@ -76,6 +112,7 @@ fun NumberDialog(
     if (onChange != null) LaunchedEffect(Unit) { report() }
     SoftDialog(
         onDismissRequest = onCancel,
+        blur = true,
         title = { Text(title, fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -85,7 +122,14 @@ fun NumberDialog(
                     SideEffect { window?.setDimAmount(0.05f) }
                 }
                 labels.forEachIndexed { i, label ->
-                    SoftField(
+                    val options = choices[i]
+                    if (options != null) {
+                        ChoiceField(label, options, parseNumber(texts[i])) { v ->
+                            texts[i] = fmt(v)
+                            bad = false
+                            report()
+                        }
+                    } else SoftField(
                         value = texts[i],
                         onValueChange = {
                             texts[i] = it
@@ -125,6 +169,7 @@ fun EffectDialog(editor: Editor, spec: EffectSpec, onClose: () -> Unit) {
         title = stringResource(spec.titleRes),
         labels = spec.labelRes.map { stringResource(it) },
         initial = spec.initial,
+        choices = spec.choices,
         onOk = { v ->
             onClose()
             editor.applyEffect(spec.key, v, failed)
