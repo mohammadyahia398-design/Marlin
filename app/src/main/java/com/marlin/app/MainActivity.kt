@@ -410,7 +410,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         setFullscreen(context, full)
         onDispose { if (full) setFullscreen(context, false) }
     }
-    CompositionLocalProvider(LocalCompact provides compact, LocalBackdrop provides backdrop) {
+    CompositionLocalProvider(LocalCompact provides compact, LocalNarrow provides (!wide && !compact), LocalBackdrop provides backdrop) {
     Column(
         Modifier
             .fillMaxSize()
@@ -467,7 +467,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
-                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }, dock = dock) {
+                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }, fullscreen = full, onFullscreen = { full = !full }, dock = dock, panelOpen = panel) {
                     MainBar(editor, { dialog = it }, files)
                 }
                 if (barsOn) TopBar(
@@ -479,6 +479,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     open = { dialog = it },
                     files = files,
                     onHide = { hidden = true },
+                    fullscreen = full,
+                    onFullscreen = { full = !full },
                     trailing = if (compact) ({ DockControls(editor, { dialog = it }, dock, full, { full = !full }) }) else null,
                     modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height },
                 )

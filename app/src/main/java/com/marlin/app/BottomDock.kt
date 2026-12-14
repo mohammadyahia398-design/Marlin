@@ -57,9 +57,11 @@ fun BottomDock(
     fullscreen: Boolean = false,
     onFullscreen: () -> Unit = {},
     dock: DockState = remember { DockState() },
+    panelOpen: Boolean = false,
     mainBar: @Composable () -> Unit,
 ) {
     val compact = LocalCompact.current
+    val narrow = LocalNarrow.current
     val menuOpen = dock.menu
     // Select and points keep their options behind a button; the other tools need theirs in sight.
     val optional = editor.tool == Tool.Select || editor.tool == Tool.Point
@@ -96,6 +98,11 @@ fun BottomDock(
             }
             Box(Modifier.weight(1f))
             ColorDockButton(editor, open)
+            // Narrow portrait: the layers button lives here, so the top bar has room for the project name.
+            if (narrow) DockRound(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), panelOpen) {
+                editor.selectTool(Tool.Select)
+                open("layers")
+            }
             // A dot tells that a selection waits for its commands inside «القائمة».
             DockRound(
                 LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu), menuOpen,
@@ -103,7 +110,7 @@ fun BottomDock(
             ) {
                 dock.menu = !dock.menu
             }
-            DockRound(
+            if (!narrow) DockRound(
                 if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
                 if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen),
                 fullscreen,

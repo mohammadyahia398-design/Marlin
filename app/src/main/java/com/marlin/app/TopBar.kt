@@ -48,7 +48,10 @@ fun TopBar(
     onHide: () -> Unit = {},
     /** Compact screens: one more capsule at the end (undo, redo, color, menu, full screen). */
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    fullscreen: Boolean = false,
+    onFullscreen: () -> Unit = {},
 ) {
+    val narrow = LocalNarrow.current
     val hasSel = editor.selectedIds.isNotEmpty()
     var toolsOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -72,11 +75,13 @@ fun TopBar(
             ) {
                 Capsule {
                     IconTap(LucideR.drawable.lucide_ic_chevron_left, stringResource(R.string.topbar_back), onClick = onBack)
-                    IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, onClick = {
-                        editor.selectTool(Tool.Select)
-                        open("layers")
-                    })
-                    IconTap(LucideR.drawable.lucide_ic_eye_off, stringResource(R.string.topbar_hide), onClick = onHide)
+                    if (!narrow) {
+                        IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, onClick = {
+                            editor.selectTool(Tool.Select)
+                            open("layers")
+                        })
+                        IconTap(LucideR.drawable.lucide_ic_eye_off, stringResource(R.string.topbar_hide), onClick = onHide)
+                    }
                 }
                 // The name takes the room left between the two capsules and ends in «…» when it is long.
                 val nameLabel = stringResource(R.string.topbar_project_name, projectName)
@@ -113,7 +118,11 @@ fun TopBar(
                                 MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
                                 MenuEntry(if (editor.showDims) stringResource(R.string.topbar_hide_dims) else stringResource(R.string.topbar_show_dims)) { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
                                 MenuEntry(stringResource(R.string.topbar_help)) { open("help") }.withIcon(R.drawable.ic_marlin_help),
-                            ),
+                            ) + if (narrow) listOf(
+                                MenuEntry(stringResource(R.string.topbar_hide)) { onHide() }.withIcon(LucideR.drawable.lucide_ic_eye_off),
+                                MenuEntry(if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen)) { onFullscreen() }
+                                    .withIcon(if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2),
+                            ) else emptyList(),
                         ) { moreOpen = false }
                     }
                 }

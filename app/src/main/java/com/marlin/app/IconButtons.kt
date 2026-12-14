@@ -55,6 +55,9 @@ import kotlinx.coroutines.delay
 /** True on a short screen (landscape phone): bars shrink so the canvas keeps its room. */
 val LocalCompact = compositionLocalOf { false }
 
+/** A narrow portrait screen (under 600dp wide, not compact): the top bar keeps four buttons and the layers button moves to the bottom row. */
+val LocalNarrow = compositionLocalOf { false }
+
 /** True inside a dark glass bar: its icons and text are white. Popup menus turn it off again. */
 val LocalOnDark = compositionLocalOf { false }
 
