@@ -124,13 +124,13 @@ fun BottomDock(
 @Composable
 fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockState, fullscreen: Boolean, onFullscreen: () -> Unit) {
     val waiting = !dock.menu && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
-    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo)
-    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo)
+    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
+    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
     ColorDockButton(editor, open, glassed = false)
     Box {
         IconTap(
             LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
-            onClick = { dock.menu = !dock.menu }, active = dock.menu,
+            onClick = { dock.menu = !dock.menu }, active = dock.menu, modifier = Modifier.size(Dimens.touchBar),
             state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
         )
         if (waiting) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
@@ -138,7 +138,7 @@ fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockStat
     IconTap(
         if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
         if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen),
-        onClick = onFullscreen, active = fullscreen,
+        onClick = onFullscreen, active = fullscreen, modifier = Modifier.size(Dimens.touchBar),
     )
 }
 

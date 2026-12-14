@@ -38,7 +38,7 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit, glassed: Boolean = t
         Box(if (glassed) Modifier.glass(CircleShape, elevation = Dimens.elevation) else Modifier) {
             Box(
                 Modifier
-                    .size(Dimens.touch)
+                    .size(if (glassed) Dimens.touch else Dimens.touchBar)
                     .semantics {
                         contentDescription = colorName
                         stateDescription = colorState

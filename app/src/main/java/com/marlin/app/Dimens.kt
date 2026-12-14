@@ -10,6 +10,10 @@ object Dimens {
     /** Smallest touch side of a button or a field. */
     val touch: Dp = 48.dp
 
+    /** The touch side of a button in the top bar and the tool column, and how near they sit to the screen edge. */
+    val touchBar: Dp = 40.dp
+    val edgeTight: Dp = 2.dp
+
     /** A big touch side: a bar button that must be easy to hit. */
     val touchBig: Dp = 40.dp
 

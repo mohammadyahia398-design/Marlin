@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +58,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     fun brush(label: String, mode: BrushMode) = RailTool(Tool.Pencil, label, { editor.brush.mode == mode }) { editor.useBrush(mode) }
     OnDark {
         Row(
-            modifier.padding(start = Dimens.pad4),
+            modifier.padding(start = Dimens.edgeTight),
             horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
             verticalAlignment = Alignment.Top,
         ) {
@@ -172,7 +173,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
 
 /** The width of a tool column: a button plus the glass padding. */
 @Composable
-private fun railWidth() = Dimens.touch
+private fun railWidth() = Dimens.touchBar
 
 @Composable
 private fun RailGroup(
@@ -220,7 +221,7 @@ private fun RailButton(
     onClick: () -> Unit,
 ) {
     IconTap(
-        icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth(), active = selected, more = more, inkOnly = true,
+        icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth().height(Dimens.touchBar), active = selected, more = more, inkOnly = true,
     )
 }
 

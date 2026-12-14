@@ -53,6 +53,7 @@ fun TopBar(
     onFullscreen: () -> Unit = {},
 ) {
     val narrow = LocalNarrow.current
+    val barTap = Modifier.size(Dimens.touchBar)
     val hasSel = editor.selectedIds.isNotEmpty()
     var toolsOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -68,7 +69,7 @@ fun TopBar(
         ),
     )
     OnDark {
-        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad4, vertical = Dimens.pad4)) {
+        BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.edgeTight, vertical = Dimens.edgeTight)) {
             val nameMax = maxWidth * 0.4f
             Row(
                 Modifier.fillMaxWidth(),
@@ -76,20 +77,20 @@ fun TopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Capsule {
-                    IconTap(LucideR.drawable.lucide_ic_chevron_left, stringResource(R.string.topbar_back), onClick = onBack)
+                    IconTap(LucideR.drawable.lucide_ic_chevron_left, stringResource(R.string.topbar_back), onClick = onBack, modifier = barTap)
                     if (!narrow) {
-                        IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, onClick = {
+                        IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = barTap, onClick = {
                             editor.selectTool(Tool.Select)
                             open("layers")
                         })
-                        IconTap(LucideR.drawable.lucide_ic_eye_off, stringResource(R.string.topbar_hide), onClick = onHide)
+                        IconTap(LucideR.drawable.lucide_ic_eye_off, stringResource(R.string.topbar_hide), onClick = onHide, modifier = barTap)
                     }
                     // The name is plain text at the end of the first group (a tap renames it), cut with «…» when long.
                     val nameLabel = stringResource(R.string.topbar_project_name, projectName)
                     Box(
                         Modifier
                             .widthIn(max = nameMax)
-                            .heightIn(min = Dimens.touch)
+                            .heightIn(min = Dimens.touchBar)
                             .clickable(onClickLabel = nameLabel, role = Role.Button, onClick = onRename)
                             .padding(horizontal = Dimens.pad8),
                         contentAlignment = Alignment.Center,
@@ -105,11 +106,11 @@ fun TopBar(
                 Box(Modifier.weight(1f))
                 Capsule {
                     Box {
-                        IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true })
+                        IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true }, modifier = barTap)
                         ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
                     }
                     Box {
-                        IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { moreOpen = true })
+                        IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { moreOpen = true }, modifier = barTap)
                         PopMenu(
                             moreOpen,
                             listOf(
