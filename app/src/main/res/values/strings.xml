@@ -82,6 +82,10 @@
     <string name="color_hex_second">اللون الثاني HEX</string>
     <string name="color_hex_bad">غير صالح: 6 خانات من 0-9 وA-F؛ يبقى اللون السابق</string>
     <string name="color_my_colors">ألواني</string>
+    <string name="color_recent">الأخيرة</string>
+    <string name="color_recent_clear">مسح</string>
+    <string name="color_recent_empty">لا ألوان أخيرة بعد؛ تظهر هنا عند «موافق»</string>
+    <string name="color_add_mine">حفظ اللون الحالي في ألواني</string>
     <string name="color_save">+ حفظ اللون</string>
     <string name="color_delete_saved">حذف من المحفوظة</string>
     <string name="color_gradient_angle">زاوية التدرج (0 = أفقي، 90 = عمودي)</string>

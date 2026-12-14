@@ -43,6 +43,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
+import com.composables.icons.lucide.R as LucideR
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -83,6 +89,7 @@ fun ColorDialog(
     val valid = c1 != null && (mode == 0 || (c2 != null && midValues != null))
     val ctx = LocalContext.current.applicationContext
     var saved by remember { mutableStateOf(Swatches.load(ctx)) }
+    var recent by remember { mutableStateOf(Swatches.loadRecent(ctx)) }
     val picture = LocalPicture.current
 
     CompositionLocalProvider(LocalSoftFloating provides true) {
@@ -161,6 +168,32 @@ fun ColorDialog(
                 )
                 if (mode != 0) MidStopsEditor(mids)
                 val activeHex = (if (editing == 1 && mode != 0) two else one).uppercase()
+                val recentWhy = stringResource(R.string.color_recent_empty)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = Dimens.pad8),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.color_recent), fontSize = Dimens.textBody)
+                    val clearOn = recent.isNotEmpty()
+                    SoftButton(
+                        modifier = Modifier.semantics { if (!clearOn) stateDescription = recentWhy },
+                        enabled = clearOn,
+                        onClick = {
+                            recent = emptyList()
+                            Swatches.saveRecent(ctx, recent)
+                        },
+                    ) { Text(stringResource(R.string.color_recent_clear)) }
+                }
+                if (recent.isEmpty()) {
+                    Text(recentWhy, fontSize = Dimens.textRead, modifier = Modifier.padding(bottom = Dimens.pad4))
+                } else {
+                    ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
+                        for (c in recent) {
+                            SwatchTile(c, hexOf(c) == activeHex) { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) }
+                        }
+                    }
+                }
                 for (row in SwatchRows) {
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
@@ -200,31 +233,20 @@ fun ColorDialog(
                     ) { Text(stringResource(R.string.color_from_picture)) }
                 }
                 Text(stringResource(R.string.color_my_colors), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8))
+                val saveWhy = if (current == null) stringResource(R.string.color_save_need) else stringResource(R.string.color_save_exists)
+                val saveOn = current != null && !saved.contains(current)
                 ScrollRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4)) {
-                    for (c in saved) {
-                        Box(
-                            Modifier
-                                .size(Dimens.touch)
-                                .clip(SquircleShape())
-                                .background(Color(c))
-                                .border(Dimens.hairline, Palette.gray400, SquircleShape())
-                                .swatchTap(c, hexOf(c) == activeHex) { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) },
-                        )
+                    AddTile(saveOn, saveWhy, stringResource(R.string.color_add_mine)) {
+                        current?.let {
+                            saved = (saved + it).takeLast(40)
+                            Swatches.save(ctx, saved)
+                        }
+                    }
+                    for (c in saved.asReversed()) {
+                        SwatchTile(c, hexOf(c) == activeHex) { if (editing == 1 && mode != 0) two = hexOf(c) else one = hexOf(c) }
                     }
                 }
                 Row {
-                    val saveWhy = if (current == null) stringResource(R.string.color_save_need) else stringResource(R.string.color_save_exists)
-                    val saveOn = current != null && !saved.contains(current)
-                    SoftButton(
-                        modifier = Modifier.semantics { if (!saveOn) stateDescription = saveWhy },
-                        enabled = saveOn,
-                        onClick = {
-                            current?.let {
-                                saved = (saved + it).takeLast(40)
-                                Swatches.save(ctx, saved)
-                            }
-                        },
-                    ) { Text(stringResource(R.string.color_save)) }
                     val dropOn = current != null && saved.contains(current)
                     val dropWhy = stringResource(R.string.color_unsave_need)
                     SoftButton(
@@ -255,6 +277,7 @@ fun ColorDialog(
                 enabled = valid,
                 onClick = {
                     val color = c1 ?: return@SoftButton
+                    Swatches.recordRecent(ctx, if (mode == 0) listOf(color) else listOfNotNull(color, c2))
                     val gradient = if (mode == 0) {
                         null
                     } else {
@@ -327,5 +350,44 @@ private fun HexField(label: String, value: String, active: Boolean, onPick: () -
                 modifier = Modifier.padding(start = Dimens.touch + Dimens.pad8, top = Dimens.pad4),
             )
         }
+    }
+}
+
+/** One color tile (48dp, squircle) for the recent and saved rows; its name is its hex. */
+@Composable
+private fun SwatchTile(c: Long, chosen: Boolean, onPick: () -> Unit) {
+    Box(
+        Modifier
+            .size(Dimens.touch)
+            .clip(SquircleShape())
+            .background(Color(c))
+            .border(Dimens.hairline, Palette.gray400, SquircleShape())
+            .swatchTap(c, chosen, onPick),
+    )
+}
+
+/** The "+" tile that opens "ألواني": a translucent tile on the glass panel; it saves the color now chosen. */
+@Composable
+private fun AddTile(enabled: Boolean, why: String, name: String, onAdd: () -> Unit) {
+    val ink = Soft.inkNow.copy(alpha = if (enabled) 1f else 0.5f)
+    Box(
+        Modifier
+            .size(Dimens.touch)
+            .clip(SquircleShape())
+            .background(Soft.tintNow)
+            .border(Dimens.hairline, Palette.gray400, SquircleShape())
+            .semantics {
+                contentDescription = name
+                if (!enabled) stateDescription = why
+            }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onAdd),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painterResource(LucideR.drawable.lucide_ic_plus),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(ink),
+            modifier = Modifier.size(Dimens.iconLarge),
+        )
     }
 }
