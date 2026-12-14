@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,10 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * One slim dark capsule over the canvas: back, the layers panel,
+ * Three glass capsules over the canvas: back, the layers panel and hide; the project name (a tap renames it);
  * the wrench (every command, in sections) and «…» (project name, clipboard, dimensions, help).
  */
 @Composable
@@ -60,7 +65,7 @@ fun TopBar(
         BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = Dimens.pad4)) {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.pad8, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Capsule {
@@ -70,6 +75,26 @@ fun TopBar(
                         open("layers")
                     })
                     IconTap(LucideR.drawable.lucide_ic_eye_off, stringResource(R.string.topbar_hide), onClick = onHide)
+                }
+                // The name takes the room left between the two capsules and ends in «…» when it is long.
+                val nameLabel = stringResource(R.string.topbar_project_name, projectName)
+                Capsule(Modifier.weight(1f, fill = false)) {
+                    Box(
+                        Modifier
+                            .heightIn(min = Dimens.touch)
+                            .clickable(onClickLabel = nameLabel, role = Role.Button, onClick = onRename)
+                            .padding(horizontal = Dimens.pad8),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BasicText(
+                            projectName.ifBlank { nameLabel },
+                            style = TextStyle(color = Palette.white, fontSize = Dimens.textBody),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Capsule {
                     Box {
                         IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true })
                         ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
@@ -95,11 +120,11 @@ fun TopBar(
     }
 }
 
-/** The one dark rounded group of the top bar. */
+/** A dark glass rounded group of the top bar. */
 @Composable
-private fun Capsule(content: @Composable RowScope.() -> Unit) {
+private fun Capsule(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.glass(RoundedCornerShape(Dimens.pad16)).padding(Dimens.pad4),
+        modifier.glass(RoundedCornerShape(Dimens.pad16)).padding(Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
