@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -299,6 +300,8 @@ fun SoftNumberField(
     modifier: Modifier = Modifier,
     step: Float = 1f,
     onFinished: () -> Unit = {},
+    trackHeight: Dp = Dimens.touch,
+    hollowThumb: Boolean = false,
 ) {
     var typing by remember { mutableStateOf(false) }
     val dark = LocalSoftDark.current
@@ -372,7 +375,7 @@ fun SoftNumberField(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(Dimens.touch)
+                .height(trackHeight)
                 .pointerInput(range, step) {
                     val pick = { x: Float ->
                         val r = Dimens.icon.toPx() / 2f
@@ -421,7 +424,14 @@ fun SoftNumberField(
                 size = Size(x, th),
                 cornerRadius = CornerRadius(th / 2f),
             )
-            drawCircle(brush = on, radius = r, center = Offset(x, cy))
+            if (hollowThumb) {
+                // A ring with a dim centre, as in the reference: the track shows through less than through a bare ring.
+                val ring = Dimens.rim.toPx()
+                drawCircle(color = Palette.black.copy(alpha = 0.5f), radius = r, center = Offset(x, cy))
+                drawCircle(brush = on, radius = r - ring / 2f, center = Offset(x, cy), style = Stroke(ring))
+            } else {
+                drawCircle(brush = on, radius = r, center = Offset(x, cy))
+            }
         }
     }
 }

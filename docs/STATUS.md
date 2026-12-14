@@ -1,6 +1,18 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-14 (PATCH 0.257)
+آخر تحديث: 2026-12-14 (PATCH 0.258)
+
+## PATCH 0.258 (S-18 دفعة 4ج من 3: صقل لوحة الطبقات؛ فوق 0.257 الأخضر؛ بها تنتهي S-18)
+- versionName "0.258.$build". لم يُجرَّب البناء
+- مؤكد من المستخدم: 0.257 أخضر
+- المرجع: صورتان `blur panel divider` (Procreate، قائمة Adjustments وشريط شرائح): فواصل رفيعة بين المجموعات، شريط داكن شفاف، مقابض دائرية؛ والقرار المثبت (بلور بلا Material) يغلب
+- `LayersPanel.kt`: `LpDivider` (خط رفيع `Dimens.hairline` بلون `LpFaint`) تحت الترويسة وفوق التذييل ليفصل الثابت عن القائمة المتحركة؛ التذييل يمرّر `trackHeight = touchBig` و`hollowThumb = true`
+- `SoftUi.kt` (`SoftNumberField`): معاملان اختياريان بقيمتين افتراضيتين تحفظان السلوك القديم: `trackHeight` (الافتراضي `Dimens.touch`) و`hollowThumb` (مقبض حلقة بمركز معتم بدل القرص الممتلئ)؛ لا تغيير في بقية الحوارات
+- أثره: شريط التذييل 48dp ارتفاعًا (يغلق جزءه من B-13)، ومقبضه حلقة كالمرجع
+- ما قرأته: impeccable كاملًا (`SKILL.md` و`references/` و`templates/`؛ `slop_detector.py` ما زال بخطأ صياغة سطر 54؛ لا `PRODUCT.md` ولا `DESIGN.md`) وUI UX Pro Max (`SKILL.md` و`quick-reference.md` وجداول jetpack-compose وapp-interface وmotion)؛ `search.py`: ux «divider hairline separator» بلا نتيجة، وweb «touch spacing» (8dp بين الأهداف)، وstyle «slider thumb ring» بلا نتيجة، وstack «accessibility» (contentDescription وsemantics)، وux «contrast text 4.5» (أبيض على داكن)
+- لم يتغير: الترويسة والصفوف والتبويبات
+- يلزم فحص الجهاز: وضوح الفاصل على البلور، المقبض الحلقة فوق المسار، ارتفاع التذييل على الهاتف الضيق، TalkBack
+- الخطوة التالية بعد «تم»: S-18 مكتملة؛ ثم الجهاز (S-16 وS-20 وB-13) أو ما تختاره
 
 ## PATCH 0.257 (S-18 دفعة 4ب من 3: تذييل «الشفافية %» ثابت؛ فوق 0.256 الأخضر)
 - versionName "0.257.$build". لم يُجرَّب البناء

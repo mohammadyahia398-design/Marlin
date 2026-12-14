@@ -244,6 +244,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                             searching = on
                             filter = f
                         }
+                        LpDivider()
                         val allShut = !filter.active && Long.MIN_VALUE in folded
                         if (!filter.active) {
                             LpRootRow(editor, title, allShut) {
@@ -256,6 +257,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                             LpLayers(editor, folded, { id -> folded = if (id in folded) folded - id else folded + id }, filter, Modifier.weight(1f))
                         }
                         if (reference != null && !filter.active) LpReferenceRow(reference, open)
+                        LpDivider()
                         LpOpacityFooter(editor)
                     }
                     PanelTab.Select -> LpSelect(editor, open, Modifier.weight(1f))
@@ -364,6 +366,12 @@ private fun lpIconName(res: Int): String? = when (res) {
     else -> null
 }
 
+/** A hairline between the fixed header or footer and the scrolling list. */
+@Composable
+private fun LpDivider() {
+    Box(Modifier.fillMaxWidth().height(Dimens.hairline).background(LpFaint))
+}
+
 /** The footer never scrolls: the opacity of the selected shapes as a slider with its percent. One history step per touch. */
 @Composable
 private fun LpOpacityFooter(editor: Editor) {
@@ -397,6 +405,8 @@ private fun LpOpacityFooter(editor: Editor) {
                 live?.let { editor.setOpacity(it) }
                 live = null
             },
+            trackHeight = Dimens.touchBig,
+            hollowThumb = true,
         )
         // Nothing selected: the footer shows but does not take touches.
         if (!has) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
