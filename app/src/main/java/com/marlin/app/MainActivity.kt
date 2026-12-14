@@ -120,6 +120,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     var note by remember { mutableStateOf<String?>(null) }
     // Sizes of the floating pieces, so the ones that move (shortcuts, hint, corner panel) keep clear of them.
     var railW by remember { mutableIntStateOf(0) }
+    var slidersW by remember { mutableIntStateOf(0) }
     var topH by remember { mutableIntStateOf(0) }
     var dockH by remember { mutableIntStateOf(0) }
     var cornerH by remember { mutableIntStateOf(0) }
@@ -401,6 +402,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         UiPrefs.keepBoardLook(context, editor.boardCorner, editor.boardCut, editor.gridColor)
     }
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
+    LaunchedEffect(UiPrefs.slidersOn) { if (!UiPrefs.slidersOn) slidersW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
     val dock = remember { DockState() }
@@ -444,8 +446,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     },
             ) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Palette.canvasBack))
-                DimensionLabel(editor, left = railW, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
-                if (!hidden) SelectionShortcuts(editor, left = railW + with(LocalDensity.current) { Dimens.pad8.roundToPx() }, top = topH, bottom = dockH)
+                // The sliders sit just right of the tool column, so the moving pieces keep clear of both.
+                val slidersLeft = if (slidersW > 0) slidersW + with(LocalDensity.current) { Dimens.pad4.roundToPx() } else 0
+                DimensionLabel(editor, left = railW + slidersLeft, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
+                if (!hidden) SelectionShortcuts(editor, left = railW + slidersLeft + with(LocalDensity.current) { Dimens.pad8.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 // Under the top bar by its measured height, not by a guessed number.
                 val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapTopCompact else Dimens.edgeGap
@@ -454,7 +458,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 val barAlpha by animateFloatAsState(if (hidden) 0f else if (editor.dragging) Dimens.barDim else 1f, tween(Dimens.dimMs), label = "barDim")
                 val barsOn = !hidden || barAlpha > 0.01f
                 if (UiPrefs.railOn && barsOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
-                if (UiPrefs.slidersOn && barsOn) SideSliders(editor, Modifier.align(Alignment.CenterEnd).alpha(barAlpha).padding(end = Dimens.pad4, top = topGap, bottom = bottomGap))
+                if (UiPrefs.slidersOn && barsOn) SideSliders(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(start = with(LocalDensity.current) { railW.toDp() } + Dimens.pad4, top = topGap, bottom = bottomGap), onWidth = { slidersW = it })
                 val files = FileActions(
                     hasImage = reference.image != null,
                     onSave = { saveLauncher.launch("Marlin-project.json") },

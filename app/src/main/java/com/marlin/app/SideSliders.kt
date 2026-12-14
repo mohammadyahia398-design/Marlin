@@ -1,13 +1,8 @@
 package com.marlin.app
 
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -15,11 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,16 +25,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-
-private const val SLIDER_PAD = 9f
+import com.composables.icons.lucide.R as LucideR
 
 /** The slider position (0 at the bottom, 1 at the top) of a touch at [y] in a track [h] high. */
 private fun sliderT(y: Float, h: Float, pad: Float): Float = ((h - pad - y) / (h - 2f * pad)).coerceIn(0f, 1f)
@@ -52,21 +59,26 @@ private fun brushOf(t: Float): Float = 4f + 96f * t * t
 private fun tOfBrush(s: Float): Float = Math.sqrt(((s - 4f) / 96f).coerceIn(0f, 1f).toDouble()).toFloat()
 
 /**
- * A slim glass column at the right edge with vertical sliders: «السُمك» for the free pencil, «الحجم»
- * for the other brushes and «الشفافية» for the selected shapes. Each shows only when it has work.
+ * A dark glass capsule with wide vertical sliders (Hi Paint look): «السُمك» for the free pencil, «الحجم» for the
+ * other brushes and «الشفافية» for the selected shapes. A round thumb carries the icon; no numbers or names show
+ * (a reader still hears both). Each slider shows only when it has work; [onWidth] reports the capsule's width (0 when hidden).
  */
 @Composable
-fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
+fun SideSliders(editor: Editor, modifier: Modifier = Modifier, onWidth: (Int) -> Unit = {}) {
     val showWidth = editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil
     val showBrush = editor.tool == Tool.Pencil && editor.brush.mode != BrushMode.Pencil && editor.brush.mode != BrushMode.Scissors
     val first = editor.selectedShapes.firstOrNull()
-    if (!showWidth && !showBrush && first == null) return
+    if (!showWidth && !showBrush && first == null) {
+        SideEffect { onWidth(0) }
+        return
+    }
     val track = if (LocalCompact.current) Dimens.sliderTrackCompact else Dimens.sliderTrack
     var live by remember { mutableStateOf<Float?>(null) }
     OnDark {
         Column(
             modifier
-                .glass(RoundedCornerShape(Dimens.pad16))
+                .onSizeChanged { onWidth(it.width) }
+                .glass(RoundedCornerShape(50))
                 .padding(horizontal = Dimens.pad4, vertical = Dimens.pad8),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
@@ -75,6 +87,7 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
                 VSlider(
                     name = stringResource(R.string.slider_width),
                     shown = Math.round(editor.pencilWidth).toString(),
+                    icon = LucideR.drawable.lucide_ic_pen_line,
                     t = tOfWidth(editor.pencilWidth),
                     height = track,
                     onChange = { editor.changePencil(widthOf(it), editor.pencilSmooth) },
@@ -85,6 +98,7 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
                 VSlider(
                     name = stringResource(R.string.slider_size),
                     shown = Math.round(editor.brush.size).toString(),
+                    icon = LucideR.drawable.lucide_ic_brush,
                     t = tOfBrush(editor.brush.size),
                     height = track,
                     onChange = { editor.brush.size = brushOf(it) },
@@ -97,6 +111,7 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier) {
                 VSlider(
                     name = stringResource(R.string.slider_opacity),
                     shown = Math.round(t * 100f).toString() + "%",
+                    icon = LucideR.drawable.lucide_ic_contrast,
                     t = t,
                     height = track,
                     onChange = { live = it },
@@ -118,6 +133,7 @@ private const val SLIDER_STEPS = 19
 private fun VSlider(
     name: String,
     shown: String,
+    icon: Int,
     t: Float,
     height: Dp,
     onChange: (Float) -> Unit,
@@ -125,51 +141,58 @@ private fun VSlider(
 ) {
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
-        Text(shown, Modifier.clearAndSetSemantics {}, color = Palette.white, fontSize = Dimens.textValue, maxLines = 1)
+    val thumb = Dimens.sliderThumb
+    val level = t.coerceIn(0f, 1f)
+    Box(
+        Modifier
+            .width(Dimens.touch)
+            .height(height)
+            .semantics(mergeDescendants = true) {
+                contentDescription = name
+                stateDescription = shown
+                progressBarRangeInfo = ProgressBarRangeInfo(level, 0f..1f, SLIDER_STEPS)
+                setProgress { v ->
+                    change(v.coerceIn(0f, 1f))
+                    done()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures { p ->
+                    change(sliderT(p.y, size.height.toFloat(), thumb.toPx() / 2f))
+                    done()
+                }
+            }
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { p -> change(sliderT(p.y, size.height.toFloat(), thumb.toPx() / 2f)) },
+                    onDragEnd = { done() },
+                    onDragCancel = { done() },
+                    onVerticalDrag = { c, _ ->
+                        c.consume()
+                        change(sliderT(c.position.y, size.height.toFloat(), thumb.toPx() / 2f))
+                    },
+                )
+            },
+    ) {
+        // A wide capsule track: faint empty part, brighter part from the bottom up to the thumb.
+        Canvas(Modifier.fillMaxSize()) {
+            val w = Dimens.sliderTrackW.toPx()
+            val x = (size.width - w) / 2f
+            val capsule = Path().apply { addRoundRect(RoundRect(x, 0f, x + w, size.height, CornerRadius(w / 2f, w / 2f))) }
+            drawPath(capsule, Palette.white12)
+            val cy = thumb.toPx() / 2f + (size.height - thumb.toPx()) * (1f - level)
+            clipPath(capsule) { drawRect(Palette.white40, Offset(x, cy), Size(w, size.height - cy)) }
+        }
         Box(
             Modifier
-                .width(Dimens.touch)
-                .height(height)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = name
-                    stateDescription = shown
-                    progressBarRangeInfo = ProgressBarRangeInfo(t.coerceIn(0f, 1f), 0f..1f, SLIDER_STEPS)
-                    setProgress { v ->
-                        change(v.coerceIn(0f, 1f))
-                        done()
-                        true
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures { p ->
-                        change(sliderT(p.y, size.height.toFloat(), SLIDER_PAD.dp.toPx()))
-                        done()
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onDragStart = { p -> change(sliderT(p.y, size.height.toFloat(), SLIDER_PAD.dp.toPx())) },
-                        onDragEnd = { done() },
-                        onDragCancel = { done() },
-                        onVerticalDrag = { c, _ ->
-                            c.consume()
-                            change(sliderT(c.position.y, size.height.toFloat(), SLIDER_PAD.dp.toPx()))
-                        },
-                    )
-                },
+                .align(Alignment.TopCenter)
+                .offset(y = (height - thumb) * (1f - level))
+                .size(thumb)
+                .background(Palette.white80, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val cx = size.width / 2f
-                val pad = SLIDER_PAD.dp.toPx()
-                val bottom = size.height - pad
-                val y = bottom - (size.height - 2f * pad) * t.coerceIn(0f, 1f)
-                drawLine(Palette.white40, Offset(cx, pad), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
-                drawLine(Palette.white, Offset(cx, y), Offset(cx, bottom), Dimens.pad4.toPx(), StrokeCap.Round)
-                drawCircle(Palette.white, Dimens.pad8.toPx(), Offset(cx, y))
-            }
+            Image(painterResource(icon), null, Modifier.size(Dimens.icon), colorFilter = ColorFilter.tint(Soft.ink))
         }
-        Text(name, color = Palette.white, fontSize = Dimens.textValue, maxLines = 1)
     }
 }

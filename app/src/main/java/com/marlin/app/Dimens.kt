@@ -47,8 +47,12 @@ object Dimens {
     val contentMax: Dp = 640.dp
     val pickerSize: Dp = 220.dp
     val railTopCompact: Dp = 46.dp
-    val sliderTrack: Dp = 116.dp
-    val sliderTrackCompact: Dp = 84.dp
+    val sliderTrack: Dp = 128.dp
+    val sliderTrackCompact: Dp = 96.dp
+
+    /** The wide capsule of a side slider and its round thumb (which holds the icon). */
+    val sliderTrackW: Dp = 40.dp
+    val sliderThumb: Dp = 36.dp
 
     /** How strongly the glass blurs what is under it. */
     val blur: Dp = 24.dp

@@ -1,6 +1,15 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-14 (PATCH 0.284)
+آخر تحديث: 2026-12-14 (PATCH 0.285)
+
+## PATCH 0.285 (S-33، الدفعة 4: المنزلقان؛ فوق 0.284)
+- versionName "0.285.$build". لم يُجرَّب البناء؛ 0.284 أُكِّد أخضر («تم»)
+- حلقة الصور: صورة المستخدم (Hi Paint): كبسولة زجاجية داكنة يسار، منزلقان عريضان بتعبئة رمادية ومقبض دائرة بأيقونة، بلا أرقام ولا أسماء
+- `SideSliders.kt`: كبسولة `RoundedCornerShape(50)`؛ المسار كبسولة بعرض `sliderTrackW` (40) بتعبئة خافتة وأفتح من الأسفل حتى المقبض؛ المقبض دائرة `sliderThumb` (36) بيضاء 80% بأيقونة Lucide داكنة: `pen_line` للسُمك و`brush` للحجم و`contrast` للشفافية؛ حُذف نص القيمة والاسم (يبقيان للقارئ: `contentDescription` و`stateDescription` و`setProgress`)؛ حدّ السحب بنصف قطر المقبض؛ `Image` من foundation (بلا Material جديد، وحُذف استيراد `Text`)؛ معامل `onWidth` يُبلغ عرض الكبسولة (0 عند الإخفاء)
+- `Dimens.kt`: `sliderTrack` 128 و`sliderTrackCompact` 96، وجديد `sliderTrackW` و`sliderThumb`
+- `MainActivity.kt`: المنزلقان يسار بجانب عمود الأدوات (`CenterStart` وبداية = عرض العمود + 4)؛ `slidersW` يزيح `DimensionLabel` و`SelectionShortcuts` عن الكبسولة
+- يلزم فحص الجهاز: الكبسولة لا تتراكب على عمود الأدوات، وارتفاع منزلقين في المضغوط، ووجود `lucide_ic_contrast` و`lucide_ic_brush` (مستعملان في `Icons.kt`)، وB-13 (عرض اللمس 48)
+- S-33 انتهت (4 دفعات)؛ التالي: الجهاز (S-16 وS-20) ثم تطبيق مرجعي بكلمة صور
 
 ## PATCH 0.284 (S-33، الدفعة 3: السفلي؛ فوق 0.283)
 - versionName "0.284.$build". لم يُجرَّب البناء؛ 0.283 أخضر («تم»)
