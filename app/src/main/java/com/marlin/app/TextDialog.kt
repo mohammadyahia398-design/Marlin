@@ -38,7 +38,7 @@ data class TextPlace(val tracking: Float = 0f, val offset: Float = 0f, val lift:
 
 /** Things the text tool lacks yet: off, and their names say so (each one has its idea in `SUGGESTIONS.md`). */
 @Composable
-private fun SoonRow(vararg names: Int) {
+fun SoonRow(vararg names: Int) {
     FlowRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
         for (n in names) SoftButton(onClick = {}, enabled = false) { Text(stringResource(n) + ": " + stringResource(R.string.adjust_soon), fontSize = Dimens.textRead) }
     }

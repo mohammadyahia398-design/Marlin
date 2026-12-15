@@ -182,7 +182,6 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
         MenuEntry("تدوير العرض +90°") { editor.turnViewBy(90f) }.shownAs(R.string.view_rotate_p90),
         MenuEntry("العرض مستقيمًا (0°)") { editor.rotateViewTo(0f) }.shownAs(R.string.view_straight),
         MenuEntry("تدوير العرض إلى التحديد", editor.selectedIds.isNotEmpty()) { editor.rotateViewToSelection() }.shownAs(R.string.view_rotate_to_selection),
-        MenuEntry(if (editor.twoFingerRotate) "✓ تدوير بإصبعين" else "تدوير بإصبعين") { editor.toggleTwoFingerRotate() }.shownAs(R.string.view_two_finger).asToggle(),
         MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.shownAs(R.string.view_smart_snap).asToggle(),
         MenuEntry("الدلائل…") { open("guides") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3).shownAs(R.string.view_guides),
     )
@@ -198,11 +197,12 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     return view
 }
 
-/** Which parts of the screen show: the tool column, the side sliders, the layers panel and the rulers. */
+/** Which parts of the screen show, and the gesture switch: the preferences' commands (their screen is `SettingsDialog`), kept here for the command search. */
 fun windowEntries(editor: Editor, context: Context, open: (String) -> Unit): List<MenuEntry> = listOf(
     MenuEntry(if (UiPrefs.railOn) "✓ الأدوات" else "الأدوات") { UiPrefs.toggleRail(context) }.shownAs(R.string.window_tools).asToggle(),
     MenuEntry(if (UiPrefs.slidersOn) "✓ المنزلقان" else "المنزلقان") { UiPrefs.toggleSliders(context) }.shownAs(R.string.window_sliders).asToggle(),
     MenuEntry(if (UiPrefs.loupeOn) "✓ المكبّر" else "المكبّر") { UiPrefs.toggleLoupe(context) }.shownAs(R.string.window_loupe).asToggle(),
+    MenuEntry(if (editor.twoFingerRotate) "✓ تدوير بإصبعين" else "تدوير بإصبعين") { editor.toggleTwoFingerRotate() }.shownAs(R.string.view_two_finger).asToggle(),
     MenuEntry("الطبقات") {
         editor.selectTool(Tool.Select)
         open("layers")

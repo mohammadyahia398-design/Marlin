@@ -948,6 +948,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onCancel = { dialog = null },
                 title = stringResource(R.string.dlg_project_name),
             )
+            "settings" -> SettingsDialog(editor, { dialog = it }) { dialog = null }
             "railCustom" -> SoftDialog(
                 onDismissRequest = { dialog = null },
                 confirmButton = { SoftButton(onClick = { dialog = null }) { Text(stringResource(R.string.common_done)) } },

@@ -1497,4 +1497,26 @@
     <string name="color_panel_gradient">تدرج</string>
     <string name="color_panel_before">اللون السابق، اضغط للرجوع إليه</string>
     <string name="color_panel_now">اللون الحالي</string>
+    <string name="prefs_title">تفضيلات</string>
+    <string name="prefs_open">الإعدادات…</string>
+    <string name="prefs_tab_ui">واجهة</string>
+    <string name="prefs_tab_pen">قلم وضغط</string>
+    <string name="prefs_tab_gestures">إيماءات</string>
+    <string name="prefs_tab_advanced">متقدم</string>
+    <string name="prefs_light">واجهة فاتحة</string>
+    <string name="prefs_right_hand">واجهة لليد اليمنى</string>
+    <string name="prefs_brush_cursor">مؤشر الفرشاة</string>
+    <string name="prefs_project_canvas">لوحة المشروع</string>
+    <string name="prefs_undo_delay">تأخير التراجع السريع</string>
+    <string name="prefs_mask_visibility">ظهور قناع التحديد</string>
+    <string name="prefs_stylus">قلم خارجي</string>
+    <string name="prefs_stabilization">التثبيت</string>
+    <string name="prefs_motion_filter">تصفية الحركة</string>
+    <string name="prefs_pressure">حساسية الضغط</string>
+    <string name="prefs_pressure_curve">منحنى الضغط</string>
+    <string name="prefs_disable_touch">تعطيل إجراءات اللمس</string>
+    <string name="prefs_disable_undo">تعطيل التراجع والإعادة</string>
+    <string name="prefs_quickmenu">القائمة السريعة</string>
+    <string name="prefs_advanced">إعدادات متقدمة</string>
+    <string name="prefs_permissions">أذونات التطبيق</string>
 </resources>

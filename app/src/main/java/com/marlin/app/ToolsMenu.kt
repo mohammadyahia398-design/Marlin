@@ -82,7 +82,7 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions,
         Section("إضافة", addEntries(editor, open, files), nameRes = R.string.tools_tab_add),
         Section("لوحة", zoom + viewEntries(editor, open), nameRes = R.string.tools_tab_canvas),
         Section("مشاركة", shareEntries(editor, open, files), nameRes = R.string.tools_tab_share),
-        Section("تفضيلات", windowEntries(editor, context, open), nameRes = R.string.tools_tab_prefs),
+        Section("تفضيلات", listOf(MenuEntry("الإعدادات…") { open("settings") }.withIcon(LucideR.drawable.lucide_ic_settings_2).shownAs(R.string.prefs_open)), nameRes = R.string.tools_tab_prefs),
     )
     return actions + onSelection + Section("رمز", symbolEntries(editor, open), nameRes = R.string.bars_symbol)
 }
@@ -90,7 +90,10 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions,
 /** The wrench: «إجراءات», search, then the four tabs, the selection groups and the symbols; the tab left open is shown again. */
 @Composable
 fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: FileActions, onClose: () -> Unit) {
-    val all = sections(editor, open, files, LocalContext.current)
+    val context = LocalContext.current
+    val all = sections(editor, open, files, context)
+    // The preferences' commands stay in the command search; their screen is `SettingsDialog`.
+    Searchable(stringResource(R.string.tools_tab_prefs), windowEntries(editor, context, open))
     // The command search finds the four tabs and the symbols while this menu is closed (the selection groups are found in their own bar).
     for (s in all) {
         val name = s.nameRes ?: continue
