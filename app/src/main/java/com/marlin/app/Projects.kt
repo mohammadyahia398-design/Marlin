@@ -44,6 +44,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -388,26 +393,14 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
         ) {
             Column(Modifier.widthIn(max = Dimens.contentMax).fillMaxWidth().weight(1f)) {
                 Spacer(Modifier.height(Dimens.pad8))
+                val withText = LocalConfiguration.current.screenWidthDp >= 600
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Marlin", color = Soft.ink, fontSize = Dimens.textHead, modifier = Modifier.weight(1f))
-                    Box(
-                        Modifier
-                            .size(Dimens.touchBig)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClickLabel = stringResource(R.string.projects_settings_title),
-                                role = Role.Button,
-                            ) { settings = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        androidx.compose.material3.Icon(
-                            androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_sliders_horizontal),
-                            stringResource(R.string.projects_settings_title),
-                            tint = Soft.ink,
-                            modifier = Modifier.size(Dimens.iconLarge),
-                        )
-                    }
+                    // Select and Import wait for their code: shown, dimmed, doing nothing.
+                    GalleryAction(LucideR.drawable.lucide_ic_list_checks, stringResource(R.string.projects_select), withText, enabled = false)
+                    GalleryAction(LucideR.drawable.lucide_ic_file_input, stringResource(R.string.projects_import), withText, enabled = false)
+                    GalleryAction(LucideR.drawable.lucide_ic_plus, stringResource(R.string.projects_new_board), false) { sizing = true }
+                    GalleryAction(LucideR.drawable.lucide_ic_sliders_horizontal, stringResource(R.string.projects_settings_title), false) { settings = true }
                 }
                 Spacer(Modifier.height(Dimens.pad8))
                 Row(
@@ -444,7 +437,7 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                         columns = GridCells.Adaptive(Dimens.cardMin),
                         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                         verticalArrangement = Arrangement.spacedBy(Dimens.pad16),
-                        contentPadding = PaddingValues(bottom = Dimens.touchBig + Dimens.pad16 + Dimens.pad16),
+                        contentPadding = PaddingValues(bottom = Dimens.pad16),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(shown, key = { it.id }) { p ->
@@ -464,18 +457,6 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                     }
                 }
             }
-        }
-        SoftButton(
-            onClick = { sizing = true },
-            primary = true,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Dimens.pad16),
-        ) {
-            androidx.compose.material3.Icon(
-                androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_plus),
-                null,
-                modifier = Modifier.size(Dimens.iconSmall),
-            )
-            Text("  ${stringResource(R.string.projects_new_board)}")
         }
     }
 
@@ -734,6 +715,45 @@ private fun ProjectCard(
 }
 
 /** A group title in the Settings sheet: a hairline above a heading the screen reader can jump to. */
+/** One action of the gallery header: its icon on a phone, icon and word on a tablet; [enabled] false shows it dimmed and inert. */
+@Composable
+private fun GalleryAction(icon: Int, name: String, withText: Boolean, enabled: Boolean = true, onClick: () -> Unit = {}) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.86f else 1f, pressSpring(), label = "galleryPress")
+    val ink = if (enabled) Soft.ink else Soft.ink.copy(alpha = 0.4f)
+    Row(
+        Modifier
+            .defaultMinSize(minWidth = Dimens.touch, minHeight = Dimens.touch)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(
+                enabled = enabled,
+                interactionSource = source,
+                indication = null,
+                onClickLabel = name,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = Dimens.pad8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        androidx.compose.material3.Icon(
+            androidx.compose.ui.res.painterResource(icon),
+            if (withText) null else name,
+            tint = ink,
+            modifier = Modifier.size(Dimens.iconLarge),
+        )
+        if (withText) {
+            Spacer(Modifier.width(Dimens.pad4))
+            Text(name, color = ink, fontSize = Dimens.textBody, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 private fun SettingsSection(title: String, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {

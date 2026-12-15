@@ -102,7 +102,9 @@
     <string name="projects_all">الكل</string>
     <string name="projects_add_catalog">+ كتالوج</string>
     <string name="projects_new_board">لوحة جديدة</string>
-    <string name="projects_empty_all">لا توجد لوحات بعد. اضغط «لوحة جديدة» لتبدأ.</string>
+    <string name="projects_select">تحديد</string>
+    <string name="projects_import">استيراد</string>
+    <string name="projects_empty_all">لا توجد لوحات بعد. اضغط «+» لتبدأ.</string>
     <string name="projects_empty_catalog">هذا الكتالوج فارغ.</string>
     <string name="projects_rename">إعادة تسمية</string>
     <string name="projects_share">مشاركة</string>
