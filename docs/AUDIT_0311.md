@@ -1,6 +1,6 @@
 # Marlin: متابعة تقرير مراجعة 0.311 (AUDIT_0311)
 
-آخر تحديث: 2026-12-15 (PATCH 0.312)
+آخر تحديث: 2026-12-15 (PATCH 0.313)
 التقرير الشامل ملف عند المستخدم (`Marlin_التقرير_الشامل`)، يرفعه لأي محادثة جديدة. هذا الملف يتتبع ما نُقل منه إلى المستودع وما بقي.
 
 ## الأساس
@@ -14,7 +14,7 @@
 | # | الملف | المحتوى | الحالة |
 |---|---|---|---|
 | 1 | docs/BUGS.md | B-51 إلى B-54 وB-59 إلى B-66 | منجزة (0.312) |
-| 2 | docs/COMPARISON.md | جدول المنافسين (Vector Ink وInfinite Design وConcepts وProcreate وAffinity وLinearity) والفجوات وأين يتميز Marlin | بانتظار |
+| 2 | docs/COMPARISON.md | جدول المنافسين (Vector Ink وInfinite Design وConcepts وProcreate وAffinity وLinearity) والفجوات وأين يتميز Marlin | منجزة (0.313) |
 | 3 | docs/SUGGESTIONS.md | الأولويات الخمس، خطة المراحل العشر، مهام المقارنة الخمس، S-101 وS-100 | بانتظار |
 | 4 | docs/STATUS.md وdocs/HANDOFF.md | الدرجات، الحدود، الخلاصة؛ تصحيح «لم يُجرَّب» | بانتظار |
 
