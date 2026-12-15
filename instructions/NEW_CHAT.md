@@ -10,7 +10,7 @@ https://github.com/mohammadyahia398-design/Marlin (main)
 
 قاعدة الواجهة (أي تعديل يمس مظهرًا أو تخطيطًا أو لونًا أو أيقونة أو حركة أو نصًا ظاهرًا أو وصولًا):
 1) أعطني كلمة مفتاحية إنجليزية واحدة (2 إلى 4 كلمات) لأبحث بها عن صورة مرجعية في Pinterest أو أي موقع، وانتظر صوري؛ لا تعدّل قبلها
-2) اقرأ المهارتين impeccable وui-ux-pro-max بكل خصائصهما: SKILL.md وكل ما في references، وشغّل search.py فعليًا واذكر نتائجه (المسار الفعلي: /mnt/skills/plugin-files؛ انظر instructions/UI_SKILLS.md)
+2) اقرأ المهارتين impeccable وui-ux-pro-max بكل خصائصهما: SKILL.md وكل ما في references، وشغّل search.py فعليًا واذكر نتائجه (المسار الفعلي: /mnt/skills/plugins؛ المجلدان impeccable:impeccable وui-ux-pro-max:ui-ux-pro-max)
 3) اعرض النتائج في نقاط قصيرة جدًا وانتظر «موافق»
 4) «موافق» = patch.zip مباشرة مع تحديث BUGS وSUGGESTIONS وSTATUS وHANDOFF وCOMPARISON وversionName
 5) «تم» = البناء أخضر، ثم أعطني كلمة الصور التالية

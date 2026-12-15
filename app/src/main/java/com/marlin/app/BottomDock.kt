@@ -96,7 +96,8 @@ fun BottomDock(
                     Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(horizontal = Dimens.pad4),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ColorDockButton(editor, open, glassed = false)
+                    // Roomy screens carry the color button in the top bar.
+                    if (narrow) ColorDockButton(editor, open, glassed = false)
                     IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
                     IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
                     // Narrow portrait: the layers button lives here, so the top bar has room for the project name.

@@ -12,6 +12,9 @@ object Dimens {
 
     /** The touch side of a button in the top bar and the tool column, and how near they sit to the screen edge. */
     val touchBar: Dp = 40.dp
+    /** The project name in the top bar: its widest, and the screen width it shows from. */
+    val barName: Dp = 120.dp
+    val barNameFrom: Dp = 600.dp
     val edgeTight: Dp = 2.dp
 
     /** A big touch side: a bar button that must be easy to hit. */

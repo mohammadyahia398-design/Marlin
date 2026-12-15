@@ -32,9 +32,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+/** One tool button the top bar shows when there is room for it. */
+private class BarTool(val icon: Int?, val name: Int, val active: Boolean, val enabled: Boolean, val pick: () -> Unit)
+
 /**
- * Glass capsules over the canvas: back, the layers panel, hide and the project name (plain text, a tap renames it);
- * the wrench (every command, in sections) and «…» (project name, clipboard, dimensions, help).
+ * Three glass capsules over the canvas: back, the wrench and the selection tools; the project name and «…»;
+ * the builder, the drawing tools, the layers panel and the color. Narrow screens keep layers and color in the
+ * dock, and the tools that do not fit stay in the tool column.
  */
 @Composable
 fun TopBar(
@@ -70,7 +74,34 @@ fun TopBar(
     )
     OnDark {
         BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.edgeTight, vertical = Dimens.edgeTight)) {
-            val nameMax = maxWidth * 0.4f
+            // The name shows from 600dp; on a phone it stays in «…».
+            val named = maxWidth >= Dimens.barNameFrom
+            // Room the fixed parts take: back, wrench, «…», layers, capsule padding, gaps, the name and [trailing].
+            val fixed = Dimens.touchBar * (if (narrow) 3 else 4) + Dimens.pad8 * 7 +
+                (if (narrow || trailing != null) 0.dp else Dimens.touchBar) +
+                (if (named) Dimens.barName else 0.dp) +
+                (if (trailing != null) Dimens.touchBar * 5 + Dimens.pad8 * 2 else 0.dp)
+            // The tools by how often they are used: the first ones stay longest.
+            val builder = BarTool(iconOf("بنّاء"), R.string.rail_tool_builder, editor.tool == Tool.Builder, true) {
+                if (editor.tool == Tool.Builder) open("builderopts") else editor.useBuilder()
+            }
+            val select = BarTool(iconOf("تحديد"), R.string.rail_tool_select, editor.tool == Tool.Select, true) { editor.selectTool(Tool.Select) }
+            val pen = BarTool(iconOf("قلم"), R.string.rail_tool_pen, editor.tool == Tool.Pen && !editor.curvature, true) { editor.usePen(false) }
+            val points = BarTool(iconOf("نقاط"), R.string.rail_tool_points, editor.tool == Tool.Point, true) { editor.selectTool(Tool.Point) }
+            val eraser = BarTool(iconOf("ممحاة"), R.string.rail_tool_eraser, editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Eraser, true) {
+                editor.useBrush(BrushMode.Eraser)
+            }
+            val pencil = BarTool(iconOf("قلم حر"), R.string.rail_tool_pencil, editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil, true) {
+                editor.useBrush(BrushMode.Pencil)
+            }
+            val transform = BarTool(LucideR.drawable.lucide_ic_scaling, R.string.transform_title, false, hasSel) { open("transform") }
+            val recolor = BarTool(iconOf("إعادة تلوين"), R.string.bars_recolor, false, editor.shapes.isNotEmpty()) { open("recolor") }
+            val room = ((maxWidth - fixed) / Dimens.touchBar).toInt().coerceAtLeast(1)
+            val kept = listOf(builder, select, pen, points, eraser, pencil, transform, recolor).take(room).toSet()
+            @Composable
+            fun Tools(vararg list: BarTool) = list.filter { it in kept }.forEach {
+                IconTap(it.icon, stringResource(it.name), onClick = it.pick, enabled = it.enabled, active = it.active, modifier = barTap)
+            }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
@@ -78,36 +109,32 @@ fun TopBar(
             ) {
                 Capsule {
                     IconTap(LucideR.drawable.lucide_ic_chevron_left, stringResource(R.string.topbar_back), onClick = onBack, modifier = barTap)
-                    if (!narrow) {
-                        IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = barTap, onClick = {
-                            editor.selectTool(Tool.Select)
-                            open("layers")
-                        })
-                        IconTap(LucideR.drawable.lucide_ic_eye_off, stringResource(R.string.topbar_hide), onClick = onHide, modifier = barTap)
-                    }
-                    // The name is plain text at the end of the first group (a tap renames it), cut with «…» when long.
-                    val nameLabel = stringResource(R.string.topbar_project_name, projectName)
-                    Box(
-                        Modifier
-                            .widthIn(max = nameMax)
-                            .heightIn(min = Dimens.touchBar)
-                            .clickable(onClickLabel = nameLabel, role = Role.Button, onClick = onRename)
-                            .padding(horizontal = Dimens.pad8),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        BasicText(
-                            projectName.ifBlank { nameLabel },
-                            style = TextStyle(color = Palette.white, fontSize = Dimens.textBody),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Box(Modifier.weight(1f))
-                Capsule {
                     Box {
                         IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true }, modifier = barTap)
                         ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
+                    }
+                    Tools(recolor, select, points, transform)
+                }
+                Box(Modifier.weight(1f))
+                Capsule {
+                    if (named) {
+                        // The name is plain text before «…» (a tap renames it), cut with «…» when long.
+                        val nameLabel = stringResource(R.string.topbar_project_name, projectName)
+                        Box(
+                            Modifier
+                                .widthIn(max = Dimens.barName)
+                                .heightIn(min = Dimens.touchBar)
+                                .clickable(onClickLabel = nameLabel, role = Role.Button, onClick = onRename)
+                                .padding(horizontal = Dimens.pad8),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BasicText(
+                                projectName.ifBlank { nameLabel },
+                                style = TextStyle(color = Palette.white, fontSize = Dimens.textBody),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     Box {
                         IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { moreOpen = true }, modifier = barTap)
@@ -121,12 +148,24 @@ fun TopBar(
                                 MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
                                 MenuEntry(if (editor.showDims) stringResource(R.string.topbar_hide_dims) else stringResource(R.string.topbar_show_dims)) { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
                                 MenuEntry(stringResource(R.string.topbar_help)) { open("help") }.withIcon(R.drawable.ic_marlin_help),
-                            ) + if (narrow) listOf(
                                 MenuEntry(stringResource(R.string.topbar_hide)) { onHide() }.withIcon(LucideR.drawable.lucide_ic_eye_off),
+                            ) + if (narrow) listOf(
                                 MenuEntry(if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen)) { onFullscreen() }
                                     .withIcon(if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2),
                             ) else emptyList(),
                         ) { moreOpen = false }
+                    }
+                }
+                Box(Modifier.weight(1f))
+                Capsule {
+                    Tools(builder, pen, pencil, eraser)
+                    if (!narrow) {
+                        IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = barTap, onClick = {
+                            editor.selectTool(Tool.Select)
+                            open("layers")
+                        })
+                        // Compact screens carry the color button in [trailing].
+                        if (trailing == null) ColorDockButton(editor, open, glassed = false)
                     }
                 }
                 if (trailing != null) Capsule { trailing() }
