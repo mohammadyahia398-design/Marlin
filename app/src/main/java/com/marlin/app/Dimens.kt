@@ -69,6 +69,8 @@ object Dimens {
     val radiusDialog: Dp = 28.dp
     val dialogMax: Dp = 420.dp
     val popupMax: Dp = 280.dp
+    /** A menu in library form (a column of category icons beside the commands) is a little wider. */
+    val popupLibrary: Dp = 300.dp
     val popupMaxHeight: Dp = 520.dp
     val menuWidth: Dp = 220.dp
     val elevation: Dp = 8.dp

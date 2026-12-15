@@ -46,7 +46,7 @@ private val LastTab = mutableStateMapOf<String, String>()
  * true. Its icons and text are white; it scrolls when taller than the screen allows.
  */
 @Composable
-fun PopMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun PopMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, wide: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     if (!open) return
     val direction = LocalLayoutDirection.current
     Popup(
@@ -60,7 +60,7 @@ fun PopMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, content
                     val shape = RoundedCornerShape(Dimens.pad16)
                     Column(
                         Modifier
-                            .widthIn(max = Dimens.popupMax)
+                            .widthIn(max = if (wide) Dimens.popupLibrary else Dimens.popupMax)
                             .heightIn(max = Dimens.popupMaxHeight)
                             .shadow(Dimens.elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
                             // A menu is a window of its own with nothing to blur, so it keeps its denser fill.
@@ -88,12 +88,32 @@ fun PopMenu(
     sections: List<Pair<String, List<String>>> = emptyList(),
     /** The shown name of a section title (a string resource); the title stays the key. */
     sectionNames: Map<String, Int> = emptyMap(),
+    /** With sections: a column of category icons on the left and the chosen category's commands on the right, as a library. */
+    library: Boolean = false,
     menu: String = "",
     onClose: () -> Unit,
 ) {
-    PopMenu(open, onClose, beside) {
+    PopMenu(open, onClose, beside, wide = library && sections.isNotEmpty()) {
         if (sections.isEmpty()) {
             for (e in entries) PopRow(e, onClose)
+        } else if (library) {
+            val titles = sections.map { it.first }
+            val tab = LastTab[menu]?.takeIf { it in titles } ?: titles.first()
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
+                    for (t in titles) {
+                        val shown = sectionNames[t]?.let { stringResource(it) } ?: t
+                        IconTap(iconOf(t), shown, onClick = { LastTab[menu] = t }, active = t == tab)
+                    }
+                }
+                Column {
+                    PopHeader(sectionNames[tab]?.let { stringResource(it) } ?: tab)
+                    for (label in sections.first { it.first == tab }.second) {
+                        val e = entries.firstOrNull { plainName(it.label) == label } ?: continue
+                        PopRow(e, onClose)
+                    }
+                }
+            }
         } else {
             val titles = sections.map { it.first }
             val tab = LastTab[menu]?.takeIf { it in titles } ?: titles.first()

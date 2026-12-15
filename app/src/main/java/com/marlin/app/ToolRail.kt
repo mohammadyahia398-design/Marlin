@@ -151,6 +151,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     "مسح" to R.string.rail_sec_erase, "تشويه" to R.string.rail_sec_distort,
                 ),
                 shown = "قلم" !in UiPrefs.hiddenQuick,
+                library = true,
             )
             RailGroup(
                 editor, RailIcon.Build, "بناء", R.string.rail_group_build,
@@ -204,6 +205,8 @@ private fun RailGroup(
     /** The shown name of each section title (the title itself stays the key). */
     sectionNames: Map<String, Int> = emptyMap(),
     shown: Boolean = true,
+    /** The menu shows its sections as a library: category icons beside the commands. */
+    library: Boolean = false,
     /** What a second tap does while the group's tool in use is the builder; null opens the group's menu. */
     secondTap: (() -> Unit)? = null,
 ) {
@@ -227,7 +230,7 @@ private fun RailGroup(
             // A second tap on the group in use opens its tools; the first one only picks.
             if (secondTap != null && current?.tool == Tool.Builder) secondTap() else if (many && current != null) expanded = true else pick.pick()
         }
-        PopMenu(expanded, entries + extra, beside = true, sections = sections, sectionNames = sectionNames, menu = name) { expanded = false }
+        PopMenu(expanded, entries + extra, beside = true, sections = sections, sectionNames = sectionNames, library = library, menu = name) { expanded = false }
     }
 }
 
