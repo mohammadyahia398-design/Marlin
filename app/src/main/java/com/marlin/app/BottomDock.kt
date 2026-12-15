@@ -42,11 +42,22 @@ class DockState {
     /** Whether the transform bar ([TransformBar]) is open; like the selection bar it takes the menu bar's place. */
     var transform by mutableStateOf(false)
 
+    /** Whether the drawing guides bar ([GuidesBar]) is open (from «عرض» ← «الدلائل»); like the other bars it takes the menu bar's place. */
+    var guides by mutableStateOf(false)
+
+    fun openGuides() {
+        guides = true
+        menu = false
+        select = false
+        transform = false
+    }
+
     fun toggleMenu() {
         menu = !menu
         if (menu) {
             select = false
             transform = false
+            guides = false
         }
     }
 
@@ -55,6 +66,7 @@ class DockState {
         if (select) {
             menu = false
             transform = false
+            guides = false
         }
     }
 
@@ -63,6 +75,7 @@ class DockState {
         if (transform) {
             menu = false
             select = false
+            guides = false
         }
     }
 
@@ -116,11 +129,13 @@ fun BottomDock(
     val selectOpen = dock.select && editor.tool == Tool.Select
     val transformOpen = dock.transform && editor.tool == Tool.Select && !selectOpen && (editor.selectedIds.isNotEmpty() || editor.perspCorners != null)
     // The free corners keep «تم» and «إلغاء» in sight when the transform bar is shut (when it is open they are in it).
-    val context = (menuOpen || !optional || busy || editor.perspCorners != null) && !selectOpen && !transformOpen
+    val guidesOpen = dock.guides && !selectOpen && !transformOpen
+    val context = (menuOpen || !optional || busy || editor.perspCorners != null) && !selectOpen && !transformOpen && !guidesOpen
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         Column(Modifier.dockKept(selectOpen)) { SelectBar(editor) }
         Column(Modifier.dockKept(transformOpen)) { TransformBar(editor) }
+        Column(Modifier.dockKept(guidesOpen)) { GuidesBar(editor, dock, open) }
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
         // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu) and a round full screen button.
         if (!compact) Row(

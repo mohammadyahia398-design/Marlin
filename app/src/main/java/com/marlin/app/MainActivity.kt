@@ -1103,6 +1103,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 },
                 onCancel = { dialog = null },
             )
+            "guides" -> LaunchedEffect(Unit) {
+                dock.openGuides()
+                dialog = null
+            }
             "guideGrid" -> NumberDialog(
                 title = stringResource(R.string.dlg_build_grid),
                 labels = listOf(stringResource(R.string.field_47)),

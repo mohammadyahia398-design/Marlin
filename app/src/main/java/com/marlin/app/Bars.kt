@@ -183,21 +183,9 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
         MenuEntry("العرض مستقيمًا (0°)") { editor.rotateViewTo(0f) }.shownAs(R.string.view_straight),
         MenuEntry("تدوير العرض إلى التحديد", editor.selectedIds.isNotEmpty()) { editor.rotateViewToSelection() }.shownAs(R.string.view_rotate_to_selection),
         MenuEntry(if (editor.twoFingerRotate) "✓ تدوير بإصبعين" else "تدوير بإصبعين") { editor.toggleTwoFingerRotate() }.shownAs(R.string.view_two_finger).asToggle(),
-        MenuEntry(if (editor.guidesOn) "✓ أدلة المحاذاة" else "أدلة المحاذاة") { editor.toggleGuides() }.shownAs(R.string.view_align_guides).asToggle(),
-        MenuEntry(if (editor.spacingOn) "✓ أدلة المسافات" else "أدلة المسافات") { editor.toggleSpacing() }.shownAs(R.string.view_spacing_guides).asToggle(),
         MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.shownAs(R.string.view_smart_snap).asToggle(),
-        MenuEntry(if (editor.guideGridOn) "✓ شبكة الإنشاء" else "شبكة الإنشاء") { editor.toggleGuideGrid() }.shownAs(R.string.view_guide_grid).asToggle(),
+        MenuEntry("الدلائل…") { open("guides") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3).shownAs(R.string.view_guides),
     )
-    if (editor.guideGridOn) {
-        view.add(MenuEntry("مسافة الشبكة: ${fmt(editor.guideStep)}") { open("guideGrid") }.shownAs(R.string.view_grid_step, fmt(editor.guideStep)))
-    }
-    view.add(MenuEntry(editor.golden.label) { editor.cycleGolden() })
-    view.add(MenuEntry("شبكة الشعار…") { open("logoGrid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3).shownAs(R.string.view_logo_grid))
-    view.add(MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() }.shownAs(R.string.view_rulers).asToggle())
-    if (editor.rulersOn) {
-        view.add(MenuEntry(if (editor.guidesLocked) "✓ قفل الأدلة" else "قفل الأدلة") { editor.toggleGuidesLock() }.shownAs(R.string.view_lock_guides).asToggle())
-        view.add(MenuEntry("مسح الأدلة (${editor.rulerGuides.size})", editor.rulerGuides.isNotEmpty()) { open("confirmClearGuides") }.shownAs(R.string.view_clear_guides, editor.rulerGuides.size))
-    }
     val many = editor.boards.size > 1
     val cur = editor.boards.getOrNull(editor.activeBoard)
     view.add(MenuEntry("اللوحة: ${cur?.name.orEmpty()} (${editor.activeBoard + 1}/${editor.boards.size})", false) {}.shownAs(R.string.view_board_status, cur?.name.orEmpty(), editor.activeBoard + 1, editor.boards.size).asHeader())
