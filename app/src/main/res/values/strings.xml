@@ -1540,4 +1540,24 @@
     <string name="qs_quad">رباعي</string>
     <string name="qs_nodes">عقد الشكل</string>
     <string name="qs_turn15">تدوير 15°</string>
+    <string name="gest_eyedropper">قطارة</string>
+    <string name="gest_quickshape">شكل سريع</string>
+    <string name="gest_fullscreen">ملء الشاشة</string>
+    <string name="gest_clear">مسح</string>
+    <string name="gest_copy">نسخ ولصق</string>
+    <string name="gest_layer">طبقة</string>
+    <string name="gest_general">عام</string>
+    <string name="gest_note_eyedropper">إمساك الإصبع على اللوحة بأداة التحديد يفتح القطارة</string>
+    <string name="gest_note_quickshape">Shaper في شريط القلم يحوّل الخط المغلق إلى شكل</string>
+    <string name="gest_note_undo">نقرة بإصبعين تتراجع، وبثلاثة أصابع تعيد</string>
+    <string name="gest_switch_touch">مفاتيح إيماءات اللمس</string>
+    <string name="gest_hold_delay">تأخير الإمساك</string>
+    <string name="gest_hold_shape">رسم مع إمساك</string>
+    <string name="gest_fullscreen_gesture">ملء الشاشة بإيماءة</string>
+    <string name="gest_clear_gesture">مسح الطبقة بإيماءة</string>
+    <string name="gest_copy_gesture">نسخ ولصق بإيماءة</string>
+    <string name="gest_layer_touch">تحديد طبقة بلمس</string>
+    <string name="gest_smudge">تلطيخ بإصبع</string>
+    <string name="gest_erase">ممحاة بإصبع</string>
+    <string name="gest_reset">إعادة الافتراضيات</string>
 </resources>

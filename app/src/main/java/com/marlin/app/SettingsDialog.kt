@@ -46,14 +46,21 @@ private fun SwitchRow(label: String, on: Boolean, onToggle: () -> Unit) {
     }
 }
 
+/** A line that says how a gesture works today (no switch yet). */
+@Composable
+private fun NoteRow(res: Int) {
+    Text(stringResource(res), Modifier.fillMaxWidth().padding(horizontal = Dimens.pad8, vertical = Dimens.pad4), fontSize = Dimens.textRead)
+}
+
 /**
  * The preferences, laid out as Procreate's «Prefs»: interface, stylus and pressure, gestures, advanced.
- * It opens from «إجراءات» ← «تفضيلات». What Marlin has works; the rest is off with «غير متاح بعد» (ideas in `SUGGESTIONS.md`, S-66 to S-77).
+ * It opens from «إجراءات» ← «تفضيلات». What Marlin has works; the rest is off with «غير متاح بعد» (ideas in `SUGGESTIONS.md`, S-66 to S-77; the gesture groups S-89 to S-98).
  */
 @Composable
 fun SettingsDialog(editor: Editor, open: (String) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
+    var gesture by remember { mutableIntStateOf(0) }
     SoftDialog(
         onDismissRequest = onClose,
         blur = true,
@@ -82,8 +89,37 @@ fun SettingsDialog(editor: Editor, open: (String) -> Unit, onClose: () -> Unit) 
                         R.string.prefs_pressure, R.string.prefs_pressure_curve,
                     )
                     2 -> {
-                        SwitchRow(stringResource(R.string.view_two_finger), editor.twoFingerRotate) { editor.toggleTwoFingerRotate() }
-                        SoonRow(R.string.prefs_disable_touch, R.string.prefs_disable_undo, R.string.prefs_quickmenu)
+                        // Procreate's «Gesture controls»: the groups on top, the switches of the chosen one below.
+                        ScrollRow(Modifier.fillMaxWidth()) {
+                            val groups = listOf(
+                                R.string.gest_eyedropper, R.string.gest_quickshape, R.string.prefs_quickmenu, R.string.gest_fullscreen,
+                                R.string.gest_clear, R.string.gest_copy, R.string.gest_layer, R.string.gest_general,
+                            )
+                            groups.forEachIndexed { i, r -> SoftChip(selected = gesture == i, onClick = { gesture = i }, label = { Text(stringResource(r)) }) }
+                        }
+                        when (gesture) {
+                            0 -> {
+                                NoteRow(R.string.gest_note_eyedropper)
+                                SoonRow(R.string.gest_switch_touch, R.string.gest_hold_delay)
+                            }
+                            1 -> {
+                                NoteRow(R.string.gest_note_quickshape)
+                                SoonRow(R.string.gest_hold_shape)
+                            }
+                            2 -> SoonRow(R.string.prefs_quickmenu)
+                            3 -> SoonRow(R.string.gest_fullscreen_gesture)
+                            4 -> SoonRow(R.string.gest_clear_gesture)
+                            5 -> SoonRow(R.string.gest_copy_gesture)
+                            6 -> SoonRow(R.string.gest_layer_touch)
+                            else -> {
+                                SwitchRow(stringResource(R.string.view_two_finger), editor.twoFingerRotate) { editor.toggleTwoFingerRotate() }
+                                NoteRow(R.string.gest_note_undo)
+                                SoonRow(
+                                    R.string.prefs_disable_touch, R.string.prefs_disable_undo, R.string.gest_smudge,
+                                    R.string.gest_erase, R.string.gest_reset,
+                                )
+                            }
+                        }
                     }
                     else -> SoonRow(R.string.prefs_advanced, R.string.prefs_permissions)
                 }
