@@ -39,14 +39,31 @@ class DockState {
     /** Whether the selection bar ([SelectBar]) is open; it takes the place of the menu's bar, so only one of the two is open. */
     var select by mutableStateOf(false)
 
+    /** Whether the transform bar ([TransformBar]) is open; like the selection bar it takes the menu bar's place. */
+    var transform by mutableStateOf(false)
+
     fun toggleMenu() {
         menu = !menu
-        if (menu) select = false
+        if (menu) {
+            select = false
+            transform = false
+        }
     }
 
     fun toggleSelect() {
         select = !select
-        if (select) menu = false
+        if (select) {
+            menu = false
+            transform = false
+        }
+    }
+
+    fun toggleTransform() {
+        transform = !transform
+        if (transform) {
+            menu = false
+            select = false
+        }
     }
 
     /** «القائمة»: the selection's commands. With nothing selected it has none, so it opens the selection bar instead. */
@@ -97,10 +114,13 @@ fun BottomDock(
     // «القائمة» also opens the selection commands; the other tools keep «تم» and «إلغاء» in sight with it.
     // The selection bar, when open, takes the place of the options bar: never two bars above the dock.
     val selectOpen = dock.select && editor.tool == Tool.Select
-    val context = (menuOpen || !optional || busy) && !selectOpen
+    val transformOpen = dock.transform && editor.tool == Tool.Select && !selectOpen && (editor.selectedIds.isNotEmpty() || editor.perspCorners != null)
+    // The free corners keep «تم» and «إلغاء» in sight when the transform bar is shut (when it is open they are in it).
+    val context = (menuOpen || !optional || busy || editor.perspCorners != null) && !selectOpen && !transformOpen
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         Column(Modifier.dockKept(selectOpen)) { SelectBar(editor) }
+        Column(Modifier.dockKept(transformOpen)) { TransformBar(editor) }
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
         // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu) and a round full screen button.
         if (!compact) Row(
@@ -131,6 +151,7 @@ fun BottomDock(
                     // A dot tells that a selection waits for its commands inside «القائمة».
                     val waiting = !menuOpen && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
                     if (editor.tool == Tool.Select) SelectBarToggle(editor, dock)
+                    TransformBarToggle(editor, dock)
                     Box {
                         IconTap(
                             LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
@@ -159,6 +180,7 @@ fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockStat
     IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
     ColorDockButton(editor, open, glassed = false)
     if (editor.tool == Tool.Select) SelectBarToggle(editor, dock)
+    TransformBarToggle(editor, dock)
     Box {
         IconTap(
             LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),

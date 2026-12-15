@@ -53,8 +53,6 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
         )
     val turn = mutableListOf(
         MenuEntry("تدوير") { open("rotate") }.withIcon(LucideR.drawable.lucide_ic_rotate_cw).shownAs(R.string.selm_rotate),
-        MenuEntry("قلب أفقي") { editor.flipSelected(true) }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal).shownAs(R.string.ctx_flip_h),
-        MenuEntry("قلب عمودي") { editor.flipSelected(false) }.withIcon(LucideR.drawable.lucide_ic_flip_vertical).shownAs(R.string.ctx_flip_v),
         MenuEntry("تحويل لكل شكل", editor.selectedIds.isNotEmpty()) { open("each") }.withIcon(LucideR.drawable.lucide_ic_scaling).shownAs(R.string.selm_transform_each),
         MenuEntry("قيم", editor.selectedIds.isNotEmpty()) { open("transform") }.withIcon(LucideR.drawable.lucide_ic_scaling).shownAs(R.string.menu_transform_numeric),
         MenuEntry("أرقام الشكل", editor.exactKind != null) { open("exact") }.withIcon(LucideR.drawable.lucide_ic_hash).shownAs(R.string.selm_shape_numbers),
@@ -65,13 +63,6 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
     turn.add(MenuEntry(if (editor.spin == SpinMode.Scale) "✓ قياس" else "قياس", editor.selectedIds.isNotEmpty()) { editor.toggleSpin(SpinMode.Scale) }.shownAs(R.string.selm_scale))
     val cornered = editor.single
     turn.add(MenuEntry(if (editor.cornerHandlesShown) "✓ مقابض الزوايا" else "مقابض الزوايا", cornered != null && cornered.kind != ShapeKind.Line) { editor.toggleCornerHandles() }.shownAs(R.string.selm_corner_handles))
-    if (editor.single?.kind == ShapeKind.Line) {
-        turn.add(MenuEntry(if (editor.freeTransformOn) "✓ تحويل حر" else "تحويل حر") { editor.toggleFreeTransform() }.shownAs(R.string.selm_free_transform))
-    }
-    if (editor.transformBox() != null) {
-        turn.add(MenuEntry(if (editor.transformShear) "✓ ميل" else "ميل") { editor.toggleTransformShear() }.shownAs(R.string.selm_shear))
-        turn.add(MenuEntry(if (editor.transformRatio) "✓ نسبة" else "نسبة") { editor.toggleTransformRatio() }.shownAs(R.string.menu_keep_ratio))
-    }
     return listOf(
         ToolGroup("تحديد", listOf(
                 MenuEntry("حذف", sel.isNotEmpty()) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2).shownAs(R.string.selm_delete),
@@ -135,7 +126,6 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("مشهد 3D (كاميرا)") { open("scene3d") }.withIcon(LucideR.drawable.lucide_ic_move_3d).shownAs(R.string.selm_scene3d),
                 MenuEntry("ستنسل") { open("stencil") }.withIcon(LucideR.drawable.lucide_ic_scissors).shownAs(R.string.selm_stencil),
                 MenuEntry("منظور (Perspective)") { open("perspective") }.withIcon(LucideR.drawable.lucide_ic_move_3d).shownAs(R.string.selm_perspective),
-                MenuEntry("منظور حر") { editor.startPerspective() }.withIcon(LucideR.drawable.lucide_ic_move_3d).shownAs(R.string.selm_free_perspective),
                 MenuEntry("ظل وتوهج") { open("shadow") }.withIcon(LucideR.drawable.lucide_ic_sun).shownAs(R.string.selm_shadow_glow),
                 MenuEntry("توهج العدسة") { open("flare") }.withIcon(LucideR.drawable.lucide_ic_sparkles).shownAs(R.string.selm_lens_flare),
                 MenuEntry("أسلوب المزج") { open("mix") }.withIcon(LucideR.drawable.lucide_ic_layers_2).shownAs(R.string.selm_blend_mode),

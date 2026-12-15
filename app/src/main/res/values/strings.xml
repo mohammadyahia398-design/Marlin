@@ -315,6 +315,17 @@
     <string name="sel_ellipse">قطع ناقص</string>
     <string name="sel_feather">ريشة</string>
     <string name="sel_save_load">حفظ وتحميل</string>
+    <string name="dock_transform_bar">شريط التحويل</string>
+    <string name="tf_free">حر</string>
+    <string name="tf_uniform">منتظم</string>
+    <string name="tf_distort">تشويه</string>
+    <string name="tf_warp">التفاف</string>
+    <string name="tf_snap">التقاط</string>
+    <string name="tf_magnetics">مغناطيس</string>
+    <string name="tf_rotate_45">تدوير 45°</string>
+    <string name="tf_fit">ملاءمة اللوحة</string>
+    <string name="tf_interpolation">استيفاء</string>
+    <string name="tf_reset">إعادة</string>
     <string name="dock_fullscreen">ملء الشاشة</string>
     <string name="dock_fullscreen_exit">إنهاء ملء الشاشة</string>
     <string name="pattern_dots">نقاط</string>
