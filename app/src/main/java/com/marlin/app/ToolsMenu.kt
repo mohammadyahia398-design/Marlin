@@ -53,7 +53,8 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions,
     val count = editor.selectedIds.size
     // The selection's modes show their options only with «تحديد» in hand.
     val toSelect = { if (editor.tool != Tool.Select) editor.selectTool(Tool.Select) }
-    val onSelection = selectionGroups(editor, open).map { g ->
+    // «تأثير» lives in the wand's menu now.
+    val onSelection = selectionGroups(editor, open).filter { it.title != "تأثير" }.map { g ->
         // «تحديد» works with nothing selected; its entries already know when they can run.
         val least = when (g.title) {
             "تحديد" -> 0
@@ -61,9 +62,6 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions,
             else -> 1
         }
         val entries = g.entries.map { it.gated(count >= least, toSelect) }.toMutableList()
-        if (g.title == "نمط") {
-            entries.add(MenuEntry("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }.shownAs(R.string.bars_recolor))
-        }
         val need = when {
             count >= least -> null
             least == 2 -> R.string.tools_need_two

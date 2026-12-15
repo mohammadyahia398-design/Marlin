@@ -61,6 +61,7 @@ fun TopBar(
     val hasSel = editor.selectedIds.isNotEmpty()
     var toolsOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
+    var adjustOpen by remember { mutableStateOf(false) }
     Searchable(
         "",
         listOf(
@@ -76,8 +77,8 @@ fun TopBar(
         BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.edgeTight, vertical = Dimens.edgeTight)) {
             // The name shows from 600dp; on a phone it stays in «…».
             val named = maxWidth >= Dimens.barNameFrom
-            // Room the fixed parts take: back, wrench, «…», layers, capsule padding, gaps, the name and [trailing].
-            val fixed = Dimens.touchBar * (if (narrow) 3 else 4) + Dimens.pad8 * 7 +
+            // Room the fixed parts take: back, wrench, wand, «…», layers, capsule padding, gaps, the name and [trailing].
+            val fixed = Dimens.touchBar * (if (narrow) 4 else 5) + Dimens.pad8 * 7 +
                 (if (narrow || trailing != null) 0.dp else Dimens.touchBar) +
                 (if (named) Dimens.barName else 0.dp) +
                 (if (trailing != null) Dimens.touchBar * 5 + Dimens.pad8 * 2 else 0.dp)
@@ -95,9 +96,8 @@ fun TopBar(
                 editor.useBrush(BrushMode.Pencil)
             }
             val transform = BarTool(LucideR.drawable.lucide_ic_scaling, R.string.transform_title, false, hasSel) { open("transform") }
-            val recolor = BarTool(iconOf("إعادة تلوين"), R.string.bars_recolor, false, editor.shapes.isNotEmpty()) { open("recolor") }
             val room = ((maxWidth - fixed) / Dimens.touchBar).toInt().coerceAtLeast(1)
-            val kept = listOfNotNull(builder, select.takeUnless { UiPrefs.railOn }, pen, points, eraser, pencil, transform, recolor)
+            val kept = listOfNotNull(builder, select.takeUnless { UiPrefs.railOn }, pen, points, eraser, pencil, transform)
                 .take(room).toSet()
             @Composable
             fun Tools(vararg list: BarTool) = list.filter { it in kept }.forEach {
@@ -114,7 +114,11 @@ fun TopBar(
                         IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true }, modifier = barTap)
                         ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
                     }
-                    Tools(recolor, select, points, transform)
+                    Box {
+                        IconTap(LucideR.drawable.lucide_ic_wand_sparkles, stringResource(R.string.adjust_title), onClick = { adjustOpen = true }, modifier = barTap)
+                        AdjustMenu(adjustOpen, editor, open) { adjustOpen = false }
+                    }
+                    Tools(select, points, transform)
                 }
                 Box(Modifier.weight(1f))
                 Capsule {

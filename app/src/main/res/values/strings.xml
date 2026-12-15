@@ -469,6 +469,13 @@
     <string name="bars_tab_layers">الطبقات</string>
     <string name="bars_tab_colors">ألوان</string>
     <string name="bars_search">بحث</string>
+    <string name="adjust_title">تعديلات</string>
+    <string name="adjust_soon">غير متاح بعد</string>
+    <string name="adjust_balance">موازنة الألوان\nغير متاح بعد</string>
+    <string name="adjust_curves">منحنيات\nغير متاح بعد</string>
+    <string name="adjust_gradient_map">خريطة التدرج\nغير متاح بعد</string>
+    <string name="adjust_blur">تمويه غاوسي\nغير متاح بعد</string>
+    <string name="adjust_halftone">نصف تونية\nغير متاح بعد</string>
     <string name="tools_title">إجراءات</string>
     <string name="tools_tab_add">إضافة</string>
     <string name="tools_tab_canvas">لوحة</string>
