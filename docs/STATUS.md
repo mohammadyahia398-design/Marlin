@@ -1,6 +1,15 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-15 (PATCH 0.315)
+آخر تحديث: 2026-12-15 (PATCH 0.316)
+
+## PATCH 0.316 (مرحلة 1 من الخطة: B-59 حفظ خصائص الشكل؛ فوق 0.315)
+- versionName "0.316.$build". لم يُجرَّب البناء؛ 0.315 أُكِّد أخضر («تم»)
+- `Model.kt`: دالة `Shape.keepFrom(old)` تنقل groups وshadows وmix وmask وname وlayer وhidden وlocked إلى الشكل المعاد بناؤه (ما عيّنه الشكل الجديد يغلب)
+- استُدعيت من: `replaceSelected` و`applyContours` و`nodeShape` و`cutAtPoint` والمقص (`scissorsTap`) و`applyBrushEdits` و`makeCompound` و`punchHole` و`clipSelected` و`Pathfinder.kt`
+- لم يُغيَّر: `Repeats` و`LivePaint` و`Pathify` ومواضع تنسخ الخصائص كاملة أصلًا
+- اختبار جديد: `app/src/test/java/com/marlin/app/ShapeKeepTest.kt` (JUnit 4.13.2)؛ يُشغَّل من Actions بـ `run_tests` عند الطلب؛ `build.gradle.kts` فيه `testImplementation` و`isReturnDefaultValues`
+- يلزم فحص الجهاز: قص عند نقطة وتحرير عقد على شكل له اسم وقناع ومزج وطبقة؛ يجب أن تبقى كما هي
+- التالي بعد «تم»: مرحلة 2: B-61 (قراءة محدودة للملفات)
 
 ## PATCH 0.315 (توثيق فقط: دفعة 4 من 4 من التقرير الشامل لمراجعة 0.311؛ فوق 0.314)
 - versionName "0.315.$build". لم يُجرَّب البناء؛ 0.314 أُكِّد أخضر («تم»)

@@ -239,6 +239,21 @@ fun customShape(
     )
 }
 
+/**
+ * A shape rebuilt around a new outline (same shape, new geometry) keeps what is not the outline:
+ * groups, shadows, mix, mask, name, layer, hidden and locked. Values the new shape already set win.
+ */
+fun Shape.keepFrom(old: Shape): Shape = copy(
+    groups = if (groups.isEmpty()) old.groups else groups,
+    shadows = if (shadows.isEmpty()) old.shadows else shadows,
+    mix = if (mix == MixMode.Normal) old.mix else mix,
+    mask = mask ?: old.mask,
+    name = name.ifEmpty { old.name },
+    layer = if (layer == LAYER_UNSET) old.layer else layer,
+    hidden = hidden || old.hidden,
+    locked = locked || old.locked,
+)
+
 fun squareEnd(a: Offset, p: Offset): Offset {
     val d = p - a
     val s = max(abs(d.x), abs(d.y))

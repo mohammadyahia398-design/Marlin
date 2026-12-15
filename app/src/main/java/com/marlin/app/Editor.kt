@@ -1997,7 +1997,7 @@ class Editor {
     /** Writes edited anchors back as the shape's outline (rounded corners are reset). */
     private fun applyContours(s0: Shape, cs: List<Contour>) {
         val path = contoursToPath(cs, s0.sharpPath.fillType)
-        val ns = customShape(s0.id, path, s0.style, s0.color, s0.gradient, s0.appearance).copy(groups = s0.groups)
+        val ns = customShape(s0.id, path, s0.style, s0.color, s0.gradient, s0.appearance).keepFrom(s0)
         shapes = shapes.map { if (it.id == s0.id) ns else it }
         if (s0.corners.isNotEmpty()) message = str(R.string.ed_029)
     }
@@ -2177,7 +2177,7 @@ class Editor {
     }
 
     private fun nodeShape(s0: Shape, cs: List<Contour>): Shape =
-        customShape(s0.id, contoursToPath(cs, s0.sharpPath.fillType), s0.style, s0.color, s0.gradient, s0.appearance).copy(groups = s0.groups)
+        customShape(s0.id, contoursToPath(cs, s0.sharpPath.fillType), s0.style, s0.color, s0.gradient, s0.appearance).keepFrom(s0)
 
     fun previewNodes(v: List<Float>?) {
         val s = single ?: return
@@ -2534,7 +2534,7 @@ class Editor {
             } else {
                 customShape(s.id, p, s.style, s.color, s.gradient, s.appearance)
             }
-            made.copy(groups = s.groups, shadows = s.shadows, mix = s.mix)
+            made.keepFrom(s)
         }
         selectedIds = selectedIds.filter { id -> shapes.any { it.id == id } }
     }
@@ -3410,7 +3410,7 @@ class Editor {
                 message = str(R.string.ed_088)
                 return
             }
-            if (!isSliver(out)) made[s.id] = customShape(s.id, out, PaintStyle.Fill, s.color, s.gradient).copy(groups = s.groups)
+            if (!isSliver(out)) made[s.id] = customShape(s.id, out, PaintStyle.Fill, s.color, s.gradient).keepFrom(s)
         }
         if (made.isEmpty()) {
             message = str(R.string.ed_089)
@@ -5987,7 +5987,7 @@ class Editor {
         p.fillType = APath.FillType.EVEN_ODD
         val style = if (base.kind == ShapeKind.Line) PaintStyle.Fill else base.style
         remember()
-        val made = customShape(nextId++, p, style, base.color, base.gradient, base.appearance).copy(groups = base.groups)
+        val made = customShape(nextId++, p, style, base.color, base.gradient, base.appearance).keepFrom(base)
         replaceSelection(listOf(made))
         message = str(R.string.ed_231)
     }
@@ -6069,7 +6069,7 @@ class Editor {
         }
         remember()
         val made = results.map { path ->
-            customShape(nextId++, path, back.style, back.color, back.gradient, back.appearance).copy(groups = back.groups)
+            customShape(nextId++, path, back.style, back.color, back.gradient, back.appearance).keepFrom(back)
         }
         replaceSelection(made)
         message = str(R.string.ed_241)
@@ -6320,10 +6320,7 @@ class Editor {
             if (made == null) {
                 old
             } else {
-                var keep = made
-                if (keep.groups.isEmpty() && old.groups.isNotEmpty()) keep = keep.copy(groups = old.groups)
-                if (keep.shadows.isEmpty() && old.shadows.isNotEmpty()) keep = keep.copy(shadows = old.shadows)
-                keep
+                made.keepFrom(old)
             }
         }
         return results.size
@@ -6932,7 +6929,7 @@ class Editor {
         }
         val outline = strokeOutline(contoursToPath(listOf(open), s.sharpPath.fillType))
         remember()
-        val ns = customShape(s.id, outline, PaintStyle.Fill, s.color, s.gradient).copy(groups = s.groups)
+        val ns = customShape(s.id, outline, PaintStyle.Fill, s.color, s.gradient).keepFrom(s)
         shapes = shapes.map { if (it.id == s.id) ns else it }
         pointSel = null
         message = str(R.string.ed_276)
@@ -6972,8 +6969,7 @@ class Editor {
         val made = pieces.mapIndexed { i, c ->
             val outline = strokeOutline(contoursToPath(listOf(c), fill))
             val id = if (i == 0) s.id else nextId++
-            customShape(id, outline, PaintStyle.Fill, s.color, s.gradient)
-                .copy(groups = s.groups, shadows = s.shadows, mix = s.mix, layer = s.layer)
+            customShape(id, outline, PaintStyle.Fill, s.color, s.gradient).keepFrom(s)
         }
         shapes = shapes.flatMap { if (it.id == s.id) made else listOf(it) }
         selectedIds = made.map { it.id }
