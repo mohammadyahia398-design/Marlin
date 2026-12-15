@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -121,11 +122,12 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
             RailGroup(
                 editor, RailIcon.Draw, "قلم", R.string.rail_group_draw,
                 listOf(
+                    // The column offers what the top bar does not: cutting leads, the pen and brushes stay in the menu.
+                    plain(Tool.Knife, "سكين", R.string.rail_tool_knife),
+                    brush("مقص", R.string.rail_tool_scissors, BrushMode.Scissors),
                     RailTool(Tool.Pen, "قلم", R.string.rail_tool_pen, { !editor.curvature }) { editor.usePen(false) },
                     RailTool(Tool.Pen, "انحناء", R.string.rail_tool_curve, { editor.curvature }) { editor.usePen(true) },
                     brush("قلم حر", R.string.rail_tool_pencil, BrushMode.Pencil),
-                    plain(Tool.Knife, "سكين", R.string.rail_tool_knife),
-                    brush("مقص", R.string.rail_tool_scissors, BrushMode.Scissors),
                     brush("ممحاة", R.string.rail_tool_eraser, BrushMode.Eraser),
                     brush("ممحاة المسار", R.string.rail_tool_path_eraser, BrushMode.PathEraser),
                     brush("فرشاة الكتلة", R.string.rail_tool_blob, BrushMode.Blob),
@@ -138,9 +140,9 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     brush("انتفاخ", R.string.rail_tool_bloat, BrushMode.Bloat),
                 ),
                 sections = listOf(
+                    "قص" to listOf("سكين", "مقص"),
                     "مسارات" to listOf("قلم", "انحناء"),
                     "رسم حر" to listOf("قلم حر", "فرشاة الكتلة"),
-                    "قص" to listOf("سكين", "مقص"),
                     "مسح" to listOf("ممحاة", "ممحاة المسار"),
                     "تشويه" to listOf("تقشير", "تبلور", "تجعيد", "دفع", "دوّامة", "تقعير", "انتفاخ"),
                 ),
@@ -153,9 +155,9 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
             RailGroup(
                 editor, RailIcon.Build, "بناء", R.string.rail_group_build,
                 listOf(
-                    RailTool(Tool.Builder, "بنّاء", R.string.rail_tool_builder) { editor.useBuilder() },
                     plain(Tool.LivePaint, "سطل Live Paint", R.string.rail_tool_live_paint),
                     plain(Tool.Gradient, "تدرج", R.string.rail_tool_gradient),
+                    RailTool(Tool.Builder, "بنّاء", R.string.rail_tool_builder) { editor.useBuilder() },
                 ),
                 listOf(MenuEntry("خيارات البنّاء") { open("builderopts") }.withIcon(LucideR.drawable.lucide_ic_sliders_horizontal).shownAs(R.string.builder_options_title)),
                 shown = "بناء" !in UiPrefs.hiddenQuick,
@@ -171,6 +173,13 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 editor, RailIcon.Board, "لوحة", R.string.rail_group_board,
                 listOf(plain(Tool.Board, "بورد", R.string.rail_tool_board)),
                 shown = "لوحة" !in UiPrefs.hiddenQuick,
+            )
+        }
+        // The eyedropper stands alone under the bar.
+        Box(Modifier.glass(CircleShape)) {
+            IconTap(
+                iconOf("قطارة"), stringResource(R.string.selm_eyedropper), onClick = { editor.toggleEyedropper() },
+                modifier = Modifier.size(Dimens.touchBar), active = editor.eyedropperOn, inkOnly = true,
             )
         }
         }

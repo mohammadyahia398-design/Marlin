@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 private class BarTool(val icon: Int?, val name: Int, val active: Boolean, val enabled: Boolean, val pick: () -> Unit)
 
 /**
- * Three glass capsules over the canvas: back, the wrench and the selection tools; the project name and «…»;
+ * Three glass capsules over the canvas: back, the wrench and the editing tools (select shows here only while the tool column is off); the project name and «…»;
  * the builder, the drawing tools, the layers panel and the color. Narrow screens keep layers and color in the
  * dock, and the tools that do not fit stay in the tool column.
  */
@@ -97,7 +97,8 @@ fun TopBar(
             val transform = BarTool(LucideR.drawable.lucide_ic_scaling, R.string.transform_title, false, hasSel) { open("transform") }
             val recolor = BarTool(iconOf("إعادة تلوين"), R.string.bars_recolor, false, editor.shapes.isNotEmpty()) { open("recolor") }
             val room = ((maxWidth - fixed) / Dimens.touchBar).toInt().coerceAtLeast(1)
-            val kept = listOf(builder, select, pen, points, eraser, pencil, transform, recolor).take(room).toSet()
+            val kept = listOfNotNull(builder, select.takeUnless { UiPrefs.railOn }, pen, points, eraser, pencil, transform, recolor)
+                .take(room).toSet()
             @Composable
             fun Tools(vararg list: BarTool) = list.filter { it in kept }.forEach {
                 IconTap(it.icon, stringResource(it.name), onClick = it.pick, enabled = it.enabled, active = it.active, modifier = barTap)
