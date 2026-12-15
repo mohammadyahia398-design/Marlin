@@ -105,12 +105,6 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
                 add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
             }
         }
-        Tool.Knife -> ActionBar {
-            add(if (editor.knifeFree) "مستقيم" else "✓ مستقيم", nameRes = R.string.ctx_knife_straight) { editor.toggleKnifeFree(false) }
-            add(if (editor.knifeFree) "✓ حر" else "حر", nameRes = R.string.ctx_knife_free) { editor.toggleKnifeFree(true) }
-            add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
-            add("حذف الشكل", editor.selectedIds.isNotEmpty(), nameRes = R.string.ctx_delete_shape) { editor.deleteSelected() }
-        }
         Tool.Gradient -> ActionBar {
             add(if (editor.gradRadial) "خطي" else "✓ خطي", nameRes = R.string.ctx_grad_linear) { editor.setGradientRadial(false) }
             add(if (editor.gradRadial) "✓ دائري" else "دائري", nameRes = R.string.ctx_grad_radial) { editor.setGradientRadial(true) }
@@ -130,12 +124,8 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             add("مسح القياس", has, nameRes = R.string.ctx_clear_measure) { editor.restoreMeasure(null) }
             add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
         }
-        Tool.Pen -> ActionBar {
-            val n = editor.penAnchors.size
-            add("إنهاء", n >= 2, nameRes = R.string.ctx_finish) { editor.finishPen(false) }
-            add("إغلاق", n >= 3, nameRes = R.string.common_close) { editor.finishPen(true) }
-            add("إلغاء", n >= 1, nameRes = R.string.common_cancel) { editor.cancelPen() }
-        }
+        // Pen and knife: in the dock's capsule on a roomy screen; here only where the dock has no capsule.
+        Tool.Pen, Tool.Knife -> if (LocalCompact.current) DockToolBar(editor)
         Tool.Board -> ActionBar {
             val n = editor.boardPoints.size
             add("إنهاء", n >= 2, nameRes = R.string.ctx_finish) { editor.finishBoard(false) }
@@ -150,6 +140,30 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
         }
         else -> SelectionBar(editor, open)
     }
+}
+
+/** The buttons of the pen and the knife: they sit in the dock's capsule, not in a bar of their own. Null for any other tool. */
+internal fun dockToolItems(editor: Editor): List<ActionList.Item>? = when (editor.tool) {
+    Tool.Pen -> ActionList().apply {
+        val n = editor.penAnchors.size
+        add("إنهاء", n >= 2, nameRes = R.string.ctx_finish) { editor.finishPen(false) }
+        add("إغلاق", n >= 3, nameRes = R.string.common_close) { editor.finishPen(true) }
+        add("إلغاء", n >= 1, nameRes = R.string.common_cancel) { editor.cancelPen() }
+    }.items
+    Tool.Knife -> ActionList().apply {
+        add(if (editor.knifeFree) "مستقيم" else "✓ مستقيم", nameRes = R.string.ctx_knife_straight) { editor.toggleKnifeFree(false) }
+        add(if (editor.knifeFree) "✓ حر" else "حر", nameRes = R.string.ctx_knife_free) { editor.toggleKnifeFree(true) }
+        add("تم", pinned = true, nameRes = R.string.common_done) { editor.selectTool(Tool.Select) }
+        add("حذف الشكل", editor.selectedIds.isNotEmpty(), nameRes = R.string.ctx_delete_shape) { editor.deleteSelected() }
+    }.items
+    else -> null
+}
+
+/** Pen and knife where the dock has no capsule (the compact screen): their buttons in one row, as before. */
+@Composable
+private fun DockToolBar(editor: Editor) {
+    val items = dockToolItems(editor) ?: return
+    ActionRow { for (e in items) ActionItem(e) }
 }
 
 private fun ActionList.shapeActions(editor: Editor) {

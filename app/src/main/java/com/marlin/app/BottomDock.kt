@@ -1,6 +1,10 @@
 package com.marlin.app
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -104,10 +109,13 @@ fun BottomDock(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             OnDark {
+                // The pen's and the knife's buttons join the capsule (never a second bar); it scrolls sideways if they do not fit.
+                val toolItems = dockToolItems(editor)
                 Row(
-                    Modifier.glass(CircleShape, elevation = Dimens.elevation).padding(horizontal = Dimens.pad4),
+                    Modifier.glass(CircleShape, elevation = Dimens.elevation).horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.pad4),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (toolItems != null) DockToolButtons(toolItems)
                     // Roomy screens carry the color button in the top bar.
                     if (narrow) ColorDockButton(editor, open, glassed = false)
                     IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
@@ -174,4 +182,21 @@ private fun DockRound(icon: Int, name: String, active: Boolean, badge: Boolean =
             if (badge) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
         }
     }
+}
+
+/** The buttons of the pen or the knife inside the dock's capsule, then a hairline; same names and command search as a bar's. */
+@Composable
+private fun DockToolButtons(items: List<ActionList.Item>) {
+    val res = LocalContext.current.resources
+    Searchable("", items.map { e -> MenuEntry(e.label, e.enabled, e.onClick).also { it.res = e.nameRes; it.args = e.args } })
+    for (e in items) {
+        val name = if (e.nameRes != null) resText(res, e.nameRes, e.args) else e.label.removePrefix("✓ ")
+        val icon = iconOf(e.label)
+        IconTap(
+            icon, name, onClick = e.onClick, enabled = e.enabled, active = e.label.startsWith("✓ "),
+            tint = if (e.label.startsWith("حذف")) Soft.danger else null,
+            modifier = if (icon != null) Modifier.size(Dimens.touchBar) else Modifier,
+        )
+    }
+    Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
 }
