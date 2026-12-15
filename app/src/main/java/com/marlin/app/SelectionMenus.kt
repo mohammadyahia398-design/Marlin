@@ -74,17 +74,10 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
     }
     return listOf(
         ToolGroup("تحديد", listOf(
-                MenuEntry(if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد") { editor.toggleMultiSelect() }.withIcon(iconOf("تحديد متعدد") ?: LucideR.drawable.lucide_ic_square_dashed_mouse_pointer).shownAs(R.string.ctx_multi_select),
-                MenuEntry("تحديد الكل", editor.shapes.isNotEmpty()) { editor.selectAll() }.withIcon(LucideR.drawable.lucide_ic_square_dashed_mouse_pointer).shownAs(R.string.ctx_select_all),
-                MenuEntry("إلغاء التحديد", sel.isNotEmpty()) { editor.clearSelection() }.withIcon(LucideR.drawable.lucide_ic_x).shownAs(R.string.ctx_deselect),
                 MenuEntry("حذف", sel.isNotEmpty()) { editor.deleteSelected() }.withIcon(LucideR.drawable.lucide_ic_trash_2).shownAs(R.string.selm_delete),
-                MenuEntry("عكس التحديد", editor.shapes.isNotEmpty()) { editor.invertSelection() }.withIcon(LucideR.drawable.lucide_ic_arrow_left_right).shownAs(R.string.selm_invert_selection),
                 MenuEntry("تحديد المتشابه", sel.isNotEmpty()) { editor.selectSame() }.withIcon(LucideR.drawable.lucide_ic_copy_check).shownAs(R.string.selm_select_similar),
                 MenuEntry("التالي فوق", sel.isNotEmpty()) { editor.selectNext(true) }.withIcon(LucideR.drawable.lucide_ic_chevron_up).shownAs(R.string.selm_next_above),
                 MenuEntry("التالي تحت", sel.isNotEmpty()) { editor.selectNext(false) }.withIcon(LucideR.drawable.lucide_ic_chevron_down).shownAs(R.string.selm_next_below),
-                MenuEntry(if (editor.pick.mode == PickMode.Wand) "✓ عصا سحرية" else "عصا سحرية") { editor.togglePick(PickMode.Wand) }.shownAs(R.string.selm_wand),
-                MenuEntry(if (editor.pick.mode == PickMode.Lasso) "✓ لاسو" else "لاسو") { editor.togglePick(PickMode.Lasso) }.shownAs(R.string.selm_lasso),
-                MenuEntry(if (editor.pick.mode == PickMode.Path) "✓ تحديد بمسار" else "تحديد بمسار") { editor.togglePick(PickMode.Path) }.shownAs(R.string.selm_select_by_path),
             )),
         ToolGroup("نمط", style),
         ToolGroup("محاذاة", align),

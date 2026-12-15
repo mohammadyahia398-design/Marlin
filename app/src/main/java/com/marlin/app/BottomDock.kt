@@ -30,6 +30,25 @@ import com.composables.icons.lucide.R as LucideR
 /** Whether the menu drawer is open; held by the screen so the top bar (compact) and the dock (roomy) share it. */
 class DockState {
     var menu by mutableStateOf(false)
+
+    /** Whether the selection bar ([SelectBar]) is open; it takes the place of the menu's bar, so only one of the two is open. */
+    var select by mutableStateOf(false)
+
+    fun toggleMenu() {
+        menu = !menu
+        if (menu) select = false
+    }
+
+    fun toggleSelect() {
+        select = !select
+        if (select) menu = false
+    }
+
+    /** «القائمة»: the selection's commands. With nothing selected it has none, so it opens the selection bar instead. */
+    fun menuTap(editor: Editor) {
+        val bare = editor.tool == Tool.Select && editor.selectedShapes.isEmpty() && editor.scope.isEmpty()
+        if (bare && !menu) toggleSelect() else toggleMenu()
+    }
 }
 
 /**
@@ -64,16 +83,19 @@ fun BottomDock(
     val menuOpen = dock.menu
     // Select and points keep their options behind a button; the other tools need theirs in sight.
     val optional = editor.tool == Tool.Select || editor.tool == Tool.Point
-    // A mode that is switched off from those options keeps them in sight too.
+    // A mode that is switched off from those options keeps them in sight too (the ways of selecting live in the selection bar).
     val busy = if (editor.tool == Tool.Select) {
-        editor.pick.mode != PickMode.Off || editor.eyedropperOn || editor.scope.isNotEmpty() || editor.multiSelect
+        editor.eyedropperOn || editor.scope.isNotEmpty()
     } else {
         editor.tool == Tool.Point && (editor.pointMulti || editor.single != null)
     }
     // «القائمة» also opens the selection commands; the other tools keep «تم» and «إلغاء» in sight with it.
-    val context = menuOpen || !optional || busy
+    // The selection bar, when open, takes the place of the options bar: never two bars above the dock.
+    val selectOpen = dock.select && editor.tool == Tool.Select
+    val context = (menuOpen || !optional || busy) && !selectOpen
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
+        Column(Modifier.dockKept(selectOpen)) { SelectBar(editor) }
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
         // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu) and a round full screen button.
         if (!compact) Row(
@@ -100,10 +122,11 @@ fun BottomDock(
                     )
                     // A dot tells that a selection waits for its commands inside «القائمة».
                     val waiting = !menuOpen && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
+                    if (editor.tool == Tool.Select) SelectBarToggle(editor, dock)
                     Box {
                         IconTap(
                             LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
-                            onClick = { dock.menu = !dock.menu }, active = menuOpen, modifier = Modifier.size(Dimens.touchBar),
+                            onClick = { dock.menuTap(editor) }, active = menuOpen, modifier = Modifier.size(Dimens.touchBar),
                             state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
                         )
                         if (waiting) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
@@ -127,10 +150,11 @@ fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockStat
     IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
     IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
     ColorDockButton(editor, open, glassed = false)
+    if (editor.tool == Tool.Select) SelectBarToggle(editor, dock)
     Box {
         IconTap(
             LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
-            onClick = { dock.menu = !dock.menu }, active = dock.menu, modifier = Modifier.size(Dimens.touchBar),
+            onClick = { dock.menuTap(editor) }, active = dock.menu, modifier = Modifier.size(Dimens.touchBar),
             state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
         )
         if (waiting) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))

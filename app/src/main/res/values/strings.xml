@@ -309,6 +309,12 @@
     <string name="symbols_empty">لا توجد رموز: حدد شكلًا ثم «إنشاء رمز من التحديد»</string>
     <string name="symbols_insert">إدراج</string>
     <string name="dock_menu">القائمة</string>
+    <string name="dock_select_bar">شريط التحديد</string>
+    <string name="dock_select_mode_on">نمط تحديد مفعّل</string>
+    <string name="sel_rectangle">مستطيل</string>
+    <string name="sel_ellipse">قطع ناقص</string>
+    <string name="sel_feather">ريشة</string>
+    <string name="sel_save_load">حفظ وتحميل</string>
     <string name="dock_fullscreen">ملء الشاشة</string>
     <string name="dock_fullscreen_exit">إنهاء ملء الشاشة</string>
     <string name="pattern_dots">نقاط</string>

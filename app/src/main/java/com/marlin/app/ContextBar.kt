@@ -274,32 +274,14 @@ private fun ActionItem(e: ActionList.Item) {
 
 @Composable
 private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
+    val sel = editor.selectedShapes
+    val groups = selectionGroups(editor, open)
+    // With nothing selected there is nothing to offer here (the ways of selecting are in [SelectBar]), but the way out of a group.
+    if (sel.isEmpty()) {
+        if (editor.scope.isNotEmpty()) ActionRow { ActionButtonRes("خروج من المجموعة", R.string.ctx_exit_group, true) { editor.exitGroup() } }
+        return
+    }
     ActionRow {
-        val sel = editor.selectedShapes
-        val groups = selectionGroups(editor, open)
-        // Multi-select: its own row, while the mode is on.
-        if (editor.multiSelect && editor.pick.mode == PickMode.Off && !editor.eyedropperOn) {
-            val n = sel.size
-            IconTap(
-                iconOf("تحديد متعدد"), stringResource(R.string.ctx_multi_select), onClick = { editor.toggleMultiSelect() },
-                active = true, value = if (n > 0) "$n" else null,
-            )
-            IconTap(iconOf("تحديد الكل"), stringResource(R.string.ctx_select_all), onClick = { editor.selectAll() }, enabled = editor.shapes.isNotEmpty(), outlined = true)
-            IconTap(iconOf("إلغاء التحديد"), stringResource(R.string.ctx_deselect), onClick = { editor.clearSelection() }, enabled = n > 0, outlined = true)
-            IconTap(
-                iconOf("حذف"), stringResource(R.string.common_delete), onClick = { editor.deleteSelected() },
-                enabled = n > 0, outlined = true, tint = Soft.danger,
-            )
-            Searchable("", listOf(MenuEntry("حذف", n > 0) { editor.deleteSelected() }.shownAs(R.string.common_delete)))
-            MoreMenu(selectionMore(groups, sel.size))
-            return@ActionRow
-        }
-        // With nothing selected only the selection menu is offered, and the way out of a group.
-        if (sel.isEmpty()) {
-            if (editor.scope.isNotEmpty()) ActionButtonRes("خروج من المجموعة", R.string.ctx_exit_group, true) { editor.exitGroup() }
-            MenuButton(groups[0].title, true, groups[0].entries, groupRes(groups[0].title))
-            return@ActionRow
-        }
         // Style, transform and order stay in sight; the rest waits under «⋯». The four quick actions float under the selection.
         val shown = listOf("نمط", "تحويل", "ترتيب")
         for (g in selectionMore(groups, sel.size)) if (g.title in shown) MenuButton(g.title, true, g.entries, groupRes(g.title))
