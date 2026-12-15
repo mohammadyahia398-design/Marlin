@@ -34,6 +34,10 @@ object Dimens {
     /** A narrow touch width for the small toggles of a layer row; their height is [touchBig], the row height. */
     val touchNarrow: Dp = 40.dp
 
+    /** The switch of a menu row that turns something on or off: its track (the knob is the height less a [pad4] inset). */
+    val switchW: Dp = 44.dp
+    val switchH: Dp = 24.dp
+
     /** Thumbnails of the layer rows (standard and small). */
     val thumb: Dp = 32.dp
     val thumbSmall: Dp = 28.dp

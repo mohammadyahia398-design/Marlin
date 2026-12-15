@@ -49,6 +49,9 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     /** Why this command is off (a string resource), read out by screen readers while [enabled] is false. */
     var why: Int? = null
 
+    /** A command that turns something on or off: its row shows a switch, on when the key starts with «✓ ». */
+    var toggle: Boolean = false
+
     /** A title inside a menu (as the current board), not a command: no row, no click, read as a heading. */
     var header: Boolean = false
 
@@ -63,6 +66,11 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     fun shownText(r: Resources): String {
         val id = res ?: return label.removePrefix("✓ ")
         return resText(r, id, args)
+    }
+
+    fun asToggle(): MenuEntry {
+        toggle = true
+        return this
     }
 
     fun asHeader(): MenuEntry {
@@ -168,26 +176,26 @@ class FileActions(
 fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     val view = mutableListOf(
         MenuEntry("ملاءمة") { editor.fit() }.shownAs(R.string.view_fit),
-        MenuEntry(if (editor.outlineOn) "✓ عرض الخطوط" else "عرض الخطوط") { editor.toggleOutline() }.shownAs(R.string.view_outline),
+        MenuEntry(if (editor.outlineOn) "✓ عرض الخطوط" else "عرض الخطوط") { editor.toggleOutline() }.shownAs(R.string.view_outline).asToggle(),
         MenuEntry("تدوير العرض +15°") { editor.turnViewBy(15f) }.shownAs(R.string.view_rotate_p15),
         MenuEntry("تدوير العرض -15°") { editor.turnViewBy(-15f) }.shownAs(R.string.view_rotate_m15),
         MenuEntry("تدوير العرض +90°") { editor.turnViewBy(90f) }.shownAs(R.string.view_rotate_p90),
         MenuEntry("العرض مستقيمًا (0°)") { editor.rotateViewTo(0f) }.shownAs(R.string.view_straight),
         MenuEntry("تدوير العرض إلى التحديد", editor.selectedIds.isNotEmpty()) { editor.rotateViewToSelection() }.shownAs(R.string.view_rotate_to_selection),
-        MenuEntry(if (editor.twoFingerRotate) "✓ تدوير بإصبعين" else "تدوير بإصبعين") { editor.toggleTwoFingerRotate() }.shownAs(R.string.view_two_finger),
-        MenuEntry(if (editor.guidesOn) "✓ أدلة المحاذاة" else "أدلة المحاذاة") { editor.toggleGuides() }.shownAs(R.string.view_align_guides),
-        MenuEntry(if (editor.spacingOn) "✓ أدلة المسافات" else "أدلة المسافات") { editor.toggleSpacing() }.shownAs(R.string.view_spacing_guides),
-        MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.shownAs(R.string.view_smart_snap),
-        MenuEntry(if (editor.guideGridOn) "✓ شبكة الإنشاء" else "شبكة الإنشاء") { editor.toggleGuideGrid() }.shownAs(R.string.view_guide_grid),
+        MenuEntry(if (editor.twoFingerRotate) "✓ تدوير بإصبعين" else "تدوير بإصبعين") { editor.toggleTwoFingerRotate() }.shownAs(R.string.view_two_finger).asToggle(),
+        MenuEntry(if (editor.guidesOn) "✓ أدلة المحاذاة" else "أدلة المحاذاة") { editor.toggleGuides() }.shownAs(R.string.view_align_guides).asToggle(),
+        MenuEntry(if (editor.spacingOn) "✓ أدلة المسافات" else "أدلة المسافات") { editor.toggleSpacing() }.shownAs(R.string.view_spacing_guides).asToggle(),
+        MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.shownAs(R.string.view_smart_snap).asToggle(),
+        MenuEntry(if (editor.guideGridOn) "✓ شبكة الإنشاء" else "شبكة الإنشاء") { editor.toggleGuideGrid() }.shownAs(R.string.view_guide_grid).asToggle(),
     )
     if (editor.guideGridOn) {
         view.add(MenuEntry("مسافة الشبكة: ${fmt(editor.guideStep)}") { open("guideGrid") }.shownAs(R.string.view_grid_step, fmt(editor.guideStep)))
     }
     view.add(MenuEntry(editor.golden.label) { editor.cycleGolden() })
     view.add(MenuEntry("شبكة الشعار…") { open("logoGrid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3).shownAs(R.string.view_logo_grid))
-    view.add(MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() }.shownAs(R.string.view_rulers))
+    view.add(MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() }.shownAs(R.string.view_rulers).asToggle())
     if (editor.rulersOn) {
-        view.add(MenuEntry(if (editor.guidesLocked) "✓ قفل الأدلة" else "قفل الأدلة") { editor.toggleGuidesLock() }.shownAs(R.string.view_lock_guides))
+        view.add(MenuEntry(if (editor.guidesLocked) "✓ قفل الأدلة" else "قفل الأدلة") { editor.toggleGuidesLock() }.shownAs(R.string.view_lock_guides).asToggle())
         view.add(MenuEntry("مسح الأدلة (${editor.rulerGuides.size})", editor.rulerGuides.isNotEmpty()) { open("confirmClearGuides") }.shownAs(R.string.view_clear_guides, editor.rulerGuides.size))
     }
     val many = editor.boards.size > 1
@@ -204,9 +212,9 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
 
 /** Which parts of the screen show: the tool column, the side sliders, the layers panel and the rulers. */
 fun windowEntries(editor: Editor, context: Context, open: (String) -> Unit): List<MenuEntry> = listOf(
-    MenuEntry(if (UiPrefs.railOn) "✓ الأدوات" else "الأدوات") { UiPrefs.toggleRail(context) }.shownAs(R.string.window_tools),
-    MenuEntry(if (UiPrefs.slidersOn) "✓ المنزلقان" else "المنزلقان") { UiPrefs.toggleSliders(context) }.shownAs(R.string.window_sliders),
-    MenuEntry(if (UiPrefs.loupeOn) "✓ المكبّر" else "المكبّر") { UiPrefs.toggleLoupe(context) }.shownAs(R.string.window_loupe),
+    MenuEntry(if (UiPrefs.railOn) "✓ الأدوات" else "الأدوات") { UiPrefs.toggleRail(context) }.shownAs(R.string.window_tools).asToggle(),
+    MenuEntry(if (UiPrefs.slidersOn) "✓ المنزلقان" else "المنزلقان") { UiPrefs.toggleSliders(context) }.shownAs(R.string.window_sliders).asToggle(),
+    MenuEntry(if (UiPrefs.loupeOn) "✓ المكبّر" else "المكبّر") { UiPrefs.toggleLoupe(context) }.shownAs(R.string.window_loupe).asToggle(),
     MenuEntry("الطبقات") {
         editor.selectTool(Tool.Select)
         open("layers")

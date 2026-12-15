@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -155,13 +158,13 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
             .width(Dimens.menuWidth)
             .heightIn(min = Dimens.touch)
             .clip(shape)
-            .then(if (active) Modifier.background(Palette.activeDisc(true), shape) else Modifier)
-            .clickable(enabled = entry.enabled, role = Role.Button) {
+            .then(if (active && !entry.toggle) Modifier.background(Palette.activeDisc(true), shape) else Modifier)
+            .clickable(enabled = entry.enabled, role = if (entry.toggle) Role.Switch else Role.Button) {
                 onClose()
                 entry.onClick()
             }
             .semantics {
-                if (active) selected = true
+                if (entry.toggle) toggleableState = ToggleableState(active) else if (active) selected = true
                 if (!entry.enabled && why != null) stateDescription = why
             }
             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
@@ -174,7 +177,8 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
         } else {
             Spacer(Modifier.size(Dimens.icon))
         }
-        Text(shown, color = tint, fontSize = Dimens.textBody, maxLines = 2)
+        Text(shown, color = tint, fontSize = Dimens.textBody, maxLines = 2, modifier = if (entry.toggle) Modifier.weight(1f) else Modifier)
+        if (entry.toggle) SoftSwitch(active, Modifier.alpha(if (entry.enabled) 1f else 0.5f))
     }
 }
 
