@@ -701,16 +701,16 @@ private fun ProjectCard(
                 modifier = Modifier.background(Palette.white.copy(alpha = 0.8f), CircleShape).padding(Dimens.pad4).size(Dimens.icon),
             )
         }
-        PopMenu(
-            menu,
-            listOf(
-                MenuEntry(stringResource(R.string.projects_rename)) { onRename() }.withIcon(LucideR.drawable.lucide_ic_pencil),
-                MenuEntry(stringResource(R.string.projects_move_title)) { onMove() }.withIcon(LucideR.drawable.lucide_ic_folder),
-                MenuEntry(stringResource(R.string.projects_share)) { onShare() }.withIcon(LucideR.drawable.lucide_ic_share_2),
-                MenuEntry(stringResource(R.string.projects_duplicate)) { onDuplicate() }.withIcon(LucideR.drawable.lucide_ic_copy),
-                MenuEntry(stringResource(R.string.common_delete)) { onDelete() }.withIcon(LucideR.drawable.lucide_ic_trash_2),
-            ),
-        ) { menu = false }
+        // One row of icons, as Procreate's gallery menu: the names are spoken and show on a long press; delete wears the coral.
+        PopMenu(menu, { menu = false }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
+                IconTap(LucideR.drawable.lucide_ic_pencil, stringResource(R.string.projects_rename), onClick = { menu = false; onRename() })
+                IconTap(LucideR.drawable.lucide_ic_folder, stringResource(R.string.projects_move_title), onClick = { menu = false; onMove() })
+                IconTap(LucideR.drawable.lucide_ic_share_2, stringResource(R.string.projects_share), onClick = { menu = false; onShare() })
+                IconTap(LucideR.drawable.lucide_ic_copy, stringResource(R.string.projects_duplicate), onClick = { menu = false; onDuplicate() })
+                IconTap(LucideR.drawable.lucide_ic_trash_2, stringResource(R.string.common_delete), onClick = { menu = false; onDelete() }, tint = Palette.coral)
+            }
+        }
     }
 }
 
