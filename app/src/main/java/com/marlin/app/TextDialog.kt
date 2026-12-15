@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,14 @@ import androidx.compose.ui.res.stringResource
 /** Letter spacing, and where text on a path sits: [offset] along it in percent, [lift] off it. */
 data class TextPlace(val tracking: Float = 0f, val offset: Float = 0f, val lift: Float = 0f)
 
+/** Things the text tool lacks yet: off, and their names say so (each one has its idea in `SUGGESTIONS.md`). */
+@Composable
+private fun SoonRow(vararg names: Int) {
+    FlowRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+        for (n in names) SoftButton(onClick = {}, enabled = false) { Text(stringResource(n) + ": " + stringResource(R.string.adjust_soon), fontSize = Dimens.textRead) }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextDialog(
@@ -51,6 +60,8 @@ fun TextDialog(
     var inArea by remember { mutableStateOf(false) }
     var margin by remember { mutableStateOf("8") }
     var tracking by remember { mutableStateOf("0") }
+    var caps by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(0) }
     var offset by remember { mutableStateOf("0") }
     var lift by remember { mutableStateOf("0") }
     val app = LocalContext.current.applicationContext
@@ -89,86 +100,108 @@ fun TextDialog(
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
-                SoftField(
-                    value = size,
-                    onValueChange = { size = it.take(4) },
-                    label = { Text(stringResource(R.string.text_size)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-                )
+                // The four tabs follow Procreate's text panel: font, style, design, attributes.
                 ScrollRow(Modifier.fillMaxWidth()) {
-                    for (f in SystemFonts + added) {
-                        SoftChip(selected = f == font, onClick = { font = f }, label = { Text(f.label) })
-                    }
+                    val tabs = listOf(R.string.text_tab_font, R.string.text_tab_style, R.string.text_tab_design, R.string.text_tab_attrs)
+                    tabs.forEachIndexed { i, r -> SoftChip(selected = tab == i, onClick = { tab = i }, label = { Text(stringResource(r)) }) }
                 }
-                SoftButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.text_add_font)) }
-                note?.let { Text(it, fontSize = Dimens.textRead) }
-                for (a in axes) {
-                    SoftField(
-                        value = axisValues[a.tag] ?: fmt(a.def),
-                        onValueChange = { axisValues[a.tag] = it.take(7) },
-                        label = { Text("${a.tag} (${fmt(a.min)} – ${fmt(a.max)})") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SoftCheckbox(checked = bold, onCheckedChange = { bold = it })
-                    Text(stringResource(R.string.text_bold))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SoftCheckbox(checked = letters, onCheckedChange = { letters = it })
-                    Text(stringResource(R.string.text_letters))
-                }
-                if (!inArea) {
-                    SoftNumberField(
-                        value = tracking,
-                        onValueChange = { tracking = it.take(4) },
-                        range = -20f..100f,
-                        label = { Text(stringResource(R.string.text_tracking)) },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-                    )
-                }
-                if (canPath) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SoftCheckbox(checked = onPath, onCheckedChange = { onPath = it; if (it) inArea = false })
-                        Text(stringResource(R.string.text_on_path))
-                    }
-                    if (onPath) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SoftCheckbox(checked = reverse, onCheckedChange = { reverse = it })
-                            Text(stringResource(R.string.text_reverse))
+                when (tab) {
+                    0 -> {
+                        ScrollRow(Modifier.fillMaxWidth()) {
+                            for (f in SystemFonts + added) {
+                                SoftChip(selected = f == font, onClick = { font = f }, label = { Text(f.label) })
+                            }
                         }
-                        SoftNumberField(
-                            value = offset,
-                            onValueChange = { offset = it.take(4) },
-                            range = -50f..50f,
-                            label = { Text(stringResource(R.string.text_path_offset)) },
-                            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-                        )
-                        SoftNumberField(
-                            value = lift,
-                            onValueChange = { lift = it.take(4) },
-                            range = -200f..200f,
-                            label = { Text(stringResource(R.string.text_path_lift)) },
-                            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
-                        )
+                        SoftButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.text_add_font)) }
+                        note?.let { Text(it, fontSize = Dimens.textRead) }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SoftCheckbox(checked = inArea, onCheckedChange = { inArea = it; if (it) onPath = false })
-                        Text(stringResource(R.string.text_in_area))
+                    1 -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SoftCheckbox(checked = bold, onCheckedChange = { bold = it })
+                            Text(stringResource(R.string.text_bold))
+                        }
+                        for (a in axes) {
+                            SoftField(
+                                value = axisValues[a.tag] ?: fmt(a.def),
+                                onValueChange = { axisValues[a.tag] = it.take(7) },
+                                label = { Text("${a.tag} (${fmt(a.min)} – ${fmt(a.max)})") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                            )
+                        }
+                        SoonRow(R.string.text_italic)
                     }
-                    if (inArea) {
+                    2 -> {
                         SoftField(
-                            value = margin,
-                            onValueChange = { margin = it.take(3) },
-                            label = { Text(stringResource(R.string.text_margin)) },
+                            value = size,
+                            onValueChange = { size = it.take(4) },
+                            label = { Text(stringResource(R.string.text_size)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                         )
+                        if (!inArea) {
+                            SoftNumberField(
+                                value = tracking,
+                                onValueChange = { tracking = it.take(4) },
+                                range = -20f..100f,
+                                label = { Text(stringResource(R.string.text_tracking)) },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                            )
+                        }
+                        SoonRow(R.string.text_kerning, R.string.text_leading, R.string.text_baseline, R.string.text_opacity)
+                    }
+                    else -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SoftCheckbox(checked = letters, onCheckedChange = { letters = it })
+                            Text(stringResource(R.string.text_letters))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SoftCheckbox(checked = caps, onCheckedChange = { caps = it })
+                            Text(stringResource(R.string.text_caps))
+                        }
+                        SoonRow(R.string.text_align, R.string.text_underline, R.string.text_outline, R.string.text_vertical)
+                    if (canPath) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SoftCheckbox(checked = onPath, onCheckedChange = { onPath = it; if (it) inArea = false })
+                            Text(stringResource(R.string.text_on_path))
+                        }
+                        if (onPath) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SoftCheckbox(checked = reverse, onCheckedChange = { reverse = it })
+                                Text(stringResource(R.string.text_reverse))
+                            }
+                            SoftNumberField(
+                                value = offset,
+                                onValueChange = { offset = it.take(4) },
+                                range = -50f..50f,
+                                label = { Text(stringResource(R.string.text_path_offset)) },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                            )
+                            SoftNumberField(
+                                value = lift,
+                                onValueChange = { lift = it.take(4) },
+                                range = -200f..200f,
+                                label = { Text(stringResource(R.string.text_path_lift)) },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SoftCheckbox(checked = inArea, onCheckedChange = { inArea = it; if (it) onPath = false })
+                            Text(stringResource(R.string.text_in_area))
+                        }
+                        if (inArea) {
+                            SoftField(
+                                value = margin,
+                                onValueChange = { margin = it.take(3) },
+                                label = { Text(stringResource(R.string.text_margin)) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
+                            )
+                        }
+                    }
                     }
                 }
             }
@@ -179,7 +212,7 @@ fun TextDialog(
                 onClick = {
                     // toIntOrNull also reads Arabic-Indic digits.
                     val v = size.trim().toIntOrNull()?.toFloat() ?: 200f
-                    onOk(text, v.coerceIn(20f, 800f), font.typeface(bold, axes.associate { a -> a.tag to (axisValues[a.tag]?.trim()?.toFloatOrNull() ?: a.def).coerceIn(a.min, a.max) }), letters, canPath && onPath, reverse, canPath && inArea,
+                    onOk(if (caps) text.uppercase(java.util.Locale.ROOT) else text, v.coerceIn(20f, 800f), font.typeface(bold, axes.associate { a -> a.tag to (axisValues[a.tag]?.trim()?.toFloatOrNull() ?: a.def).coerceIn(a.min, a.max) }), letters, canPath && onPath, reverse, canPath && inArea,
                         (margin.trim().toIntOrNull() ?: 8).coerceIn(0, 100).toFloat(),
                         TextPlace(
                             (parseNumber(tracking) ?: 0f).coerceIn(-20f, 100f),
