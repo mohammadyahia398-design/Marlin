@@ -163,8 +163,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 var openedView = 0f
                 var openedSlices = emptyList<SliceArea>()
                 val loaded = try {
-                    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                    if (bytes != null && bytes.size <= 20_000_000) {
+                    val bytes = resolver.openInputStream(uri)?.use { readCapped(it, 20_000_000) }
+                    if (bytes != null) {
                         val text = String(bytes, Charsets.UTF_8)
                         openedGuides = guidesFromProject(text)
                         openedLayers = layersFromProject(text)
@@ -205,8 +205,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             note = context.getString(R.string.main_t_06)
             thread {
                 val text = try {
-                    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                    if (bytes != null && bytes.size <= 5_000_000) String(bytes, Charsets.UTF_8) else null
+                    val bytes = resolver.openInputStream(uri)?.use { readCapped(it, 5_000_000) }
+                    if (bytes != null) String(bytes, Charsets.UTF_8) else null
                 } catch (e: Exception) {
                     null
                 }
@@ -230,7 +230,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             note = context.getString(R.string.main_t_09)
             thread {
                 val bytes = try {
-                    resolver.openInputStream(uri)?.use { it.readBytes() }?.takeIf { it.size <= 40_000_000 }
+                    resolver.openInputStream(uri)?.use { readCapped(it, 40_000_000) }
                 } catch (e: Exception) {
                     null
                 }
