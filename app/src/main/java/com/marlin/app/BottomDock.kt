@@ -130,12 +130,15 @@ fun BottomDock(
     val transformOpen = dock.transform && editor.tool == Tool.Select && !selectOpen && (editor.selectedIds.isNotEmpty() || editor.perspCorners != null)
     // The free corners keep «تم» and «إلغاء» in sight when the transform bar is shut (when it is open they are in it).
     val guidesOpen = dock.guides && !selectOpen && !transformOpen
-    val context = (menuOpen || !optional || busy || editor.perspCorners != null) && !selectOpen && !transformOpen && !guidesOpen
+    // The «تحرير الشكل» bar (after the Shaper made a shape) also takes the options bar's place.
+    val shapeEditOpen = editor.shapeEditOpen && !selectOpen && !transformOpen && !guidesOpen
+    val context = (menuOpen || !optional || busy || editor.perspCorners != null) && !selectOpen && !transformOpen && !guidesOpen && !shapeEditOpen
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         Column(Modifier.dockKept(selectOpen)) { SelectBar(editor) }
         Column(Modifier.dockKept(transformOpen)) { TransformBar(editor) }
         Column(Modifier.dockKept(guidesOpen)) { GuidesBar(editor, dock, open) }
+        Column(Modifier.dockKept(shapeEditOpen)) { ShapeEditBar(editor) }
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
         // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu) and a round full screen button.
         if (!compact) Row(

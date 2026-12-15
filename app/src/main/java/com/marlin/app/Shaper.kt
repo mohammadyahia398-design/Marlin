@@ -13,7 +13,10 @@ import kotlin.math.sqrt
 import android.graphics.Path as APath
 
 /** What the Shaper recognised: a name for the message and a way to build the shape. */
-class ShaperResult(val name: String, val make: (Long) -> Shape)
+/** What kind of shape the Shaper made; the «تحرير الشكل» bar lights the matching button. */
+enum class ShaperKind { Circle, Triangle, Square, Rectangle, Polygon, Star }
+
+class ShaperResult(val name: String, val kind: ShaperKind, val make: (Long) -> Shape)
 
 private const val RING = 64
 
@@ -101,8 +104,8 @@ private fun polygonPath(v: List<Offset>): APath {
     return p
 }
 
-private fun custom(name: String, path: APath) =
-    ShaperResult(name) { id -> customShape(id, path, PaintStyle.Fill, SHAPE_COLOR) }
+private fun custom(name: String, kind: ShaperKind, path: APath) =
+    ShaperResult(name, kind) { id -> customShape(id, path, PaintStyle.Fill, SHAPE_COLOR) }
 
 private fun angleDeg(c: Offset, p: Offset) = Math.toDegrees(atan2((p.y - c.y).toDouble(), (p.x - c.x).toDouble())).toFloat()
 
@@ -159,13 +162,13 @@ private fun rectangle(v: List<Offset>, all: List<Offset>): ShaperResult? {
         val b = back(x1, y1)
         if (abs(w - h) / max(w, h) < 0.1f) {
             val side = (w + h) / 2f
-            return ShaperResult("مربع") { id ->
+            return ShaperResult("مربع", ShaperKind.Square) { id ->
                 Shape(id, ShapeKind.Square, a, Offset(a.x + side, a.y + side), style = PaintStyle.Fill, color = SHAPE_COLOR)
             }
         }
-        return custom("مستطيل", polygonPath(listOf(a, Offset(b.x, a.y), b, Offset(a.x, b.y))))
+        return custom("مستطيل", ShaperKind.Rectangle, polygonPath(listOf(a, Offset(b.x, a.y), b, Offset(a.x, b.y))))
     }
-    return custom("مستطيل", polygonPath(listOf(back(x0, y0), back(x1, y0), back(x1, y1), back(x0, y1))))
+    return custom("مستطيل", ShaperKind.Rectangle, polygonPath(listOf(back(x0, y0), back(x1, y0), back(x1, y1), back(x0, y1))))
 }
 
 /** Tries to read the closed stroke [pts] as a clean shape; null leaves it as a free-hand line. */
@@ -190,7 +193,7 @@ fun recogniseShape(pts: List<Offset>): ShaperResult? {
     val radii = ring.map { (it - centre).getDistance() }
     if (spread(radii) < 0.1f) {
         val r = mean(radii)
-        return ShaperResult("دائرة") { id ->
+        return ShaperResult("دائرة", ShaperKind.Circle) { id ->
             Shape(id, ShapeKind.Circle, centre, Offset(centre.x + r, centre.y), style = PaintStyle.Fill, color = SHAPE_COLOR)
         }
     }
@@ -203,15 +206,15 @@ fun recogniseShape(pts: List<Offset>): ShaperResult? {
         val vr = v.map { (it - c).getDistance() }
         val sides = v.indices.map { (v[(it + 1) % k] - v[it]).getDistance() }
         when {
-            k == 3 -> return custom("مثلث", polygonPath(v))
+            k == 3 -> return custom("مثلث", ShaperKind.Triangle, polygonPath(v))
             k == 4 -> {
                 rectangle(v, ring)?.let { return it }
-                if (f >= 0.05f) return custom("مضلع", polygonPath(v))
+                if (f >= 0.05f) return custom("مضلع", ShaperKind.Polygon, polygonPath(v))
             }
             k >= 5 && spread(vr) < 0.15f && spread(sides) < 0.22f -> {
                 val r = mean(vr)
                 val base = regularPolygon(k, r, c.x, c.y, null)
-                return custom("مضلع منتظم ($k)", turned(base, c, angleDeg(c, v[0])))
+                return custom("مضلع منتظم ($k)", ShaperKind.Polygon, turned(base, c, angleDeg(c, v[0])))
             }
             k >= 8 && k % 2 == 0 -> {
                 val even = v.indices.filter { it % 2 == 0 }.map { vr[it] }
@@ -222,7 +225,7 @@ fun recogniseShape(pts: List<Offset>): ShaperResult? {
                 if (mean(low) / mean(high) < 0.8f && spread(high) < 0.18f && spread(low) < 0.25f) {
                     val n = k / 2
                     val base = regularPolygon(n, mean(high), c.x, c.y, mean(low) / mean(high))
-                    return custom("نجمة ($n)", turned(base, c, angleDeg(c, v[hi])))
+                    return custom("نجمة ($n)", ShaperKind.Star, turned(base, c, angleDeg(c, v[hi])))
                 }
             }
         }

@@ -1527,4 +1527,17 @@
     <string name="ref_import">استيراد صورة</string>
     <string name="ref_pdf">من PDF</string>
     <string name="ref_move">تحريك النافذة وتصغيرها</string>
+    <string name="qs_circle">دائرة</string>
+    <string name="qs_triangle">مثلث</string>
+    <string name="qs_square">مربع</string>
+    <string name="qs_rect">مستطيل</string>
+    <string name="qs_polygon">مضلع</string>
+    <string name="qs_star">نجمة</string>
+    <string name="qs_line">خط</string>
+    <string name="qs_arc">قوس</string>
+    <string name="qs_polyline">متعدد خطوط</string>
+    <string name="qs_ellipse">قطع ناقص</string>
+    <string name="qs_quad">رباعي</string>
+    <string name="qs_nodes">عقد الشكل</string>
+    <string name="qs_turn15">تدوير 15°</string>
 </resources>

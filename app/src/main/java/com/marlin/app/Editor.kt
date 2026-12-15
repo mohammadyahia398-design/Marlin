@@ -130,6 +130,24 @@ class Editor {
     var shaperOn by mutableStateOf(false)
         private set
 
+    /** The shape the Shaper just made, while its «تحرير الشكل» bar is open; null once dismissed or the next stroke starts. */
+    var shapeEdit by mutableStateOf<ShapeEdit?>(null)
+        private set
+
+    /** The bar shows only while that shape still exists and is the one selected, with the pen on. */
+    val shapeEditOpen: Boolean
+        get() = tool == Tool.Pencil && shapeEdit?.let { e -> selectedIds == listOf(e.id) && shapes.any { it.id == e.id } } == true
+
+    fun dismissShapeEdit() {
+        shapeEdit = null
+    }
+
+    /** «تراجع» in the bar: takes the shape back and closes the bar. */
+    fun undoShapeEdit() {
+        shapeEdit = null
+        undo()
+    }
+
     /** Groups entered for isolation, outermost first. Not in the history. */
     private var entered by mutableStateOf(listOf<Long>())
 
@@ -2412,6 +2430,7 @@ class Editor {
         val force = pencilForce
         pencilPoints = emptyList()
         pencilForce = emptyList()
+        shapeEdit = null
         if (pts.size < 2) {
             if (brush.mode == BrushMode.Scissors) {
                 pts.firstOrNull()?.let { scissorsTap(it, tapTolPx) }
@@ -2434,6 +2453,7 @@ class Editor {
                 shapes = shapes + made
                 selectedIds = listOf(made.id)
                 message = "Shaper: ${found.name}"
+                shapeEdit = ShapeEdit(made.id, found.kind)
                 return
             }
         }
