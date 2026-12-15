@@ -47,7 +47,7 @@ internal fun Modifier.dockKept(shown: Boolean): Modifier = layout { measurable, 
 
 /**
  * Everything at the bottom of the canvas, stacked so nothing overlaps: the glass bars, the opened
- * drawer, then the round buttons. The menu drawer holds the main bar and, with select or points, the commands.
+ * drawer, then the round buttons. The menu drawer holds, with select or points, the commands.
  */
 @Composable
 fun BottomDock(
@@ -58,7 +58,6 @@ fun BottomDock(
     onFullscreen: () -> Unit = {},
     dock: DockState = remember { DockState() },
     panelOpen: Boolean = false,
-    mainBar: @Composable () -> Unit,
 ) {
     val compact = LocalCompact.current
     val narrow = LocalNarrow.current
@@ -74,16 +73,7 @@ fun BottomDock(
     // «القائمة» also opens the selection commands; the other tools keep «تم» and «إلغاء» in sight with it.
     val context = menuOpen || !optional || busy
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // Compact (a short, wide screen): the context bar and the main bar share one line instead of two stacked ones.
-        if (compact && context && menuOpen) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { ContextBar(editor, open) }
-                Column(Modifier.weight(1f)) { mainBar() }
-            }
-        } else {
-            Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
-            Column(Modifier.dockKept(menuOpen)) { mainBar() }
-        }
+        Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
         // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu) and a round full screen button.
         if (!compact) Row(

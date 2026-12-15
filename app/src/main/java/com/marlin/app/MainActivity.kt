@@ -473,9 +473,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
-                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }.navigationBarsPadding(), fullscreen = full, onFullscreen = { full = !full }, dock = dock, panelOpen = panel) {
-                    MainBar(editor, { dialog = it }, files)
-                }
+                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }.navigationBarsPadding(), fullscreen = full, onFullscreen = { full = !full }, dock = dock, panelOpen = panel)
                 if (barsOn) TopBar(
                     editor,
                     projectName = projectName,

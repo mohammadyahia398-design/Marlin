@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.content.Context
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,7 +49,7 @@ private fun MenuEntry.gated(ok: Boolean, before: () -> Unit): MenuEntry {
     }
 }
 
-private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions): List<Section> {
+private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions, context: Context): List<Section> {
     val count = editor.selectedIds.size
     // The selection's modes show their options only with «تحديد» in hand.
     val toSelect = { if (editor.tool != Tool.Select) editor.selectTool(Tool.Select) }
@@ -77,23 +79,34 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions)
         MenuEntry("تكبير 200%") { editor.zoomTo(2f) }.shownAs(R.string.tools_zoom_to, 200),
         MenuEntry("تكبير 400%") { editor.zoomTo(4f) }.shownAs(R.string.tools_zoom_to, 400),
     )
-    return onSelection + listOf(
-        Section("عرض", zoom + viewEntries(editor, open), nameRes = R.string.bars_tab_view),
-        Section("رمز", symbolEntries(editor, open), nameRes = R.string.bars_symbol),
-        Section("ملف", fileEntries(editor, open, files), nameRes = R.string.bars_tab_file),
+    // Procreate's Actions order: the four tabs first, then the selection groups and the symbols.
+    val actions = listOf(
+        Section("إضافة", addEntries(editor, open, files), nameRes = R.string.tools_tab_add),
+        Section("لوحة", zoom + viewEntries(editor, open), nameRes = R.string.tools_tab_canvas),
+        Section("مشاركة", shareEntries(editor, open, files), nameRes = R.string.tools_tab_share),
+        Section("تفضيلات", windowEntries(editor, context, open), nameRes = R.string.tools_tab_prefs),
     )
+    return actions + onSelection + Section("رمز", symbolEntries(editor, open), nameRes = R.string.bars_symbol)
 }
 
-/** The wrench: search, then every command group as a tab; the tab left open is shown again. */
+/** The wrench: «إجراءات», search, then the four tabs, the selection groups and the symbols; the tab left open is shown again. */
 @Composable
 fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: FileActions, onClose: () -> Unit) {
+    val all = sections(editor, open, files, LocalContext.current)
+    // The command search finds the four tabs and the symbols while this menu is closed (the selection groups are found in their own bar).
+    for (s in all) {
+        val name = s.nameRes ?: continue
+        if (s.title in searchedTabs) key(s.title) { Searchable(stringResource(name), s.entries) }
+    }
     PopMenu(shown, onClose) {
+        PopHeader(stringResource(R.string.tools_title))
         PopRow(MenuEntry("بحث") { open("search") }.shownAs(R.string.bars_search), onClose)
         Spacer(Modifier.size(Dimens.pad8))
-        val all = sections(editor, open, files)
         val section = all.firstOrNull { it.title == openSection } ?: all.first()
         PopTabs(all.map { it.title }, section.title, all.mapNotNull { s -> s.nameRes?.let { s.title to it } }.toMap()) { openSection = it }
         section.need?.let { PopNote(stringResource(it)) }
         for (entry in section.entries) PopRow(entry, onClose)
     }
 }
+
+private val searchedTabs = setOf("إضافة", "لوحة", "مشاركة", "تفضيلات", "رمز")

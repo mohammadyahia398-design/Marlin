@@ -223,15 +223,9 @@ fun symbolEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> = lis
         MenuEntry("رسم بياني") { open("chart") }.withIcon(LucideR.drawable.lucide_ic_chart_column).shownAs(R.string.chart_title),
     )
 
-fun fileEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
-    val visible = editor.visibleShapes.isNotEmpty()
-    val file = mutableListOf(
-        MenuEntry("المشاريع", onClick = actions.onProjects).shownAs(R.string.file_projects),
-        MenuEntry("حفظ", editor.shapes.isNotEmpty(), actions.onSave).shownAs(R.string.file_save),
-        MenuEntry("فتح", onClick = actions.onOpen).shownAs(R.string.file_open),
-        MenuEntry("تصدير", visible) { open("export") }.shownAs(R.string.export_title),
-        MenuEntry("مشاركة", visible) { open("share") }.shownAs(R.string.projects_share),
-        MenuEntry("معاينة", visible) { open("preview") }.shownAs(R.string.file_preview),
+/** The Actions tab «إضافة»: what comes into the project (images, PDF, SVG, brushes) and the reference image's own commands. */
+fun addEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
+    val add = mutableListOf(
         MenuEntry("صورة مرجعية", onClick = actions.onImage).shownAs(R.string.file_reference_image),
         MenuEntry("إضافة صورة وتحويلها", onClick = actions.onPlaceImage).withIcon(LucideR.drawable.lucide_ic_image).shownAs(R.string.file_place_image),
         MenuEntry("صورة مرجعية من PDF", onClick = actions.onPdf).withIcon(LucideR.drawable.lucide_ic_file_input).shownAs(R.string.file_reference_pdf),
@@ -241,23 +235,22 @@ fun fileEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): L
         MenuEntry("فرشاة من ملف (SVG، بروكريت، PNG)", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(LucideR.drawable.lucide_ic_brush).shownAs(R.string.file_import_brush),
     )
     if (actions.hasImage) {
-        file.add(MenuEntry("ضبط الصورة") { open("image") }.shownAs(R.string.file_image_adjust))
-        file.add(MenuEntry("تتبع الصورة (Image Trace)") { open("trace") }.shownAs(R.string.file_image_trace))
-        file.add(MenuEntry("إزالة الصورة", onClick = actions.onRemoveImage).shownAs(R.string.file_image_remove))
+        add.add(MenuEntry("ضبط الصورة") { open("image") }.shownAs(R.string.file_image_adjust))
+        add.add(MenuEntry("تتبع الصورة (Image Trace)") { open("trace") }.shownAs(R.string.file_image_trace))
+        add.add(MenuEntry("إزالة الصورة", onClick = actions.onRemoveImage).shownAs(R.string.file_image_remove))
     }
-    return file
+    return add
 }
 
-/** The bottom bar that never changes: one row of search, the five menus and recolor; every button is in sight, so no tab hides another. */
-@Composable
-fun MainBar(editor: Editor, open: (String) -> Unit, actions: FileActions) {
-    val context = LocalContext.current
-    ActionRow {
-        IconTap(iconOf("بحث"), stringResource(R.string.bars_search), onClick = { open("search") }, outlined = true)
-        MenuButton("ملف", true, fileEntries(editor, open, actions), R.string.bars_tab_file)
-        MenuButton("رمز", true, symbolEntries(editor, open), R.string.bars_symbol)
-        MenuButton("عرض", true, viewEntries(editor, open), R.string.bars_tab_view)
-        MenuButton("نافذة", true, windowEntries(editor, context, open), R.string.bars_window)
-        ActionButtonRes("إعادة تلوين", R.string.bars_recolor, editor.shapes.isNotEmpty()) { open("recolor") }
-    }
+/** The Actions tab «مشاركة»: leave the editor, save, open, export, share, preview. */
+fun shareEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
+    val visible = editor.visibleShapes.isNotEmpty()
+    return listOf(
+        MenuEntry("المشاريع", onClick = actions.onProjects).shownAs(R.string.file_projects),
+        MenuEntry("حفظ", editor.shapes.isNotEmpty(), actions.onSave).shownAs(R.string.file_save),
+        MenuEntry("فتح", onClick = actions.onOpen).shownAs(R.string.file_open),
+        MenuEntry("تصدير", visible) { open("export") }.shownAs(R.string.export_title),
+        MenuEntry("مشاركة", visible) { open("share") }.shownAs(R.string.projects_share),
+        MenuEntry("معاينة", visible) { open("preview") }.shownAs(R.string.file_preview),
+    )
 }
