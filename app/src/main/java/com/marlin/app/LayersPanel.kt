@@ -236,7 +236,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f).glass(RoundedCornerShape(Dimens.radiusPanel))) {
+        Box(Modifier.fillMaxWidth().weight(1f).glass(RoundedCornerShape(Dimens.radiusPanel), tint = Palette.glassPanel)) {
           CompositionLocalProvider(LocalSoftDark provides true, LocalOnDark provides true, LocalContentColor provides Palette.white) {
             Column(Modifier.fillMaxSize().padding(Dimens.pad8)) {
                 // The layers tab carries the title and the close button in its own header line.

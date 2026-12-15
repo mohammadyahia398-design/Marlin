@@ -55,11 +55,11 @@ fun Modifier.backdropSource(back: Backdrop, color: Color): Modifier =
 
 /** A frosted capsule: the blurred canvas under a translucent fill, no edge line and a soft shadow. */
 @Composable
-fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.elevation): Modifier {
+fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.elevation, tint: Color? = null): Modifier {
     val back = LocalBackdrop.current
     val blurred = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
-    val fill = if (dark) Palette.glassDark else Palette.glassLight
+    val fill = tint ?: if (dark) Palette.glassDark else Palette.glassLight
     return this.shadow(elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
         .clip(shape)
         .onGloballyPositioned { position = it.positionOnScreen() }
