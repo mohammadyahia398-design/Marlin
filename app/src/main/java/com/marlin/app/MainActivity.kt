@@ -405,6 +405,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     LaunchedEffect(UiPrefs.slidersOn) { if (!UiPrefs.slidersOn) slidersW = 0 }
     var viewBar by remember { mutableStateOf(false) }
+    var refWin by remember { mutableStateOf(false) }
     var full by remember { mutableStateOf(false) }
     val dock = remember { DockState() }
     // Hidden: the bars fade away and leave the canvas alone; a tap on it, or Back, brings them back.
@@ -488,6 +489,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     trailing = if (compact) ({ DockControls(editor, { dialog = it }, dock, full, { full = !full }) }) else null,
                     modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height }.statusBarsPadding(),
                 )
+                if (refWin) ReferenceWindow(reference, files, { dialog = it }, { refWin = false }, Modifier.align(Alignment.TopEnd).padding(top = topGap, end = Dimens.pad8))
                 CornerPanel(editor, top = topGap) { cornerH = it }
                 if (!wide || compact) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
                 val cornerOpen = cornerPanelShown(editor)
@@ -948,6 +950,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 onCancel = { dialog = null },
                 title = stringResource(R.string.dlg_project_name),
             )
+            "reference" -> LaunchedEffect(Unit) {
+                refWin = true
+                dialog = null
+            }
             "settings" -> SettingsDialog(editor, { dialog = it }) { dialog = null }
             "railCustom" -> SoftDialog(
                 onDismissRequest = { dialog = null },

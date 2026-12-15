@@ -94,6 +94,8 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
     val all = sections(editor, open, files, context)
     // The preferences' commands stay in the command search; their screen is `SettingsDialog`.
     Searchable(stringResource(R.string.tools_tab_prefs), windowEntries(editor, context, open))
+    // The reference picture's commands stay in the command search; their screen is `ReferenceWindow`.
+    Searchable(stringResource(R.string.ref_title), referenceEntries(open, files))
     // The command search finds the four tabs and the symbols while this menu is closed (the selection groups are found in their own bar).
     for (s in all) {
         val name = s.nameRes ?: continue

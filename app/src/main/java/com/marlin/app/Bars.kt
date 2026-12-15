@@ -184,6 +184,7 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
         MenuEntry("تدوير العرض إلى التحديد", editor.selectedIds.isNotEmpty()) { editor.rotateViewToSelection() }.shownAs(R.string.view_rotate_to_selection),
         MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.shownAs(R.string.view_smart_snap).asToggle(),
         MenuEntry("الدلائل…") { open("guides") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3).shownAs(R.string.view_guides),
+        MenuEntry("المرجع…") { open("reference") }.withIcon(LucideR.drawable.lucide_ic_image).shownAs(R.string.ref_open),
     )
     val many = editor.boards.size > 1
     val cur = editor.boards.getOrNull(editor.activeBoard)
@@ -211,6 +212,19 @@ fun windowEntries(editor: Editor, context: Context, open: (String) -> Unit): Lis
     MenuEntry("إعادة الواجهة") { UiPrefs.reset(context) }.withIcon(LucideR.drawable.lucide_ic_refresh_cw).shownAs(R.string.window_reset),
 )
 
+/** The reference picture's commands; their screen is `ReferenceWindow`, and they stay here for the command search. */
+fun referenceEntries(open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
+    val list = mutableListOf(
+        MenuEntry("صورة مرجعية", onClick = actions.onImage).shownAs(R.string.file_reference_image),
+        MenuEntry("صورة مرجعية من PDF", onClick = actions.onPdf).withIcon(LucideR.drawable.lucide_ic_file_input).shownAs(R.string.file_reference_pdf),
+    )
+    if (actions.hasImage) {
+        list.add(MenuEntry("ضبط الصورة") { open("image") }.shownAs(R.string.file_image_adjust))
+        list.add(MenuEntry("إزالة الصورة", onClick = actions.onRemoveImage).shownAs(R.string.file_image_remove))
+    }
+    return list
+}
+
 fun symbolEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> = listOf(
         MenuEntry("إنشاء رمز من التحديد", editor.selectedIds.isNotEmpty()) { open("symbolNew") }.shownAs(R.string.symbol_new_from_selection),
         MenuEntry("الرموز (${editor.symbols.size})", editor.symbols.isNotEmpty()) { open("symbols") }.shownAs(R.string.symbol_list, editor.symbols.size),
@@ -219,21 +233,17 @@ fun symbolEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> = lis
         MenuEntry("رسم بياني") { open("chart") }.withIcon(LucideR.drawable.lucide_ic_chart_column).shownAs(R.string.chart_title),
     )
 
-/** The Actions tab «إضافة»: what comes into the project (images, PDF, SVG, brushes) and the reference image's own commands. */
+/** The Actions tab «إضافة»: what comes into the project (images, PDF, SVG, brushes) and the image trace; the reference picture's own commands moved to `ReferenceWindow`. */
 fun addEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
     val add = mutableListOf(
-        MenuEntry("صورة مرجعية", onClick = actions.onImage).shownAs(R.string.file_reference_image),
         MenuEntry("إضافة صورة وتحويلها", onClick = actions.onPlaceImage).withIcon(LucideR.drawable.lucide_ic_image).shownAs(R.string.file_place_image),
-        MenuEntry("صورة مرجعية من PDF", onClick = actions.onPdf).withIcon(LucideR.drawable.lucide_ic_file_input).shownAs(R.string.file_reference_pdf),
         MenuEntry("PDF إلى أشكال (تتبع)", onClick = actions.onPdfShapes).withIcon(LucideR.drawable.lucide_ic_file_input).shownAs(R.string.file_pdf_trace),
         MenuEntry("استيراد SVG", onClick = actions.onSvg).shownAs(R.string.file_import_svg),
         MenuEntry("استيراد SVG من رابط") { open("svgUrl") }.withIcon(LucideR.drawable.lucide_ic_link).shownAs(R.string.file_import_svg_url),
         MenuEntry("فرشاة من ملف (SVG، بروكريت، PNG)", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(LucideR.drawable.lucide_ic_brush).shownAs(R.string.file_import_brush),
     )
     if (actions.hasImage) {
-        add.add(MenuEntry("ضبط الصورة") { open("image") }.shownAs(R.string.file_image_adjust))
         add.add(MenuEntry("تتبع الصورة (Image Trace)") { open("trace") }.shownAs(R.string.file_image_trace))
-        add.add(MenuEntry("إزالة الصورة", onClick = actions.onRemoveImage).shownAs(R.string.file_image_remove))
     }
     return add
 }

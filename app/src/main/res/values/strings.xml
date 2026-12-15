@@ -1519,4 +1519,12 @@
     <string name="prefs_quickmenu">القائمة السريعة</string>
     <string name="prefs_advanced">إعدادات متقدمة</string>
     <string name="prefs_permissions">أذونات التطبيق</string>
+    <string name="ref_open">المرجع…</string>
+    <string name="ref_title">المرجع</string>
+    <string name="ref_tab_image">صورة</string>
+    <string name="ref_tab_canvas">لوحة</string>
+    <string name="ref_empty">لا صورة مرجعية بعد</string>
+    <string name="ref_import">استيراد صورة</string>
+    <string name="ref_pdf">من PDF</string>
+    <string name="ref_move">تحريك النافذة وتصغيرها</string>
 </resources>
