@@ -199,8 +199,11 @@ fun ColorPicker(
     modifier: Modifier = Modifier,
     alpha: Float? = null,
     onAlpha: (Float) -> Unit = {},
+    /** A panel tab shows one shape only (0 disc, 3 board): the kind chips are hidden. */
+    fixedKind: Int? = null,
 ) {
-    var kind by remember { mutableIntStateOf(0) }
+    var chosen by remember { mutableIntStateOf(0) }
+    val kind = fixedKind ?: chosen
     var h by remember { mutableFloatStateOf(0f) }
     var s by remember { mutableFloatStateOf(1f) }
     var v by remember { mutableFloatStateOf(1f) }
@@ -267,7 +270,7 @@ fun ColorPicker(
 
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-            PickerKinds.forEachIndexed { i, label ->
+            (if (fixedKind == null) PickerKinds else emptyList()).forEachIndexed { i, label ->
                 val on = kind == i
                 Box(
                     Modifier
@@ -275,7 +278,7 @@ fun ColorPicker(
                         .height(Dimens.touch)
                         .clip(RoundedCornerShape(Dimens.radius))
                         .background(if (on) Soft.accent else Brush.linearGradient(listOf(Soft.tintNow, Soft.tintNow)))
-                        .clickable(role = Role.Tab) { kind = i }
+                        .clickable(role = Role.Tab) { chosen = i }
                         .semantics { selected = on },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -361,7 +364,7 @@ fun ColorPicker(
             }
         }
         BarSlider(stringResource(R.string.picker_hue), h / 360f, hueColors(), 1f / 360f, degrees = true) { set(nh = it * 360f) }
-        if (kind == 0) {
+        if (kind == 0 || fixedKind == 3) {
             BarSlider(stringResource(R.string.picker_saturation), s, listOf(Palette.white, Color.hsv(h, 1f, 1f))) { set(ns = it) }
             BarSlider(stringResource(R.string.picker_brightness), v, listOf(Palette.black, Color.hsv(h, s, 1f))) { set(nv = it) }
         }

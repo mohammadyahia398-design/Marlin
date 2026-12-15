@@ -1438,4 +1438,11 @@
     <string name="ed_321">الحلقة صغيرة جدًا</string>
     <string name="ed_322">لا شيء داخل الحلقة</string>
     <string name="ed_323">الخط لا يلمس أي شكل</string>
+    <string name="color_panel_disc">قرص</string>
+    <string name="color_panel_classic">كلاسيك</string>
+    <string name="color_panel_value">قيم</string>
+    <string name="color_panel_palettes">لوحات</string>
+    <string name="color_panel_gradient">تدرج</string>
+    <string name="color_panel_before">اللون السابق، اضغط للرجوع إليه</string>
+    <string name="color_panel_now">اللون الحالي</string>
 </resources>

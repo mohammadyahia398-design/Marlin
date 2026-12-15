@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 
-private val SwatchRows: List<List<Long>> = listOf(
+internal val SwatchRows: List<List<Long>> = listOf(
     listOf(0xFF1F2937, 0xFF000000, 0xFFFFFFFF, 0xFF9CA3AF, 0xFFDC2626, 0xFFEA580C),
     listOf(0xFFF59E0B, 0xFFFACC15, 0xFF16A34A, 0xFF0D9488, 0xFF06B6D4, 0xFF2563EB),
     listOf(0xFF1E3A8A, 0xFF4F46E5, 0xFF7C3AED, 0xFFDB2777, 0xFF92400E, 0xFFF5E6C8),
@@ -298,7 +298,7 @@ fun ColorDialog(
  * "F0A" works; the error shows only after the field is left, the digits stay, and the reason sits under it.
  */
 @Composable
-private fun HexField(label: String, value: String, active: Boolean, onPick: () -> Unit, onChange: (String) -> Unit) {
+internal fun HexField(label: String, value: String, active: Boolean, onPick: () -> Unit, radio: Boolean = true, onChange: (String) -> Unit) {
     var text by remember { mutableStateOf(value.removePrefix("#").uppercase()) }
     var focused by remember { mutableStateOf(false) }
     var left by remember { mutableStateOf(false) }
@@ -319,7 +319,7 @@ private fun HexField(label: String, value: String, active: Boolean, onPick: () -
             },
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.height(Dimens.touch), contentAlignment = Alignment.Center) { SoftRadio(selected = active, onClick = onPick) }
+            if (radio) Box(Modifier.height(Dimens.touch), contentAlignment = Alignment.Center) { SoftRadio(selected = active, onClick = onPick) }
             Box(Modifier.height(Dimens.touch).padding(horizontal = Dimens.pad8).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                 Text("#", fontSize = Dimens.textBody, color = Soft.inkNow.copy(alpha = 0.6f))
             }
@@ -354,7 +354,7 @@ private fun HexField(label: String, value: String, active: Boolean, onPick: () -
 
 /** One color tile (48dp, squircle) for the recent and saved rows; its name is its hex. */
 @Composable
-private fun SwatchTile(c: Long, chosen: Boolean, onPick: () -> Unit) {
+internal fun SwatchTile(c: Long, chosen: Boolean, onPick: () -> Unit) {
     Box(
         Modifier
             .size(Dimens.touch)
@@ -367,7 +367,7 @@ private fun SwatchTile(c: Long, chosen: Boolean, onPick: () -> Unit) {
 
 /** The "+" tile that opens "ألواني": a translucent tile on the glass panel; it saves the color now chosen. */
 @Composable
-private fun AddTile(enabled: Boolean, why: String, name: String, onAdd: () -> Unit) {
+internal fun AddTile(enabled: Boolean, why: String, name: String, onAdd: () -> Unit) {
     val ink = Soft.inkNow.copy(alpha = if (enabled) 1f else 0.5f)
     Box(
         Modifier
@@ -393,7 +393,7 @@ private fun AddTile(enabled: Boolean, why: String, name: String, onAdd: () -> Un
 
 /** A group title in the color panel: a hairline above it, the name as a heading for the reader, and an optional action at the end. */
 @Composable
-private fun SectionHeader(title: String, trailing: (@Composable () -> Unit)? = null) {
+internal fun SectionHeader(title: String, trailing: (@Composable () -> Unit)? = null) {
     val dark = LocalSoftDark.current
     Box(Modifier.fillMaxWidth().padding(top = Dimens.pad8).height(Dimens.hairline).background(if (dark) Palette.white20 else Palette.inkTrack))
     Row(

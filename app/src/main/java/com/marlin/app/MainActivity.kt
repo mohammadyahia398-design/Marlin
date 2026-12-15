@@ -831,9 +831,16 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             "grid" -> GridDialog(editor) { dialog = null }
             "boardCorner" -> BoardCornerDialog(editor) { dialog = null }
             "bordercolor", "fillcolor" -> LayerColorDialog(editor, dialog == "bordercolor") { dialog = null }
-            "color" -> {
+            "color", "colorgrad" -> {
                 val first = editor.selectedShapes.firstOrNull()
-                if (first != null) {
+                if (first != null && dialog == "color" && first.gradient == null) {
+                    ColorPanel(
+                        first = first,
+                        onOk = { color, alpha -> editor.paintSelected(color, null, alpha) },
+                        onClose = { dialog = null },
+                        onGradient = { dialog = "colorgrad" },
+                    )
+                } else if (first != null) {
                     ColorDialog(
                         first = first,
                         onOk = { color, gradient, alpha ->
