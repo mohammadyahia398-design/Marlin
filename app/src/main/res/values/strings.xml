@@ -212,6 +212,8 @@
     <string name="topbar_back">رجوع</string>
     <string name="topbar_layers">الطبقات</string>
     <string name="topbar_hide">إخفاء</string>
+    <string name="ui_hide">إخفاء الأشرطة</string>
+    <string name="ui_show">إظهار الأشرطة</string>
     <string name="topbar_tools">أدوات</string>
     <string name="topbar_more">المزيد</string>
     <string name="topbar_project_name">اسم المشروع: %1$s</string>

@@ -50,11 +50,8 @@ fun TopBar(
     open: (String) -> Unit,
     files: FileActions,
     modifier: Modifier = Modifier,
-    onHide: () -> Unit = {},
     /** Compact screens: one more capsule at the end (undo, redo, color, menu, full screen). */
     trailing: (@Composable RowScope.() -> Unit)? = null,
-    fullscreen: Boolean = false,
-    onFullscreen: () -> Unit = {},
 ) {
     val narrow = LocalNarrow.current
     val barTap = Modifier.size(Dimens.touchBar)
@@ -153,11 +150,7 @@ fun TopBar(
                                 MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
                                 MenuEntry(if (editor.showDims) stringResource(R.string.topbar_hide_dims) else stringResource(R.string.topbar_show_dims)) { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
                                 MenuEntry(stringResource(R.string.topbar_help)) { open("help") }.withIcon(R.drawable.ic_marlin_help),
-                                MenuEntry(stringResource(R.string.topbar_hide)) { onHide() }.withIcon(LucideR.drawable.lucide_ic_eye_off),
-                            ) + if (narrow) listOf(
-                                MenuEntry(if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen)) { onFullscreen() }
-                                    .withIcon(if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2),
-                            ) else emptyList(),
+                            ),
                         ) { moreOpen = false }
                     }
                 }

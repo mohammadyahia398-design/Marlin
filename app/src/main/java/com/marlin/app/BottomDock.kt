@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -107,8 +108,6 @@ fun BottomDock(
     editor: Editor,
     open: (String) -> Unit,
     modifier: Modifier = Modifier,
-    fullscreen: Boolean = false,
-    onFullscreen: () -> Unit = {},
     dock: DockState = remember { DockState() },
     panelOpen: Boolean = false,
 ) {
@@ -139,7 +138,7 @@ fun BottomDock(
         Column(Modifier.dockKept(guidesOpen)) { GuidesBar(editor, dock, open) }
         Column(Modifier.dockKept(shapeEditOpen)) { ShapeEditBar(editor) }
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
-        // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu) and a round full screen button.
+        // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu).
         if (!compact) Row(
             Modifier.fillMaxWidth().padding(start = Dimens.edgeTight, end = Dimens.edgeTight, bottom = Dimens.edgeTight),
             verticalAlignment = Alignment.CenterVertically,
@@ -179,19 +178,15 @@ fun BottomDock(
                     }
                 }
             }
-            if (!narrow) DockRound(
-                if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
-                if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen),
-                fullscreen,
-                onClick = onFullscreen,
-            )
+            // Room for the screen's corner button.
+            Spacer(Modifier.size(Dimens.touchBig))
         }
     }
 }
 
-/** Compact screens: undo, redo, color, menu and full screen as one group inside the top bar's glass capsule. */
+/** Compact screens: undo, redo, color, menu as one group inside the top bar's glass capsule. */
 @Composable
-fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockState, fullscreen: Boolean, onFullscreen: () -> Unit) {
+fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockState) {
     val waiting = !dock.menu && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
     IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
     IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
@@ -206,15 +201,10 @@ fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockStat
         )
         if (waiting) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
     }
-    IconTap(
-        if (fullscreen) LucideR.drawable.lucide_ic_minimize_2 else LucideR.drawable.lucide_ic_maximize_2,
-        if (fullscreen) stringResource(R.string.dock_fullscreen_exit) else stringResource(R.string.dock_fullscreen),
-        onClick = onFullscreen, active = fullscreen, modifier = Modifier.size(Dimens.touchBar),
-    )
 }
 
 @Composable
-private fun DockRound(icon: Int, name: String, active: Boolean, badge: Boolean = false, onClick: () -> Unit) {
+fun DockRound(icon: Int, name: String, active: Boolean, badge: Boolean = false, onClick: () -> Unit) {
     OnDark {
         Box(Modifier.glass(CircleShape)) {
             IconTap(icon, name, onClick = onClick, active = active, big = true, state = if (badge) stringResource(R.string.dock_menu_waiting) else null)

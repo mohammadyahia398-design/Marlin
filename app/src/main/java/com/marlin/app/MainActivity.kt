@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import com.composables.icons.lucide.R as LucideR
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.stateDescription
@@ -74,6 +76,10 @@ class MainActivity : ComponentActivity() {
         MotionPrefs.refresh(this)
         enableEdgeToEdge()
         setContent {
+            // «ملء الشاشة» from the settings holds on every screen, from the start.
+            val window = LocalContext.current
+            remember { UiPrefs.load(window) }
+            LaunchedEffect(UiPrefs.fullOn) { setFullscreen(window, UiPrefs.fullOn) }
             CompositionLocalProvider(LocalTextStyle provides AppBaseTextStyle) {
                 MarlinScreen()
             }
@@ -404,15 +410,10 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     LaunchedEffect(UiPrefs.slidersOn) { if (!UiPrefs.slidersOn) slidersW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var refWin by remember { mutableStateOf(false) }
-    var full by remember { mutableStateOf(false) }
     val dock = remember { DockState() }
-    // Hidden: the bars fade away and leave the canvas alone; a tap on it, or Back, brings them back.
+    // Hidden: the bars fade away and the canvas is view only (drag and pinch); the corner button, or Back, brings them back.
     var hidden by remember { mutableStateOf(false) }
     BackHandler(hidden) { hidden = false }
-    DisposableEffect(full) {
-        setFullscreen(context, full)
-        onDispose { if (full) setFullscreen(context, false) }
-    }
     CompositionLocalProvider(LocalCompact provides compact, LocalNarrow provides (!wide && !compact), LocalBackdrop provides backdrop) {
     Column(
         Modifier
@@ -425,30 +426,15 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .pointerInput(hidden) {
-                        if (!hidden) return@pointerInput
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            val slop = Dimens.dragSlop.toPx()
-                            var tap = true
-                            while (true) {
-                                val ev = awaitPointerEvent(PointerEventPass.Initial)
-                                if (ev.changes.size > 1) tap = false
-                                val c = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                if ((c.position - down.position).getDistance() > slop) tap = false
-                                if (c.changedToUpIgnoreConsumed()) {
-                                    if (tap) hidden = false
-                                    break
-                                }
-                                if (!c.pressed) break
-                            }
-                        }
-                    },
             ) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Palette.canvasBack))
+                // Takes every touch before the canvas: a tap does nothing, a drag or a pinch moves the view.
+                if (hidden) Box(Modifier.fillMaxSize().pointerInput(editor) {
+                    detectTransformGestures { centroid, pan, zoom, _ -> editor.zoomPan(zoom, pan, centroid) }
+                })
                 // The sliders sit just right of the tool column, so the moving pieces keep clear of both.
                 val slidersLeft = if (slidersW > 0) slidersW + with(LocalDensity.current) { Dimens.pad4.roundToPx() } else 0
-                DimensionLabel(editor, left = railW + slidersLeft, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
+                if (!hidden) DimensionLabel(editor, left = railW + slidersLeft, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
                 if (!hidden) SelectionShortcuts(editor, left = railW + slidersLeft + with(LocalDensity.current) { Dimens.pad8.roundToPx() }, top = topH, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 // Under the top bar by its measured height, not by a guessed number.
@@ -472,7 +458,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
-                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }.navigationBarsPadding(), fullscreen = full, onFullscreen = { full = !full }, dock = dock, panelOpen = panel)
+                if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }.navigationBarsPadding(), dock = dock, panelOpen = panel)
                 if (barsOn) TopBar(
                     editor,
                     projectName = projectName,
@@ -481,18 +467,15 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onRename = { dialog = "renameProject" },
                     open = { dialog = it },
                     files = files,
-                    onHide = { hidden = true },
-                    fullscreen = full,
-                    onFullscreen = { full = !full },
-                    trailing = if (compact) ({ DockControls(editor, { dialog = it }, dock, full, { full = !full }) }) else null,
+                    trailing = if (compact) ({ DockControls(editor, { dialog = it }, dock) }) else null,
                     modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height }.statusBarsPadding(),
                 )
-                if (refWin) ReferenceWindow(reference, files, { dialog = it }, { refWin = false }, Modifier.align(Alignment.TopEnd).padding(top = topGap, end = Dimens.pad8))
-                CornerPanel(editor, top = topGap) { cornerH = it }
-                if (!wide || compact) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
+                if (refWin && !hidden) ReferenceWindow(reference, files, { dialog = it }, { refWin = false }, Modifier.align(Alignment.TopEnd).padding(top = topGap, end = Dimens.pad8))
+                if (!hidden) CornerPanel(editor, top = topGap) { cornerH = it }
+                if (!hidden && (!wide || compact)) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
                 val cornerOpen = cornerPanelShown(editor)
                 val underTop = if (cornerOpen) topGap + with(LocalDensity.current) { cornerH.toDp() } + Dimens.pad4 else topGap
-                ViewBar(editor, viewBar, { viewBar = it }, Modifier.align(Alignment.TopCenter).padding(top = underTop))
+                if (!hidden) ViewBar(editor, viewBar, { viewBar = it }, Modifier.align(Alignment.TopCenter).padding(top = underTop))
                 val hintShown = if (cornerOpen) note != null || editor.message != null
                 else !compact || editor.tool != Tool.Select || note != null || editor.message != null
                 val hint = if (!hintShown) null else note ?: editor.message ?: when {
@@ -559,7 +542,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     hintSeen = true
                     if (hint != null && hint !in saidHints) saidHints.add(hint)
                 }
-                if (hint != null && !hintSeen && !viewBar && !(toolHint && hint in saidHints)) Text(
+                if (!hidden && hint != null && !hintSeen && !viewBar && !(toolHint && hint in saidHints)) Text(
                     hint,
                     color = Palette.white,
                     modifier = Modifier
@@ -570,8 +553,17 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
                     fontSize = Dimens.textRead,
                 )
+                // Always on screen: it hides the app's bars and panels, and brings them back.
+                Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(Dimens.edgeTight)) {
+                    DockRound(
+                        if (hidden) LucideR.drawable.lucide_ic_minimize else LucideR.drawable.lucide_ic_maximize,
+                        stringResource(if (hidden) R.string.ui_show else R.string.ui_hide),
+                        active = false,
+                        onClick = { hidden = !hidden },
+                    )
+                }
             }
-            if (wide && !compact) SidePanel(editor, panel, { panel = false }, pinned = true, title = projectName, reference = reference) { dialog = it }
+            if (!hidden && wide && !compact) SidePanel(editor, panel, { panel = false }, pinned = true, title = projectName, reference = reference) { dialog = it }
         }
     }
     }

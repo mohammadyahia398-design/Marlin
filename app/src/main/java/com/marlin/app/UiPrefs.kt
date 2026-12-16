@@ -19,6 +19,10 @@ object UiPrefs {
     var hiddenQuick by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    /** Hides the status and navigation bars, from the moment the app opens. */
+    var fullOn by mutableStateOf(false)
+        private set
+
     /** A loupe floats above the finger while it drags a point, a handle or the pen. */
     var loupeOn by mutableStateOf(true)
         private set
@@ -79,6 +83,7 @@ object UiPrefs {
         railOn = p.getBoolean("rail", true)
         slidersOn = p.getBoolean("sliders", true)
         loupeOn = p.getBoolean("loupe", true)
+        fullOn = p.getBoolean("fullScreen", false)
         hiddenQuick = (p.getString("hiddenGroups", "") ?: "").split("|").filter { it in QUICK_TOOLS }.toSet()
         gapSize = p.getFloat("gap", 0f)
         lpWidth = p.getFloat("lpWidth", 4f)
@@ -201,6 +206,7 @@ object UiPrefs {
             .putBoolean("rail", railOn)
             .putBoolean("sliders", slidersOn)
             .putBoolean("loupe", loupeOn)
+            .putBoolean("fullScreen", fullOn)
             .putString("hiddenGroups", hiddenQuick.joinToString("|"))
             .apply()
     }
@@ -217,6 +223,11 @@ object UiPrefs {
 
     fun toggleLoupe(ctx: Context) {
         loupeOn = !loupeOn
+        save(ctx)
+    }
+
+    fun toggleFull(ctx: Context) {
+        fullOn = !fullOn
         save(ctx)
     }
 

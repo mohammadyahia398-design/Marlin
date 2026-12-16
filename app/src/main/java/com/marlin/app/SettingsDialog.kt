@@ -71,6 +71,7 @@ fun SettingsDialog(editor: Editor, open: (String) -> Unit, onClose: () -> Unit) 
                 }
                 when (tab) {
                     0 -> {
+                        SwitchRow(stringResource(R.string.dock_fullscreen), UiPrefs.fullOn) { UiPrefs.toggleFull(context) }
                         SwitchRow(stringResource(R.string.window_tools), UiPrefs.railOn) { UiPrefs.toggleRail(context) }
                         SwitchRow(stringResource(R.string.window_sliders), UiPrefs.slidersOn) { UiPrefs.toggleSliders(context) }
                         SwitchRow(stringResource(R.string.window_loupe), UiPrefs.loupeOn) { UiPrefs.toggleLoupe(context) }
