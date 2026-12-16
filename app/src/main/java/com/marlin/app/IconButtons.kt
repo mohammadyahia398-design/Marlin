@@ -166,7 +166,7 @@ fun IconTap(
             val direction = LocalLayoutDirection.current
             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -lift)) {
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    Box(Modifier.background(Soft.ink, RoundedCornerShape(50))) {
+                    Box(Modifier.glass(RoundedCornerShape(50), tint = Palette.glassSurfaceDeep)) {
                         Text(name, color = Palette.white, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad8))
                     }
                 }

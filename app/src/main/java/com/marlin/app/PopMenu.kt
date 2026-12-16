@@ -43,7 +43,7 @@ import androidx.compose.ui.window.PopupProperties
 private val LastTab = mutableStateMapOf<String, String>()
 
 /**
- * The one popup of the app: a dark glass panel above its button, or beside it when [beside] is
+ * The one popup of the app: a panel of blur and glass above its button, or beside it when [beside] is
  * true. Its icons and text are white; it scrolls when taller than the screen allows.
  */
 @Composable
@@ -63,10 +63,7 @@ fun PopMenu(open: Boolean, onClose: () -> Unit, beside: Boolean = false, wide: B
                         Modifier
                             .widthIn(max = if (wide) Dimens.popupLibrary else Dimens.popupMax)
                             .heightIn(max = Dimens.popupMaxHeight)
-                            .shadow(Dimens.elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
-                            // A menu is a window of its own with nothing to blur, so it keeps its denser fill.
-                            .background(Palette.glassDark.copy(alpha = 0.7f), shape)
-                            .clip(shape)
+                            .glass(shape, tint = Palette.glassMenu)
                             .verticalScroll(rememberScrollState())
                             .padding(Dimens.pad8),
                         content = content,

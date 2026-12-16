@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -379,19 +381,63 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
     val backLayer = rememberGraphicsLayer()
     val backdrop = remember(backLayer) { Backdrop(backLayer) { version } }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .backdropSource(backdrop, Soft.cream)
-            .background(Soft.cream)
-            .systemBarsPadding(),
-    ) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = Dimens.pad16),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    var headerPx by remember { mutableIntStateOf(0) }
+    val headerHeight = with(LocalDensity.current) { headerPx.toDp() }
+
+    CompositionLocalProvider(LocalBackdrop provides backdrop) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Soft.cream)
+                .systemBarsPadding(),
         ) {
-            Column(Modifier.widthIn(max = Dimens.contentMax).fillMaxWidth().weight(1f)) {
-                Spacer(Modifier.height(Dimens.pad8))
+            // The boards are what the header's glass blurs: they scroll under it. No glass may sit inside this box.
+            Box(Modifier.fillMaxSize().backdropSource(backdrop, Soft.cream).padding(horizontal = Dimens.pad16), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = Dimens.contentMax).fillMaxSize()) {
+                if (shown.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            if (current == null) stringResource(R.string.projects_empty_all) else stringResource(R.string.projects_empty_catalog),
+                            color = Soft.ink.copy(alpha = 0.7f),
+                            fontSize = Dimens.textBody,
+                        )
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(Dimens.cardMin),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.pad16),
+                        contentPadding = PaddingValues(top = headerHeight + Dimens.pad8, bottom = Dimens.pad16),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(shown, key = { it.id }) { p ->
+                            ProjectCard(
+                                p,
+                                onOpen = { onOpen(p.id) },
+                                onRename = { renaming = p },
+                                onMove = { moving = p },
+                                onShare = { shareProject(ctx, p.id) },
+                                onDuplicate = {
+                                    ProjectStore.duplicate(ctx, p.id)
+                                    version++
+                                },
+                                onDelete = { deleting = p },
+                            )
+                        }
+                    }
+                }
+                }
+            }
+            Column(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .onSizeChanged { headerPx = it.height }
+                    .padding(horizontal = Dimens.pad8)
+                    .widthIn(max = Dimens.contentMax)
+                    .fillMaxWidth()
+                    .glass(RoundedCornerShape(Dimens.radiusPanel), tint = Palette.white80)
+                    .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
+            ) {
                 val withText = LocalConfiguration.current.screenWidthDp >= 600
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Marlin", color = Soft.ink, fontSize = Dimens.textHead, modifier = Modifier.weight(1f))
@@ -421,39 +467,6 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                         }
                     }
                     CatalogChip(stringResource(R.string.projects_add_catalog), false, { newCatalog = true })
-                }
-                Spacer(Modifier.height(Dimens.pad16))
-                if (shown.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            if (current == null) stringResource(R.string.projects_empty_all) else stringResource(R.string.projects_empty_catalog),
-                            color = Soft.ink.copy(alpha = 0.7f),
-                            fontSize = Dimens.textBody,
-                        )
-                    }
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(Dimens.cardMin),
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.pad16),
-                        contentPadding = PaddingValues(bottom = Dimens.pad16),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(shown, key = { it.id }) { p ->
-                            ProjectCard(
-                                p,
-                                onOpen = { onOpen(p.id) },
-                                onRename = { renaming = p },
-                                onMove = { moving = p },
-                                onShare = { shareProject(ctx, p.id) },
-                                onDuplicate = {
-                                    ProjectStore.duplicate(ctx, p.id)
-                                    version++
-                                },
-                                onDelete = { deleting = p },
-                            )
-                        }
-                    }
                 }
             }
         }
