@@ -39,7 +39,6 @@
     <string name="export_title">تصدير</string>
     <string name="export_svg">SVG (متجه)</string>
     <string name="export_pdf">PDF (متجه، صفحة لكل لوحة)</string>
-    <string name="export_eps">EPS (متجه، ألوان مسطحة بلا تدرج)</string>
     <string name="export_ai">AI (بصيغة PDF، يفتحه Illustrator)</string>
     <string name="export_images">صور (العرض بالبكسل)</string>
     <string name="export_jpg">JPG (خلفية بيضاء)</string>

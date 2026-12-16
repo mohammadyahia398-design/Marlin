@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (ExportOptions) -> Unit, onCancel: () -> Unit) {
     var svg by remember { mutableStateOf(true) }
     var pdf by remember { mutableStateOf(false) }
-    var eps by remember { mutableStateOf(false) }
     var ai by remember { mutableStateOf(false) }
     var allBoards by remember { mutableStateOf(boardCount > 1) }
     val sizes = remember { mutableStateListOf(1024) }
@@ -44,7 +43,7 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
     val customBad = customText.isNotBlank() && (custom == null || custom !in 16..4096)
     val widths = (sizes.toList() + listOfNotNull(custom.takeIf { !customBad })).distinct().sorted()
     val raster = png || jpg || webp
-    val nothing = !svg && !pdf && !eps && !ai && (widths.isEmpty() || !raster) && templates.isEmpty()
+    val nothing = !svg && !pdf && !ai && (widths.isEmpty() || !raster) && templates.isEmpty()
 
     SoftDialog(
         onDismissRequest = onCancel,
@@ -53,7 +52,6 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 CheckRow(stringResource(R.string.export_svg), svg) { svg = it }
                 CheckRow(stringResource(R.string.export_pdf), pdf) { pdf = it }
-                CheckRow(stringResource(R.string.export_eps), eps) { eps = it }
                 CheckRow(stringResource(R.string.export_ai), ai) { ai = it }
                 Text(stringResource(R.string.export_images), fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad8, bottom = Dimens.pad4))
                 CheckRow("PNG", png) { png = it }
@@ -111,7 +109,7 @@ fun ExportDialog(boardCount: Int = 1, hasSelection: Boolean = false, onOk: (Expo
                     onOk(
                         ExportOptions(
                             svg, widths, transparent, crop, templates.toList(),
-                            pdf = pdf, allBoards = allBoards && boardCount > 1, eps = eps, ai = ai,
+                            pdf = pdf, allBoards = allBoards && boardCount > 1, ai = ai,
                             png = png, jpg = jpg, webp = webp, name = name,
                             selectedOnly = selectedOnly && hasSelection,
                         ),
