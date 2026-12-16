@@ -49,7 +49,7 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
             layout(w, h) {
                 bar.place(x.coerceIn(minX, maxX), y.coerceIn(minY, maxY))
             }
-        }.glass(RoundedCornerShape(Dimens.radius)),
+        }.glass(RoundedCornerShape(Dimens.radius), tint = Palette.glassSurfaceDeep),
     ) {
         OnDark {
             var more by remember { mutableStateOf(false) }

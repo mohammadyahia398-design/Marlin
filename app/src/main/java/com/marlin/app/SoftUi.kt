@@ -282,7 +282,7 @@ fun SoftField(
                     Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = Dimens.touch)
-                        .background(fill, shape)
+                        .then(if (dark) Modifier.glassSurface(shape, Palette.glassWell) else Modifier.background(fill, shape))
                         .border(Dimens.rim, ring, shape)
                         .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
                 ) { inner() }
@@ -465,6 +465,7 @@ fun SoftCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifi
                 when {
                     checked && dark -> Modifier.background(Palette.white, shape)
                     checked -> Modifier.background(Soft.accent, shape)
+                    dark -> Modifier.glassPlate(RoundedCornerShape(25)).border(Dimens.rim, ink.copy(alpha = 0.3f), RoundedCornerShape(25))
                     else -> Modifier.background(fillOff, shape).border(Dimens.rim, ink.copy(alpha = 0.3f), shape)
                 },
             )
@@ -507,6 +508,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
     Box(
         modifier
             .size(Dimens.iconLarge)
+            .then(if (dark) Modifier.glassPlate(CircleShape) else Modifier)
             .border(Dimens.pad4, if (selected) on else Soft.inkNow.copy(alpha = 0.3f), CircleShape)
             .then(
                 if (onClick != null) {

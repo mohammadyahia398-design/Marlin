@@ -45,6 +45,8 @@ object Palette {
     val glassSurfaceDeep = Color(0x991C1826)
     /** Dialogs, sheets and the corner panel: 70%, dense enough for body text over a white board. */
     val glassDialog = Color(0xB31C1826)
+    /** A text field on dark glass: a darker well (80%) than the sheet around it, same blur and glass. */
+    val glassWell = Color(0xCC15111D)
     /** Menus: denser, so their small text reads over a white board. */
     val glassMenu = Color(0xB31C1826)
     /** The frosted white behind the chosen tool on a glass surface. */

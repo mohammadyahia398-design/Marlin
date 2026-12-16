@@ -101,7 +101,7 @@ internal fun ActionRow(content: @Composable RowScope.() -> Unit) {
             ScrollRow(
                 Modifier
                     .fillMaxWidth()
-                    .glass(shape)
+                    .glass(shape, tint = Palette.glassSurfaceDeep)
                     .padding(horizontal = Dimens.pad4),
                 gap = Dimens.pad8,
                 align = Alignment.Center,
