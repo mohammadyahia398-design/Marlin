@@ -57,3 +57,11 @@ fun Modifier.glassSurface(shape: CornerBasedShape, tint: Color = Palette.glassSu
         )
         .clip(shape)
 }
+
+/**
+ * A small button plate on a dark glass parent: the same blur and glass at dialog density with a white wash over it,
+ * so it reads as a pane above the pane under it (a flat plate would be neither blur nor glass).
+ */
+@Composable
+fun Modifier.glassPlate(shape: CornerBasedShape): Modifier =
+    this.glassSurface(shape, Palette.glassDialog).background(Palette.white12, shape)

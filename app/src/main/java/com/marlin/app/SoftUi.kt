@@ -224,7 +224,8 @@ fun SoftButton(
                     Modifier
                 },
             )
-            .background(fill, shape)
+            // A secondary button on a dark sheet is blur and glass together; the others keep their flat fill.
+            .then(if (dark && !primary) Modifier.glassPlate(shape) else Modifier.background(fill, shape))
             .clickable(enabled = enabled, role = Role.Button, interactionSource = source, indication = null, onClick = onClick)
             .defaultMinSize(minHeight = Dimens.touch)
             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
@@ -556,7 +557,8 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
                 scaleX = scale
                 scaleY = scale
             }
-            .background(fill, shape)
+            // An unchosen chip on a dark sheet is blur and glass together; the chosen one stays frosted white.
+            .then(if (dark && !selected) Modifier.glassPlate(shape) else Modifier.background(fill, shape))
             .semantics { this.selected = selected }
             .clickable(role = Role.Button, interactionSource = source, indication = null, onClick = onClick)
             .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),

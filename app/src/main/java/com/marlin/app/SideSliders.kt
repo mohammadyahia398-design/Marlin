@@ -175,14 +175,14 @@ private fun VSlider(
                 )
             },
     ) {
-        // A wide capsule track: faint empty part, brighter part from the bottom up to the thumb.
+        // A wide capsule track: faint empty part, frosted white from the bottom up to the thumb (as the reference volume bar).
         Canvas(Modifier.fillMaxSize()) {
             val w = Dimens.sliderTrackW.toPx()
             val x = (size.width - w) / 2f
             val capsule = Path().apply { addRoundRect(RoundRect(x, 0f, x + w, size.height, CornerRadius(w / 2f, w / 2f))) }
             drawPath(capsule, Palette.white12)
             val cy = thumb.toPx() / 2f + (size.height - thumb.toPx()) * (1f - level)
-            clipPath(capsule) { drawRect(Palette.white40, Offset(x, cy), Size(w, size.height - cy)) }
+            clipPath(capsule) { drawRect(Palette.white80, Offset(x, cy), Size(w, size.height - cy)) }
         }
         Box(
             Modifier

@@ -123,7 +123,8 @@ fun IconTap(
                 scaleX = scale
                 scaleY = scale
             }
-            .background(fill, shape)
+            // A text button on glass wears a glass plate of its own so it still reads as a button.
+            .then(if (outlined && onDark && icon == null && !active) Modifier.glassPlate(RoundedCornerShape(Dimens.radius)) else Modifier.background(fill, shape))
             .drawWithContent {
                 drawContent()
                 if (more) {
