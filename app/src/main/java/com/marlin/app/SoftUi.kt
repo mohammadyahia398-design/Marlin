@@ -103,7 +103,6 @@ fun SoftDialog(
     dismissButton: @Composable (() -> Unit)? = null,
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
-    blur: Boolean = false,
 ) {
     val direction = LocalLayoutDirection.current
     val floating = LocalSoftFloating.current
@@ -144,10 +143,8 @@ fun SoftDialog(
                             translationY = (1f - rise) * size.height
                             alpha = rise.coerceIn(0f, 1f)
                         }
-                        .then(
-                            // The floating panel (or a sheet asked for [blur]) is glass: what is behind it shows blurred.
-                            if (floating || blur) Modifier.glassFlat(shape) else Modifier.clip(shape).background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape),
-                        )
+                        // Every dialog is blur and glass together (70%): what is behind it shows blurred and bent at the edges.
+                        .glassSurface(shape, Palette.glassDialog)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                         .padding(start = Dimens.pad16, end = Dimens.pad16, bottom = Dimens.pad16),
                 ) {
@@ -568,18 +565,6 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
             LocalContentColor provides ink,
             LocalTextStyle provides TextStyle(fontSize = Dimens.textBody),
         ) { label() }
-    }
-}
-
-/** A floating soft panel: a wide faint shadow and a light fill, clipped to [shape]. */
-@Composable
-fun SoftSurface(
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(Dimens.radius),
-    content: @Composable () -> Unit,
-) {
-    Box(modifier.floating(shape, Dimens.elevation).clip(shape)) {
-        CompositionLocalProvider(LocalContentColor provides Soft.ink) { content() }
     }
 }
 

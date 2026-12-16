@@ -559,7 +559,6 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
         CompositionLocalProvider(LocalBackdrop provides backdrop) {
             SoftDialog(
                 onDismissRequest = { settings = false },
-                blur = true,
                 title = { Text(stringResource(R.string.projects_settings_title), fontSize = Dimens.textTitle) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {

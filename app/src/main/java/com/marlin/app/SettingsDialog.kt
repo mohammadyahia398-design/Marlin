@@ -62,7 +62,6 @@ fun SettingsDialog(editor: Editor, open: (String) -> Unit, onClose: () -> Unit) 
     var gesture by remember { mutableIntStateOf(0) }
     SoftDialog(
         onDismissRequest = onClose,
-        blur = true,
         title = { Text(stringResource(R.string.prefs_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

@@ -110,7 +110,6 @@ fun NumberDialog(
     if (onChange != null) LaunchedEffect(Unit) { report() }
     SoftDialog(
         onDismissRequest = onCancel,
-        blur = true,
         title = { Text(title, fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

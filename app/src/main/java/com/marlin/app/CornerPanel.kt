@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,8 +45,15 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
     var text by remember(sel.id, index, radius) { mutableStateOf(fmt(radius)) }
     val group = editor.cornerGroup()
     Box(Modifier.fillMaxSize().padding(top = top), contentAlignment = Alignment.TopCenter) {
-        SoftSurface(shape = RoundedCornerShape(Dimens.radius), modifier = Modifier.onSizeChanged { onHeight(it.height) }) {
-            Column(Modifier.padding(Dimens.pad8), horizontalAlignment = Alignment.CenterHorizontally) {
+        val shape = RoundedCornerShape(Dimens.radius)
+        CompositionLocalProvider(LocalSoftDark provides true, LocalOnDark provides true, LocalContentColor provides Palette.white) {
+            Column(
+                Modifier
+                    .onSizeChanged { onHeight(it.height) }
+                    .glassSurface(shape, Palette.glassDialog)
+                    .padding(Dimens.pad8),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Row {
                     for (k in CornerKind.entries) {
                         IconTap(null, k.label, { editor.setCornerKind(index, k) }, active = on && kind == k, outlined = true)
@@ -71,7 +79,7 @@ fun CornerPanel(editor: Editor, top: Dp = Dimens.touchBig, onHeight: (Int) -> Un
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTap(null, stringResource(R.string.corner_multi).let { if (editor.cornerMulti) "✓ $it" else it }, { editor.toggleCornerMulti() }, active = editor.cornerMulti, outlined = true)
-                    if (group.size > 1) Text(stringResource(R.string.corner_selected, group.size), fontSize = Dimens.textBody, color = Palette.gray800)
+                    if (group.size > 1) Text(stringResource(R.string.corner_selected, group.size), fontSize = Dimens.textBody, color = Palette.white)
                 }
                 Row {
                     IconTap(iconOf("حادة"), stringResource(R.string.corner_sharp), { editor.sharpenCornerAt(index) })

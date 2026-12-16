@@ -43,6 +43,8 @@ object Palette {
     /** [glassSurface]: half see-through (white icons stay readable over a white board), and a darker one for small buttons. */
     val glassSurface = Color(0x801C1826)
     val glassSurfaceDeep = Color(0x991C1826)
+    /** Dialogs, sheets and the corner panel: 70%, dense enough for body text over a white board. */
+    val glassDialog = Color(0xB31C1826)
     /** Menus: denser, so their small text reads over a white board. */
     val glassMenu = Color(0xB31C1826)
     /** The frosted white behind the chosen tool on a glass surface. */
