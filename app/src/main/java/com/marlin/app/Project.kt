@@ -13,6 +13,9 @@ import android.graphics.Path as APath
 private const val FORMAT = "marlin"
 private const val VERSION = 1
 
+/** B-65: how deep masks may nest inside masks when a project is read; deeper files are refused. */
+const val MAX_MASK_DEPTH = 16
+
 private fun r3(v: Float): Double = (v * 1000.0).roundToLong() / 1000.0
 
 private fun JSONArray.points(f: FloatArray, from: Int, count: Int) {
@@ -113,7 +116,8 @@ fun shapesToJsonArray(shapes: List<Shape>): JSONArray {
 }
 
 /** The shape written by [shapeToJson]; throws when a field is missing or wrong. */
-private fun shapeFromJson(o: JSONObject): Shape {
+private fun shapeFromJson(o: JSONObject, depth: Int = 0): Shape {
+    if (depth > MAX_MASK_DEPTH) throw IllegalStateException("masks nested too deep")
     val a = o.getJSONArray("a")
     val b = o.getJSONArray("b")
     val corners = HashMap<Int, Float>()
@@ -167,7 +171,7 @@ private fun shapeFromJson(o: JSONObject): Shape {
         shadows = shadowsFromJson(o.optJSONArray("shadows")),
         mix = MixMode.named(o.optString("mix", "")),
         mask = o.optJSONObject("mask")?.let {
-            OpacityMask(shapeFromJson(it.getJSONObject("art")), it.optBoolean("clip", true), it.optBoolean("invert", false))
+            OpacityMask(shapeFromJson(it.getJSONObject("art"), depth + 1), it.optBoolean("clip", true), it.optBoolean("invert", false))
         },
         groups = groups,
         layer = o.optLong("layer", LAYER_FIRST),
