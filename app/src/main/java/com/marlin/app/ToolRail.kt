@@ -1,6 +1,7 @@
 package com.marlin.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +74,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 // Gives up height first, so the color circles under it stay on screen.
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .glass(RoundedCornerShape(Dimens.pad16))
+                .glassSurface(RoundedCornerShape(50))
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = Dimens.pad4),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -174,10 +175,11 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
             )
         }
         // The eyedropper stands alone under the bar.
-        Box(Modifier.glass(CircleShape)) {
+        Box(Modifier.glassSurface(CircleShape, Palette.glassSurfaceDeep)) {
             IconTap(
                 iconOf("قطارة"), stringResource(R.string.selm_eyedropper), onClick = { editor.toggleEyedropper() },
-                modifier = Modifier.size(Dimens.touchBar), active = editor.eyedropperOn, inkOnly = true,
+                modifier = Modifier.size(Dimens.touchBar).frosted(editor.eyedropperOn), active = editor.eyedropperOn, inkOnly = true,
+                tint = if (editor.eyedropperOn) Soft.ink else null,
             )
         }
         }
@@ -240,9 +242,13 @@ private fun RailButton(
     onClick: () -> Unit,
 ) {
     IconTap(
-        icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth().height(Dimens.touchBar), active = selected, more = more, inkOnly = true,
+        icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth().height(Dimens.touchBar).frosted(selected), active = selected, more = more, inkOnly = true,
+        tint = if (selected) Soft.ink else null,
     )
 }
+
+/** The frosted white disc of the chosen button; its icon is drawn in ink. */
+private fun Modifier.frosted(on: Boolean): Modifier = if (on) background(Palette.frost, CircleShape) else this
 
 /** Keeps its content composed, but when not [shown] it takes no room and is neither drawn nor touchable. */
 private fun Modifier.railKept(shown: Boolean): Modifier = layout { measurable, constraints ->

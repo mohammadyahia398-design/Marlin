@@ -40,6 +40,11 @@ object Palette {
     /** The layers panel's own fill: as see-through as Procreate's panel (40%), the same blur. */
     val glassPanel = Color(0x661C1826)
     val glassLight = Color(0x66FFFFFF)
+    /** [glassSurface]: half see-through (white icons stay readable over a white board), and a darker one for small buttons. */
+    val glassSurface = Color(0x801C1826)
+    val glassSurfaceDeep = Color(0x991C1826)
+    /** The frosted white behind the chosen tool on a glass surface. */
+    val frost = Color(0xE6FFFFFF)
     val white12 = Color(0x1FFFFFFF)
     val white20 = Color(0x33FFFFFF)
     val white40 = Color(0x66FFFFFF)

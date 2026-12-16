@@ -63,6 +63,8 @@ object Dimens {
 
     /** How strongly the glass blurs what is under it. */
     val blur: Dp = 24.dp
+    /** The blur of [glassSurface]. */
+    val blurStrong: Dp = 32.dp
 
     /** The thinnest line. */
     val hairline: Dp = 1.dp
