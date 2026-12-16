@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.alpha
@@ -75,7 +74,7 @@ class MainActivity : ComponentActivity() {
         MotionPrefs.refresh(this)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            CompositionLocalProvider(LocalTextStyle provides AppBaseTextStyle) {
                 MarlinScreen()
             }
         }

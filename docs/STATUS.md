@@ -1,6 +1,16 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-16 (PATCH 0.322)
+آخر تحديث: 2026-12-16 (PATCH 0.323)
+
+## PATCH 0.323 (S-30 دفعة 2: إزالة آخر Material 3؛ فوق 0.322)
+- versionName "0.323.$build". لم يُجرَّب البناء؛ 0.322 أُكِّد أخضر («تم»)
+- `Plain.kt`: عُرِّف `LocalContentColor` (أسود) و`LocalTextStyle` (الافتراضي) و`AppBaseTextStyle` (16sp وسطر 24 وتباعد 0.5 = bodyLarge)
+- `MainActivity.kt`: `MaterialTheme { }` صار `CompositionLocalProvider(LocalTextStyle provides AppBaseTextStyle)` حتى يبقى النص كما هو
+- حُذفت الاستيرادات الميتة (MaterialTheme وDropdownMenu وExperimentalMaterial3Api) وحُذف `OptIn` الخاص بها؛ وحُذف استيراد `LocalContentColor` و`LocalTextStyle` من SoftUi وLayersPanel
+- `app/build.gradle.kts`: حُذفت تبعية `androidx.compose.material3:material3`؛ لا أي استيراد material3 بعد الآن
+- يلزم فحص الجهاز: النصوص كما كانت (حجم وسطر وتباعد)، وغياب الريبل (مطلوب)، وألوان تحديد النص ومقابضه
+- إن فشل البناء فالسبب غالبًا رمز ما زال يأتي من material3؛ أرسل الخطأ
+- التالي بعد «تم»: S-107 (`GlassSurface` بمرجع شريط الصوت) بحلقة الصور
 
 ## PATCH 0.322 (S-30 دفعة 1: Text وIcon خاصان بلا Material؛ فوق 0.321)
 - versionName "0.322.$build". لم يُجرَّب البناء؛ 0.321 أُكِّد أخضر («تم»)

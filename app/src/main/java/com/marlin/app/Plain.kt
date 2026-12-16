@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Size
@@ -35,9 +35,18 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-// S-30 batch 1: our own Text and Icon on foundation, same signatures and defaults as the Material ones they replace,
-// so call sites stay as they are. They still read Material's LocalContentColor and LocalTextStyle until batch 2.
+// S-30: our own Text, Icon and the two locals they read, same signatures and defaults as the Material ones they replace.
+
+/** The colour Text and Icon use when none is given (Material's default was black). */
+val LocalContentColor = compositionLocalOf { Color.Black }
+
+/** The style Text starts from. */
+val LocalTextStyle = compositionLocalOf(structuralEqualityPolicy()) { TextStyle.Default }
+
+/** What MaterialTheme used to provide as the base text style (bodyLarge), kept so text looks the same. */
+val AppBaseTextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp)
 
 @Composable
 fun Text(
