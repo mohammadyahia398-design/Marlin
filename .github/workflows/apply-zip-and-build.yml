@@ -89,10 +89,9 @@ jobs:
           if [ -f gradlew ]; then chmod +x gradlew; G=./gradlew; else G=gradle; fi
           $G :app:assembleDebug --parallel --build-cache --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
 
-      - name: Tests (on demand)
+      - name: Tests
         id: tests
-        if: steps.build.outcome == 'success' && github.event.inputs.run_tests == 'true'
-        continue-on-error: true
+        if: steps.build.outcome == 'success'
         run: |
           if [ -f gradlew ]; then G=./gradlew; else G=gradle; fi
           $G :app:testDebugUnitTest --parallel --build-cache 2>&1 | tee -a "$RUNNER_TEMP/build.log"
