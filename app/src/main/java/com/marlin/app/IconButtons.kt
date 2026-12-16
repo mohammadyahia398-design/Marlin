@@ -139,7 +139,7 @@ fun IconTap(
                         quadraticTo(x, y, x, y - bend)
                         lineTo(x, y - arm)
                     }
-                    drawPath(corner, ink.copy(alpha = ink.alpha * 0.6f), style = Stroke(Dimens.pad4.toPx(), cap = StrokeCap.Round))
+                    drawPath(corner, ink.copy(alpha = ink.alpha * 0.6f), style = Stroke(Dimens.iconCornerStroke.toPx(), cap = StrokeCap.Round))
                 }
             }
             // Always clickable, so a disabled button can still tell its name.

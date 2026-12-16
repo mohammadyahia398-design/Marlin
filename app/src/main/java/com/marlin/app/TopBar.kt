@@ -157,14 +157,12 @@ fun TopBar(
                 Box(Modifier.weight(1f))
                 Capsule {
                     Tools(builder, pen, pencil, eraser)
-                    if (!narrow) {
-                        IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = barTap, onClick = {
-                            editor.selectTool(Tool.Select)
-                            open("layers")
-                        })
-                        // Compact screens carry the color button in [trailing].
-                        if (trailing == null) ColorDockButton(editor, open, glassed = false)
-                    }
+                    IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = barTap, onClick = {
+                        editor.selectTool(Tool.Select)
+                        open("layers")
+                    })
+                    // Compact screens carry the color button in [trailing].
+                    if (!narrow && trailing == null) ColorDockButton(editor, open, glassed = false)
                 }
                 if (trailing != null) Capsule { trailing() }
             }

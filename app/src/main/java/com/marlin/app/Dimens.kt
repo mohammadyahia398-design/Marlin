@@ -12,6 +12,9 @@ object Dimens {
 
     /** The touch side of a button in the top bar and the tool column, and how near they sit to the screen edge. */
     val touchBar: Dp = 40.dp
+    /** The slim tool column and the zoom bar. */
+    val touchSlim: Dp = 36.dp
+    val iconCornerStroke: Dp = 1.5.dp
     /** The project name in the top bar: its widest, and the screen width it shows from. */
     val barName: Dp = 120.dp
     val barNameFrom: Dp = 600.dp

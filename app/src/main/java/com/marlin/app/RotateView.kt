@@ -1,5 +1,7 @@
 package com.marlin.app
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -50,7 +52,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
         modifier.glass(CircleShape).padding(horizontal = Dimens.pad4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTap(null, "${(editor.scale * 100f).roundToInt()}%", dark = true, state = stringResource(R.string.rotate_fit_hint), onClick = {
+        IconTap(null, "${(editor.scale * 100f).roundToInt()}%", dark = true, modifier = Modifier.height(Dimens.touchSlim), state = stringResource(R.string.rotate_fit_hint), onClick = {
             editor.fit()
             touches++
         })
@@ -58,6 +60,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
             if (editor.zoomLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
             stringResource(R.string.rotate_lock_zoom),
             dark = true,
+            modifier = Modifier.size(Dimens.touchSlim),
             active = editor.zoomLocked,
             onClick = {
                 editor.zoomLocked = !editor.zoomLocked
@@ -65,7 +68,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
             },
         )
         GlassDivider(true)
-        IconTap(null, "${editor.viewAngle.roundToInt()}°", dark = true, onClick = {
+        IconTap(null, "${editor.viewAngle.roundToInt()}°", dark = true, modifier = Modifier.height(Dimens.touchSlim), onClick = {
             editor.rotateViewTo(0f)
             touches++
         })
@@ -73,6 +76,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
             if (editor.twoFingerRotate) LucideR.drawable.lucide_ic_lock_open else LucideR.drawable.lucide_ic_lock,
             stringResource(R.string.rotate_lock_angle),
             dark = true,
+            modifier = Modifier.size(Dimens.touchSlim),
             active = !editor.twoFingerRotate,
             onClick = {
                 editor.toggleTwoFingerRotate()

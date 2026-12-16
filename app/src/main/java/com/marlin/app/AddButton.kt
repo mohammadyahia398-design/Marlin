@@ -37,7 +37,7 @@ fun AddButton(open: (String) -> Unit) {
     Box {
         OnDark {
             Box(Modifier.glass(CircleShape)) {
-                IconTap(LucideR.drawable.lucide_ic_plus, stringResource(R.string.add_button), onClick = { menu = true }, modifier = Modifier.size(Dimens.touchBar))
+                IconTap(LucideR.drawable.lucide_ic_plus, stringResource(R.string.add_button), onClick = { menu = true }, modifier = Modifier.size(Dimens.touchSlim))
             }
         }
         PopMenu(menu, addShapeEntries(open)) { menu = false }

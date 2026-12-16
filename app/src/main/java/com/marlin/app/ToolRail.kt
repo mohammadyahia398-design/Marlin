@@ -59,7 +59,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     fun brush(label: String, nameRes: Int, mode: BrushMode) = RailTool(Tool.Pencil, label, nameRes, { editor.brush.mode == mode }) { editor.useBrush(mode) }
     OnDark {
         Row(
-            modifier.padding(start = Dimens.edgeTight),
+            modifier.padding(start = Dimens.pad8),
             horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
             verticalAlignment = Alignment.Top,
         ) {
@@ -178,7 +178,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
         Box(Modifier.glassSurface(CircleShape, Palette.glassSurfaceDeep)) {
             IconTap(
                 iconOf("قطارة"), stringResource(R.string.selm_eyedropper), onClick = { editor.toggleEyedropper() },
-                modifier = Modifier.size(Dimens.touchBar).frosted(editor.eyedropperOn), active = editor.eyedropperOn, inkOnly = true,
+                modifier = Modifier.size(Dimens.touchSlim).frosted(editor.eyedropperOn), active = editor.eyedropperOn, inkOnly = true,
                 tint = if (editor.eyedropperOn) Soft.ink else null,
             )
         }
@@ -189,7 +189,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
 
 /** The width of a tool column: a button plus the glass padding. */
 @Composable
-private fun railWidth() = Dimens.touchBar
+private fun railWidth() = Dimens.touchSlim
 
 @Composable
 private fun RailGroup(
@@ -242,7 +242,7 @@ private fun RailButton(
     onClick: () -> Unit,
 ) {
     IconTap(
-        icon, label, onClick = onClick, modifier = Modifier.fillMaxWidth().height(Dimens.touchBar).frosted(selected), active = selected, more = more, inkOnly = true,
+        icon, label, onClick = onClick, modifier = Modifier.size(Dimens.touchSlim).frosted(selected), active = selected, more = more, inkOnly = true,
         tint = if (selected) Soft.ink else null,
     )
 }

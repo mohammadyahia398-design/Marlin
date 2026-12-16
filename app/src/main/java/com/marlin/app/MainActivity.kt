@@ -409,6 +409,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
     LaunchedEffect(UiPrefs.slidersOn) { if (!UiPrefs.slidersOn) slidersW = 0 }
     var viewBar by remember { mutableStateOf(false) }
+    var viewBarH by remember { mutableStateOf(0) }
     var refWin by remember { mutableStateOf(false) }
     val dock = remember { DockState() }
     // Hidden: the bars fade away and the canvas is view only (drag and pinch); the corner button, or Back, brings them back.
@@ -435,7 +436,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 // The sliders sit just right of the tool column, so the moving pieces keep clear of both.
                 val slidersLeft = if (slidersW > 0) slidersW + with(LocalDensity.current) { Dimens.pad4.roundToPx() } else 0
                 if (!hidden) DimensionLabel(editor, left = railW + slidersLeft, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())
-                if (!hidden) SelectionShortcuts(editor, left = railW + slidersLeft + with(LocalDensity.current) { Dimens.pad8.roundToPx() }, top = topH, bottom = dockH)
+                if (!hidden) SelectionShortcuts(editor, left = railW + slidersLeft + with(LocalDensity.current) { Dimens.pad8.roundToPx() }, top = topH + if (viewBar) viewBarH else 0, bottom = dockH)
                 // Before the dock, so its opened bars draw over the columns. LTR: CenterStart = left.
                 // Under the top bar by its measured height, not by a guessed number.
                 val topGap = if (topH > 0) (with(LocalDensity.current) { topH.toDp() } + Dimens.pad4) else if (compact) Dimens.edgeGapTopCompact else Dimens.edgeGap
@@ -475,7 +476,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 if (!hidden && (!wide || compact)) SidePanel(editor, panel, { panel = false }, title = projectName, reference = reference) { dialog = it }
                 val cornerOpen = cornerPanelShown(editor)
                 val underTop = if (cornerOpen) topGap + with(LocalDensity.current) { cornerH.toDp() } + Dimens.pad4 else topGap
-                if (!hidden) ViewBar(editor, viewBar, { viewBar = it }, Modifier.align(Alignment.TopCenter).padding(top = underTop))
+                if (!hidden) ViewBar(editor, viewBar, { viewBar = it }, Modifier.align(Alignment.TopCenter).padding(top = underTop).onSizeChanged { viewBarH = it.height })
                 val hintShown = if (cornerOpen) note != null || editor.message != null
                 else !compact || editor.tool != Tool.Select || note != null || editor.message != null
                 val hint = if (!hintShown) null else note ?: editor.message ?: when {
@@ -542,7 +543,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     hintSeen = true
                     if (hint != null && hint !in saidHints) saidHints.add(hint)
                 }
-                if (!hidden && hint != null && !hintSeen && !viewBar && !(toolHint && hint in saidHints)) Text(
+                if (!hidden && !(panel && (!wide || compact)) && hint != null && !hintSeen && !viewBar && !(toolHint && hint in saidHints)) Text(
                     hint,
                     color = Palette.white,
                     modifier = Modifier

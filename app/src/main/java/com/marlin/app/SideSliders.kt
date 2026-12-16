@@ -60,20 +60,18 @@ private fun tOfBrush(s: Float): Float = Math.sqrt(((s - 4f) / 96f).coerceIn(0f, 
 
 /**
  * A dark glass capsule with wide vertical sliders (Hi Paint look): «السُمك» for the free pencil, «الحجم» for the
- * other brushes and «الشفافية» for the selected shapes. A round thumb carries the icon; no numbers or names show
+ * other brushes. Opacity lives in the layers panel. A round thumb carries the icon; no numbers or names show
  * (a reader still hears both). Each slider shows only when it has work; [onWidth] reports the capsule's width (0 when hidden).
  */
 @Composable
 fun SideSliders(editor: Editor, modifier: Modifier = Modifier, onWidth: (Int) -> Unit = {}) {
     val showWidth = editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil
     val showBrush = editor.tool == Tool.Pencil && editor.brush.mode != BrushMode.Pencil && editor.brush.mode != BrushMode.Scissors
-    val first = editor.selectedShapes.firstOrNull()
-    if (!showWidth && !showBrush && first == null) {
+    if (!showWidth && !showBrush) {
         SideEffect { onWidth(0) }
         return
     }
     val track = if (LocalCompact.current) Dimens.sliderTrackCompact else Dimens.sliderTrack
-    var live by remember { mutableStateOf<Float?>(null) }
     OnDark {
         Column(
             modifier
@@ -103,23 +101,6 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier, onWidth: (Int) ->
                     height = track,
                     onChange = { editor.brush.size = brushOf(it) },
                     onDone = {},
-                )
-            }
-            if (first != null) {
-                val saved = ((first.color shr 24) and 0xFF).toFloat() / 255f
-                val t = live ?: saved
-                VSlider(
-                    name = stringResource(R.string.slider_opacity),
-                    shown = Math.round(t * 100f).toString() + "%",
-                    icon = LucideR.drawable.lucide_ic_contrast,
-                    t = t,
-                    height = track,
-                    onChange = { live = it },
-                    onDone = {
-                        // One history step per touch, not one per move.
-                        live?.let { editor.setOpacity(it * 100f) }
-                        live = null
-                    },
                 )
             }
         }

@@ -156,14 +156,6 @@ fun BottomDock(
                     if (narrow) ColorDockButton(editor, open, glassed = false)
                     IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
                     IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
-                    // Narrow portrait: the layers button lives here, so the top bar has room for the project name.
-                    if (narrow) IconTap(
-                        LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = Modifier.size(Dimens.touchBar),
-                        onClick = {
-                            editor.selectTool(Tool.Select)
-                            open("layers")
-                        },
-                    )
                     // A dot tells that a selection waits for its commands inside «القائمة».
                     val waiting = !menuOpen && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
                     if (editor.tool == Tool.Select) SelectBarToggle(editor, dock)
