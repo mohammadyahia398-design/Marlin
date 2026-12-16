@@ -296,6 +296,14 @@ private fun SelectionBar(editor: Editor, open: (String) -> Unit) {
         return
     }
     ActionRow {
+        // Two shapes or more: the three shape operations and the builder (on these shapes) come first, one tap each.
+        // Plain buttons: the «دمج» menu under «⋯» already offers the operations to the command search.
+        if (sel.size >= 2) {
+            IconTap(iconOf("دمج"), stringResource(R.string.menu_union), onClick = { editor.combine(BoolOp.Union) }, outlined = true)
+            IconTap(iconOf("طرح"), stringResource(R.string.selm_subtract), onClick = { editor.combine(BoolOp.Difference) }, outlined = true)
+            IconTap(iconOf("تقاطع"), stringResource(R.string.selm_intersect), onClick = { editor.combine(BoolOp.Intersect) }, outlined = true)
+            IconTap(iconOf("بنّاء"), stringResource(R.string.rail_tool_builder), onClick = { editor.useBuilder() }, outlined = true)
+        }
         // Style, transform and order stay in sight; the rest waits under «⋯». The four quick actions float under the selection.
         val shown = listOf("نمط", "تحويل", "ترتيب")
         for (g in selectionMore(groups, sel.size)) if (g.title in shown) MenuButton(g.title, true, g.entries, groupRes(g.title))
