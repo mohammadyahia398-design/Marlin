@@ -15,7 +15,7 @@ android {
         // Grows with every Actions run, so each APK counts as newer.
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.324.$build"
+        versionName = "0.325.$build"
     }
 
     // A fixed test key: every build has the same signature, so updates install in place.
@@ -41,10 +41,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
     }
@@ -54,8 +50,14 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.05.01"))
+    implementation(platform("androidx.compose:compose-bom:2025.10.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.10.1")
@@ -63,8 +65,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.input:input-motionprediction:1.0.0")
     implementation("com.composables:icons-lucide-android:2.2.1")
-    // Frosted glass (Apache 2.0). 1.6.x matches Compose 1.8; newer lines need a newer BOM and Kotlin.
-    implementation("dev.chrisbanes.haze:haze:1.6.10")
+    // Blur and liquid glass (Apache 2.0). 1.0.0 matches Compose 1.9 and Kotlin 2.2.
+    implementation("io.github.kyant0:backdrop:1.0.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")

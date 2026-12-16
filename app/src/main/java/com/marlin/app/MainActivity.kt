@@ -1,7 +1,5 @@
 package com.marlin.app
 
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.stateDescription
@@ -369,7 +367,6 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     // Back closes the floating layers panel first, then returns to the projects list.
     BackHandler { if (panel && !wide) panel = false else onExit() }
 
-    val haze = rememberHazeState()
     val backLayer = rememberGraphicsLayer()
     val backdrop = remember(editor, backLayer) {
         Backdrop(backLayer) {
@@ -416,7 +413,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         setFullscreen(context, full)
         onDispose { if (full) setFullscreen(context, false) }
     }
-    CompositionLocalProvider(LocalCompact provides compact, LocalNarrow provides (!wide && !compact), LocalBackdrop provides backdrop, LocalHaze provides haze) {
+    CompositionLocalProvider(LocalCompact provides compact, LocalNarrow provides (!wide && !compact), LocalBackdrop provides backdrop) {
     Column(
         Modifier
             .fillMaxSize()
@@ -448,7 +445,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         }
                     },
             ) {
-                CanvasArea(editor, reference, Modifier.fillMaxSize().hazeSource(haze).backdropSource(backdrop, Palette.canvasBack))
+                CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Palette.canvasBack))
                 // The sliders sit just right of the tool column, so the moving pieces keep clear of both.
                 val slidersLeft = if (slidersW > 0) slidersW + with(LocalDensity.current) { Dimens.pad4.roundToPx() } else 0
                 DimensionLabel(editor, left = railW + slidersLeft, top = topH, bottom = dockH, modifier = Modifier.fillMaxSize())

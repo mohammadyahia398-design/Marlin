@@ -1,34 +1,59 @@
 package com.marlin.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.unit.Density
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.Backdrop as LibraryBackdrop
 
-/** The canvas the glass surfaces blur (Haze); null where there is none, and the surface is its tint alone. */
-val LocalHaze = staticCompositionLocalOf<HazeState?> { null }
+/** Hands the library the canvas layer already recorded for [glass], so the canvas is not recorded again. */
+private class CanvasSource(private val back: Backdrop) : LibraryBackdrop {
+    override val isCoordinatesDependent = true
 
-/** Frosted glass: a strong smooth blur (Haze) under [tint], with a thin lit rim and no shadow. */
+    override fun DrawScope.drawBackdrop(
+        density: Density,
+        coordinates: LayoutCoordinates?,
+        layerBlock: (GraphicsLayerScope.() -> Unit)?,
+    ) {
+        val at = coordinates?.positionOnScreen() ?: Offset.Zero
+        back.touch()
+        translate(back.origin.x - at.x, back.origin.y - at.y) { drawLayer(back.layer) }
+    }
+}
+
+/** Blur and glass together: vivid blurred canvas, bent at the edges, under [tint] with a lit rim and no shadow. */
 @Composable
-fun Modifier.glassSurface(shape: Shape, tint: Color = Palette.glassSurface): Modifier {
-    val haze = LocalHaze.current
-    val style = HazeStyle(
-        backgroundColor = Palette.canvasBack,
-        tint = HazeTint(tint),
-        blurRadius = Dimens.blurStrong,
-        noiseFactor = 0f,
-    )
-    val rim = Brush.verticalGradient(listOf(Palette.white40, Palette.white12, Palette.white20))
-    val base = this.clip(shape)
-    val filled = if (haze != null) base.hazeEffect(state = haze, style = style) else base.background(tint)
-    return filled.border(Dimens.hairline, rim, shape)
+fun Modifier.glassSurface(shape: CornerBasedShape, tint: Color = Palette.glassSurface): Modifier {
+    val back = LocalBackdrop.current ?: return this.clip(shape).background(tint)
+    val source = remember(back) { CanvasSource(back) }
+    return this
+        .drawBackdrop(
+            backdrop = source,
+            shape = { shape },
+            effects = {
+                vibrancy()
+                blur(Dimens.blur.toPx())
+                lens(Dimens.refractHeight.toPx(), Dimens.refractAmount.toPx())
+            },
+            highlight = { Highlight.Default },
+            shadow = null,
+            onDrawSurface = { drawRect(tint) },
+        )
+        .clip(shape)
 }

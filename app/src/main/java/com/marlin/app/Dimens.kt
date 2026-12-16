@@ -63,8 +63,9 @@ object Dimens {
 
     /** How strongly the glass blurs what is under it. */
     val blur: Dp = 24.dp
-    /** The blur of [glassSurface]. */
-    val blurStrong: Dp = 32.dp
+    /** How deep from its edge [glassSurface] bends the canvas, and how far. */
+    val refractHeight: Dp = 12.dp
+    val refractAmount: Dp = 16.dp
 
     /** The thinnest line. */
     val hairline: Dp = 1.dp
