@@ -566,7 +566,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         .align(Alignment.TopCenter)
                         // While the corner panel is open the message sits under it, not over it.
                         .padding(start = Dimens.pad8, end = Dimens.pad8, top = underTop, bottom = Dimens.pad8)
-                        .glass(RoundedCornerShape(Dimens.radius), elevation = Dimens.elevation)
+                        .glass(RoundedCornerShape(Dimens.radius), tint = Palette.glassSurfaceDeep)
                         .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
                     fontSize = Dimens.textRead,
                 )

@@ -31,7 +31,7 @@ fun ReferenceWindow(reference: Reference, files: FileActions, open: (String) -> 
     val image = reference.image
     OnDark {
         Column(
-            modifier.width(Dimens.panelWidthPhone).glass(RoundedCornerShape(Dimens.radius)).padding(Dimens.pad8),
+            modifier.width(Dimens.panelWidthPhone).glass(RoundedCornerShape(Dimens.radius), tint = Palette.glassSurfaceDeep).padding(Dimens.pad8),
             verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -146,7 +146,7 @@ fun SoftDialog(
                         }
                         .then(
                             // The floating panel (or a sheet asked for [blur]) is glass: what is behind it shows blurred.
-                            if (floating || blur) Modifier.glass(shape) else Modifier.clip(shape).background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape),
+                            if (floating || blur) Modifier.glassFlat(shape) else Modifier.clip(shape).background(Palette.glassDark.copy(alpha = Dimens.sheetAlpha), shape),
                         )
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                         .padding(start = Dimens.pad16, end = Dimens.pad16, bottom = Dimens.pad16),

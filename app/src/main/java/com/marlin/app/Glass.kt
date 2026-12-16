@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -53,14 +53,18 @@ fun Modifier.backdropSource(back: Backdrop, color: Color): Modifier =
             drawLayer(back.layer)
         }
 
-/** A frosted capsule: the blurred canvas under a translucent fill, no edge line and a soft shadow. */
+/** The one glass of bars and panels: blur and refraction together, see [glassSurface]. */
 @Composable
-fun Modifier.glass(shape: Shape, dark: Boolean = true, elevation: Dp = Dimens.elevation, tint: Color? = null): Modifier {
+fun Modifier.glass(shape: CornerBasedShape, tint: Color = Palette.glassSurface): Modifier = glassSurface(shape, tint)
+
+/** The former frosted look (blur only, soft shadow), still worn by sheets and menus until their turn. */
+@Composable
+fun Modifier.glassFlat(shape: Shape): Modifier {
     val back = LocalBackdrop.current
     val blurred = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
-    val fill = tint ?: if (dark) Palette.glassDark else Palette.glassLight
-    return this.shadow(elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
+    val fill = Palette.glassDark
+    return this.shadow(Dimens.elevation, shape, clip = false, ambientColor = Soft.glow, spotColor = Soft.glow)
         .clip(shape)
         .onGloballyPositioned { position = it.positionOnScreen() }
         .drawBehind {

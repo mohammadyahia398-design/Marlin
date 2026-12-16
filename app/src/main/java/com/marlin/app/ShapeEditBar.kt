@@ -53,7 +53,7 @@ fun ShapeEditBar(editor: Editor) {
     OnDark {
         Box(Modifier.fillMaxWidth().padding(Dimens.pad4), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.glass(RoundedCornerShape(Dimens.radius)).padding(horizontal = Dimens.pad4),
+                Modifier.glass(RoundedCornerShape(Dimens.radius), tint = Palette.glassSurfaceDeep).padding(horizontal = Dimens.pad4),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // The kinds: the one made is lit.
