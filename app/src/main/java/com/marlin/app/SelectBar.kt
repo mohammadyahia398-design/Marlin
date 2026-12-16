@@ -10,12 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.composables.icons.lucide.R as LucideR
 
-/** A mode or action not built yet: off, and its name says so (each one has its idea in `SUGGESTIONS.md`). */
-@Composable
-private fun SoonButton(icon: Int, nameRes: Int) {
-    IconTap(icon, stringResource(nameRes) + ": " + stringResource(R.string.adjust_soon), onClick = {}, enabled = false, outlined = true)
-}
-
 /**
  * The selection bar, Procreate's selection menu in one glass row: the ways to select, then what to do with
  * the selection. It stays shut until its button ([SelectBarToggle]) opens it, so the screen has one bar less.
@@ -39,16 +33,12 @@ fun SelectBar(editor: Editor) {
         IconTap(LucideR.drawable.lucide_ic_wand, stringResource(R.string.selm_wand), onClick = { editor.togglePick(PickMode.Wand) }, active = editor.pick.mode == PickMode.Wand, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_lasso, stringResource(R.string.selm_lasso), onClick = { editor.togglePick(PickMode.Lasso) }, active = editor.pick.mode == PickMode.Lasso, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_route, stringResource(R.string.selm_select_by_path), onClick = { editor.togglePick(PickMode.Path) }, active = editor.pick.mode == PickMode.Path, outlined = true)
-        SoonButton(LucideR.drawable.lucide_ic_rectangle_horizontal, R.string.sel_rectangle)
-        SoonButton(LucideR.drawable.lucide_ic_circle, R.string.sel_ellipse)
         Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
         // What to do with the selection.
         IconTap(LucideR.drawable.lucide_ic_square_plus, stringResource(R.string.ctx_multi_select), onClick = { editor.toggleMultiSelect() }, active = editor.multiSelect, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_square_dashed_mouse_pointer, stringResource(R.string.ctx_select_all), onClick = { editor.selectAll() }, enabled = any, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_arrow_left_right, stringResource(R.string.selm_invert_selection), onClick = { editor.invertSelection() }, enabled = any, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_x, stringResource(R.string.ctx_deselect), onClick = { editor.clearSelection() }, enabled = picked, outlined = true)
-        SoonButton(LucideR.drawable.lucide_ic_circle_dot_dashed, R.string.sel_feather)
-        SoonButton(LucideR.drawable.lucide_ic_save, R.string.sel_save_load)
     }
 }
 

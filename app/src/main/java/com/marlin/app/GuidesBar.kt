@@ -18,16 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.composables.icons.lucide.R as LucideR
 
-/** A mode or control not built yet: off, and its name says so (each one has its idea in `SUGGESTIONS.md`). */
-@Composable
-private fun SoonButton(icon: Int, nameRes: Int) {
-    IconTap(icon, stringResource(nameRes) + ": " + stringResource(R.string.adjust_soon), onClick = {}, enabled = false, outlined = true)
-}
-
 /**
- * The drawing guides bar, laid out as Procreate's panel: the modes in the top row (grid, isometric,
- * perspective, symmetry), the controls under them (color, opacity, thickness, grid size, assisted drawing),
- * then «خيارات» with the other guides (alignment, spacing, golden, logo grid, rulers) and «تم».
+ * The drawing guides bar, one row: the grid and its size, then «خيارات» with the other guides
+ * (alignment, spacing, golden, logo grid, rulers) and «تم».
  * It stays shut until «عرض» ← «الدلائل» opens it.
  */
 @Composable
@@ -54,23 +47,12 @@ fun GuidesBar(editor: Editor, dock: DockState, open: (String) -> Unit) {
                 Modifier.glass(RoundedCornerShape(Dimens.radius), tint = Palette.glassSurfaceDeep).padding(horizontal = Dimens.pad4),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // The modes.
                 ScrollRow(Modifier.fillMaxWidth(), gap = Dimens.pad8, align = Alignment.Center) {
                     IconTap(LucideR.drawable.lucide_ic_grid_3x3, stringResource(R.string.guides_grid), onClick = { editor.toggleGuideGrid() }, active = editor.guideGridOn, outlined = true)
-                    SoonButton(LucideR.drawable.lucide_ic_boxes, R.string.guides_isometric)
-                    SoonButton(LucideR.drawable.lucide_ic_move_3d, R.string.guides_perspective)
-                    SoonButton(LucideR.drawable.lucide_ic_flip_horizontal_2, R.string.guides_symmetry)
-                }
-                // The controls.
-                ScrollRow(Modifier.fillMaxWidth(), gap = Dimens.pad8, align = Alignment.Center) {
-                    SoonButton(LucideR.drawable.lucide_ic_circle, R.string.guides_color)
-                    SoonButton(LucideR.drawable.lucide_ic_blend, R.string.guides_opacity)
-                    SoonButton(LucideR.drawable.lucide_ic_minus, R.string.guides_thickness)
                     IconTap(
                         LucideR.drawable.lucide_ic_grid_2x2, stringResource(R.string.guides_size), onClick = { open("guideGrid") },
                         enabled = editor.guideGridOn, value = fmt(editor.guideStep), outlined = true,
                     )
-                    SoonButton(LucideR.drawable.lucide_ic_magnet, R.string.guides_assisted)
                     Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
                     Box {
                         IconTap(R.drawable.ic_marlin_more, stringResource(R.string.guides_options), onClick = { options = true }, outlined = true, more = true)

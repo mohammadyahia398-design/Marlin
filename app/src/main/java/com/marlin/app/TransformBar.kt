@@ -10,12 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.composables.icons.lucide.R as LucideR
 
-/** A mode or action not built yet: off, and its name says so (each one has its idea in `SUGGESTIONS.md`). */
-@Composable
-private fun SoonButton(icon: Int, nameRes: Int) {
-    IconTap(icon, stringResource(nameRes) + ": " + stringResource(R.string.adjust_soon), onClick = {}, enabled = false, outlined = true)
-}
-
 /** Free: the box scales each side on its own (a single line keeps its free ends). */
 private fun freeMode(editor: Editor) {
     if (editor.perspCorners != null) editor.cancelPerspective()
@@ -35,7 +29,7 @@ private fun distortMode(editor: Editor) {
 }
 
 /**
- * The transform bar, Procreate's transform menu in one glass row: the modes (free, uniform, distort, warp),
+ * The transform bar, Procreate's transform menu in one glass row: the modes (free, uniform, distort),
  * then the actions. It stays shut until its button ([TransformBarToggle]) opens it, so the screen has one bar less.
  */
 @Composable
@@ -61,18 +55,13 @@ fun TransformBar(editor: Editor) {
         IconTap(LucideR.drawable.lucide_ic_scaling, stringResource(R.string.tf_free), onClick = { freeMode(editor) }, enabled = picked, active = free, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_ratio, stringResource(R.string.tf_uniform), onClick = { uniformMode(editor) }, enabled = picked, active = uniform, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_move_3d, stringResource(R.string.tf_distort), onClick = { distortMode(editor) }, enabled = picked, active = persp, outlined = true)
-        SoonButton(LucideR.drawable.lucide_ic_waves, R.string.tf_warp)
         Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
         // What to do with the box.
         IconTap(LucideR.drawable.lucide_ic_magnet, stringResource(R.string.tf_snap), onClick = { editor.toggleSmartSnap() }, active = editor.smartSnapOn, outlined = true)
-        SoonButton(LucideR.drawable.lucide_ic_scan_line, R.string.tf_magnetics)
         IconTap(LucideR.drawable.lucide_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), onClick = { editor.flipSelected(true) }, enabled = picked, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_flip_vertical, stringResource(R.string.ctx_flip_v), onClick = { editor.flipSelected(false) }, enabled = picked, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_rotate_cw, stringResource(R.string.tf_rotate_45), onClick = { editor.rotateSelected(45f) }, enabled = picked, outlined = true)
         IconTap(LucideR.drawable.lucide_ic_move_horizontal, stringResource(R.string.selm_shear), onClick = { editor.toggleTransformShear() }, enabled = picked, active = editor.transformShear, outlined = true)
-        SoonButton(LucideR.drawable.lucide_ic_maximize_2, R.string.tf_fit)
-        SoonButton(LucideR.drawable.lucide_ic_grid_2x2, R.string.tf_interpolation)
-        SoonButton(LucideR.drawable.lucide_ic_undo_2, R.string.tf_reset)
         // The four free corners wait for a decision.
         if (persp) {
             Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))

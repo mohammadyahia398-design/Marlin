@@ -438,12 +438,8 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                     .glass(RoundedCornerShape(Dimens.radiusPanel), tint = Palette.white80)
                     .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
             ) {
-                val withText = LocalConfiguration.current.screenWidthDp >= 600
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Marlin", color = Soft.ink, fontSize = Dimens.textHead, modifier = Modifier.weight(1f))
-                    // Select and Import wait for their code: shown, dimmed, doing nothing.
-                    GalleryAction(LucideR.drawable.lucide_ic_list_checks, stringResource(R.string.projects_select), withText, enabled = false)
-                    GalleryAction(LucideR.drawable.lucide_ic_file_input, stringResource(R.string.projects_import), withText, enabled = false)
                     GalleryAction(LucideR.drawable.lucide_ic_plus, stringResource(R.string.projects_new_board), false) { sizing = true }
                     GalleryAction(LucideR.drawable.lucide_ic_sliders_horizontal, stringResource(R.string.projects_settings_title), false) { settings = true }
                 }

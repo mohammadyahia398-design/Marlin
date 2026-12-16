@@ -52,8 +52,8 @@ private fun NoteRow(res: Int) {
 }
 
 /**
- * The preferences, laid out as Procreate's «Prefs»: interface, stylus and pressure, gestures, advanced.
- * It opens from «إجراءات» ← «تفضيلات». What Marlin has works; the rest is off with «غير متاح بعد» (ideas in `SUGGESTIONS.md`, S-66 to S-77; the gesture groups S-89 to S-98).
+ * The preferences, after Procreate's «Prefs»: interface and gestures. It opens from «إجراءات» ← «تفضيلات».
+ * Only what works is shown; the rest waits in `SUGGESTIONS.md` (S-66 to S-77, gestures S-89 to S-98).
  */
 @Composable
 fun SettingsDialog(editor: Editor, open: (String) -> Unit, onClose: () -> Unit) {
@@ -66,7 +66,7 @@ fun SettingsDialog(editor: Editor, open: (String) -> Unit, onClose: () -> Unit) 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ScrollRow(Modifier.fillMaxWidth()) {
-                    val tabs = listOf(R.string.prefs_tab_ui, R.string.prefs_tab_pen, R.string.prefs_tab_gestures, R.string.prefs_tab_advanced)
+                    val tabs = listOf(R.string.prefs_tab_ui, R.string.prefs_tab_gestures)
                     tabs.forEachIndexed { i, r -> SoftChip(selected = tab == i, onClick = { tab = i }, label = { Text(stringResource(r)) }) }
                 }
                 when (tab) {
@@ -78,49 +78,22 @@ fun SettingsDialog(editor: Editor, open: (String) -> Unit, onClose: () -> Unit) 
                         SoftButton(onClick = { open("layers") }, modifier = Modifier.padding(vertical = Dimens.pad4)) { Text(stringResource(R.string.window_layers)) }
                         SoftButton(onClick = { open("railCustom") }, modifier = Modifier.padding(vertical = Dimens.pad4)) { Text(stringResource(R.string.window_rail_custom)) }
                         SoftButton(onClick = { UiPrefs.reset(context) }, modifier = Modifier.padding(vertical = Dimens.pad4)) { Text(stringResource(R.string.window_reset)) }
-                        SoonRow(
-                            R.string.prefs_light, R.string.prefs_right_hand, R.string.prefs_brush_cursor,
-                            R.string.prefs_project_canvas, R.string.prefs_undo_delay, R.string.prefs_mask_visibility,
-                        )
                     }
-                    1 -> SoonRow(
-                        R.string.prefs_stylus, R.string.prefs_stabilization, R.string.prefs_motion_filter,
-                        R.string.prefs_pressure, R.string.prefs_pressure_curve,
-                    )
-                    2 -> {
+                    else -> {
                         // Procreate's «Gesture controls»: the groups on top, the switches of the chosen one below.
                         ScrollRow(Modifier.fillMaxWidth()) {
-                            val groups = listOf(
-                                R.string.gest_eyedropper, R.string.gest_quickshape, R.string.prefs_quickmenu, R.string.gest_fullscreen,
-                                R.string.gest_clear, R.string.gest_copy, R.string.gest_layer, R.string.gest_general,
-                            )
+                            val groups = listOf(R.string.gest_eyedropper, R.string.gest_quickshape, R.string.gest_general)
                             groups.forEachIndexed { i, r -> SoftChip(selected = gesture == i, onClick = { gesture = i }, label = { Text(stringResource(r)) }) }
                         }
                         when (gesture) {
-                            0 -> {
-                                NoteRow(R.string.gest_note_eyedropper)
-                                SoonRow(R.string.gest_switch_touch, R.string.gest_hold_delay)
-                            }
-                            1 -> {
-                                NoteRow(R.string.gest_note_quickshape)
-                                SoonRow(R.string.gest_hold_shape)
-                            }
-                            2 -> SoonRow(R.string.prefs_quickmenu)
-                            3 -> SoonRow(R.string.gest_fullscreen_gesture)
-                            4 -> SoonRow(R.string.gest_clear_gesture)
-                            5 -> SoonRow(R.string.gest_copy_gesture)
-                            6 -> SoonRow(R.string.gest_layer_touch)
+                            0 -> NoteRow(R.string.gest_note_eyedropper)
+                            1 -> NoteRow(R.string.gest_note_quickshape)
                             else -> {
                                 SwitchRow(stringResource(R.string.view_two_finger), editor.twoFingerRotate) { editor.toggleTwoFingerRotate() }
                                 NoteRow(R.string.gest_note_undo)
-                                SoonRow(
-                                    R.string.prefs_disable_touch, R.string.prefs_disable_undo, R.string.gest_smudge,
-                                    R.string.gest_erase, R.string.gest_reset,
-                                )
                             }
                         }
                     }
-                    else -> SoonRow(R.string.prefs_advanced, R.string.prefs_permissions)
                 }
             }
         },

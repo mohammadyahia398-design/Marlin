@@ -22,9 +22,8 @@ import com.composables.icons.lucide.R as LucideR
 
 /**
  * The reference window, laid out as Procreate's: a floating glass window with its name and a close button,
- * the picture in a preview, and the tabs under it. It opens from «إجراءات» ← «لوحة» ← «المرجع…».
- * «صورة» works (import, adjust, remove); «لوحة» and moving or resizing the window are off with «غير متاح بعد»
- * (S-78, S-79 in `SUGGESTIONS.md`).
+ * the picture in a preview, and its commands under it. It opens from «إجراءات» ← «لوحة» ← «المرجع…».
+ * It imports, adjusts and removes the picture; the canvas tab and moving or resizing the window are S-78, S-79.
  */
 @Composable
 fun ReferenceWindow(reference: Reference, files: FileActions, open: (String) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -53,11 +52,6 @@ fun ReferenceWindow(reference: Reference, files: FileActions, open: (String) -> 
                     Text(stringResource(R.string.ref_empty), color = Palette.white80, fontSize = Dimens.textRead)
                 }
             }
-            // The tabs: «صورة» is the one that works.
-            ScrollRow(Modifier.fillMaxWidth()) {
-                SoftChip(selected = true, onClick = {}, label = { Text(stringResource(R.string.ref_tab_image)) })
-                SoftButton(onClick = {}, enabled = false) { Text(stringResource(R.string.ref_tab_canvas) + ": " + stringResource(R.string.adjust_soon), fontSize = Dimens.textRead) }
-            }
             ScrollRow(Modifier.fillMaxWidth()) {
                 SoftButton(onClick = files.onImage) { Text(stringResource(R.string.ref_import)) }
                 SoftButton(onClick = files.onPdf) { Text(stringResource(R.string.ref_pdf)) }
@@ -66,7 +60,6 @@ fun ReferenceWindow(reference: Reference, files: FileActions, open: (String) -> 
                     SoftButton(onClick = files.onRemoveImage) { Text(stringResource(R.string.file_image_remove)) }
                 }
             }
-            SoonRow(R.string.ref_move)
         }
     }
 }

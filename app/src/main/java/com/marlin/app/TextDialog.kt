@@ -34,14 +34,6 @@ import androidx.compose.ui.res.stringResource
 /** Letter spacing, and where text on a path sits: [offset] along it in percent, [lift] off it. */
 data class TextPlace(val tracking: Float = 0f, val offset: Float = 0f, val lift: Float = 0f)
 
-/** Things the text tool lacks yet: off, and their names say so (each one has its idea in `SUGGESTIONS.md`). */
-@Composable
-fun SoonRow(vararg names: Int) {
-    FlowRow(Modifier.fillMaxWidth().padding(vertical = Dimens.pad4), horizontalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
-        for (n in names) SoftButton(onClick = {}, enabled = false) { Text(stringResource(n) + ": " + stringResource(R.string.adjust_soon), fontSize = Dimens.textRead) }
-    }
-}
-
 @Composable
 fun TextDialog(
     canPath: Boolean,
@@ -127,7 +119,6 @@ fun TextDialog(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                             )
                         }
-                        SoonRow(R.string.text_italic)
                     }
                     2 -> {
                         SoftField(
@@ -147,7 +138,6 @@ fun TextDialog(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                             )
                         }
-                        SoonRow(R.string.text_kerning, R.string.text_leading, R.string.text_baseline, R.string.text_opacity)
                     }
                     else -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -158,7 +148,6 @@ fun TextDialog(
                             SoftCheckbox(checked = caps, onCheckedChange = { caps = it })
                             Text(stringResource(R.string.text_caps))
                         }
-                        SoonRow(R.string.text_align, R.string.text_underline, R.string.text_outline, R.string.text_vertical)
                     if (canPath) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SoftCheckbox(checked = onPath, onCheckedChange = { onPath = it; if (it) inArea = false })
