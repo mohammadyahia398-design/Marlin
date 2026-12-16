@@ -1,6 +1,15 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-16 (PATCH 0.321)
+آخر تحديث: 2026-12-16 (PATCH 0.322)
+
+## PATCH 0.322 (S-30 دفعة 1: Text وIcon خاصان بلا Material؛ فوق 0.321)
+- versionName "0.322.$build". لم يُجرَّب البناء؛ 0.321 أُكِّد أخضر («تم»)
+- `Plain.kt` جديد: `Text` (String وAnnotatedString) و`Icon` (Painter وImageVector وImageBitmap) على `BasicText` و`paint`، بنفس تواقيع Material وقيمه الافتراضية؛ ما زالا يقرآن `LocalContentColor` و`LocalTextStyle` من Material حتى الدفعة 2
+- حُذف استيراد `material3.Text` و`material3.Icon` من 37 ملفًا؛ والاستدعاءات كما هي؛ وفي `Projects.kt` صارت `androidx.compose.material3.Icon(` إلى `Icon(`
+- يلزم فحص الجهاز: النصوص والأيقونات بنفس المظهر (ألوان، أحجام، محاذاة) في الأشرطة والحوارات واللوحات
+- إن فشل البناء فالسبب غالبًا توقيع Text أو Icon؛ أرسل الخطأ
+- الباقي من Material: `MaterialTheme` (5 ملفات) و`DropdownMenu` (2) و`LocalContentColor` (2) و`LocalTextStyle` وExperimentalMaterial3Api
+- التالي بعد «تم»: S-30 دفعة 2 (استبدال هذه البقايا وحذف `material3` من Gradle)
 
 ## PATCH 0.321 (توثيق مرجع الزجاج؛ فوق 0.320)
 - versionName "0.321.$build". لم يُجرَّب البناء؛ 0.320 أُكِّد أخضر («تم»)

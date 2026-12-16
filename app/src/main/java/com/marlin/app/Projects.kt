@@ -43,7 +43,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -669,7 +668,7 @@ private fun ProjectCard(
                 if (img != null) {
                     Image(img, null, Modifier.fillMaxSize().padding(Dimens.pad4), contentScale = ContentScale.Fit)
                 } else {
-                    androidx.compose.material3.Icon(
+                    Icon(
                         androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_image),
                         null,
                         tint = Soft.ink.copy(alpha = 0.25f),
@@ -694,7 +693,7 @@ private fun ProjectCard(
                 ) { menu = true },
             contentAlignment = Alignment.Center,
         ) {
-            androidx.compose.material3.Icon(
+            Icon(
                 androidx.compose.ui.res.painterResource(R.drawable.ic_marlin_more),
                 stringResource(R.string.topbar_more),
                 tint = Soft.ink,
@@ -741,7 +740,7 @@ private fun GalleryAction(icon: Int, name: String, withText: Boolean, enabled: B
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        androidx.compose.material3.Icon(
+        Icon(
             androidx.compose.ui.res.painterResource(icon),
             if (withText) null else name,
             tint = ink,
