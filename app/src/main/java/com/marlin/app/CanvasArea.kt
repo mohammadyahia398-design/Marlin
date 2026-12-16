@@ -1,6 +1,8 @@
 package com.marlin.app
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -61,6 +63,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
     // Bigger handles on a wide screen (tablet): drawn larger and easier to grab.
     val touch = if (LocalConfiguration.current.screenWidthDp >= 600) 1.4f else 1f
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     Canvas(
         modifier = modifier
             .magnifier(
@@ -310,7 +313,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         val wait = viewConfiguration.longPressTimeoutMillis - (lastMs - down.uptimeMillis)
                         val holdable = editor.tool == Tool.Select && !held && !dragged && !multi &&
                             (mode == Gesture.Pan || mode == Gesture.Move || mode == Gesture.Marquee)
-                        val first = if (mode == Gesture.CornerHandle && !dragged && !cornerLong) {
+                        // A held corner of the transform box flips the uniform mode (ratio kept) on or off.
+                        val ratioHold = mode == Gesture.FreeXform && ftHit?.isCorner == true
+                        val first = if ((mode == Gesture.CornerHandle || ratioHold) && !dragged && !cornerLong) {
                             withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
                         } else if (holdable) {
                             withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
@@ -330,6 +335,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                     // Held still on the canvas: the eyedropper, and the touch ends there.
                                     editor.holdEyedrop(startWorld, hitTolerance)
                                 }
+                            } else if (ratioHold) {
+                                cornerLong = true
+                                editor.toggleTransformRatio()
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             } else {
                                 cornerLong = true
                                 editor.cycleKindAt(corner)

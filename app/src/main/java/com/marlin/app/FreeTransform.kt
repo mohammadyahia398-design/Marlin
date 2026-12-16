@@ -22,6 +22,9 @@ private val FtColor = Palette.blue
 
 enum class FtHandle { TL, T, TR, R, BR, B, BL, L, Rot }
 
+/** A corner of the transform box (a held press there flips the uniform mode). */
+val FtHandle.isCorner: Boolean get() = this == FtHandle.TL || this == FtHandle.TR || this == FtHandle.BR || this == FtHandle.BL
+
 /** What a drag anywhere on the canvas does to the selection. */
 enum class SpinMode { Off, Rotate, Scale }
 
