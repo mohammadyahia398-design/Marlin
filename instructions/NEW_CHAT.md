@@ -6,7 +6,11 @@
 افحص مستودع Marlin
 https://github.com/mohammadyahia398-design/Marlin (main)
 
-بعد clone اقرأ بالترتيب: instructions/README.md ثم UI_SKILLS.md ثم UI_STYLE.md ثم UI_IMAGES.md ثم docs/HANDOFF.md وأعلى docs/STATUS.md وdocs/BUGS.md وdocs/SUGGESTIONS.md
+بعد clone اقرأ بالترتيب: instructions/README.md ثم UI_SKILLS.md ثم UI_STYLE.md ثم UI_IMAGES.md ثم docs/HANDOFF.md وأعلى docs/STATUS.md وdocs/BUGS.md وdocs/SUGGESTIONS.md ثم docs/POCKET_PLAN.md
+
+المهمة: اعتماد واجهة ProCraft Pocket بكل عناصرها وربطها بمحرك Marlin
+المصدر: https://github.com/artcraft-android/procraft مجلد pocket/
+العنصر بلا ميزة يظهر معطّلًا؛ البلور وLucide تبقى
 
 قاعدة الواجهة (أي تعديل يمس مظهرًا أو تخطيطًا أو لونًا أو أيقونة أو حركة أو نصًا ظاهرًا أو وصولًا):
 1) أعطني كلمة مفتاحية إنجليزية واحدة (2 إلى 4 كلمات) لأبحث بها عن صورة مرجعية في Pinterest أو أي موقع، وانتظر صوري؛ لا تعدّل قبلها
