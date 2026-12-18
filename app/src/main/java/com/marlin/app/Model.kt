@@ -67,7 +67,7 @@ enum class PaintStyle(val label: String) {
 const val LINE_WIDTH = 8f
 const val STROKE_WIDTH = 8f
 const val ARTBOARD = 1000f
-const val SHAPE_COLOR_INITIAL = 0xFF1F2937
+const val SHAPE_COLOR_INITIAL = 0xFFFFFFFF
 
 /** The color new shapes start with: the one chosen from «اللون» with nothing selected. */
 val SHAPE_COLOR: Long get() = NewShapeColor.value

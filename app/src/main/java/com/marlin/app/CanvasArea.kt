@@ -461,13 +461,14 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
     ) {
         val s = editor.scale
         val o = editor.offset
+        drawScreenGrid()
         withTransform({
             translate(o.x, o.y)
             rotate(editor.viewAngle, Offset.Zero)
             scale(s, s, Offset.Zero)
         }) {
             editor.boards.forEachIndexed { i, ab ->
-                drawRect(Palette.white, topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
+                drawRect(Color.Black, topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
                 drawRect(
                     BoardBorder,
                     topLeft = Offset(ab.x, ab.y),
@@ -1376,6 +1377,28 @@ private suspend fun AwaitPointerEventScope.boardGesture(
 
 /** A dot never grows past this share of the spacing, so a zoomed-out grid stays light. */
 private const val GRID_DOT_SHARE = 0.2f
+
+/** The fixed backdrop: small squares in a faint light gray, every fifth line clearer; it stays put while the view moves. */
+private fun DrawScope.drawScreenGrid() {
+    val step = Dimens.pad16.toPx() * 1.5f
+    val minor = Color(0xFFD1D5DB).copy(alpha = 0.16f)
+    val major = Color(0xFFD1D5DB).copy(alpha = 0.40f)
+    val hair = Dimens.hairline.toPx()
+    var i = 0
+    var x = 0f
+    while (x <= size.width) {
+        drawLine(if (i % 5 == 0) major else minor, Offset(x, 0f), Offset(x, size.height), strokeWidth = hair)
+        x += step
+        i++
+    }
+    i = 0
+    var y = 0f
+    while (y <= size.height) {
+        drawLine(if (i % 5 == 0) major else minor, Offset(0f, y), Offset(size.width, y), strokeWidth = hair)
+        y += step
+        i++
+    }
+}
 
 private fun DrawScope.drawGrid(kind: GridKind, step: Float, angle: Float, s: Float, color: Color) {
     val dot = (Dimens.markDot.toPx() / s).coerceAtMost(step * GRID_DOT_SHARE).coerceAtLeast(Dimens.hairline.toPx() / s)

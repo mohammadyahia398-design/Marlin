@@ -16,7 +16,7 @@ object Palette {
     val gray900 = Color(0xFF111827)
 
     /** The canvas area around the board: dark grey. */
-    val canvasBack = Color(0xFF2B2D31)
+    val canvasBack = Color(0xFF000000)
 
     /** Canvas marks: base point, snap and guides, key object and deletion, free transform, ruler guides. */
     val orange = Color(0xFFEA580C)

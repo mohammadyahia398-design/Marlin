@@ -95,7 +95,7 @@ object UiPrefs {
         buildOpenClosed = p.getBoolean("buildOpenClosed", true)
         buildMark = BuildMark.entries.firstOrNull { it.name == p.getString("buildMark", "") } ?: BuildMark.Shade
         buildMarkColor = if (p.contains("buildMarkColor")) p.getLong("buildMarkColor", 0L) else null
-        NewShapeColor.value = p.getLong("shapeColor", SHAPE_COLOR_INITIAL)
+        NewShapeColor.value = p.getLong("shapeColorW", SHAPE_COLOR_INITIAL)
         newOutline = p.getBoolean("newOutline", true)
         newBorderWidth = p.getFloat("newBorderWidth", STROKE_WIDTH).coerceIn(0.5f, 200f)
         gridKind = GridKind.entries.firstOrNull { it.name == p.getString("gridKind", "") } ?: GridKind.Square
@@ -140,7 +140,7 @@ object UiPrefs {
     /** The color new shapes get, kept for the next session. */
     fun keepShapeColor(color: Long) {
         NewShapeColor.value = color
-        app?.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)?.edit()?.putLong("shapeColor", color)?.apply()
+        app?.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)?.edit()?.putLong("shapeColorW", color)?.apply()
     }
 
     /** Whether new shapes are border-only, and the border width they get, kept for the next session. */
