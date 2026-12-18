@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.R as LucideR
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -436,7 +435,7 @@ private fun BarSlider(
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconTap(
-            LucideR.drawable.lucide_ic_minus,
+            R.drawable.ph_ic_minus,
             stringResource(R.string.picker_less, name),
             { change((t - step).coerceIn(0f, 1f)) },
             enabled = t > 0f,
@@ -476,7 +475,7 @@ private fun BarSlider(
             marker(Offset(t.coerceIn(0f, 1f) * size.width, size.height / 2f))
         }
         IconTap(
-            LucideR.drawable.lucide_ic_plus,
+            R.drawable.ph_ic_plus,
             stringResource(R.string.picker_more, name),
             { change((t + step).coerceIn(0f, 1f)) },
             enabled = t < 1f,

@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.R as LucideR
 
 /** Whether the menu drawer is open; held by the screen so the top bar (compact) and the dock (roomy) share it. */
 class DockState {
@@ -162,7 +161,7 @@ fun BottomDock(
                     TransformBarToggle(editor, dock)
                     Box {
                         IconTap(
-                            LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
+                            R.drawable.ph_ic_grip, stringResource(R.string.dock_menu),
                             onClick = { dock.menuTap(editor) }, active = menuOpen, modifier = Modifier.size(36.dp),
                             state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
                         )
@@ -185,7 +184,7 @@ fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockStat
     TransformBarToggle(editor, dock)
     Box {
         IconTap(
-            LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
+            R.drawable.ph_ic_grip, stringResource(R.string.dock_menu),
             onClick = { dock.menuTap(editor) }, active = dock.menu, modifier = Modifier.size(Dimens.touchBar),
             state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
         )

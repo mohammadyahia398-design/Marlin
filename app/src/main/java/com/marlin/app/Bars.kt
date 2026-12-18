@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.R as LucideR
 
 /** A string argument that is itself a string resource: [resText] reads it as that text. */
 class StrRes(val id: Int)
@@ -36,7 +35,7 @@ fun resText(r: Resources, id: Int, args: List<Any>): String =
     if (args.isEmpty()) r.getString(id) else r.getString(id, *args.map { if (it is StrRes) r.getString(it.id) else it }.toTypedArray())
 
 class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () -> Unit) {
-    /** A Lucide drawable shown before the label, or null. */
+    /** A Phosphor drawable shown before the label, or null. */
     var icon: Int? = null
 
     /** The text shown for this command, a string resource; [label] stays its key (icon, search and menu matching). */
@@ -180,8 +179,8 @@ fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
         MenuEntry("العرض مستقيمًا (0°)") { editor.rotateViewTo(0f) }.shownAs(R.string.view_straight),
         MenuEntry("تدوير العرض إلى التحديد", editor.selectedIds.isNotEmpty()) { editor.rotateViewToSelection() }.shownAs(R.string.view_rotate_to_selection),
         MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.shownAs(R.string.view_smart_snap).asToggle(),
-        MenuEntry("الدلائل…") { open("guides") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3).shownAs(R.string.view_guides),
-        MenuEntry("المرجع…") { open("reference") }.withIcon(LucideR.drawable.lucide_ic_image).shownAs(R.string.ref_open),
+        MenuEntry("الدلائل…") { open("guides") }.withIcon(R.drawable.ph_ic_grid_3x3).shownAs(R.string.view_guides),
+        MenuEntry("المرجع…") { open("reference") }.withIcon(R.drawable.ph_ic_image).shownAs(R.string.ref_open),
     )
     val many = editor.boards.size > 1
     val cur = editor.boards.getOrNull(editor.activeBoard)
@@ -204,16 +203,16 @@ fun windowEntries(editor: Editor, context: Context, open: (String) -> Unit): Lis
     MenuEntry("الطبقات") {
         editor.selectTool(Tool.Select)
         open("layers")
-    }.withIcon(LucideR.drawable.lucide_ic_layers).shownAs(R.string.window_layers),
-    MenuEntry("تخصيص الشريط") { open("railCustom") }.withIcon(LucideR.drawable.lucide_ic_settings_2).shownAs(R.string.window_rail_custom),
-    MenuEntry("إعادة الواجهة") { UiPrefs.reset(context) }.withIcon(LucideR.drawable.lucide_ic_refresh_cw).shownAs(R.string.window_reset),
+    }.withIcon(R.drawable.ph_ic_layers).shownAs(R.string.window_layers),
+    MenuEntry("تخصيص الشريط") { open("railCustom") }.withIcon(R.drawable.ph_ic_settings_2).shownAs(R.string.window_rail_custom),
+    MenuEntry("إعادة الواجهة") { UiPrefs.reset(context) }.withIcon(R.drawable.ph_ic_refresh_cw).shownAs(R.string.window_reset),
 )
 
 /** The reference picture's commands; their screen is `ReferenceWindow`, and they stay here for the command search. */
 fun referenceEntries(open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
     val list = mutableListOf(
         MenuEntry("صورة مرجعية", onClick = actions.onImage).shownAs(R.string.file_reference_image),
-        MenuEntry("صورة مرجعية من PDF", onClick = actions.onPdf).withIcon(LucideR.drawable.lucide_ic_file_input).shownAs(R.string.file_reference_pdf),
+        MenuEntry("صورة مرجعية من PDF", onClick = actions.onPdf).withIcon(R.drawable.ph_ic_file_input).shownAs(R.string.file_reference_pdf),
     )
     if (actions.hasImage) {
         list.add(MenuEntry("ضبط الصورة") { open("image") }.shownAs(R.string.file_image_adjust))
@@ -227,17 +226,17 @@ fun symbolEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> = lis
         MenuEntry("الرموز (${editor.symbols.size})", editor.symbols.isNotEmpty()) { open("symbols") }.shownAs(R.string.symbol_list, editor.symbols.size),
         MenuEntry("تحديث كل النسخ من هذه النسخة", editor.hasSymbolSelected) { editor.updateSymbol() }.shownAs(R.string.symbol_update_all),
         MenuEntry("فك ربط النسخة", editor.hasSymbolSelected) { editor.unlinkSymbol() }.shownAs(R.string.symbol_unlink),
-        MenuEntry("رسم بياني") { open("chart") }.withIcon(LucideR.drawable.lucide_ic_chart_column).shownAs(R.string.chart_title),
+        MenuEntry("رسم بياني") { open("chart") }.withIcon(R.drawable.ph_ic_chart_column).shownAs(R.string.chart_title),
     )
 
 /** The Actions tab «إضافة»: what comes into the project (images, PDF, SVG, brushes) and the image trace; the reference picture's own commands moved to `ReferenceWindow`. */
 fun addEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
     val add = mutableListOf(
-        MenuEntry("إضافة صورة وتحويلها", onClick = actions.onPlaceImage).withIcon(LucideR.drawable.lucide_ic_image).shownAs(R.string.file_place_image),
-        MenuEntry("PDF إلى أشكال (تتبع)", onClick = actions.onPdfShapes).withIcon(LucideR.drawable.lucide_ic_file_input).shownAs(R.string.file_pdf_trace),
+        MenuEntry("إضافة صورة وتحويلها", onClick = actions.onPlaceImage).withIcon(R.drawable.ph_ic_image).shownAs(R.string.file_place_image),
+        MenuEntry("PDF إلى أشكال (تتبع)", onClick = actions.onPdfShapes).withIcon(R.drawable.ph_ic_file_input).shownAs(R.string.file_pdf_trace),
         MenuEntry("استيراد SVG", onClick = actions.onSvg).shownAs(R.string.file_import_svg),
-        MenuEntry("استيراد SVG من رابط") { open("svgUrl") }.withIcon(LucideR.drawable.lucide_ic_link).shownAs(R.string.file_import_svg_url),
-        MenuEntry("فرشاة من ملف (SVG، بروكريت، PNG)", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(LucideR.drawable.lucide_ic_brush).shownAs(R.string.file_import_brush),
+        MenuEntry("استيراد SVG من رابط") { open("svgUrl") }.withIcon(R.drawable.ph_ic_link).shownAs(R.string.file_import_svg_url),
+        MenuEntry("فرشاة من ملف (SVG، بروكريت، PNG)", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(R.drawable.ph_ic_brush).shownAs(R.string.file_import_brush),
     )
     if (actions.hasImage) {
         add.add(MenuEntry("تتبع الصورة (Image Trace)") { open("trace") }.shownAs(R.string.file_image_trace))

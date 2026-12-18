@@ -18,7 +18,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import com.composables.icons.lucide.R as LucideR
 
 /**
  * The reference window, laid out as Procreate's: a floating glass window with its name and a close button,
@@ -40,7 +39,7 @@ fun ReferenceWindow(reference: Reference, files: FileActions, open: (String) -> 
                     color = Palette.white,
                     fontSize = Dimens.textTitle,
                 )
-                IconTap(LucideR.drawable.lucide_ic_x, stringResource(R.string.common_close), onClick = onClose)
+                IconTap(R.drawable.ph_ic_x, stringResource(R.string.common_close), onClick = onClose)
             }
             Box(
                 Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(Dimens.radius)),

@@ -46,7 +46,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
-import com.composables.icons.lucide.R as LucideR
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.ImeAction
@@ -382,7 +381,7 @@ internal fun AddTile(enabled: Boolean, why: String, name: String, onAdd: () -> U
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painterResource(LucideR.drawable.lucide_ic_plus),
+            painterResource(R.drawable.ph_ic_plus),
             contentDescription = null,
             colorFilter = ColorFilter.tint(ink),
             modifier = Modifier.size(Dimens.iconLarge),

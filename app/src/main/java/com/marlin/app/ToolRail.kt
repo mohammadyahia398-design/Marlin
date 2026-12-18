@@ -36,15 +36,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.R as LucideR
 
 private enum class RailIcon(val res: Int) {
-    Select(LucideR.drawable.lucide_ic_mouse_pointer_2),
-    Shapes(LucideR.drawable.lucide_ic_shapes),
-    Draw(LucideR.drawable.lucide_ic_pen_tool),
-    Build(LucideR.drawable.lucide_ic_hammer),
-    Measure(LucideR.drawable.lucide_ic_ruler_dimension_line),
-    Board(LucideR.drawable.lucide_ic_grip),
+    Select(R.drawable.ph_ic_mouse_pointer_2),
+    Shapes(R.drawable.ph_ic_shapes),
+    Draw(R.drawable.ph_ic_pen_tool),
+    Build(R.drawable.ph_ic_hammer),
+    Measure(R.drawable.ph_ic_ruler_dimension_line),
+    Board(R.drawable.ph_ic_grip),
 }
 
 /** [label] is the key (icon, search, menu matching) and stays Arabic; [nameRes] is the name shown. */
@@ -145,7 +144,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     plain(Tool.Gradient, "تدرج", R.string.rail_tool_gradient),
                     RailTool(Tool.Builder, "بنّاء", R.string.rail_tool_builder) { editor.useBuilder() },
                 ),
-                listOf(MenuEntry("خيارات البنّاء") { open("builderopts") }.withIcon(LucideR.drawable.lucide_ic_sliders_horizontal).shownAs(R.string.builder_options_title)),
+                listOf(MenuEntry("خيارات البنّاء") { open("builderopts") }.withIcon(R.drawable.ph_ic_sliders_horizontal).shownAs(R.string.builder_options_title)),
                 shown = "بناء" !in UiPrefs.hiddenQuick,
                 // A second tap on the builder in use opens its options; a long press opens the group.
                 secondTap = { open("builderopts") },

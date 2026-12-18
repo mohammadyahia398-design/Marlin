@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.composables.icons.lucide.R as LucideR
 
 /** A command that needs a selection: off, with the reason, while nothing is selected. */
 private fun MenuEntry.needsSelection(has: Boolean): MenuEntry = also { if (!has) it.why = R.string.tools_need_one }
@@ -18,16 +17,16 @@ private fun adjustGroups(editor: Editor, open: (String) -> Unit): List<List<Menu
             MenuEntry("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }.shownAs(R.string.bars_recolor),
         ),
         listOf(
-            MenuEntry("تقعير وانتفاخ", has) { open("pucker") }.withIcon(LucideR.drawable.lucide_ic_circle_dot).shownAs(R.string.selm_pucker).needsSelection(has),
-            MenuEntry("خشونة", has) { open("roughen") }.withIcon(LucideR.drawable.lucide_ic_mountain).shownAs(R.string.selm_roughen).needsSelection(has),
-            MenuEntry("التواء", has) { open("twist") }.withIcon(LucideR.drawable.lucide_ic_tornado).shownAs(R.string.selm_twist).needsSelection(has),
-            MenuEntry("تعرّج (Zig Zag)", has) { open("zigzag") }.withIcon(LucideR.drawable.lucide_ic_activity).shownAs(R.string.selm_zigzag).needsSelection(has),
-            MenuEntry("مغلف (Envelope)", has) { open("envelope") }.withIcon(LucideR.drawable.lucide_ic_vector_square).shownAs(R.string.selm_envelope).needsSelection(has),
-            MenuEntry("منظور (Perspective)", has) { open("perspective") }.withIcon(LucideR.drawable.lucide_ic_move_3d).shownAs(R.string.selm_perspective).needsSelection(has),
+            MenuEntry("تقعير وانتفاخ", has) { open("pucker") }.withIcon(R.drawable.ph_ic_circle_dot).shownAs(R.string.selm_pucker).needsSelection(has),
+            MenuEntry("خشونة", has) { open("roughen") }.withIcon(R.drawable.ph_ic_mountain).shownAs(R.string.selm_roughen).needsSelection(has),
+            MenuEntry("التواء", has) { open("twist") }.withIcon(R.drawable.ph_ic_tornado).shownAs(R.string.selm_twist).needsSelection(has),
+            MenuEntry("تعرّج (Zig Zag)", has) { open("zigzag") }.withIcon(R.drawable.ph_ic_activity).shownAs(R.string.selm_zigzag).needsSelection(has),
+            MenuEntry("مغلف (Envelope)", has) { open("envelope") }.withIcon(R.drawable.ph_ic_vector_square).shownAs(R.string.selm_envelope).needsSelection(has),
+            MenuEntry("منظور (Perspective)", has) { open("perspective") }.withIcon(R.drawable.ph_ic_move_3d).shownAs(R.string.selm_perspective).needsSelection(has),
         ),
         listOf(
-            MenuEntry("ظل وتوهج", has) { open("shadow") }.withIcon(LucideR.drawable.lucide_ic_sun).shownAs(R.string.selm_shadow_glow).needsSelection(has),
-            MenuEntry("توهج العدسة", has) { open("flare") }.withIcon(LucideR.drawable.lucide_ic_sparkles).shownAs(R.string.selm_lens_flare).needsSelection(has),
+            MenuEntry("ظل وتوهج", has) { open("shadow") }.withIcon(R.drawable.ph_ic_sun).shownAs(R.string.selm_shadow_glow).needsSelection(has),
+            MenuEntry("توهج العدسة", has) { open("flare") }.withIcon(R.drawable.ph_ic_sparkles).shownAs(R.string.selm_lens_flare).needsSelection(has),
         ),
     )
 }

@@ -1,6 +1,5 @@
 package com.marlin.app
 
-import com.composables.icons.lucide.R as LucideR
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -557,7 +556,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 // Always on screen: it hides the app's bars and panels, and brings them back.
                 Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(Dimens.edgeTight)) {
                     DockRound(
-                        if (hidden) LucideR.drawable.lucide_ic_minimize else LucideR.drawable.lucide_ic_maximize,
+                        if (hidden) R.drawable.ph_ic_minimize else R.drawable.ph_ic_maximize,
                         stringResource(if (hidden) R.string.ui_show else R.string.ui_hide),
                         active = false,
                         onClick = { hidden = !hidden },

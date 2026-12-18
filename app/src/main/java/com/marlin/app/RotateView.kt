@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.R as LucideR
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -57,7 +56,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
             touches++
         })
         IconTap(
-            if (editor.zoomLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
+            if (editor.zoomLocked) R.drawable.ph_ic_lock else R.drawable.ph_ic_lock_open,
             stringResource(R.string.rotate_lock_zoom),
             dark = true,
             modifier = Modifier.size(Dimens.touchSlim),
@@ -73,7 +72,7 @@ fun ViewBar(editor: Editor, shown: Boolean, onShown: (Boolean) -> Unit, modifier
             touches++
         })
         IconTap(
-            if (editor.twoFingerRotate) LucideR.drawable.lucide_ic_lock_open else LucideR.drawable.lucide_ic_lock,
+            if (editor.twoFingerRotate) R.drawable.ph_ic_lock_open else R.drawable.ph_ic_lock,
             stringResource(R.string.rotate_lock_angle),
             dark = true,
             modifier = Modifier.size(Dimens.touchSlim),

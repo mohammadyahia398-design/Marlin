@@ -46,14 +46,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import com.composables.icons.lucide.R as LucideR
 
 /** The four tabs of the color panel: icon and spoken name. */
 private val PanelTabs = listOf(
-    LucideR.drawable.lucide_ic_circle to R.string.color_panel_disc,
-    LucideR.drawable.lucide_ic_square to R.string.color_panel_classic,
-    LucideR.drawable.lucide_ic_sliders_horizontal to R.string.color_panel_value,
-    LucideR.drawable.lucide_ic_layout_grid to R.string.color_panel_palettes,
+    R.drawable.ph_ic_circle to R.string.color_panel_disc,
+    R.drawable.ph_ic_square to R.string.color_panel_classic,
+    R.drawable.ph_ic_sliders_horizontal to R.string.color_panel_value,
+    R.drawable.ph_ic_layout_grid to R.string.color_panel_palettes,
 )
 
 /**
@@ -130,7 +129,7 @@ fun ColorPanel(first: Shape, onOk: (Long, Long?) -> Unit, onClose: () -> Unit, o
                                 style = TextStyle(color = Palette.white, fontSize = Dimens.textTitle, fontWeight = FontWeight.SemiBold),
                             )
                             IconTap(
-                                LucideR.drawable.lucide_ic_blend,
+                                R.drawable.ph_ic_blend,
                                 stringResource(R.string.color_panel_gradient),
                                 onClick = {
                                     commit()

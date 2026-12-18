@@ -11,18 +11,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.composables.icons.lucide.R as LucideR
 
 /** The shape the Shaper just made, which the «تحرير الشكل» bar is about. */
 class ShapeEdit(val id: Long, val kind: ShaperKind)
 
 private fun kindIcon(k: ShaperKind): Int = when (k) {
-    ShaperKind.Circle -> LucideR.drawable.lucide_ic_circle
-    ShaperKind.Triangle -> LucideR.drawable.lucide_ic_triangle
-    ShaperKind.Square -> LucideR.drawable.lucide_ic_square
-    ShaperKind.Rectangle -> LucideR.drawable.lucide_ic_rectangle_horizontal
-    ShaperKind.Polygon -> LucideR.drawable.lucide_ic_hexagon
-    ShaperKind.Star -> LucideR.drawable.lucide_ic_star
+    ShaperKind.Circle -> R.drawable.ph_ic_circle
+    ShaperKind.Triangle -> R.drawable.ph_ic_triangle
+    ShaperKind.Square -> R.drawable.ph_ic_square
+    ShaperKind.Rectangle -> R.drawable.ph_ic_rectangle_horizontal
+    ShaperKind.Polygon -> R.drawable.ph_ic_hexagon
+    ShaperKind.Star -> R.drawable.ph_ic_star
 }
 
 private fun kindName(k: ShaperKind): Int = when (k) {
@@ -51,8 +50,8 @@ fun ShapeEditBar(editor: Editor) {
                 // The kind made, then the two ways out.
                 IconTap(kindIcon(edit.kind), stringResource(kindName(edit.kind)), onClick = {}, active = true, outlined = true)
                 Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
-                IconTap(LucideR.drawable.lucide_ic_undo_2, stringResource(R.string.topbar_undo), onClick = { editor.undoShapeEdit() }, outlined = true)
-                IconTap(LucideR.drawable.lucide_ic_check, stringResource(R.string.common_done), onClick = { editor.dismissShapeEdit() }, outlined = true)
+                IconTap(R.drawable.ph_ic_undo_2, stringResource(R.string.topbar_undo), onClick = { editor.undoShapeEdit() }, outlined = true)
+                IconTap(R.drawable.ph_ic_check, stringResource(R.string.common_done), onClick = { editor.dismissShapeEdit() }, outlined = true)
             }
         }
     }

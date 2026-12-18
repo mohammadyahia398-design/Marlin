@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.composables.icons.lucide.R as LucideR
 
 /** Options of the current tool, or of the selection. */
 @Composable
@@ -337,7 +336,7 @@ private fun PointContext(editor: Editor, open: (String) -> Unit) {
     rest.add(MenuEntry("مقص", a != null) { editor.cutAtPoint() }.shownAs(R.string.menu_cut_at_point).also { it.why = R.string.why_need_point })
     rest.add(MenuEntry("إغلاق المسار", a != null) { editor.closeActivePath() }.shownAs(R.string.ctx_close_path))
     rest.add(MenuEntry("مقابض مستقلة", a?.smooth == true) { editor.breakHandles() }.shownAs(R.string.ctx_break_handles))
-    rest.add(MenuEntry("ممحاة المسار") { editor.useBrush(BrushMode.PathEraser) }.withIcon(LucideR.drawable.lucide_ic_eraser).shownAs(R.string.rail_tool_path_eraser))
+    rest.add(MenuEntry("ممحاة المسار") { editor.useBrush(BrushMode.PathEraser) }.withIcon(R.drawable.ph_ic_eraser).shownAs(R.string.rail_tool_path_eraser))
     rest.add(MenuEntry("أرقام العقد", a != null) { open("nodes") }.shownAs(R.string.ctx_node_numbers))
     rest.add(MenuEntry("مساواة المقابض", can) { editor.equalizeHandles() }.shownAs(R.string.ctx_equalize_handles))
     rest.add(MenuEntry("حذف مع حفظ الشكل", can) { editor.deleteKeepingShape() }.shownAs(R.string.ctx_delete_keep_shape))

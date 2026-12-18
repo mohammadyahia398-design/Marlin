@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
-import com.composables.icons.lucide.R as LucideR
 
 /** The slider position (0 at the bottom, 1 at the top) of a touch at [y] in a track [h] high. */
 private fun sliderT(y: Float, h: Float, pad: Float): Float = ((h - pad - y) / (h - 2f * pad)).coerceIn(0f, 1f)
@@ -85,7 +84,7 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier, onWidth: (Int) ->
                 VSlider(
                     name = stringResource(R.string.slider_width),
                     shown = Math.round(editor.pencilWidth).toString(),
-                    icon = LucideR.drawable.lucide_ic_pen_line,
+                    icon = R.drawable.ph_ic_pen_line,
                     t = tOfWidth(editor.pencilWidth),
                     height = track,
                     onChange = { editor.changePencil(widthOf(it), editor.pencilSmooth) },
@@ -96,7 +95,7 @@ fun SideSliders(editor: Editor, modifier: Modifier = Modifier, onWidth: (Int) ->
                 VSlider(
                     name = stringResource(R.string.slider_size),
                     shown = Math.round(editor.brush.size).toString(),
-                    icon = LucideR.drawable.lucide_ic_brush,
+                    icon = R.drawable.ph_ic_brush,
                     t = tOfBrush(editor.brush.size),
                     height = track,
                     onChange = { editor.brush.size = brushOf(it) },

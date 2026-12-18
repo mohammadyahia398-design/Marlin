@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fail if a menu entry or bar button has no Lucide icon. Run from the repo root before every PATCH."""
+"""Fail if a menu entry or bar button has no Phosphor icon. Run from the repo root before every PATCH."""
 import glob, re, sys
 
 SRC = "app/src/main/java/com/marlin/app"
-HAS_ICON = re.compile(r"withIcon\(|icon\s*=|Icons\.|lucide_ic_")
+HAS_ICON = re.compile(r"withIcon\(|icon\s*=|Icons\.|ph_ic_")
 
 
 def plain(label):
@@ -11,7 +11,7 @@ def plain(label):
     return re.sub(r" \(\d+\)$", "", label)
 
 
-icons = set(re.findall(r'^\s*"([^"]+)" to LucideR', open(f"{SRC}/Icons.kt", encoding="utf-8").read(), re.M))
+icons = set(re.findall(r'^\s*"([^"]+)" to R\.drawable\.ph_ic_', open(f"{SRC}/Icons.kt", encoding="utf-8").read(), re.M))
 missing = {}
 for f in sorted(glob.glob(f"{SRC}/*.kt")):
     if f.endswith("Icons.kt"):

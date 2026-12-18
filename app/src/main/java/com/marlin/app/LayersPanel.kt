@@ -90,13 +90,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import android.content.res.Resources
 import android.graphics.Path as APath
 import kotlin.math.roundToInt
-import com.composables.icons.lucide.R as LucideR
 
 private enum class PanelTab(val nameRes: Int, val icon: Int) {
-    Select(R.string.lyr_tab_select, LucideR.drawable.lucide_ic_mouse_pointer_2),
-    Layers(R.string.lyr_tab_layers, LucideR.drawable.lucide_ic_layers),
-    Style(R.string.lyr_tab_style, LucideR.drawable.lucide_ic_paintbrush),
-    Library(R.string.lyr_tab_library, LucideR.drawable.lucide_ic_library),
+    Select(R.string.lyr_tab_select, R.drawable.ph_ic_mouse_pointer_2),
+    Layers(R.string.lyr_tab_layers, R.drawable.ph_ic_layers),
+    Style(R.string.lyr_tab_style, R.drawable.ph_ic_paintbrush),
+    Library(R.string.lyr_tab_library, R.drawable.ph_ic_library),
 }
 
 private val LpRowH: Dp = Dimens.layerRow
@@ -111,24 +110,24 @@ private val LpPercents = listOf(100, 75, 50, 25, 10, 0)
 /** The entries every row's menu ends with: hide or lock the others, bring everything back (only when needed). */
 private fun lpOthersMenu(editor: Editor, keep: Set<Long>): List<MenuEntry> {
     val out = ArrayList<MenuEntry>()
-    out.add(MenuEntry("تحديد الموقع") { editor.locateShapes(keep) }.withIcon(LucideR.drawable.lucide_ic_scan_search).shownAs(R.string.lyr_locate))
+    out.add(MenuEntry("تحديد الموقع") { editor.locateShapes(keep) }.withIcon(R.drawable.ph_ic_scan_search).shownAs(R.string.lyr_locate))
     // The clip window is the front shape of the selection, so it needs two or more.
     if (editor.selectedIds.size >= 2) {
-        out.add(MenuEntry("قناع القص") { editor.clipSelected() }.withIcon(LucideR.drawable.lucide_ic_crop).shownAs(R.string.selm_clip_mask))
-        out.add(MenuEntry("دمج") { editor.mergeSelected() }.withIcon(LucideR.drawable.lucide_ic_merge).shownAs(R.string.ctx_build_merge))
-        out.add(MenuEntry("عكس الترتيب") { editor.reverseSelected() }.withIcon(LucideR.drawable.lucide_ic_arrow_up_down).shownAs(R.string.lyr_reverse_order))
+        out.add(MenuEntry("قناع القص") { editor.clipSelected() }.withIcon(R.drawable.ph_ic_crop).shownAs(R.string.selm_clip_mask))
+        out.add(MenuEntry("دمج") { editor.mergeSelected() }.withIcon(R.drawable.ph_ic_merge).shownAs(R.string.ctx_build_merge))
+        out.add(MenuEntry("عكس الترتيب") { editor.reverseSelected() }.withIcon(R.drawable.ph_ic_arrow_up_down).shownAs(R.string.lyr_reverse_order))
     }
     if (editor.shapes.any { it.id !in keep && !it.hidden }) {
-        out.add(MenuEntry("إخفاء الآخرين") { editor.hideOthers(keep) }.withIcon(LucideR.drawable.lucide_ic_eye_off).shownAs(R.string.lyr_hide_others))
+        out.add(MenuEntry("إخفاء الآخرين") { editor.hideOthers(keep) }.withIcon(R.drawable.ph_ic_eye_off).shownAs(R.string.lyr_hide_others))
     }
     if (editor.shapes.any { it.id !in keep && !it.locked }) {
-        out.add(MenuEntry("قفل الآخرين") { editor.lockOthers(keep) }.withIcon(LucideR.drawable.lucide_ic_lock).shownAs(R.string.lyr_lock_others))
+        out.add(MenuEntry("قفل الآخرين") { editor.lockOthers(keep) }.withIcon(R.drawable.ph_ic_lock).shownAs(R.string.lyr_lock_others))
     }
     if (editor.shapes.any { it.hidden }) {
-        out.add(MenuEntry("إظهار الكل") { editor.showAll() }.withIcon(LucideR.drawable.lucide_ic_eye).shownAs(R.string.lyr_show_all))
+        out.add(MenuEntry("إظهار الكل") { editor.showAll() }.withIcon(R.drawable.ph_ic_eye).shownAs(R.string.lyr_show_all))
     }
     if (editor.shapes.any { it.locked }) {
-        out.add(MenuEntry("فتح الكل") { editor.unlockAll() }.withIcon(LucideR.drawable.lucide_ic_lock_open).shownAs(R.string.lyr_unlock_all))
+        out.add(MenuEntry("فتح الكل") { editor.unlockAll() }.withIcon(R.drawable.ph_ic_lock_open).shownAs(R.string.lyr_unlock_all))
     }
     return out
 }
@@ -240,7 +239,7 @@ fun SidePanel(editor: Editor, visible: Boolean, onClose: () -> Unit, pinned: Boo
                 if (tab != PanelTab.Layers) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(tab.nameRes), color = LpInk, fontSize = Dimens.textBody, modifier = Modifier.padding(start = Dimens.pad8).weight(1f))
-                        LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, LpInk, onClick = onClose)
+                        LpIcon(R.drawable.ph_ic_x, Dimens.icon, LpInk, onClick = onClose)
                     }
                     Box(Modifier.height(Dimens.pad4))
                 }
@@ -341,30 +340,30 @@ private fun LpRoundBase(res: Int, size: Dp, tint: Color, ring: Color, modifier: 
 /** The state a toggle is in, for screen readers: shape (circle with a check, empty circle, closed or open lock) carries it, not colour alone. */
 @Composable
 private fun lpStateName(res: Int): String? = when (res) {
-    LucideR.drawable.lucide_ic_lock -> stringResource(R.string.layers_locked)
-    LucideR.drawable.lucide_ic_lock_open -> stringResource(R.string.layers_unlocked)
-    LucideR.drawable.lucide_ic_circle_check -> stringResource(R.string.layers_visible)
-    LucideR.drawable.lucide_ic_circle -> stringResource(R.string.layers_hidden)
+    R.drawable.ph_ic_lock -> stringResource(R.string.layers_locked)
+    R.drawable.ph_ic_lock_open -> stringResource(R.string.layers_unlocked)
+    R.drawable.ph_ic_circle_check -> stringResource(R.string.layers_visible)
+    R.drawable.ph_ic_circle -> stringResource(R.string.layers_hidden)
     else -> null
 }
 
 /** What a panel button does, for screen readers; the icon alone says nothing. */
 @Composable
 private fun lpIconName(res: Int): String? = when (res) {
-    LucideR.drawable.lucide_ic_x -> stringResource(R.string.lyr_i_close)
-    LucideR.drawable.lucide_ic_search -> stringResource(R.string.lyr_i_search)
-    LucideR.drawable.lucide_ic_plus -> stringResource(R.string.lyr_i_add)
-    LucideR.drawable.lucide_ic_copy -> stringResource(R.string.layers_duplicate)
-    LucideR.drawable.lucide_ic_trash_2 -> stringResource(R.string.layers_delete)
-    LucideR.drawable.lucide_ic_list_checks -> stringResource(R.string.lyr_i_filter)
-    LucideR.drawable.lucide_ic_eye -> stringResource(R.string.lyr_i_hide)
-    LucideR.drawable.lucide_ic_eye_off -> stringResource(R.string.lyr_i_show)
-    LucideR.drawable.lucide_ic_circle_check -> stringResource(R.string.lyr_i_hide)
-    LucideR.drawable.lucide_ic_circle -> stringResource(R.string.lyr_i_show)
-    LucideR.drawable.lucide_ic_chevron_right -> stringResource(R.string.lyr_i_open)
-    LucideR.drawable.lucide_ic_chevron_down -> stringResource(R.string.lyr_i_fold)
-    LucideR.drawable.lucide_ic_lock -> stringResource(R.string.lyr_i_unlock)
-    LucideR.drawable.lucide_ic_lock_open -> stringResource(R.string.lyr_i_lock)
+    R.drawable.ph_ic_x -> stringResource(R.string.lyr_i_close)
+    R.drawable.ph_ic_search -> stringResource(R.string.lyr_i_search)
+    R.drawable.ph_ic_plus -> stringResource(R.string.lyr_i_add)
+    R.drawable.ph_ic_copy -> stringResource(R.string.layers_duplicate)
+    R.drawable.ph_ic_trash_2 -> stringResource(R.string.layers_delete)
+    R.drawable.ph_ic_list_checks -> stringResource(R.string.lyr_i_filter)
+    R.drawable.ph_ic_eye -> stringResource(R.string.lyr_i_hide)
+    R.drawable.ph_ic_eye_off -> stringResource(R.string.lyr_i_show)
+    R.drawable.ph_ic_circle_check -> stringResource(R.string.lyr_i_hide)
+    R.drawable.ph_ic_circle -> stringResource(R.string.lyr_i_show)
+    R.drawable.ph_ic_chevron_right -> stringResource(R.string.lyr_i_open)
+    R.drawable.ph_ic_chevron_down -> stringResource(R.string.lyr_i_fold)
+    R.drawable.ph_ic_lock -> stringResource(R.string.lyr_i_unlock)
+    R.drawable.ph_ic_lock_open -> stringResource(R.string.lyr_i_lock)
     else -> null
 }
 
@@ -423,28 +422,28 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
     val has = editor.selectedIds.isNotEmpty()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(PanelTab.Layers.nameRes), Modifier.weight(1f).padding(start = Dimens.pad8), color = LpInk, fontSize = Dimens.textBody, maxLines = 1)
-        LpRoundBase(LucideR.drawable.lucide_ic_copy, Dimens.iconLarge, LpInk, Color.Unspecified, Modifier.size(Dimens.touchNarrow, Dimens.touchBig), has) { editor.duplicateSelected() }
-        LpRoundBase(LucideR.drawable.lucide_ic_trash_2, Dimens.iconLarge, LpInk, Color.Unspecified, Modifier.size(Dimens.touchNarrow, Dimens.touchBig), has) { editor.deleteSelected() }
+        LpRoundBase(R.drawable.ph_ic_copy, Dimens.iconLarge, LpInk, Color.Unspecified, Modifier.size(Dimens.touchNarrow, Dimens.touchBig), has) { editor.duplicateSelected() }
+        LpRoundBase(R.drawable.ph_ic_trash_2, Dimens.iconLarge, LpInk, Color.Unspecified, Modifier.size(Dimens.touchNarrow, Dimens.touchBig), has) { editor.deleteSelected() }
         Box {
-            LpIcon(LucideR.drawable.lucide_ic_plus, Dimens.iconLarge, LpInk, Modifier.size(Dimens.touchNarrow, Dimens.touchBig)) { menu = true }
+            LpIcon(R.drawable.ph_ic_plus, Dimens.iconLarge, LpInk, Modifier.size(Dimens.touchNarrow, Dimens.touchBig)) { menu = true }
             PopMenu(
                 menu,
                 listOf(
-                    MenuEntry("طبقة جديدة") { editor.addLayer() }.withIcon(LucideR.drawable.lucide_ic_layers).shownAs(R.string.lyr_new_layer),
-                    MenuEntry("طبقة فرعية") { editor.addSublayer(editor.currentLayer) }.withIcon(LucideR.drawable.lucide_ic_layers).shownAs(R.string.lyr_sublayer),
+                    MenuEntry("طبقة جديدة") { editor.addLayer() }.withIcon(R.drawable.ph_ic_layers).shownAs(R.string.lyr_new_layer),
+                    MenuEntry("طبقة فرعية") { editor.addSublayer(editor.currentLayer) }.withIcon(R.drawable.ph_ic_layers).shownAs(R.string.lyr_sublayer),
                     MenuEntry("تجميع", editor.canGroup) { editor.groupSelected() }.shownAs(R.string.ctx_group),
                     MenuEntry("تسطيح", editor.shapes.any { it.hidden || it.groups.any { g -> g.symbol == 0L } }) { editor.flattenArtwork() }
-                        .withIcon(LucideR.drawable.lucide_ic_layers).shownAs(R.string.lyr_flatten),
+                        .withIcon(R.drawable.ph_ic_layers).shownAs(R.string.lyr_flatten),
                 ) + addShapeEntries(open),
             ) { menu = false }
         }
-        LpIcon(LucideR.drawable.lucide_ic_x, Dimens.icon, LpInk, Modifier.size(Dimens.touchNarrow, Dimens.touchBig), onClick = onClose)
+        LpIcon(R.drawable.ph_ic_x, Dimens.icon, LpInk, Modifier.size(Dimens.touchNarrow, Dimens.touchBig), onClick = onClose)
     }
     // Select mode and search sit on a quiet line under the header. Closing the search clears it.
     Row(Modifier.fillMaxWidth().padding(bottom = Dimens.pad4), verticalAlignment = Alignment.CenterVertically) {
         SoftChip(selected = editor.multiSelect, onClick = { editor.toggleMultiSelect() }, label = { Text(stringResource(R.string.lyr_select)) })
         Box(Modifier.weight(1f))
-        LpIcon(LucideR.drawable.lucide_ic_search, Dimens.iconLarge, if (searching) LpAccent else LpInk) {
+        LpIcon(R.drawable.ph_ic_search, Dimens.iconLarge, if (searching) LpAccent else LpInk) {
             onSearch(!searching, LpFilter())
         }
     }
@@ -461,7 +460,7 @@ private fun LpHeader(editor: Editor, open: (String) -> Unit, searching: Boolean,
                 modifier = Modifier.weight(1f),
             )
             Box {
-                LpIcon(LucideR.drawable.lucide_ic_list_checks, Dimens.iconLarge, if (filter.ticks) LpAccent else LpInk) { fmenu = true }
+                LpIcon(R.drawable.ph_ic_list_checks, Dimens.iconLarge, if (filter.ticks) LpAccent else LpInk) { fmenu = true }
                 PopMenu(
                     fmenu,
                     listOf(
@@ -523,7 +522,7 @@ private fun LpGrip(d: LpDragHandlers, ink: Color, content: @Composable () -> Uni
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.5f), modifier = Modifier.size(Dimens.iconSmall))
+        Icon(painterResource(R.drawable.ph_ic_grip), null, tint = ink.copy(alpha = 0.5f), modifier = Modifier.size(Dimens.iconSmall))
         content()
     }
 }
@@ -801,7 +800,7 @@ private fun LpReferenceRow(reference: Reference, open: (String) -> Unit) {
         Text(stringResource(R.string.lyr_reference_image), Modifier.weight(1f), color = LpInk, fontSize = Dimens.textBody, maxLines = 1)
         Text("${Math.round(reference.opacity)}%", color = LpInk, fontSize = Dimens.textValue, maxLines = 1)
         LpIcon(
-            if (shown) LucideR.drawable.lucide_ic_circle_check else LucideR.drawable.lucide_ic_circle,
+            if (shown) R.drawable.ph_ic_circle_check else R.drawable.ph_ic_circle,
             Dimens.icon,
             LpInk,
             Modifier.size(Dimens.touchBig),
@@ -827,7 +826,7 @@ private fun LpRootRow(editor: Editor, title: String, closed: Boolean, onFold: ()
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         LpIcon(
-            if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
+            if (closed) R.drawable.ph_ic_chevron_right else R.drawable.ph_ic_chevron_down,
             Dimens.iconSmall,
             LpInk,
             Modifier.size(Dimens.touchBig),
@@ -899,7 +898,7 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         LpIcon(
-            if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
+            if (closed) R.drawable.ph_ic_chevron_right else R.drawable.ph_ic_chevron_down,
             Dimens.iconSmall,
             ink,
             Modifier.size(Dimens.touchNarrow, Dimens.touchBig),
@@ -908,21 +907,21 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
         LpGroupThumb(editor.layerTreeShapes(layer.id), Dimens.thumbSmall)
         if (layer.color != 0) Box(Modifier.size(Dimens.pad8).background(Color(layer.color), RoundedCornerShape(Dimens.pad4)))
         val masked = editor.activeMasks()[layer.id] != null
-        if (masked) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), stringResource(R.string.lyr_clip_mask_desc), tint = ink, modifier = Modifier.size(Dimens.iconSmall))
+        if (masked) Icon(painterResource(R.drawable.ph_ic_venetian_mask), stringResource(R.string.lyr_clip_mask_desc), tint = ink, modifier = Modifier.size(Dimens.iconSmall))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             LpName(layer.name, " (${members.size})", ink, FontWeight.Bold)
             LpLayerPercent(editor, layer, ink)
         }
         val lockInk = if (onLight) Soft.ink else if (locked) LpAccent else LpInk.copy(alpha = 0.7f)
         LpRound(
-            if (locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
+            if (locked) R.drawable.ph_ic_lock else R.drawable.ph_ic_lock_open,
             Dimens.iconSmall,
             lockInk,
             lockInk,
             Modifier.size(Dimens.touchNarrow, Dimens.touchBig),
         ) { editor.toggleLayerLocked(layer.id) }
         LpRound(
-            if (hidden) LucideR.drawable.lucide_ic_circle else LucideR.drawable.lucide_ic_circle_check,
+            if (hidden) R.drawable.ph_ic_circle else R.drawable.ph_ic_circle_check,
             Dimens.icon,
             ink,
             Color.Unspecified,
@@ -942,18 +941,18 @@ private fun LpLayerRow(editor: Editor, layer: Layer, depth: Int, closed: Boolean
                     MenuEntry("تسمية") { renaming = true }.shownAs(R.string.selm_rename),
                     MenuEntry("تكرار الطبقة") { editor.duplicateLayer(layer.id) }.shownAs(R.string.lyr_duplicate_layer),
                     MenuEntry("لون الطبقة") { colorMenu = true }.shownAs(R.string.lyr_layer_color),
-                    MenuEntry("طبقة فرعية جديدة") { editor.addSublayer(layer.id) }.withIcon(LucideR.drawable.lucide_ic_layers).shownAs(R.string.lyr_new_sublayer),
+                    MenuEntry("طبقة فرعية جديدة") { editor.addSublayer(layer.id) }.withIcon(R.drawable.ph_ic_layers).shownAs(R.string.lyr_new_sublayer),
                     MenuEntry("تحديد الأشكال", editor.layerTreeShapes(layer.id).isNotEmpty()) { editor.selectLayerShapes(layer.id) }.shownAs(R.string.lyr_select_shapes),
                     MenuEntry("نقل التحديد إلى هنا", editor.selectedIds.isNotEmpty()) { editor.moveSelectedToLayer(layer.id) }.shownAs(R.string.lyr_move_here),
                     MenuEntry("رفع الطبقة", editor.canMoveLayer(layer.id, true)) { editor.moveLayerOrder(layer.id, true) }.shownAs(R.string.lyr_raise_layer),
                     MenuEntry("خفض الطبقة", editor.canMoveLayer(layer.id, false)) { editor.moveLayerOrder(layer.id, false) }.shownAs(R.string.lyr_lower_layer),
                     MenuEntry("إخراج من الطبقة الأب", layer.parent != 0L) { editor.unnestLayer(layer.id) }.shownAs(R.string.lyr_unnest),
                     MenuEntry(if (masked) "إلغاء قناع الطبقة" else "قناع من الشكل العلوي", masked || editor.layerTreeShapes(layer.id).size > 1) { editor.toggleLayerMask(layer.id) }
-                        .withIcon(LucideR.drawable.lucide_ic_venetian_mask).shownAs(if (masked) R.string.lyr_layer_unmask else R.string.lyr_mask_from_top),
+                        .withIcon(R.drawable.ph_ic_venetian_mask).shownAs(if (masked) R.string.lyr_layer_unmask else R.string.lyr_mask_from_top),
                     MenuEntry(if (layer.id in editor.outlineLayers) "✓ مخطط الطبقة" else "مخطط الطبقة") { editor.toggleLayerOutline(layer.id) }
-                        .withIcon(LucideR.drawable.lucide_ic_pen_tool).shownAs(R.string.lyr_outline_layer),
+                        .withIcon(R.drawable.ph_ic_pen_tool).shownAs(R.string.lyr_outline_layer),
                     MenuEntry("إلغاء كل المخططات", editor.outlineLayers.isNotEmpty()) { editor.clearLayerOutlines() }
-                        .withIcon(LucideR.drawable.lucide_ic_eye).shownAs(R.string.lyr_clear_outlines),
+                        .withIcon(R.drawable.ph_ic_eye).shownAs(R.string.lyr_clear_outlines),
                     MenuEntry("حذف الطبقة", editor.layers.size > 1) { editor.deleteLayer(layer.id) }.shownAs(R.string.lyr_delete_layer),
                 ),
             ) { menu = false }
@@ -1034,14 +1033,14 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         LpIcon(
-            if (closed) LucideR.drawable.lucide_ic_chevron_right else LucideR.drawable.lucide_ic_chevron_down,
+            if (closed) R.drawable.ph_ic_chevron_right else R.drawable.ph_ic_chevron_down,
             Dimens.iconSmall,
             ink,
             Modifier.size(Dimens.touchBig),
             onFold,
         )
         if (members.isEmpty()) {
-            Icon(painterResource(LucideR.drawable.lucide_ic_layers_2), null, tint = if (onLight) Soft.ink else LpAccent, modifier = Modifier.size(Dimens.iconSmall))
+            Icon(painterResource(R.drawable.ph_ic_layers_2), null, tint = if (onLight) Soft.ink else LpAccent, modifier = Modifier.size(Dimens.iconSmall))
         } else {
             LpGroupThumb(members)
         }
@@ -1051,14 +1050,14 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
         }
         val lockInk = if (onLight) Soft.ink else if (allLocked) LpAccent else LpInk.copy(alpha = 0.7f)
         LpRound(
-            if (allLocked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
+            if (allLocked) R.drawable.ph_ic_lock else R.drawable.ph_ic_lock_open,
             Dimens.iconSmall,
             lockInk,
             lockInk,
             Modifier.size(Dimens.touchBig),
         ) { editor.toggleGroupLocked(row.id) }
         LpRound(
-            if (allHidden) LucideR.drawable.lucide_ic_circle else LucideR.drawable.lucide_ic_circle_check,
+            if (allHidden) R.drawable.ph_ic_circle else R.drawable.ph_ic_circle_check,
             Dimens.icon,
             ink,
             Color.Unspecified,
@@ -1072,7 +1071,7 @@ private fun LpGroupRow(editor: Editor, row: LpGroup, closed: Boolean, mark: Int,
                     MenuEntry("تسمية") { renaming = true }.shownAs(R.string.selm_rename),
                     MenuEntry("تكرار") { editor.duplicateGroupById(row.id) }.shownAs(R.string.layers_duplicate),
                     MenuEntry("فك التجميع") { editor.ungroupById(row.id) }.shownAs(R.string.ctx_ungroup),
-                    MenuEntry("عزل") { editor.enterGroupById(row.id) }.withIcon(LucideR.drawable.lucide_ic_log_in).shownAs(R.string.lyr_isolate),
+                    MenuEntry("عزل") { editor.enterGroupById(row.id) }.withIcon(R.drawable.ph_ic_log_in).shownAs(R.string.lyr_isolate),
                     MenuEntry("حذف") { editor.deleteGroupById(row.id) }.shownAs(R.string.layers_delete),
                 ) + lpOthersMenu(editor, members.map { it.id }.toSet()),
             ) { menu = false }
@@ -1137,21 +1136,21 @@ private fun LpShapeRow(
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
     ) {
         Box(Modifier.alpha(if (s.hidden) 0.4f else 1f)) { LpThumb(s) }
-        if (editor.layers.any { it.mask == s.id }) Icon(painterResource(LucideR.drawable.lucide_ic_venetian_mask), stringResource(R.string.lyr_mask_desc), tint = ink, modifier = Modifier.size(Dimens.iconSmall))
+        if (editor.layers.any { it.mask == s.id }) Icon(painterResource(R.drawable.ph_ic_venetian_mask), stringResource(R.string.lyr_mask_desc), tint = ink, modifier = Modifier.size(Dimens.iconSmall))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             LpName(s.name.ifEmpty { "${stringResource(lpKindRes(s.kind))} ${s.id}" }, "", ink, if (chosen) FontWeight.Bold else FontWeight.Normal, if (s.hidden) 0.5f else 1f)
             LpPercent(editor, listOf(s), ink)
         }
         val lockInk = if (chosen) Soft.ink else if (s.locked) LpAccent else LpInk.copy(alpha = 0.7f)
         LpRound(
-            if (s.locked) LucideR.drawable.lucide_ic_lock else LucideR.drawable.lucide_ic_lock_open,
+            if (s.locked) R.drawable.ph_ic_lock else R.drawable.ph_ic_lock_open,
             Dimens.iconSmall,
             lockInk,
             lockInk,
             Modifier.size(Dimens.touchBig),
         ) { editor.toggleLocked(s.id) }
         LpRound(
-            if (s.hidden) LucideR.drawable.lucide_ic_circle else LucideR.drawable.lucide_ic_circle_check,
+            if (s.hidden) R.drawable.ph_ic_circle else R.drawable.ph_ic_circle_check,
             Dimens.icon,
             ink,
             Color.Unspecified,
@@ -1173,14 +1172,14 @@ private fun LpShapeRow(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(LucideR.drawable.lucide_ic_grip), null, tint = ink.copy(alpha = 0.5f), modifier = Modifier.size(Dimens.iconSmall))
+            Icon(painterResource(R.drawable.ph_ic_grip), null, tint = ink.copy(alpha = 0.5f), modifier = Modifier.size(Dimens.iconSmall))
             PopMenu(
                 menu,
                 listOf(
                     MenuEntry("تسمية") { renaming = true }.shownAs(R.string.selm_rename),
                     MenuEntry("تكرار") { editor.duplicateShapeById(s.id) }.shownAs(R.string.layers_duplicate),
                     MenuEntry("حذف") { editor.deleteShapeById(s.id) }.shownAs(R.string.layers_delete),
-                ) + (if (s.groups.isEmpty()) emptyList() else listOf(MenuEntry("عزل") { editor.enterGroupById(s.groups.last().id) }.withIcon(LucideR.drawable.lucide_ic_log_in).shownAs(R.string.lyr_isolate))) +
+                ) + (if (s.groups.isEmpty()) emptyList() else listOf(MenuEntry("عزل") { editor.enterGroupById(s.groups.last().id) }.withIcon(R.drawable.ph_ic_log_in).shownAs(R.string.lyr_isolate))) +
                     lpOthersMenu(editor, setOf(s.id)),
             ) { menu = false }
         }
@@ -1304,12 +1303,12 @@ private fun LpSelect(editor: Editor, open: (String) -> Unit, modifier: Modifier)
                 )
             }
         }
-        LpAction(LucideR.drawable.lucide_ic_scaling, stringResource(R.string.dlg_pos_size), editor.single != null) { open("box") }
-        LpAction(LucideR.drawable.lucide_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), has) { editor.flipSelected(true) }
-        LpAction(LucideR.drawable.lucide_ic_flip_vertical, stringResource(R.string.ctx_flip_v), has) { editor.flipSelected(false) }
-        LpAction(LucideR.drawable.lucide_ic_scaling, stringResource(R.string.selm_transform_each), has) { open("each") }
-        LpAction(LucideR.drawable.lucide_ic_copy, stringResource(R.string.layers_duplicate), has) { editor.duplicateSelected() }
-        LpAction(LucideR.drawable.lucide_ic_trash_2, stringResource(R.string.layers_delete), has) { editor.deleteSelected() }
+        LpAction(R.drawable.ph_ic_scaling, stringResource(R.string.dlg_pos_size), editor.single != null) { open("box") }
+        LpAction(R.drawable.ph_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), has) { editor.flipSelected(true) }
+        LpAction(R.drawable.ph_ic_flip_vertical, stringResource(R.string.ctx_flip_v), has) { editor.flipSelected(false) }
+        LpAction(R.drawable.ph_ic_scaling, stringResource(R.string.selm_transform_each), has) { open("each") }
+        LpAction(R.drawable.ph_ic_copy, stringResource(R.string.layers_duplicate), has) { editor.duplicateSelected() }
+        LpAction(R.drawable.ph_ic_trash_2, stringResource(R.string.layers_delete), has) { editor.deleteSelected() }
     }
 }
 
@@ -1320,13 +1319,13 @@ private fun LpStyle(editor: Editor, open: (String) -> Unit, modifier: Modifier) 
         if (!has) {
             Text(stringResource(R.string.lyr_pick_for_style), color = LpInk.copy(alpha = 0.7f), fontSize = Dimens.textRead, modifier = Modifier.padding(Dimens.pad4))
         }
-        LpAction(LucideR.drawable.lucide_ic_swatch_book, stringResource(R.string.selm_appearance), has) { open("appearance") }
-        LpAction(LucideR.drawable.lucide_ic_palette, stringResource(R.string.lyr_color_the), has) { open("color") }
-        LpAction(LucideR.drawable.lucide_ic_sparkles, stringResource(R.string.selm_shadow_glow), has) { open("shadow") }
-        LpAction(LucideR.drawable.lucide_ic_layers_2, stringResource(R.string.lyr_mix), has) { open("mix") }
-        LpAction(LucideR.drawable.lucide_ic_wand_sparkles, stringResource(R.string.lyr_recolor), has) { open("recolor") }
-        LpAction(LucideR.drawable.lucide_ic_move_horizontal, stringResource(R.string.selm_var_width), has) { open("varwidth") }
-        LpAction(LucideR.drawable.lucide_ic_move_right, stringResource(R.string.arrow_title), has) { open("arrows") }
+        LpAction(R.drawable.ph_ic_swatch_book, stringResource(R.string.selm_appearance), has) { open("appearance") }
+        LpAction(R.drawable.ph_ic_palette, stringResource(R.string.lyr_color_the), has) { open("color") }
+        LpAction(R.drawable.ph_ic_sparkles, stringResource(R.string.selm_shadow_glow), has) { open("shadow") }
+        LpAction(R.drawable.ph_ic_layers_2, stringResource(R.string.lyr_mix), has) { open("mix") }
+        LpAction(R.drawable.ph_ic_wand_sparkles, stringResource(R.string.lyr_recolor), has) { open("recolor") }
+        LpAction(R.drawable.ph_ic_move_horizontal, stringResource(R.string.selm_var_width), has) { open("varwidth") }
+        LpAction(R.drawable.ph_ic_move_right, stringResource(R.string.arrow_title), has) { open("arrows") }
     }
 }
 
@@ -1342,8 +1341,8 @@ private fun LpLibrary(editor: Editor, open: (String) -> Unit, modifier: Modifier
             )
         }
         for (d in editor.symbols) {
-            LpAction(LucideR.drawable.lucide_ic_library, d.name, true) { editor.insertSymbol(d.id) }
+            LpAction(R.drawable.ph_ic_library, d.name, true) { editor.insertSymbol(d.id) }
         }
-        LpAction(LucideR.drawable.lucide_ic_library, stringResource(R.string.lyr_manage_symbols, editor.symbols.size), true) { open("symbols") }
+        LpAction(R.drawable.ph_ic_library, stringResource(R.string.lyr_manage_symbols, editor.symbols.size), true) { open("symbols") }
     }
 }

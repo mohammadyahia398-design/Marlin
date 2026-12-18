@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.R as LucideR
 import kotlin.math.roundToInt
 
 /** Quick actions that follow the selection: under its box and turn handle, above it when there is no room below. */
@@ -53,7 +52,7 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
     ) {
         OnDark {
             Row {
-                Shortcut("تكرار", R.string.menu_duplicate, LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
+                Shortcut("تكرار", R.string.menu_duplicate, R.drawable.ph_ic_copy) { editor.duplicateSelected() }
                 Shortcut("حذف", R.string.common_delete, tint = Soft.danger) { editor.deleteSelected() }
                 Shortcut("للأمام", R.string.ctx_to_front) { editor.bringToFront() }
                 Shortcut("قلب أفقي", R.string.ctx_flip_h) { editor.flipSelected(true) }

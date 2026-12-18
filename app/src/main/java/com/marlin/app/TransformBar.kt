@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.composables.icons.lucide.R as LucideR
 
 /** Free: the box scales each side on its own (a single line keeps its free ends). */
 private fun freeMode(editor: Editor) {
@@ -41,27 +40,27 @@ fun TransformBar(editor: Editor) {
     val uniform = !persp && editor.transformRatio
     // The commands stay in the command search while the bar is shut.
     Searchable(stringResource(R.string.ctx_grp_transform), listOf(
-        MenuEntry(if (free) "✓ تحويل حر" else "تحويل حر", picked) { freeMode(editor) }.withIcon(LucideR.drawable.lucide_ic_scaling).shownAs(R.string.selm_free_transform),
-        MenuEntry(if (uniform) "✓ تحويل منتظم" else "تحويل منتظم", picked) { uniformMode(editor) }.withIcon(LucideR.drawable.lucide_ic_ratio).shownAs(R.string.tf_uniform),
-        MenuEntry(if (persp) "✓ منظور حر" else "منظور حر", picked) { distortMode(editor) }.withIcon(LucideR.drawable.lucide_ic_move_3d).shownAs(R.string.selm_free_perspective),
-        MenuEntry(if (editor.transformShear) "✓ ميل" else "ميل", picked) { editor.toggleTransformShear() }.withIcon(LucideR.drawable.lucide_ic_move_horizontal).shownAs(R.string.selm_shear),
-        MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.withIcon(LucideR.drawable.lucide_ic_magnet).shownAs(R.string.view_smart_snap),
-        MenuEntry("قلب أفقي", picked) { editor.flipSelected(true) }.withIcon(LucideR.drawable.lucide_ic_flip_horizontal).shownAs(R.string.ctx_flip_h),
-        MenuEntry("قلب عمودي", picked) { editor.flipSelected(false) }.withIcon(LucideR.drawable.lucide_ic_flip_vertical).shownAs(R.string.ctx_flip_v),
-        MenuEntry("تدوير 45°", picked) { editor.rotateSelected(45f) }.withIcon(LucideR.drawable.lucide_ic_rotate_cw).shownAs(R.string.tf_rotate_45),
+        MenuEntry(if (free) "✓ تحويل حر" else "تحويل حر", picked) { freeMode(editor) }.withIcon(R.drawable.ph_ic_scaling).shownAs(R.string.selm_free_transform),
+        MenuEntry(if (uniform) "✓ تحويل منتظم" else "تحويل منتظم", picked) { uniformMode(editor) }.withIcon(R.drawable.ph_ic_ratio).shownAs(R.string.tf_uniform),
+        MenuEntry(if (persp) "✓ منظور حر" else "منظور حر", picked) { distortMode(editor) }.withIcon(R.drawable.ph_ic_move_3d).shownAs(R.string.selm_free_perspective),
+        MenuEntry(if (editor.transformShear) "✓ ميل" else "ميل", picked) { editor.toggleTransformShear() }.withIcon(R.drawable.ph_ic_move_horizontal).shownAs(R.string.selm_shear),
+        MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.withIcon(R.drawable.ph_ic_magnet).shownAs(R.string.view_smart_snap),
+        MenuEntry("قلب أفقي", picked) { editor.flipSelected(true) }.withIcon(R.drawable.ph_ic_flip_horizontal).shownAs(R.string.ctx_flip_h),
+        MenuEntry("قلب عمودي", picked) { editor.flipSelected(false) }.withIcon(R.drawable.ph_ic_flip_vertical).shownAs(R.string.ctx_flip_v),
+        MenuEntry("تدوير 45°", picked) { editor.rotateSelected(45f) }.withIcon(R.drawable.ph_ic_rotate_cw).shownAs(R.string.tf_rotate_45),
     ))
     ActionRow {
         // The modes.
-        IconTap(LucideR.drawable.lucide_ic_scaling, stringResource(R.string.tf_free), onClick = { freeMode(editor) }, enabled = picked, active = free, outlined = true)
-        IconTap(LucideR.drawable.lucide_ic_ratio, stringResource(R.string.tf_uniform), onClick = { uniformMode(editor) }, enabled = picked, active = uniform, outlined = true)
-        IconTap(LucideR.drawable.lucide_ic_move_3d, stringResource(R.string.tf_distort), onClick = { distortMode(editor) }, enabled = picked, active = persp, outlined = true)
+        IconTap(R.drawable.ph_ic_scaling, stringResource(R.string.tf_free), onClick = { freeMode(editor) }, enabled = picked, active = free, outlined = true)
+        IconTap(R.drawable.ph_ic_ratio, stringResource(R.string.tf_uniform), onClick = { uniformMode(editor) }, enabled = picked, active = uniform, outlined = true)
+        IconTap(R.drawable.ph_ic_move_3d, stringResource(R.string.tf_distort), onClick = { distortMode(editor) }, enabled = picked, active = persp, outlined = true)
         Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
         // What to do with the box.
-        IconTap(LucideR.drawable.lucide_ic_magnet, stringResource(R.string.tf_snap), onClick = { editor.toggleSmartSnap() }, active = editor.smartSnapOn, outlined = true)
-        IconTap(LucideR.drawable.lucide_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), onClick = { editor.flipSelected(true) }, enabled = picked, outlined = true)
-        IconTap(LucideR.drawable.lucide_ic_flip_vertical, stringResource(R.string.ctx_flip_v), onClick = { editor.flipSelected(false) }, enabled = picked, outlined = true)
-        IconTap(LucideR.drawable.lucide_ic_rotate_cw, stringResource(R.string.tf_rotate_45), onClick = { editor.rotateSelected(45f) }, enabled = picked, outlined = true)
-        IconTap(LucideR.drawable.lucide_ic_move_horizontal, stringResource(R.string.selm_shear), onClick = { editor.toggleTransformShear() }, enabled = picked, active = editor.transformShear, outlined = true)
+        IconTap(R.drawable.ph_ic_magnet, stringResource(R.string.tf_snap), onClick = { editor.toggleSmartSnap() }, active = editor.smartSnapOn, outlined = true)
+        IconTap(R.drawable.ph_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), onClick = { editor.flipSelected(true) }, enabled = picked, outlined = true)
+        IconTap(R.drawable.ph_ic_flip_vertical, stringResource(R.string.ctx_flip_v), onClick = { editor.flipSelected(false) }, enabled = picked, outlined = true)
+        IconTap(R.drawable.ph_ic_rotate_cw, stringResource(R.string.tf_rotate_45), onClick = { editor.rotateSelected(45f) }, enabled = picked, outlined = true)
+        IconTap(R.drawable.ph_ic_move_horizontal, stringResource(R.string.selm_shear), onClick = { editor.toggleTransformShear() }, enabled = picked, active = editor.transformShear, outlined = true)
         // The four free corners wait for a decision.
         if (persp) {
             Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
@@ -76,7 +75,7 @@ fun TransformBar(editor: Editor) {
 fun TransformBarToggle(editor: Editor, dock: DockState) {
     if (editor.tool != Tool.Select || (editor.selectedIds.isEmpty() && !dock.transform)) return
     IconTap(
-        LucideR.drawable.lucide_ic_scaling, stringResource(R.string.dock_transform_bar),
+        R.drawable.ph_ic_scaling, stringResource(R.string.dock_transform_bar),
         onClick = { dock.toggleTransform() }, active = dock.transform || editor.perspCorners != null, modifier = Modifier.size(Dimens.touchBar),
     )
 }

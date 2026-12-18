@@ -16,7 +16,7 @@
 
 ## قواعد التنفيذ
 - واجهة Pocket مربوطة بـ`PocketViewModel` وبمحرك رسم نقطي: تُعاد كتابة المكوّنات وتُربط بـ`Editor`، ولا يُنقل المحرك
-- يبقى: البلور (`glass`/`glassSurface`) وPalette وDimens وLucide، بلا Material، والمحرر LTR
+- يبقى: البلور (`glass`/`glassSurface`) وPalette وDimens وPhosphor Light، بلا Material، والمحرر LTR
 - المقاسات: مرجعها `PocketLayout.kt` و`PocketTheme.kt`، وتُضاف إلى `Dimens` وتناسب عرض الهاتف
 - المعطّل: باهت، غير قابل للضغط، ويُعلن معطّلًا للقارئ؛ يُراعى B-46 و B-52
 - قبل كل دفعة: `UI_SKILLS.md`، وصورة مرجعية من المستخدم للشاشة (حلقة `UI_IMAGES.md`)، ثم عرض المحتوى وانتظار «موافق»

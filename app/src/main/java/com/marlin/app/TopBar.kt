@@ -1,6 +1,5 @@
 package com.marlin.app
 
-import com.composables.icons.lucide.R as LucideR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,7 +66,7 @@ fun TopBar(
             MenuEntry(stringResource(R.string.common_cut), hasSel) { editor.cutSelected() },
             MenuEntry(stringResource(R.string.common_copy), hasSel) { editor.copySelected() },
             MenuEntry(stringResource(R.string.common_paste), editor.canPaste) { editor.pasteClip() },
-            MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
+            MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(R.drawable.ph_ic_copy_check),
         ),
     )
     OnDark {
@@ -92,7 +91,7 @@ fun TopBar(
             val pencil = BarTool(iconOf("قلم حر"), R.string.rail_tool_pencil, editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Pencil, true) {
                 editor.useBrush(BrushMode.Pencil)
             }
-            val transform = BarTool(LucideR.drawable.lucide_ic_scaling, R.string.transform_title, false, hasSel) { open("transform") }
+            val transform = BarTool(R.drawable.ph_ic_scaling, R.string.transform_title, false, hasSel) { open("transform") }
             val room = ((maxWidth - fixed) / Dimens.touchBar).toInt().coerceAtLeast(1)
             val kept = listOfNotNull(builder, select.takeUnless { UiPrefs.railOn }, pen, points, eraser, pencil, transform)
                 .take(room).toSet()
@@ -106,13 +105,13 @@ fun TopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Capsule {
-                    IconTap(LucideR.drawable.lucide_ic_chevron_left, stringResource(R.string.topbar_back), onClick = onBack, modifier = barTap)
+                    IconTap(R.drawable.ph_ic_chevron_left, stringResource(R.string.topbar_back), onClick = onBack, modifier = barTap)
                     Box {
                         IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true }, modifier = barTap)
                         ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
                     }
                     Box {
-                        IconTap(LucideR.drawable.lucide_ic_wand_sparkles, stringResource(R.string.adjust_title), onClick = { adjustOpen = true }, modifier = barTap)
+                        IconTap(R.drawable.ph_ic_wand_sparkles, stringResource(R.string.adjust_title), onClick = { adjustOpen = true }, modifier = barTap)
                         AdjustMenu(adjustOpen, editor, open) { adjustOpen = false }
                     }
                     Tools(select, points, transform)
@@ -144,11 +143,11 @@ fun TopBar(
                             moreOpen,
                             listOf(
                                 MenuEntry(stringResource(R.string.topbar_project_name, projectName)) { onRename() },
-                                MenuEntry(stringResource(R.string.common_cut), hasSel) { editor.cutSelected() }.withIcon(LucideR.drawable.lucide_ic_scissors),
-                                MenuEntry(stringResource(R.string.common_copy), hasSel) { editor.copySelected() }.withIcon(LucideR.drawable.lucide_ic_copy),
+                                MenuEntry(stringResource(R.string.common_cut), hasSel) { editor.cutSelected() }.withIcon(R.drawable.ph_ic_scissors),
+                                MenuEntry(stringResource(R.string.common_copy), hasSel) { editor.copySelected() }.withIcon(R.drawable.ph_ic_copy),
                                 MenuEntry(stringResource(R.string.common_paste), editor.canPaste) { editor.pasteClip() },
-                                MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(LucideR.drawable.lucide_ic_copy_check),
-                                MenuEntry(if (editor.showDims) stringResource(R.string.topbar_hide_dims) else stringResource(R.string.topbar_show_dims)) { editor.showDims = !editor.showDims }.withIcon(LucideR.drawable.lucide_ic_ruler),
+                                MenuEntry(stringResource(R.string.common_paste_in_place), editor.canPaste) { editor.pasteInPlace() }.withIcon(R.drawable.ph_ic_copy_check),
+                                MenuEntry(if (editor.showDims) stringResource(R.string.topbar_hide_dims) else stringResource(R.string.topbar_show_dims)) { editor.showDims = !editor.showDims }.withIcon(R.drawable.ph_ic_ruler),
                                 MenuEntry(stringResource(R.string.topbar_help)) { open("help") }.withIcon(R.drawable.ic_marlin_help),
                             ),
                         ) { moreOpen = false }
@@ -157,7 +156,7 @@ fun TopBar(
                 Box(Modifier.weight(1f))
                 Capsule {
                     Tools(builder, pen, pencil, eraser)
-                    IconTap(LucideR.drawable.lucide_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = barTap, onClick = {
+                    IconTap(R.drawable.ph_ic_layers, stringResource(R.string.topbar_layers), active = panelOpen, modifier = barTap, onClick = {
                         editor.selectTool(Tool.Select)
                         open("layers")
                     })

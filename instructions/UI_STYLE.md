@@ -3,7 +3,7 @@
 قاعدة ثابتة بقرار المستخدم، إلزامية في كل خطوة تعدّل الواجهة، مع `UI_SKILLS.md` و`UI_IMAGES.md`.
 
 ## القاعدة
-- الأشرطة والتبويبات والأزرار والبطاقات واللوحات كلها بلور: `Modifier.glass(...)` من `Glass.kt`. الألوان من `Palette`، والمقاسات من `Dimens`، والأيقونات Lucide فقط
+- الأشرطة والتبويبات والأزرار والبطاقات واللوحات كلها بلور: `Modifier.glass(...)` من `Glass.kt`. الألوان من `Palette`، والمقاسات من `Dimens`، والأيقونات Phosphor Light فقط (`ph_ic_*`)
 - ابتعد كل البعد عن Material 3 وعن لغة تصميم Google عمومًا. لا تضف في أي ملف: `Button` أو `Card` أو `TopAppBar` أو `NavigationBar` أو `FloatingActionButton` أو `Switch` أو `Chip` أو `AlertDialog` أو `DropdownMenu` أو `ModalBottomSheet`، ولا `MaterialTheme` ألوانًا أو خطوطًا أو أشكالًا
 - لا ripple ولا tonal elevation ولا state layers ولا Dynamic Color ولا ألوان أدوار Material. رد اللمس بتصغير قصير (`pressSpring`) وتغيّر اللون، والتحديد بالبرتقالي من `Palette`
 - البديل الموجود في المستودع: `Soft*` و`IconTap` و`PopMenu` و`SoftDialog` و`SoftChip` و`SoftRadio` و`glass`

@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.R as LucideR
 
 /** What the «+» buttons can put on the canvas: the same dialogs the tool rail opens. */
 fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
@@ -37,7 +36,7 @@ fun AddButton(open: (String) -> Unit) {
     Box {
         OnDark {
             Box(Modifier.glass(CircleShape)) {
-                IconTap(LucideR.drawable.lucide_ic_plus, stringResource(R.string.add_button), onClick = { menu = true }, modifier = Modifier.size(Dimens.touchSlim))
+                IconTap(R.drawable.ph_ic_plus, stringResource(R.string.add_button), onClick = { menu = true }, modifier = Modifier.size(Dimens.touchSlim))
             }
         }
         PopMenu(menu, addShapeEntries(open)) { menu = false }

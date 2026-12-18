@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.composables.icons.lucide.R as LucideR
 
 /**
  * The drawing guides bar, one row: the grid and its size, then «خيارات» with the other guides
@@ -30,7 +29,7 @@ fun GuidesBar(editor: Editor, dock: DockState, open: (String) -> Unit) {
         MenuEntry(if (editor.guidesOn) "✓ أدلة المحاذاة" else "أدلة المحاذاة") { editor.toggleGuides() }.shownAs(R.string.view_align_guides).asToggle(),
         MenuEntry(if (editor.spacingOn) "✓ أدلة المسافات" else "أدلة المسافات") { editor.toggleSpacing() }.shownAs(R.string.view_spacing_guides).asToggle(),
         MenuEntry(editor.golden.label) { editor.cycleGolden() },
-        MenuEntry("شبكة الشعار…") { open("logoGrid") }.withIcon(LucideR.drawable.lucide_ic_grid_3x3).shownAs(R.string.view_logo_grid),
+        MenuEntry("شبكة الشعار…") { open("logoGrid") }.withIcon(R.drawable.ph_ic_grid_3x3).shownAs(R.string.view_logo_grid),
         MenuEntry(if (editor.rulersOn) "✓ المساطر والأدلة" else "المساطر والأدلة") { editor.toggleRulers() }.shownAs(R.string.view_rulers).asToggle(),
     ) + if (editor.rulersOn) listOf(
         MenuEntry(if (editor.guidesLocked) "✓ قفل الأدلة" else "قفل الأدلة") { editor.toggleGuidesLock() }.shownAs(R.string.view_lock_guides).asToggle(),
@@ -48,9 +47,9 @@ fun GuidesBar(editor: Editor, dock: DockState, open: (String) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ScrollRow(Modifier.fillMaxWidth(), gap = Dimens.pad8, align = Alignment.Center) {
-                    IconTap(LucideR.drawable.lucide_ic_grid_3x3, stringResource(R.string.guides_grid), onClick = { editor.toggleGuideGrid() }, active = editor.guideGridOn, outlined = true)
+                    IconTap(R.drawable.ph_ic_grid_3x3, stringResource(R.string.guides_grid), onClick = { editor.toggleGuideGrid() }, active = editor.guideGridOn, outlined = true)
                     IconTap(
-                        LucideR.drawable.lucide_ic_grid_2x2, stringResource(R.string.guides_size), onClick = { open("guideGrid") },
+                        R.drawable.ph_ic_grid_2x2, stringResource(R.string.guides_size), onClick = { open("guideGrid") },
                         enabled = editor.guideGridOn, value = fmt(editor.guideStep), outlined = true,
                     )
                     Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))

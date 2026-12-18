@@ -78,7 +78,6 @@ import kotlin.math.roundToInt
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.composables.icons.lucide.R as LucideR
 
 /** The longer side of a project's thumbnail, in px. */
 private const val THUMB_SIDE = 200
@@ -440,8 +439,8 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Marlin", color = Soft.ink, fontSize = Dimens.textHead, modifier = Modifier.weight(1f))
-                    GalleryAction(LucideR.drawable.lucide_ic_plus, stringResource(R.string.projects_new_board), false) { sizing = true }
-                    GalleryAction(LucideR.drawable.lucide_ic_sliders_horizontal, stringResource(R.string.projects_settings_title), false) { settings = true }
+                    GalleryAction(R.drawable.ph_ic_plus, stringResource(R.string.projects_new_board), false) { sizing = true }
+                    GalleryAction(R.drawable.ph_ic_sliders_horizontal, stringResource(R.string.projects_settings_title), false) { settings = true }
                 }
                 Spacer(Modifier.height(Dimens.pad8))
                 Row(
@@ -456,8 +455,8 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
                             PopMenu(
                                 catalogMenu == c.id,
                                 listOf(
-                                    MenuEntry(stringResource(R.string.projects_rename)) { renamingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_pencil),
-                                    MenuEntry(stringResource(R.string.common_delete)) { deletingCatalog = c }.withIcon(LucideR.drawable.lucide_ic_trash_2),
+                                    MenuEntry(stringResource(R.string.projects_rename)) { renamingCatalog = c }.withIcon(R.drawable.ph_ic_pencil),
+                                    MenuEntry(stringResource(R.string.common_delete)) { deletingCatalog = c }.withIcon(R.drawable.ph_ic_trash_2),
                                 ),
                             ) { catalogMenu = null }
                         }
@@ -677,7 +676,7 @@ private fun ProjectCard(
                     Image(img, null, Modifier.fillMaxSize().padding(Dimens.pad4), contentScale = ContentScale.Fit)
                 } else {
                     Icon(
-                        androidx.compose.ui.res.painterResource(LucideR.drawable.lucide_ic_image),
+                        androidx.compose.ui.res.painterResource(R.drawable.ph_ic_image),
                         null,
                         tint = Soft.ink.copy(alpha = 0.25f),
                         modifier = Modifier.size(Dimens.iconLarge),
@@ -711,11 +710,11 @@ private fun ProjectCard(
         // One row of icons, as Procreate's gallery menu: the names are spoken and show on a long press; delete wears the coral.
         PopMenu(menu, { menu = false }) {
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.pad4)) {
-                IconTap(LucideR.drawable.lucide_ic_pencil, stringResource(R.string.projects_rename), onClick = { menu = false; onRename() })
-                IconTap(LucideR.drawable.lucide_ic_folder, stringResource(R.string.projects_move_title), onClick = { menu = false; onMove() })
-                IconTap(LucideR.drawable.lucide_ic_share_2, stringResource(R.string.projects_share), onClick = { menu = false; onShare() })
-                IconTap(LucideR.drawable.lucide_ic_copy, stringResource(R.string.projects_duplicate), onClick = { menu = false; onDuplicate() })
-                IconTap(LucideR.drawable.lucide_ic_trash_2, stringResource(R.string.common_delete), onClick = { menu = false; onDelete() }, tint = Palette.coral)
+                IconTap(R.drawable.ph_ic_pencil, stringResource(R.string.projects_rename), onClick = { menu = false; onRename() })
+                IconTap(R.drawable.ph_ic_folder, stringResource(R.string.projects_move_title), onClick = { menu = false; onMove() })
+                IconTap(R.drawable.ph_ic_share_2, stringResource(R.string.projects_share), onClick = { menu = false; onShare() })
+                IconTap(R.drawable.ph_ic_copy, stringResource(R.string.projects_duplicate), onClick = { menu = false; onDuplicate() })
+                IconTap(R.drawable.ph_ic_trash_2, stringResource(R.string.common_delete), onClick = { menu = false; onDelete() }, tint = Palette.coral)
             }
         }
     }

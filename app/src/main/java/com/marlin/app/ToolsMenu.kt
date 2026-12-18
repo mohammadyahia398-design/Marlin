@@ -25,7 +25,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.R as LucideR
 import kotlin.math.roundToInt
 
 /** The section left open, kept while the app is open. */
@@ -80,7 +79,7 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions,
         Section("إضافة", addEntries(editor, open, files), nameRes = R.string.tools_tab_add),
         Section("لوحة", zoom + viewEntries(editor, open), nameRes = R.string.tools_tab_canvas),
         Section("مشاركة", shareEntries(editor, open, files), nameRes = R.string.tools_tab_share),
-        Section("تفضيلات", listOf(MenuEntry("الإعدادات…") { open("settings") }.withIcon(LucideR.drawable.lucide_ic_settings_2).shownAs(R.string.prefs_open)), nameRes = R.string.tools_tab_prefs),
+        Section("تفضيلات", listOf(MenuEntry("الإعدادات…") { open("settings") }.withIcon(R.drawable.ph_ic_settings_2).shownAs(R.string.prefs_open)), nameRes = R.string.tools_tab_prefs),
     )
     return actions + onSelection + Section("رمز", symbolEntries(editor, open), nameRes = R.string.bars_symbol)
 }

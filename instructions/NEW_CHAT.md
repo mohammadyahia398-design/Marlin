@@ -10,7 +10,7 @@ https://github.com/mohammadyahia398-design/Marlin (main)
 
 المهمة: اعتماد واجهة ProCraft Pocket بكل عناصرها وربطها بمحرك Marlin
 المصدر: https://github.com/artcraft-android/procraft مجلد pocket/
-العنصر بلا ميزة يظهر معطّلًا؛ البلور وLucide تبقى
+العنصر بلا ميزة يظهر معطّلًا؛ البلور وPhosphor Light تبقى
 
 قاعدة الواجهة (أي تعديل يمس مظهرًا أو تخطيطًا أو لونًا أو أيقونة أو حركة أو نصًا ظاهرًا أو وصولًا):
 1) أعطني كلمة مفتاحية إنجليزية واحدة (2 إلى 4 كلمات) لأبحث بها عن صورة مرجعية في Pinterest أو أي موقع، وانتظر صوري؛ لا تعدّل قبلها
@@ -19,7 +19,7 @@ https://github.com/mohammadyahia398-design/Marlin (main)
 4) «موافق» = patch.zip مباشرة مع تحديث BUGS وSUGGESTIONS وSTATUS وHANDOFF وCOMPARISON وversionName
 5) «تم» = البناء أخضر، ثم أعطني كلمة الصور التالية
 
-القواعد: الرد بالعربية، المضمون فقط بلا كلام زائد، لا يتعدى 50 كلمة إلا إن طلبت (instructions/REPLY_STYLE.md)، caveman، خطوة واحدة في كل رسالة؛ «ابدأ» = ابدأ الدفعة التالية فقط؛ اسم الملف patch.zip فقط، لا commit ولا push؛ الألوان من Palette والمقاسات من Dimens والأيقونات Lucide؛ بلور (glass) بلا Material؛ المحرر LTR دائمًا؛ لا إنشاء أو تعديل ملفات دون موافقتي.
+القواعد: الرد بالعربية، المضمون فقط بلا كلام زائد، لا يتعدى 50 كلمة إلا إن طلبت (instructions/REPLY_STYLE.md)، caveman، خطوة واحدة في كل رسالة؛ «ابدأ» = ابدأ الدفعة التالية فقط؛ اسم الملف patch.zip فقط، لا commit ولا push؛ الألوان من Palette والمقاسات من Dimens والأيقونات Phosphor Light؛ بلور (glass) بلا Material؛ المحرر LTR دائمًا؛ لا إنشاء أو تعديل ملفات دون موافقتي.
 
 ابدأ بعرض: آخر PATCH، هل هي خضراء، التالية، وسؤالًا واحدًا إن لزم.
 ```
