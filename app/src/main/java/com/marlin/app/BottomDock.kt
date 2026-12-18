@@ -140,22 +140,22 @@ fun BottomDock(
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
         // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu).
         if (!compact) Row(
-            Modifier.fillMaxWidth().padding(start = Dimens.edgeTight, end = Dimens.edgeTight, bottom = Dimens.edgeTight),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             OnDark {
-                // The pen's and the knife's buttons join the capsule (never a second bar); it scrolls sideways if they do not fit.
+                // The pen's and the knife's buttons join the bar (never a second bar); it scrolls sideways if they do not fit.
                 val toolItems = dockToolItems(editor)
                 Row(
-                    Modifier.glass(CircleShape).horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.pad4),
+                    Modifier.fillMaxWidth().glass(RoundedCornerShape(0.dp)).horizontalScroll(rememberScrollState()).padding(start = Dimens.pad4, end = Dimens.touchBig),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (toolItems != null) DockToolButtons(toolItems)
                     // Roomy screens carry the color button in the top bar.
                     if (narrow) ColorDockButton(editor, open, glassed = false)
-                    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
-                    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
+                    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(36.dp))
+                    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(36.dp))
                     // A dot tells that a selection waits for its commands inside «القائمة».
                     val waiting = !menuOpen && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
                     if (editor.tool == Tool.Select) SelectBarToggle(editor, dock)
@@ -163,15 +163,13 @@ fun BottomDock(
                     Box {
                         IconTap(
                             LucideR.drawable.lucide_ic_grip, stringResource(R.string.dock_menu),
-                            onClick = { dock.menuTap(editor) }, active = menuOpen, modifier = Modifier.size(Dimens.touchBar),
+                            onClick = { dock.menuTap(editor) }, active = menuOpen, modifier = Modifier.size(36.dp),
                             state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
                         )
                         if (waiting) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))
                     }
                 }
             }
-            // Room for the screen's corner button.
-            Spacer(Modifier.size(Dimens.touchBig))
         }
     }
 }
