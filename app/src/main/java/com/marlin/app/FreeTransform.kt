@@ -22,7 +22,7 @@ private val FtColor = Palette.blue
 
 enum class FtHandle { TL, T, TR, R, BR, B, BL, L, Rot }
 
-/** A corner of the transform box (a held press there flips the uniform mode). */
+/** A corner of the transform box (a tap on the top right one flips the uniform mode). */
 val FtHandle.isCorner: Boolean get() = this == FtHandle.TL || this == FtHandle.TR || this == FtHandle.BR || this == FtHandle.BL
 
 /** What a drag anywhere on the canvas does to the selection. */
@@ -165,7 +165,7 @@ fun ftShape(s: Shape, r: FtResult): Shape {
 
 /**
  * The selection box in the Canva style: one thin line of one color; small white round handles with
- * a very light shadow at the corners, no rim; small white capsules on the sides; and a tiny white
+ * no shadow, no rim; small white capsules on the sides; and a tiny white
  * bracket with a rounded bend outside the bottom right corner to turn the shape.
  * The box is turned by [angle] degrees about the origin, as the shape was.
  */
@@ -176,22 +176,16 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
     val rotTop = editor.rotTop(rotatePx)
     val v = if (rotTop) -1f else 1f
     val thin = Dimens.pad4.toPx() * 0.75f / s
-    // A very light shadow: the white handles stay visible over a white artboard.
-    val shade = Palette.shade.copy(alpha = Palette.shade.alpha * 0.5f)
-    val lift = Dimens.pad4.toPx() / s
-    // The shadow falls straight down on the screen, whatever the box is turned to.
-    val drop = turnPoint(Offset(0f, lift), -angle)
-    val corner = Dimens.pad8.toPx() * 0.7f * touch / s
-    val longHalf = Dimens.pad8.toPx() * 0.7f * touch / s
-    val shortHalf = Dimens.pad4.toPx() * 0.7f * touch / s
+    // Small handles, no shadow.
+    val corner = Dimens.pad8.toPx() * 0.5f * touch / s
+    val longHalf = Dimens.pad8.toPx() * 0.5f * touch / s
+    val shortHalf = Dimens.pad4.toPx() * 0.5f * touch / s
     rotate(angle, Offset.Zero) {
         drawRect(FtColor, Offset(b.left, b.top), Size(b.width(), b.height()), style = Stroke(width = thin))
         for (h in FtHandle.entries) {
             val c = ftPoint(b, h, rotWorld, rotTop)
             when (h) {
                 FtHandle.TL, FtHandle.TR, FtHandle.BR, FtHandle.BL -> {
-                    drawCircle(shade, radius = corner + lift, center = c + drop)
-                    drawCircle(shade, radius = corner + lift * 0.5f, center = c)
                     drawCircle(Palette.white, radius = corner, center = c)
                 }
                 FtHandle.T, FtHandle.B, FtHandle.L, FtHandle.R -> {
@@ -200,28 +194,22 @@ fun DrawScope.drawFreeTransform(editor: Editor, s: Float, rotatePx: Float, touch
                     val t = (if (flat) shortHalf else longHalf) * 2f
                     val tl = Offset(c.x - w / 2f, c.y - t / 2f)
                     val round = CornerRadius(shortHalf, shortHalf)
-                    drawRoundRect(shade, tl + drop, Size(w, t), round)
                     drawRoundRect(Palette.white, tl, Size(w, t), round)
                 }
                 FtHandle.Rot -> {
-                    val rad = Dimens.pad4.toPx() * touch / s
-                    val leg = Dimens.pad8.toPx() * 0.75f * touch / s
+                    val rad = Dimens.pad4.toPx() * 0.7f * touch / s
+                    val leg = Dimens.pad8.toPx() * 0.5f * touch / s
                     val k = rad * 0.4477f
-                    fun bracket(shift: Offset): Path {
+                    fun bracket(): Path {
                         val p = Path()
-                        p.moveTo(c.x + shift.x, c.y - v * (leg + rad) + shift.y)
-                        p.lineTo(c.x + shift.x, c.y - v * rad + shift.y)
-                        p.cubicTo(
-                            c.x + shift.x, c.y - v * k + shift.y,
-                            c.x - k + shift.x, c.y + shift.y,
-                            c.x - rad + shift.x, c.y + shift.y,
-                        )
-                        p.lineTo(c.x - leg - rad + shift.x, c.y + shift.y)
+                        p.moveTo(c.x, c.y - v * (leg + rad))
+                        p.lineTo(c.x, c.y - v * rad)
+                        p.cubicTo(c.x, c.y - v * k, c.x - k, c.y, c.x - rad, c.y)
+                        p.lineTo(c.x - leg - rad, c.y)
                         return p
                     }
-                    val line = Dimens.pad4.toPx() * 1.25f * touch / s
-                    drawPath(bracket(drop), shade, style = Stroke(width = line + lift, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawPath(bracket(Offset.Zero), Palette.white, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    val line = Dimens.pad4.toPx() * 0.9f * touch / s
+                    drawPath(bracket(), Palette.white, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
         }

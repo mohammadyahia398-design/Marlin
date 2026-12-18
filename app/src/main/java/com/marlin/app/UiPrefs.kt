@@ -14,7 +14,7 @@ val QUICK_TOOLS = listOf("أشكال", "قلم", "بناء", "قياس", "لوح
 object UiPrefs {
     var railOn by mutableStateOf(true)
         private set
-    var slidersOn by mutableStateOf(true)
+    var slidersOn by mutableStateOf(false)
         private set
     var hiddenQuick by mutableStateOf<Set<String>>(emptySet())
         private set
@@ -68,7 +68,7 @@ object UiPrefs {
     var sliverLimit = SLIVER_LIMIT_DEFAULT
         private set
     /** New shapes are drawn as a border only (no fill), with this border width. */
-    var newOutline by mutableStateOf(false)
+    var newOutline by mutableStateOf(true)
         private set
     var newBorderWidth by mutableStateOf(STROKE_WIDTH)
         private set
@@ -81,7 +81,7 @@ object UiPrefs {
         app = ctx.applicationContext
         val p = ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
         railOn = p.getBoolean("rail", true)
-        slidersOn = p.getBoolean("sliders", true)
+        slidersOn = p.getBoolean("sliders", false)
         loupeOn = p.getBoolean("loupe", true)
         fullOn = p.getBoolean("fullScreen", false)
         hiddenQuick = (p.getString("hiddenGroups", "") ?: "").split("|").filter { it in QUICK_TOOLS }.toSet()
@@ -96,7 +96,7 @@ object UiPrefs {
         buildMark = BuildMark.entries.firstOrNull { it.name == p.getString("buildMark", "") } ?: BuildMark.Shade
         buildMarkColor = if (p.contains("buildMarkColor")) p.getLong("buildMarkColor", 0L) else null
         NewShapeColor.value = p.getLong("shapeColor", SHAPE_COLOR_INITIAL)
-        newOutline = p.getBoolean("newOutline", false)
+        newOutline = p.getBoolean("newOutline", true)
         newBorderWidth = p.getFloat("newBorderWidth", STROKE_WIDTH).coerceIn(0.5f, 200f)
         gridKind = GridKind.entries.firstOrNull { it.name == p.getString("gridKind", "") } ?: GridKind.Square
         gridAngle = p.getFloat("gridAngle", 0f)

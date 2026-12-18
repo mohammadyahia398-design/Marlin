@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -59,7 +60,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
     fun brush(label: String, nameRes: Int, mode: BrushMode) = RailTool(Tool.Pencil, label, nameRes, { editor.brush.mode == mode }) { editor.useBrush(mode) }
     OnDark {
         Row(
-            modifier.padding(start = Dimens.pad8),
+            modifier,
             horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
             verticalAlignment = Alignment.Top,
         ) {
@@ -74,7 +75,7 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 // Gives up height first, so the color circles under it stay on screen.
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(50))
+                .glassSurface(RoundedCornerShape(0.dp))
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = Dimens.pad4),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,19 +100,13 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     MenuEntry("مستطيل") { open("rect") }.shownAs(R.string.shape_rect),
                     MenuEntry("قطع ناقص") { open("ellipse") }.shownAs(R.string.shape_ellipse),
                     MenuEntry("قوس / قطاع") { open("arc") }.shownAs(R.string.shape_arc),
-                    MenuEntry("حلزون") { open("spiral") }.shownAs(R.string.shape_spiral),
                     MenuEntry("مضلع") { open("polygon") }.shownAs(R.string.shape_polygon),
                     MenuEntry("نجمة") { open("star") }.shownAs(R.string.shape_star),
-                    MenuEntry("ترس") { open("gear") }.shownAs(R.string.shape_gear),
-                    MenuEntry("هلال") { open("crescent") }.shownAs(R.string.shape_crescent),
-                    MenuEntry("سكويركل") { open("squircle") }.shownAs(R.string.shape_squircle),
-                    MenuEntry("وردة") { open("flower") }.shownAs(R.string.shape_flower),
                     MenuEntry("سهم") { open("arrow") }.shownAs(R.string.shape_arrow),
-                    MenuEntry("صليب") { open("plus") }.shownAs(R.string.shape_plus),
                 ),
                 sections = listOf(
                     "أساسية" to listOf("دائرة", "مربع", "خط", "مستطيل", "قطع ناقص", "نص"),
-                    "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "حلزون", "ترس", "هلال", "سكويركل", "وردة", "سهم", "صليب"),
+                    "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "سهم"),
                     "تعديل" to listOf("زوايا", "مربعات"),
                 ),
                 sectionNames = mapOf("أساسية" to R.string.rail_sec_basic, "متقدمة" to R.string.rail_sec_advanced, "تعديل" to R.string.rail_sec_edit),
@@ -129,24 +124,16 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     brush("ممحاة", R.string.rail_tool_eraser, BrushMode.Eraser),
                     brush("ممحاة المسار", R.string.rail_tool_path_eraser, BrushMode.PathEraser),
                     brush("فرشاة الكتلة", R.string.rail_tool_blob, BrushMode.Blob),
-                    brush("تقشير", R.string.rail_tool_scallop, BrushMode.Scallop),
-                    brush("تبلور", R.string.rail_tool_crystallize, BrushMode.Crystallize),
-                    brush("تجعيد", R.string.rail_tool_wrinkle, BrushMode.Wrinkle),
-                    brush("دفع", R.string.rail_tool_push, BrushMode.Warp),
-                    brush("دوّامة", R.string.rail_tool_twirl, BrushMode.Twirl),
-                    brush("تقعير", R.string.rail_tool_pucker, BrushMode.Pucker),
-                    brush("انتفاخ", R.string.rail_tool_bloat, BrushMode.Bloat),
                 ),
                 sections = listOf(
                     "قص" to listOf("سكين", "مقص"),
                     "مسارات" to listOf("قلم", "انحناء"),
                     "رسم حر" to listOf("قلم حر", "فرشاة الكتلة"),
                     "مسح" to listOf("ممحاة", "ممحاة المسار"),
-                    "تشويه" to listOf("تقشير", "تبلور", "تجعيد", "دفع", "دوّامة", "تقعير", "انتفاخ"),
                 ),
                 sectionNames = mapOf(
                     "مسارات" to R.string.rail_sec_paths, "رسم حر" to R.string.rail_sec_free, "قص" to R.string.common_cut,
-                    "مسح" to R.string.rail_sec_erase, "تشويه" to R.string.rail_sec_distort,
+                    "مسح" to R.string.rail_sec_erase,
                 ),
                 shown = "قلم" !in UiPrefs.hiddenQuick,
                 library = true,
@@ -248,7 +235,7 @@ private fun RailButton(
 }
 
 /** The frosted white disc of the chosen button; its icon is drawn in ink. */
-private fun Modifier.frosted(on: Boolean): Modifier = if (on) background(Palette.frost, CircleShape) else this
+private fun Modifier.frosted(on: Boolean): Modifier = if (on) background(Palette.frost, RectangleShape) else this
 
 /** Keeps its content composed, but when not [shown] it takes no room and is neither drawn nor touchable. */
 private fun Modifier.railKept(shown: Boolean): Modifier = layout { measurable, constraints ->

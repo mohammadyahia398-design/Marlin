@@ -52,25 +52,11 @@ fun SelectionShortcuts(editor: Editor, left: Int = 0, top: Int = 0, bottom: Int 
         }.glass(RoundedCornerShape(Dimens.radius), tint = Palette.glassSurfaceDeep),
     ) {
         OnDark {
-            var more by remember { mutableStateOf(false) }
-            val many = editor.selectedIds.size >= 2
-            val rest = listOf(
-                MenuEntry("قلب عمودي") { editor.flipSelected(false) }.shownAs(R.string.ctx_flip_v),
-                MenuEntry("تدوير -90°") { editor.rotateSelected(-90f) }.withIcon(LucideR.drawable.lucide_ic_rotate_ccw_square).shownAs(R.string.ctx_rotate_m90),
-                MenuEntry("للأمام") { editor.bringToFront() }.shownAs(R.string.ctx_to_front),
-                MenuEntry("للخلف") { editor.sendToBack() }.shownAs(R.string.ctx_to_back),
-                MenuEntry("تجميع", many) { editor.groupSelected() }.shownAs(R.string.ctx_group),
-                MenuEntry("فك التجميع", many) { editor.ungroupSelected() }.shownAs(R.string.ctx_ungroup),
-            )
             Row {
                 Shortcut("تكرار", R.string.menu_duplicate, LucideR.drawable.lucide_ic_copy) { editor.duplicateSelected() }
                 Shortcut("حذف", R.string.common_delete, tint = Soft.danger) { editor.deleteSelected() }
+                Shortcut("للأمام", R.string.ctx_to_front) { editor.bringToFront() }
                 Shortcut("قلب أفقي", R.string.ctx_flip_h) { editor.flipSelected(true) }
-                Shortcut("تدوير +90°", R.string.ctx_rotate_p90, LucideR.drawable.lucide_ic_rotate_cw_square) { editor.rotateSelected(90f) }
-                Box {
-                    IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { more = true })
-                    PopMenu(more, rest) { more = false }
-                }
             }
         }
     }

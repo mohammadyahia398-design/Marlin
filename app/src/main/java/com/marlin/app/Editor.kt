@@ -7229,12 +7229,23 @@ class Editor {
 
     private fun addGenerated(path: APath) {
         remember()
-        val s = customShape(nextId++, path, PaintStyle.Fill, SHAPE_COLOR)
+        val s = withNewLook(customShape(nextId++, path, PaintStyle.Fill, SHAPE_COLOR))
         shapes = shapes + s
         selectedIds = listOf(s.id)
         multiSelect = false
         tool = Tool.Select
     }
+
+    /** «إطار فقط» (the default): a new shape is a border with no fill; it can be filled later. */
+    private fun withNewLook(made: Shape): Shape =
+        if (UiPrefs.newOutline && made.kind != ShapeKind.Line) {
+            made.copy(
+                style = PaintStyle.Center,
+                appearance = Appearance(emptyList(), listOf(BorderLayer(made.color, UiPrefs.newBorderWidth, PaintStyle.Center))),
+            )
+        } else {
+            made
+        }
 
     fun addPolygon(n: Int, r: Float, cx: Float, cy: Float) {
         if (n < 3 || n > 60 || r < 1f) {
@@ -7264,7 +7275,7 @@ class Editor {
         } else {
             base
         }
-        addShape(rounded)
+        addShape(withNewLook(rounded))
     }
 
     fun addEllipse(rx: Float, ry: Float, cx: Float, cy: Float) {
@@ -7668,14 +7679,7 @@ class Editor {
             remember()
             val made = d.copy(id = nextId++)
             // «إطار فقط»: a new circle or square is a border with no fill, in the new-shape color.
-            val s = if (UiPrefs.newOutline && made.kind != ShapeKind.Line) {
-                made.copy(
-                    style = PaintStyle.Center,
-                    appearance = Appearance(emptyList(), listOf(BorderLayer(made.color, UiPrefs.newBorderWidth, PaintStyle.Center))),
-                )
-            } else {
-                made
-            }
+            val s = withNewLook(made)
             shapes = shapes + s
             selectedIds = listOf(s.id)
             if (s.kind == ShapeKind.Line) closeLoop(s)

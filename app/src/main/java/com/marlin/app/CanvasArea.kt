@@ -313,9 +313,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                         val wait = viewConfiguration.longPressTimeoutMillis - (lastMs - down.uptimeMillis)
                         val holdable = editor.tool == Tool.Select && !held && !dragged && !multi &&
                             (mode == Gesture.Pan || mode == Gesture.Move || mode == Gesture.Marquee)
-                        // A held corner of the transform box flips the uniform mode (ratio kept) on or off.
-                        val ratioHold = mode == Gesture.FreeXform && ftHit?.isCorner == true
-                        val first = if ((mode == Gesture.CornerHandle || ratioHold) && !dragged && !cornerLong) {
+                        val first = if (mode == Gesture.CornerHandle && !dragged && !cornerLong) {
                             withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
                         } else if (holdable) {
                             withTimeoutOrNull(wait.coerceAtLeast(1L)) { awaitPointerEvent() }
@@ -335,10 +333,6 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                     // Held still on the canvas: the eyedropper, and the touch ends there.
                                     editor.holdEyedrop(startWorld, hitTolerance)
                                 }
-                            } else if (ratioHold) {
-                                cornerLong = true
-                                editor.toggleTransformRatio()
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             } else {
                                 cornerLong = true
                                 editor.cycleKindAt(corner)
@@ -430,7 +424,13 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                             editor.pick.marquee?.let { (a, b) -> editor.marqueeSelect(a, b) }
                         } else if (!dragged) {
                             val id = hitId
-                            if (mode == Gesture.PSegment) {
+                            if (mode == Gesture.FreeXform) {
+                                // A tap on the top right corner of the transform box flips the uniform mode (ratio kept) on or off.
+                                if (ftHit == FtHandle.TR) {
+                                    editor.toggleTransformRatio()
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                            } else if (mode == Gesture.PSegment) {
                                 segHit?.let { editor.addPointAt(it) }
                             } else if (mode == Gesture.PAnchor || mode == Gesture.PHandle) {
                                 // The anchor was already selected on press.
