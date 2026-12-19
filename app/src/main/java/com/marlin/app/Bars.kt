@@ -51,6 +51,9 @@ class MenuEntry(val label: String, val enabled: Boolean = true, val onClick: () 
     /** A title inside a menu (as the current board), not a command: no row, no click, read as a heading. */
     var header: Boolean = false
 
+    /** False for a command another menu already offers to the command search, so the search does not list it twice. */
+    var searchable: Boolean = true
+
     /** Shows the string [id] (with [a]) as this command's name instead of the key. */
     fun shownAs(id: Int, vararg a: Any): MenuEntry {
         res = id
@@ -229,19 +232,33 @@ fun symbolEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> = lis
         MenuEntry("رسم بياني") { open("chart") }.withIcon(R.drawable.ph_ic_chart_column).shownAs(R.string.chart_title),
     )
 
-/** The Actions tab «إضافة»: what comes into the project (images, PDF, SVG, brushes) and the image trace; the reference picture's own commands moved to `ReferenceWindow`. */
+/**
+ * The Actions tab «إضافة», in three groups: what comes into the project (image, PDF, SVG, brushes, the image trace), the text and the shapes, and the clipboard.
+ * The reference picture's own commands are in `ReferenceWindow`; the shape and text dialogs are the ones the «+» button opens.
+ */
 fun addEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
-    val add = mutableListOf(
+    val hasSel = editor.selectedIds.isNotEmpty()
+    fun title(label: String, id: Int) = MenuEntry(label, false) {}.asHeader().shownAs(id)
+    val list = mutableListOf(
+        title("إدراج", R.string.add_grp_insert),
         MenuEntry("إضافة صورة وتحويلها", onClick = actions.onPlaceImage).withIcon(R.drawable.ph_ic_image).shownAs(R.string.file_place_image),
         MenuEntry("PDF إلى أشكال (تتبع)", onClick = actions.onPdfShapes).withIcon(R.drawable.ph_ic_file_input).shownAs(R.string.file_pdf_trace),
         MenuEntry("استيراد SVG", onClick = actions.onSvg).shownAs(R.string.file_import_svg),
         MenuEntry("استيراد SVG من رابط") { open("svgUrl") }.withIcon(R.drawable.ph_ic_link).shownAs(R.string.file_import_svg_url),
-        MenuEntry("فرشاة من ملف (SVG، بروكريت، PNG)", editor.selectedIds.isNotEmpty(), actions.onBrushSvg).withIcon(R.drawable.ph_ic_brush).shownAs(R.string.file_import_brush),
+        MenuEntry("فرشاة من ملف (SVG، بروكريت، PNG)", hasSel, actions.onBrushSvg).withIcon(R.drawable.ph_ic_brush).shownAs(R.string.file_import_brush),
     )
     if (actions.hasImage) {
-        add.add(MenuEntry("تتبع الصورة (Image Trace)") { open("trace") }.shownAs(R.string.file_image_trace))
+        list.add(MenuEntry("تتبع الصورة (Image Trace)") { open("trace") }.shownAs(R.string.file_image_trace))
     }
-    return add
+    list.add(title("نص وأشكال", R.string.add_grp_shapes))
+    list.add(addTextEntry(open))
+    list.addAll(addShapeOnlyEntries(open))
+    list.add(title("الحافظة", R.string.add_grp_clip))
+    list.add(MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(R.drawable.ph_ic_scissors).shownAs(R.string.common_cut).also { it.searchable = false; if (!hasSel) it.why = R.string.tools_need_one })
+    list.add(MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(R.drawable.ph_ic_copy).shownAs(R.string.common_copy).also { it.searchable = false; if (!hasSel) it.why = R.string.tools_need_one })
+    list.add(MenuEntry("لصق", editor.canPaste) { editor.pasteClip() }.withIcon(R.drawable.ph_ic_clipboard_paste).shownAs(R.string.common_paste).also { it.searchable = false })
+    list.add(MenuEntry("لصق في المكان", editor.canPaste) { editor.pasteInPlace() }.withIcon(R.drawable.ph_ic_copy_check).shownAs(R.string.common_paste_in_place).also { it.searchable = false })
+    return list
 }
 
 /** The Actions tab «مشاركة»: leave the editor, save, open, export, share, preview. */

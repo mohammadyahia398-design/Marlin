@@ -521,6 +521,9 @@
     <string name="adjust_blur">تمويه غاوسي\nغير متاح بعد</string>
     <string name="adjust_halftone">نصف تونية\nغير متاح بعد</string>
     <string name="tools_title">إجراءات</string>
+    <string name="add_grp_insert">إدراج</string>
+    <string name="add_grp_shapes">نص وأشكال</string>
+    <string name="add_grp_clip">الحافظة</string>
     <string name="tools_tab_add">إضافة</string>
     <string name="tools_tab_canvas">لوحة</string>
     <string name="tools_tab_share">مشاركة</string>

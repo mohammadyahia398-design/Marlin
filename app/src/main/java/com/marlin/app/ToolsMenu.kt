@@ -96,7 +96,7 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
     // The command search finds the four tabs and the symbols while this menu is closed (the selection groups are found in their own bar).
     for (s in all) {
         val name = s.nameRes ?: continue
-        if (s.title in searchedTabs) key(s.title) { Searchable(stringResource(name), s.entries) }
+        if (s.title in searchedTabs) key(s.title) { Searchable(stringResource(name), s.entries.filter { !it.header && it.searchable }) }
     }
     PopMenu(shown, onClose) {
         PopHeader(stringResource(R.string.tools_title))

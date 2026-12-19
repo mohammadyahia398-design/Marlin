@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** What the «+» buttons can put on the canvas: the same dialogs the tool rail opens. */
-fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
+/** The shapes the «+» buttons can put on the canvas: the same dialogs the tool rail opens. */
+fun addShapeOnlyEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
     MenuEntry("مستطيل") { open("rect") }.shownAs(R.string.shape_rect),
     MenuEntry("قطع ناقص") { open("ellipse") }.shownAs(R.string.shape_ellipse),
     MenuEntry("مضلع") { open("polygon") }.shownAs(R.string.shape_polygon),
@@ -26,8 +26,12 @@ fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
     MenuEntry("وردة") { open("flower") }.shownAs(R.string.shape_flower),
     MenuEntry("سهم") { open("arrow") }.shownAs(R.string.shape_arrow),
     MenuEntry("صليب") { open("plus") }.shownAs(R.string.shape_plus),
-    MenuEntry("نص") { open("text") }.shownAs(R.string.text_title),
 )
+
+/** The text, then the shapes: what the «+» buttons put on the canvas. */
+fun addTextEntry(open: (String) -> Unit): MenuEntry = MenuEntry("نص") { open("text") }.shownAs(R.string.text_title)
+
+fun addShapeEntries(open: (String) -> Unit): List<MenuEntry> = addShapeOnlyEntries(open) + addTextEntry(open)
 
 /** The round floating «+» above the tool columns. */
 @Composable
