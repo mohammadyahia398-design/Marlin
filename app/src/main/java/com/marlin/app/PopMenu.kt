@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
@@ -147,7 +148,7 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
     }
     val why = entry.why?.let { LocalContext.current.getString(it) }
     val tint = Palette.white.copy(alpha = if (entry.enabled) 1f else 0.5f)
-    val shape = RoundedCornerShape(Dimens.radius)
+    val shape = RoundedCornerShape(Dimens.radiusInner)
     Row(
         Modifier
             .width(Dimens.menuWidth)
@@ -162,9 +163,9 @@ fun PopRow(entry: MenuEntry, onClose: () -> Unit) {
                 if (entry.toggle) toggleableState = ToggleableState(active) else if (active) selected = true
                 if (!entry.enabled && why != null) stateDescription = why
             }
-            .padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
+            .padding(horizontal = Dimens.pad12, vertical = Dimens.pad8),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.pad12),
     ) {
         val icon = iconOf(entry.label) ?: entry.icon
         if (icon != null) {
@@ -184,10 +185,11 @@ fun PopHeader(text: String) {
         text,
         color = Palette.white.copy(alpha = 0.7f),
         fontSize = Dimens.textRead,
+        fontWeight = FontWeight.Medium,
         maxLines = 1,
         modifier = Modifier
             .width(Dimens.menuWidth)
-            .padding(start = Dimens.pad8, end = Dimens.pad8, top = Dimens.pad8, bottom = Dimens.pad4)
+            .padding(start = Dimens.pad12, end = Dimens.pad12, top = Dimens.pad12, bottom = Dimens.pad4)
             .semantics { heading() },
     )
 }
@@ -199,6 +201,6 @@ fun PopNote(text: String) {
         text,
         color = Palette.white.copy(alpha = 0.6f),
         fontSize = Dimens.textRead,
-        modifier = Modifier.width(Dimens.menuWidth).padding(horizontal = Dimens.pad8, vertical = Dimens.pad4),
+        modifier = Modifier.width(Dimens.menuWidth).padding(horizontal = Dimens.pad12, vertical = Dimens.pad4),
     )
 }

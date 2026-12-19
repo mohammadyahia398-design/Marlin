@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 // S-30: our own Text, Icon and the two locals they read, same signatures and defaults as the Material ones they replace.
@@ -46,7 +47,8 @@ val LocalContentColor = compositionLocalOf { Color.Black }
 val LocalTextStyle = compositionLocalOf(structuralEqualityPolicy()) { TextStyle.Default }
 
 /** What MaterialTheme used to provide as the base text style (bodyLarge), kept so text looks the same. */
-val AppBaseTextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp)
+/** No letter spacing (it breaks the joined Arabic letters); the line height follows each text size. */
+val AppBaseTextStyle = TextStyle(fontSize = 16.sp, lineHeight = 1.45.em)
 
 @Composable
 fun Text(

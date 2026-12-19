@@ -82,7 +82,7 @@ object Dimens {
     /** A menu in library form (a column of category icons beside the commands) is a little wider. */
     val popupLibrary: Dp = 300.dp
     val popupMaxHeight: Dp = 520.dp
-    val menuWidth: Dp = 220.dp
+    val menuWidth: Dp = 240.dp
     val elevation: Dp = 8.dp
     val fieldTall: Dp = 56.dp
 
@@ -163,6 +163,10 @@ object Dimens {
     val pad4: Dp = 4.dp
     val pad8: Dp = 8.dp
     val pad16: Dp = 16.dp
+    /** The step between 8 and 16: the side padding of a menu row and the gap between its icon and name. */
+    val pad12: Dp = 12.dp
+    /** The corner of a row inside a container with [pad8] padding: the container radius less that padding, so the corners run parallel. */
+    val radiusInner: Dp = 8.dp
 
     /** The text scale: values, small text, body, titles and headings. */
     val textValue: TextUnit = 12.sp
