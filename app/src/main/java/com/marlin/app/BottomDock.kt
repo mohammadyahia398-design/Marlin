@@ -137,7 +137,7 @@ fun BottomDock(
         Column(Modifier.dockKept(guidesOpen)) { GuidesBar(editor, dock, open) }
         Column(Modifier.dockKept(shapeEditOpen)) { ShapeEditBar(editor) }
         // Compact: the round buttons live in the top bar (see [DockControls]), so this row takes no height.
-        // Roomy: one glass capsule (color, undo, redo, the layers button on a narrow screen, the menu).
+        // Roomy: one glass capsule (color, the layers button on a narrow screen, the menu).
         if (!compact) Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -153,8 +153,6 @@ fun BottomDock(
                     if (toolItems != null) DockToolButtons(toolItems)
                     // Roomy screens carry the color button in the top bar.
                     if (narrow) ColorDockButton(editor, open, glassed = false)
-                    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(36.dp))
-                    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(36.dp))
                     // A dot tells that a selection waits for its commands inside «القائمة».
                     val waiting = !menuOpen && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
                     if (editor.tool == Tool.Select) SelectBarToggle(editor, dock)
@@ -173,12 +171,10 @@ fun BottomDock(
     }
 }
 
-/** Compact screens: undo, redo, color, menu as one group inside the top bar's glass capsule. */
+/** Compact screens: color and menu as one group inside the top bar's glass capsule. */
 @Composable
 fun RowScope.DockControls(editor: Editor, open: (String) -> Unit, dock: DockState) {
     val waiting = !dock.menu && editor.tool == Tool.Select && editor.selectedShapes.isNotEmpty()
-    IconTap(iconOf("تراجع"), stringResource(R.string.topbar_undo), onClick = { editor.undo() }, enabled = editor.canUndo, modifier = Modifier.size(Dimens.touchBar))
-    IconTap(iconOf("إعادة"), stringResource(R.string.topbar_redo), onClick = { editor.redo() }, enabled = editor.canRedo, modifier = Modifier.size(Dimens.touchBar))
     ColorDockButton(editor, open, glassed = false)
     if (editor.tool == Tool.Select) SelectBarToggle(editor, dock)
     TransformBarToggle(editor, dock)

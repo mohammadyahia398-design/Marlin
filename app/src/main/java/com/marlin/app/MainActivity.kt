@@ -40,6 +40,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -406,7 +407,6 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         UiPrefs.keepBoardLook(context, editor.boardCorner, editor.boardCut, editor.gridColor)
     }
     LaunchedEffect(UiPrefs.railOn) { if (!UiPrefs.railOn) railW = 0 }
-    LaunchedEffect(UiPrefs.slidersOn) { if (!UiPrefs.slidersOn) slidersW = 0 }
     var viewBar by remember { mutableStateOf(false) }
     var viewBarH by remember { mutableStateOf(0) }
     var refWin by remember { mutableStateOf(false) }
@@ -444,7 +444,14 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 val barAlpha by animateFloatAsState(if (hidden) 0f else if (editor.dragging) Dimens.barDim else 1f, tween(Dimens.dimMs), label = "barDim")
                 val barsOn = !hidden || barAlpha > 0.01f
                 if (UiPrefs.railOn && barsOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
-                if (UiPrefs.slidersOn && barsOn) SideSliders(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(start = with(LocalDensity.current) { railW.toDp() } + Dimens.pad4, top = topGap, bottom = bottomGap), onWidth = { slidersW = it })
+                // The side column next to the tool column: the sliders (when on), then undo and redo.
+                if (barsOn) Column(
+                    Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(start = with(LocalDensity.current) { railW.toDp() } + Dimens.pad4, top = topGap, bottom = bottomGap).onSizeChanged { slidersW = it.width },
+                    verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                ) {
+                    if (UiPrefs.slidersOn) SideSliders(editor)
+                    SideHistory(editor)
+                } else SideEffect { slidersW = 0 }
                 val files = FileActions(
                     hasImage = reference.image != null,
                     onSave = { saveLauncher.launch("Marlin-project.json") },

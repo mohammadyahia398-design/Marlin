@@ -35,9 +35,9 @@ import androidx.compose.ui.unit.dp
 private class BarTool(val icon: Int?, val name: Int, val active: Boolean, val enabled: Boolean, val pick: () -> Unit)
 
 /**
- * Three glass capsules over the canvas: back, the wrench and the editing tools (select shows here only while the tool column is off); the project name and «…»;
- * the builder, the drawing tools, the layers panel and the color. Narrow screens keep layers and color in the
- * dock, and the tools that do not fit stay in the tool column.
+ * Two glass capsules over the canvas, as in Procreate: on the start, back, the project name, the wrench, the adjustments, select (only while the tool column
+ * is off), transform and «…»; on the end, the builder, the pen, the free pencil, the eraser, the layers panel and the color. The points tool lives in the tool
+ * column. Narrow screens keep layers and color in the dock, and the tools that do not fit stay in the tool column.
  */
 @Composable
 fun TopBar(
@@ -84,7 +84,6 @@ fun TopBar(
             }
             val select = BarTool(iconOf("تحديد"), R.string.rail_tool_select, editor.tool == Tool.Select, true) { editor.selectTool(Tool.Select) }
             val pen = BarTool(iconOf("قلم"), R.string.rail_tool_pen, editor.tool == Tool.Pen && !editor.curvature, true) { editor.usePen(false) }
-            val points = BarTool(iconOf("نقاط"), R.string.rail_tool_points, editor.tool == Tool.Point, true) { editor.selectTool(Tool.Point) }
             val eraser = BarTool(iconOf("ممحاة"), R.string.rail_tool_eraser, editor.tool == Tool.Pencil && editor.brush.mode == BrushMode.Eraser, true) {
                 editor.useBrush(BrushMode.Eraser)
             }
@@ -93,7 +92,7 @@ fun TopBar(
             }
             val transform = BarTool(R.drawable.ph_ic_scaling, R.string.transform_title, false, hasSel) { open("transform") }
             val room = ((maxWidth - fixed) / Dimens.touchBar).toInt().coerceAtLeast(1)
-            val kept = listOfNotNull(builder, select.takeUnless { UiPrefs.railOn }, pen, points, eraser, pencil, transform)
+            val kept = listOfNotNull(builder, select.takeUnless { UiPrefs.railOn }, pen, eraser, pencil, transform)
                 .take(room).toSet()
             @Composable
             fun Tools(vararg list: BarTool) = list.filter { it in kept }.forEach {
@@ -106,18 +105,6 @@ fun TopBar(
             ) {
                 Capsule {
                     IconTap(R.drawable.ph_ic_chevron_left, stringResource(R.string.topbar_back), onClick = onBack, modifier = barTap)
-                    Box {
-                        IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true }, modifier = barTap)
-                        ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
-                    }
-                    Box {
-                        IconTap(R.drawable.ph_ic_wand_sparkles, stringResource(R.string.adjust_title), onClick = { adjustOpen = true }, modifier = barTap)
-                        AdjustMenu(adjustOpen, editor, open) { adjustOpen = false }
-                    }
-                    Tools(select, points, transform)
-                }
-                Box(Modifier.weight(1f))
-                Capsule {
                     if (named) {
                         // The name is plain text before «…» (a tap renames it), cut with «…» when long.
                         val nameLabel = stringResource(R.string.topbar_project_name, projectName)
@@ -137,6 +124,15 @@ fun TopBar(
                             )
                         }
                     }
+                    Box {
+                        IconTap(R.drawable.ic_marlin_wrench, stringResource(R.string.topbar_tools), onClick = { toolsOpen = true }, modifier = barTap)
+                        ToolsMenu(toolsOpen, editor, open, files) { toolsOpen = false }
+                    }
+                    Box {
+                        IconTap(R.drawable.ph_ic_wand_sparkles, stringResource(R.string.adjust_title), onClick = { adjustOpen = true }, modifier = barTap)
+                        AdjustMenu(adjustOpen, editor, open) { adjustOpen = false }
+                    }
+                    Tools(select, transform)
                     Box {
                         IconTap(R.drawable.ic_marlin_more, stringResource(R.string.topbar_more), onClick = { moreOpen = true }, modifier = barTap)
                         PopMenu(
