@@ -134,3 +134,31 @@ Do not stop at a visual mockup. Complete the actual migration after auditing the
 - Blend: أمر على شكلين محدَّدين (`Editor.canBlend` ثم `BlendDialog`)، لا أداة.
 - الممحاة الحالية: ممحاة حرة (`BrushMode.Eraser`)؛ المطلوب: البنّاء بوضع «حذف» (`BuildMode.Delete`).
 - الشفافية والسمدج الراستري: لا يوجدان في Marlin ولا يُضافان.
+
+## 4) نتيجة الترحيل (PATCH 0.344)
+
+الخريطة (الشريط العلوي):
+
+| Procreate | في Marlin | الملف والدالة |
+|---|---|---|
+| GALLERY | زر الرجوع | `TopBar.kt` ← `onBack` |
+| ACTIONS | المفتاح الإنجليزي | `ToolsMenu.kt` |
+| ADJUSTMENTS | العصا | `AdjustMenu.kt`: Pathfinder (`editor.combine`) وتمازج وإعادة التلوين والتأثيرات |
+| SELECTION | تحديد (يظهر دائمًا) | `editor.selectTool(Tool.Select)` |
+| TRANSFORM | تحويل | `open("transform")` |
+| BRUSH | قلم / انحناء / قلم حر | `editor.usePen(false/true)`, `editor.useBrush(BrushMode.Pencil)` |
+| SMUDGE | تمازج (Blend) | `open("blend")` ← `BlendDialog` (شكلان محددان) |
+| ERASER | البنّاء بوضع الحذف | `editor.useBuilder()` ثم `BuildMode.Delete`؛ قائمته: خيارات البنّاء، ممحاة حرة، ممحاة المسار |
+| LAYERS | الطبقات | `open("layers")` |
+| COLOR | اللون | `ColorDockButton` |
+
+الملفات المعدّلة: `app/src/main/java/com/marlin/app/TopBar.kt`، `app/src/main/java/com/marlin/app/AdjustMenu.kt`، `app/build.gradle.kts`، `docs/STATUS.md`، `docs/HANDOFF.md`. لا ملف نُقل أو حُذف.
+
+المحفوظ: كل الأدوات في عمود الأدوات (`ToolRail.kt`)، وقوائم التحديد (`SelectionMenus.kt`) كما هي.
+
+الناقص أو غير المطابق:
+- لا سمدج راستري ولا منزلق شفافية في Marlin؛ لم يُختلقا.
+- «تمازج» أمر لا أداة: معطّل ما لم يُحدَّد شكلان.
+- القطارة ما زالت في عمود الأدوات؛ نقلها للعمود الجانبي لاحقًا.
+
+نتيجة البناء: لم يُبنَ هنا (لا Gradle في هذه البيئة)؛ البناء الأخضر يؤكده المستخدم بعد الرفع.

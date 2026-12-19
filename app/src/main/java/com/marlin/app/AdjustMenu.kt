@@ -8,13 +8,24 @@ import androidx.compose.ui.res.stringResource
 
 /** A command that needs a selection: off, with the reason, while nothing is selected. */
 private fun MenuEntry.needsSelection(has: Boolean): MenuEntry = also { if (!has) it.why = R.string.tools_need_one }
+private fun MenuEntry.needsTwo(has: Boolean): MenuEntry = also { if (!has) it.why = R.string.tools_need_two }
 
 /** The three groups of «تعديلات» as Procreate orders them: color, distortion, glow and effects. */
 private fun adjustGroups(editor: Editor, open: (String) -> Unit): List<List<MenuEntry>> {
     val has = editor.selectedIds.isNotEmpty()
+    val two = editor.selectedIds.size >= 2
     return listOf(
         listOf(
             MenuEntry("إعادة تلوين", editor.shapes.isNotEmpty()) { open("recolor") }.shownAs(R.string.bars_recolor),
+        ),
+        listOf(
+            MenuEntry("دمج", two) { editor.combine(BoolOp.Union) }.withIcon(R.drawable.ph_ic_squares_unite).shownAs(R.string.menu_union).needsTwo(two),
+            MenuEntry("طرح", two) { editor.combine(BoolOp.Difference) }.withIcon(R.drawable.ph_ic_squares_subtract).shownAs(R.string.selm_subtract).needsTwo(two),
+            MenuEntry("طرح الخلف", two) { editor.combine(BoolOp.MinusBack) }.withIcon(R.drawable.ph_ic_square_minus).shownAs(R.string.selm_minus_back).needsTwo(two),
+            MenuEntry("تقاطع", two) { editor.combine(BoolOp.Intersect) }.withIcon(R.drawable.ph_ic_squares_intersect).shownAs(R.string.selm_intersect).needsTwo(two),
+            MenuEntry("استبعاد", two) { editor.combine(BoolOp.Xor) }.withIcon(R.drawable.ph_ic_squares_exclude).shownAs(R.string.selm_exclude).needsTwo(two),
+            MenuEntry("تقسيم", two) { editor.combine(BoolOp.Split) }.withIcon(R.drawable.ph_ic_split).shownAs(R.string.selm_split).needsTwo(two),
+            MenuEntry("تمازج (Blend)", editor.canBlend) { open("blend") }.withIcon(R.drawable.ph_ic_blend).shownAs(R.string.selm_blend).needsTwo(editor.canBlend),
         ),
         listOf(
             MenuEntry("تقعير وانتفاخ", has) { open("pucker") }.withIcon(R.drawable.ph_ic_circle_dot).shownAs(R.string.selm_pucker).needsSelection(has),
@@ -31,7 +42,7 @@ private fun adjustGroups(editor: Editor, open: (String) -> Unit): List<List<Menu
     )
 }
 
-/** The wand: «تعديلات», the commands that change how a drawing looks, in three groups. */
+/** The wand: «تعديلات», the pathfinder and blend commands, then the ones that change how a drawing looks. */
 @Composable
 fun AdjustMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, onClose: () -> Unit) {
     val groups = adjustGroups(editor, open)
