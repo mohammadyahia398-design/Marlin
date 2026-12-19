@@ -67,6 +67,7 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions,
         Section(g.title, entries, need)
     }
     val zoom = listOf(
+        MenuEntry("قسم التكبير", false) {}.shownAs(R.string.canvas_g_zoom).asHeader(),
         MenuEntry("التكبير الآن: ${(editor.scale * 100f).roundToInt()}%", false) {}.shownAs(R.string.tools_zoom_now, (editor.scale * 100f).roundToInt()),
         MenuEntry("تكبير 25%") { editor.zoomTo(0.25f) }.shownAs(R.string.tools_zoom_to, 25),
         MenuEntry("تكبير 50%") { editor.zoomTo(0.5f) }.shownAs(R.string.tools_zoom_to, 50),
@@ -77,7 +78,7 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions,
     // Procreate's Actions order: the four tabs first, then the selection groups and the symbols.
     val actions = listOf(
         Section("إضافة", addEntries(editor, open, files), nameRes = R.string.tools_tab_add),
-        Section("لوحة", zoom + viewEntries(editor, open), nameRes = R.string.tools_tab_canvas),
+        Section("لوحة", canvasEntries(editor, open) + zoom, nameRes = R.string.tools_tab_canvas),
         Section("مشاركة", shareEntries(editor, open, files), nameRes = R.string.tools_tab_share),
         Section("تفضيلات", listOf(MenuEntry("الإعدادات…") { open("settings") }.withIcon(R.drawable.ph_ic_settings_2).shownAs(R.string.prefs_open)), nameRes = R.string.tools_tab_prefs),
     )

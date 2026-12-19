@@ -1564,4 +1564,15 @@
     <string name="gest_smudge">تلطيخ بإصبع</string>
     <string name="gest_erase">ممحاة بإصبع</string>
     <string name="gest_reset">إعادة الافتراضيات</string>
+    <string name="canvas_g_board">اللوحة</string>
+    <string name="canvas_g_grid">الشبكة والالتقاط</string>
+    <string name="canvas_g_view">العرض</string>
+    <string name="canvas_g_zoom">التكبير</string>
+    <string name="canvas_size">حجم اللوحة…</string>
+    <string name="canvas_bg">خلفية اللوحة</string>
+    <string name="canvas_area">منطقة الرسم</string>
+    <string name="canvas_grid_guides">الشبكة والدلائل…</string>
+    <string name="canvas_soon_size">تعديل حجم اللوحة الحالية غير متاح بعد؛ أنشئ لوحة جديدة بالحجم المطلوب</string>
+    <string name="canvas_soon_bg">خلفية اللوحة غير متاحة بعد</string>
+    <string name="canvas_soon_area">منطقة الرسم غير متاحة بعد</string>
 </resources>

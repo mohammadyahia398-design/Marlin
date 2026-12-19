@@ -172,29 +172,38 @@ class FileActions(
     val onRemoveImage: () -> Unit,
 )
 
-fun viewEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
-    val view = mutableListOf(
+/** A command with no Marlin equivalent yet: shown off, with the reason read out. */
+private fun MenuEntry.soon(reason: Int): MenuEntry = also { it.why = reason }
+
+/** The «لوحة» tab, Procreate's Canvas tab: the board, the grid and snapping, then the view; the zoom rows follow it. */
+fun canvasEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
+    val many = editor.boards.size > 1
+    val cur = editor.boards.getOrNull(editor.activeBoard)
+    return listOf(
+        MenuEntry("قسم اللوحة", false) {}.shownAs(R.string.canvas_g_board).asHeader(),
+        MenuEntry("حجم اللوحة…", false) {}.shownAs(R.string.canvas_size).soon(R.string.canvas_soon_size),
+        MenuEntry("خلفية اللوحة", false) {}.shownAs(R.string.canvas_bg).soon(R.string.canvas_soon_bg),
+        MenuEntry("منطقة الرسم", false) {}.shownAs(R.string.canvas_area).soon(R.string.canvas_soon_area),
+        MenuEntry("اللوحة: ${cur?.name.orEmpty()} (${editor.activeBoard + 1}/${editor.boards.size})", false) {}.shownAs(R.string.view_board_status, cur?.name.orEmpty(), editor.activeBoard + 1, editor.boards.size).asHeader(),
+        MenuEntry("لوحة جديدة") { open("newBoard") }.shownAs(R.string.projects_new_board),
+        MenuEntry("اللوحة التالية", many) { editor.stepBoard(1) }.shownAs(R.string.view_board_next),
+        MenuEntry("اللوحة السابقة", many) { editor.stepBoard(-1) }.shownAs(R.string.view_board_prev),
+        MenuEntry("كل اللوحات", many) { editor.fitAll() }.shownAs(R.string.view_boards_all),
+        MenuEntry("تسمية اللوحة") { open("renameBoard") }.shownAs(R.string.view_board_rename),
+        MenuEntry("حذف اللوحة", many) { open("confirmDeleteBoard") }.shownAs(R.string.view_board_delete),
+        MenuEntry("قسم الشبكة", false) {}.shownAs(R.string.canvas_g_grid).asHeader(),
+        MenuEntry("الدلائل…") { open("guides") }.withIcon(R.drawable.ph_ic_grid_3x3).shownAs(R.string.canvas_grid_guides),
+        MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.shownAs(R.string.view_smart_snap).asToggle(),
+        MenuEntry("قسم العرض", false) {}.shownAs(R.string.canvas_g_view).asHeader(),
         MenuEntry("ملاءمة") { editor.fit() }.shownAs(R.string.view_fit),
         MenuEntry(if (editor.outlineOn) "✓ عرض الخطوط" else "عرض الخطوط") { editor.toggleOutline() }.shownAs(R.string.view_outline).asToggle(),
+        MenuEntry("المرجع…") { open("reference") }.withIcon(R.drawable.ph_ic_image).shownAs(R.string.ref_open),
         MenuEntry("تدوير العرض +15°") { editor.turnViewBy(15f) }.shownAs(R.string.view_rotate_p15),
         MenuEntry("تدوير العرض -15°") { editor.turnViewBy(-15f) }.shownAs(R.string.view_rotate_m15),
         MenuEntry("تدوير العرض +90°") { editor.turnViewBy(90f) }.shownAs(R.string.view_rotate_p90),
         MenuEntry("العرض مستقيمًا (0°)") { editor.rotateViewTo(0f) }.shownAs(R.string.view_straight),
         MenuEntry("تدوير العرض إلى التحديد", editor.selectedIds.isNotEmpty()) { editor.rotateViewToSelection() }.shownAs(R.string.view_rotate_to_selection),
-        MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.shownAs(R.string.view_smart_snap).asToggle(),
-        MenuEntry("الدلائل…") { open("guides") }.withIcon(R.drawable.ph_ic_grid_3x3).shownAs(R.string.view_guides),
-        MenuEntry("المرجع…") { open("reference") }.withIcon(R.drawable.ph_ic_image).shownAs(R.string.ref_open),
     )
-    val many = editor.boards.size > 1
-    val cur = editor.boards.getOrNull(editor.activeBoard)
-    view.add(MenuEntry("اللوحة: ${cur?.name.orEmpty()} (${editor.activeBoard + 1}/${editor.boards.size})", false) {}.shownAs(R.string.view_board_status, cur?.name.orEmpty(), editor.activeBoard + 1, editor.boards.size).asHeader())
-    view.add(MenuEntry("لوحة جديدة") { open("newBoard") }.shownAs(R.string.projects_new_board))
-    view.add(MenuEntry("اللوحة التالية", many) { editor.stepBoard(1) }.shownAs(R.string.view_board_next))
-    view.add(MenuEntry("اللوحة السابقة", many) { editor.stepBoard(-1) }.shownAs(R.string.view_board_prev))
-    view.add(MenuEntry("كل اللوحات", many) { editor.fitAll() }.shownAs(R.string.view_boards_all))
-    view.add(MenuEntry("تسمية اللوحة") { open("renameBoard") }.shownAs(R.string.view_board_rename))
-    view.add(MenuEntry("حذف اللوحة", many) { open("confirmDeleteBoard") }.shownAs(R.string.view_board_delete))
-    return view
 }
 
 /** Which parts of the screen show, and the gesture switch: the preferences' commands (their screen is `SettingsDialog`), kept here for the command search. */
