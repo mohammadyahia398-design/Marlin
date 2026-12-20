@@ -6147,6 +6147,23 @@ class Editor {
         }
     }
 
+    /** Scales the selection by one factor, keeping its proportions, until it fills the active board, and centers it there. */
+    fun fitSelectionToBoard() {
+        val b = selectionBounds() ?: return
+        val r = (boards.getOrNull(activeBoard) ?: boards.firstOrNull())?.rect ?: return
+        val sx = if (b.width() > 0f) r.width() / b.width() else Float.MAX_VALUE
+        val sy = if (b.height() > 0f) r.height() / b.height() else Float.MAX_VALUE
+        val s = kotlin.math.min(sx, sy)
+        if (s == Float.MAX_VALUE || s * kotlin.math.max(b.width(), b.height()) > 1e6f) {
+            message = str(R.string.ed_242)
+            return
+        }
+        val m = Matrix()
+        m.setScale(s, s, b.centerX(), b.centerY())
+        m.postTranslate(r.centerX() - b.centerX(), r.centerY() - b.centerY())
+        applyToSelection(m, keepSquare = true)
+    }
+
     /** Reflects the selection across the vertical axis (horizontal = true) or the horizontal one. */
     fun flipSelected(horizontal: Boolean) {
         val b = selectionBounds() ?: return

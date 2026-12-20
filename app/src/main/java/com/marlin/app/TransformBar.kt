@@ -53,6 +53,7 @@ fun TransformBar(editor: Editor) {
         MenuEntry("قلب أفقي", picked) { editor.flipSelected(true) }.withIcon(R.drawable.ph_ic_flip_horizontal).shownAs(R.string.ctx_flip_h),
         MenuEntry("قلب عمودي", picked) { editor.flipSelected(false) }.withIcon(R.drawable.ph_ic_flip_vertical).shownAs(R.string.ctx_flip_v),
         MenuEntry("تدوير 45°", picked) { editor.rotateSelected(45f) }.withIcon(R.drawable.ph_ic_rotate_cw).shownAs(R.string.tf_rotate_45),
+        MenuEntry("ملاءمة اللوحة", picked) { editor.fitSelectionToBoard() }.withIcon(R.drawable.ph_ic_scan).shownAs(R.string.tf_fit),
     ))
     // Procreate's one capsule: the ways to transform above (icon and name), what to do with the box below (a name under each icon).
     OnDark {
@@ -71,6 +72,7 @@ fun TransformBar(editor: Editor) {
                     LabeledTap(R.drawable.ph_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), stringResource(R.string.ctx_flip_h), enabled = picked) { editor.flipSelected(true) }
                     LabeledTap(R.drawable.ph_ic_flip_vertical, stringResource(R.string.ctx_flip_v), stringResource(R.string.ctx_flip_v), enabled = picked) { editor.flipSelected(false) }
                     LabeledTap(R.drawable.ph_ic_rotate_cw, stringResource(R.string.tf_rotate_45), stringResource(R.string.tf_rotate_45), enabled = picked) { editor.rotateSelected(45f) }
+                    LabeledTap(R.drawable.ph_ic_scan, stringResource(R.string.tf_fit), stringResource(R.string.tf_fit), enabled = picked) { editor.fitSelectionToBoard() }
                     LabeledTap(R.drawable.ph_ic_move_horizontal, stringResource(R.string.selm_shear), stringResource(R.string.selm_shear), active = editor.transformShear, enabled = picked) { editor.toggleTransformShear() }
                     // The four free corners wait for a decision.
                     if (persp) {
