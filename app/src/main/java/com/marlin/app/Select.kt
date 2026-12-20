@@ -18,7 +18,7 @@ import android.graphics.Paint
 import android.graphics.Path as APath
 
 /** Which picking tool is on above the select tool. */
-enum class PickMode { Off, Wand, Lasso, Path }
+enum class PickMode { Off, Wand, Lasso, Path, Rect }
 
 class PickState {
     var mode by mutableStateOf(PickMode.Off)
@@ -67,6 +67,7 @@ fun Editor.togglePick(mode: PickMode) {
     message = when (mode) {
         PickMode.Wand -> str(R.string.ed_316)
         PickMode.Path -> str(R.string.ed_317)
+        PickMode.Rect -> str(R.string.ed_rect_hint)
         else -> str(R.string.ed_318)
     }
 }
@@ -187,6 +188,8 @@ internal suspend fun AwaitPointerEventScope.pickGesture(
     val lasso = editor.pick.mode == PickMode.Lasso || editor.pick.mode == PickMode.Path
     val pts = mutableListOf<Offset>()
     if (lasso) pts += editor.toWorld(down.position)
+    val rect = editor.pick.mode == PickMode.Rect
+    val start = editor.toWorld(down.position)
     var moved = false
     var multi = false
     while (true) {
@@ -201,7 +204,9 @@ internal suspend fun AwaitPointerEventScope.pickGesture(
         } else if (!multi && pressed == 1) {
             val ch = event.changes.first()
             if (!moved && (ch.position - down.position).getDistance() > slop) moved = true
-            if (lasso) {
+            if (rect) {
+                if (moved) editor.pick.marquee = start to editor.toWorld(ch.position)
+            } else if (lasso) {
                 if (moved) {
                     pts += editor.toWorld(ch.position)
                     editor.pick.lasso = pts.toList()
@@ -214,8 +219,12 @@ internal suspend fun AwaitPointerEventScope.pickGesture(
         if (pressed == 0) break
     }
     editor.pick.lasso = emptyList()
+    val box = editor.pick.marquee
+    editor.pick.marquee = null
     if (multi) return
-    if (lasso) {
+    if (rect) {
+        if (moved && box != null) editor.marqueeSelect(box.first, box.second)
+    } else if (lasso) {
         if (moved) {
             if (editor.pick.mode == PickMode.Path) {
                 editor.pathSelect(pts, tolerance / editor.scale / 2f)

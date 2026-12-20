@@ -1490,6 +1490,9 @@
     <string name="ed_317">اسحب خطًا فوق الأشكال لتحديد كل ما يلمسه</string>
     <string name="ed_318">ارسم حلقة بإصبعك حول الأشكال</string>
     <string name="ed_319">لا شكل آخر يشبهه</string>
+    <string name="selbar_rect">مستطيل</string>
+    <string name="selbar_fill">تعبئة بلون</string>
+    <string name="ed_rect_hint">اسحب مستطيلًا حول الأشكال</string>
     <string name="ed_320">لا شيء داخل المربع</string>
     <string name="ed_321">الحلقة صغيرة جدًا</string>
     <string name="ed_322">لا شيء داخل الحلقة</string>

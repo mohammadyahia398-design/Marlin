@@ -132,7 +132,7 @@ fun BottomDock(
     val context = (menuOpen || !optional || busy || editor.perspCorners != null) && !selectOpen && !transformOpen && !guidesOpen && !shapeEditOpen
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
-        Column(Modifier.dockKept(selectOpen)) { SelectBar(editor) }
+        Column(Modifier.dockKept(selectOpen)) { SelectBar(editor, open) }
         Column(Modifier.dockKept(transformOpen)) { TransformBar(editor) }
         Column(Modifier.dockKept(guidesOpen)) { GuidesBar(editor, dock, open) }
         Column(Modifier.dockKept(shapeEditOpen)) { ShapeEditBar(editor) }

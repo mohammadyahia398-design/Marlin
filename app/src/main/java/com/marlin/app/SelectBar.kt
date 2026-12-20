@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
  * the selection. It stays shut until its button ([SelectBarToggle]) opens it, so the screen has one bar less.
  */
 @Composable
-fun SelectBar(editor: Editor) {
+fun SelectBar(editor: Editor, open: (String) -> Unit) {
     val any = editor.shapes.isNotEmpty()
     val picked = editor.selectedIds.isNotEmpty()
     // The commands stay in the command search while the bar is shut.
@@ -37,6 +37,8 @@ fun SelectBar(editor: Editor) {
         MenuEntry(if (editor.pick.mode == PickMode.Wand) "✓ عصا سحرية" else "عصا سحرية") { editor.togglePick(PickMode.Wand) }.withIcon(R.drawable.ph_ic_wand).shownAs(R.string.selm_wand),
         MenuEntry(if (editor.pick.mode == PickMode.Lasso) "✓ لاسو" else "لاسو") { editor.togglePick(PickMode.Lasso) }.withIcon(R.drawable.ph_ic_lasso).shownAs(R.string.selm_lasso),
         MenuEntry(if (editor.pick.mode == PickMode.Path) "✓ تحديد بمسار" else "تحديد بمسار") { editor.togglePick(PickMode.Path) }.withIcon(R.drawable.ph_ic_route).shownAs(R.string.selm_select_by_path),
+        MenuEntry(if (editor.pick.mode == PickMode.Rect) "✓ مستطيل" else "مستطيل") { editor.togglePick(PickMode.Rect) }.withIcon(R.drawable.ph_ic_square),
+        MenuEntry("تعبئة بلون", picked) { open("color") }.withIcon(R.drawable.ph_ic_paint_bucket),
         MenuEntry(if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد") { editor.toggleMultiSelect() }.withIcon(R.drawable.ph_ic_square_plus).shownAs(R.string.ctx_multi_select),
         MenuEntry("تحديد الكل", any) { editor.selectAll() }.withIcon(R.drawable.ph_ic_square_dashed_mouse_pointer).shownAs(R.string.ctx_select_all),
         MenuEntry("عكس التحديد", any) { editor.invertSelection() }.withIcon(R.drawable.ph_ic_arrow_left_right).shownAs(R.string.selm_invert_selection),
@@ -53,6 +55,7 @@ fun SelectBar(editor: Editor) {
                     ModeChip(R.drawable.ph_ic_wand, stringResource(R.string.selm_wand), editor.pick.mode == PickMode.Wand) { editor.togglePick(PickMode.Wand) }
                     ModeChip(R.drawable.ph_ic_lasso, stringResource(R.string.selm_lasso), editor.pick.mode == PickMode.Lasso) { editor.togglePick(PickMode.Lasso) }
                     ModeChip(R.drawable.ph_ic_route, stringResource(R.string.selm_select_by_path), editor.pick.mode == PickMode.Path) { editor.togglePick(PickMode.Path) }
+                    ModeChip(R.drawable.ph_ic_square, stringResource(R.string.selbar_rect), editor.pick.mode == PickMode.Rect) { editor.togglePick(PickMode.Rect) }
                 }
                 ScrollRow(gap = Dimens.pad4, align = Alignment.Center) {
                     // One switch for Procreate's Add and Remove: while it is on, touching a shape adds it, touching a chosen one removes it.
@@ -61,6 +64,7 @@ fun SelectBar(editor: Editor) {
                     LabeledTap(R.drawable.ph_ic_copy, stringResource(R.string.common_copy), stringResource(R.string.common_copy), enabled = picked) { editor.copySelected() }
                     LabeledTap(R.drawable.ph_ic_clipboard_paste, stringResource(R.string.common_paste), stringResource(R.string.common_paste), enabled = editor.canPaste) { editor.pasteClip() }
                     LabeledTap(R.drawable.ph_ic_square_dashed_mouse_pointer, stringResource(R.string.ctx_select_all), stringResource(R.string.selbar_all), enabled = any) { editor.selectAll() }
+                    LabeledTap(R.drawable.ph_ic_paint_bucket, stringResource(R.string.selbar_fill), stringResource(R.string.selbar_fill), enabled = picked) { open("color") }
                     LabeledTap(R.drawable.ph_ic_x, stringResource(R.string.ctx_deselect), stringResource(R.string.selbar_clear), enabled = picked) { editor.clearSelection() }
                 }
             }
