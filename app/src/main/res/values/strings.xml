@@ -1595,4 +1595,7 @@
     <string name="about_line">Marlin: تطبيق مفتوح المصدر لتصميم الشعارات الهندسية باللمس</string>
     <string name="about_version">الإصدار %1$s</string>
     <string name="selbar_add_remove">إضافة / إزالة</string>
+    <string name="selbar_invert">عكس</string>
+    <string name="selbar_all">الكل</string>
+    <string name="selbar_clear">مسح</string>
 </resources>
