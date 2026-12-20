@@ -76,26 +76,27 @@ fun SelectBar(editor: Editor, open: (String) -> Unit) {
 
 /** One way of selecting, as Procreate's mode row shows it: the icon and its name side by side; the chosen one wears the disc. */
 @Composable
-private fun ModeChip(icon: Int, name: String, active: Boolean, onClick: () -> Unit) {
+internal fun ModeChip(icon: Int, name: String, active: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = Dimens.touch)
             .clip(CircleShape)
             .background(if (active) Palette.activeDisc(true) else Color.Transparent, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { if (active) selected = true }
             .padding(horizontal = Dimens.pad12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = Palette.white, modifier = Modifier.size(Dimens.icon))
-        Text(name, color = Palette.white, fontSize = Dimens.textRead, maxLines = 1)
+        val ink = Palette.white.copy(alpha = if (enabled) 1f else 0.5f)
+        Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(Dimens.icon))
+        Text(name, color = ink, fontSize = Dimens.textRead, maxLines = 1)
     }
 }
 
 /** An icon button with its short name under it; the name is read out by the icon, so the text itself is hidden from readers. */
 @Composable
-private fun LabeledTap(icon: Int, name: String, caption: String, active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun LabeledTap(icon: Int, name: String, caption: String, active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         IconTap(icon, name, onClick = onClick, active = active, enabled = enabled, outlined = true)
         Text(

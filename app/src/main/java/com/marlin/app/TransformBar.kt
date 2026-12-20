@@ -2,6 +2,11 @@ package com.marlin.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,7 +33,7 @@ private fun distortMode(editor: Editor) {
 }
 
 /**
- * The transform bar, Procreate's transform menu in one glass row: the modes (free, uniform, distort),
+ * The transform bar, Procreate's transform menu in one glass capsule of two rows: the modes (free, uniform, distort),
  * then the actions. It stays shut until its button ([TransformBarToggle]) opens it, so the screen has one bar less.
  */
 @Composable
@@ -49,23 +54,32 @@ fun TransformBar(editor: Editor) {
         MenuEntry("قلب عمودي", picked) { editor.flipSelected(false) }.withIcon(R.drawable.ph_ic_flip_vertical).shownAs(R.string.ctx_flip_v),
         MenuEntry("تدوير 45°", picked) { editor.rotateSelected(45f) }.withIcon(R.drawable.ph_ic_rotate_cw).shownAs(R.string.tf_rotate_45),
     ))
-    ActionRow {
-        // The modes.
-        IconTap(R.drawable.ph_ic_scaling, stringResource(R.string.tf_free), onClick = { freeMode(editor) }, enabled = picked, active = free, outlined = true)
-        IconTap(R.drawable.ph_ic_ratio, stringResource(R.string.tf_uniform), onClick = { uniformMode(editor) }, enabled = picked, active = uniform, outlined = true)
-        IconTap(R.drawable.ph_ic_move_3d, stringResource(R.string.tf_distort), onClick = { distortMode(editor) }, enabled = picked, active = persp, outlined = true)
-        Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
-        // What to do with the box.
-        IconTap(R.drawable.ph_ic_magnet, stringResource(R.string.tf_snap), onClick = { editor.toggleSmartSnap() }, active = editor.smartSnapOn, outlined = true)
-        IconTap(R.drawable.ph_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), onClick = { editor.flipSelected(true) }, enabled = picked, outlined = true)
-        IconTap(R.drawable.ph_ic_flip_vertical, stringResource(R.string.ctx_flip_v), onClick = { editor.flipSelected(false) }, enabled = picked, outlined = true)
-        IconTap(R.drawable.ph_ic_rotate_cw, stringResource(R.string.tf_rotate_45), onClick = { editor.rotateSelected(45f) }, enabled = picked, outlined = true)
-        IconTap(R.drawable.ph_ic_move_horizontal, stringResource(R.string.selm_shear), onClick = { editor.toggleTransformShear() }, enabled = picked, active = editor.transformShear, outlined = true)
-        // The four free corners wait for a decision.
-        if (persp) {
-            Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
-            ActionButtonRes("تم", R.string.common_done, true) { editor.applyPerspective() }
-            ActionButtonRes("إلغاء", R.string.common_cancel, true) { editor.cancelPerspective() }
+    // Procreate's one capsule: the ways to transform above (icon and name), what to do with the box below (a name under each icon).
+    OnDark {
+        Box(Modifier.fillMaxWidth().padding(Dimens.pad4), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.glass(RoundedCornerShape(Dimens.radius), tint = Palette.glassSurfaceDeep).padding(Dimens.pad4),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                ScrollRow(gap = Dimens.pad4, align = Alignment.Center) {
+                    ModeChip(R.drawable.ph_ic_scaling, stringResource(R.string.tf_free), free, picked) { freeMode(editor) }
+                    ModeChip(R.drawable.ph_ic_ratio, stringResource(R.string.tf_uniform), uniform, picked) { uniformMode(editor) }
+                    ModeChip(R.drawable.ph_ic_move_3d, stringResource(R.string.tf_distort), persp, picked) { distortMode(editor) }
+                }
+                ScrollRow(gap = Dimens.pad4, align = Alignment.Center) {
+                    LabeledTap(R.drawable.ph_ic_magnet, stringResource(R.string.tf_snap), stringResource(R.string.tf_snap), active = editor.smartSnapOn) { editor.toggleSmartSnap() }
+                    LabeledTap(R.drawable.ph_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), stringResource(R.string.ctx_flip_h), enabled = picked) { editor.flipSelected(true) }
+                    LabeledTap(R.drawable.ph_ic_flip_vertical, stringResource(R.string.ctx_flip_v), stringResource(R.string.ctx_flip_v), enabled = picked) { editor.flipSelected(false) }
+                    LabeledTap(R.drawable.ph_ic_rotate_cw, stringResource(R.string.tf_rotate_45), stringResource(R.string.tf_rotate_45), enabled = picked) { editor.rotateSelected(45f) }
+                    LabeledTap(R.drawable.ph_ic_move_horizontal, stringResource(R.string.selm_shear), stringResource(R.string.selm_shear), active = editor.transformShear, enabled = picked) { editor.toggleTransformShear() }
+                    // The four free corners wait for a decision.
+                    if (persp) {
+                        Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
+                        ActionButtonRes("تم", R.string.common_done, true) { editor.applyPerspective() }
+                        ActionButtonRes("إلغاء", R.string.common_cancel, true) { editor.cancelPerspective() }
+                    }
+                }
+            }
         }
     }
 }
