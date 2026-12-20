@@ -1,6 +1,15 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-20 (PATCH 0.352)
+آخر تحديث: 2026-12-20 (PATCH 0.353)
+
+## PATCH 0.353 (وضع «إهليلج» للتحديد؛ فوق 0.352)
+- versionName "0.353.$build". لم يُجرَّب البناء؛ 0.352 أخضر (#432)
+- مرجع: لقطة Procreate لشريط Selection بوضع Ellipse: أوضاع Automatic وFreehand وRectangle وEllipse
+- `Select.kt`: `PickMode.Ellipse`؛ `marqueeSelect(a, b, oval)` يقاطع مسار الشكل مع `addOval` (لا اختصار «داخل الصندوق» لأن الشكل قد يبرز من الإهليلج)؛ `pickGesture` يستعمل السحب نفسه للمستطيل والإهليلج
+- `SelectBar.kt`: شريحة «إهليلج» خامسة (`ph_ic_circle`) وإدخال في بحث الأوامر؛ `CanvasArea.kt`: رسم الإهليلج (`drawOval`) أثناء السحب
+- `strings.xml`: `selbar_ellipse`، `ed_ellipse_hint`
+- مؤجل: Feather وSave & Load (S-42 وS-43 وS-124)
+- فحص الجهاز: السحب بوضع إهليلج يحدد الأشكال التي تلمس الإهليلج فقط، وعرض خمس شرائح على الهاتف (يمرّر الصف إن ضاق)
 
 ## PATCH 0.352 (وضع «مستطيل» للتحديد وأمر «تعبئة بلون»؛ فوق 0.351)
 - versionName "0.352.$build". لم يُجرَّب البناء؛ 0.351 أخضر (#431)

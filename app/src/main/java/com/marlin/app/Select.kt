@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.positionChange
+import android.graphics.RectF
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -18,7 +19,7 @@ import android.graphics.Paint
 import android.graphics.Path as APath
 
 /** Which picking tool is on above the select tool. */
-enum class PickMode { Off, Wand, Lasso, Path, Rect }
+enum class PickMode { Off, Wand, Lasso, Path, Rect, Ellipse }
 
 class PickState {
     var mode by mutableStateOf(PickMode.Off)
@@ -68,6 +69,7 @@ fun Editor.togglePick(mode: PickMode) {
         PickMode.Wand -> str(R.string.ed_316)
         PickMode.Path -> str(R.string.ed_317)
         PickMode.Rect -> str(R.string.ed_rect_hint)
+        PickMode.Ellipse -> str(R.string.ed_ellipse_hint)
         else -> str(R.string.ed_318)
     }
 }
@@ -88,17 +90,18 @@ fun Editor.wandPick(p: Offset, tolPx: Float) {
     message = if (like.size > 1) null else str(R.string.ed_319)
 }
 
-/** Selects the shapes touched by the box [a]–[b] (world coordinates), or lying wholly inside it. */
-fun Editor.marqueeSelect(a: Offset, b: Offset) {
+/** Selects the shapes touched by the box [a]–[b] (world coordinates), or lying wholly inside it; with [oval] the ellipse drawn in that box takes the box's place. */
+fun Editor.marqueeSelect(a: Offset, b: Offset, oval: Boolean = false) {
     val l = min(a.x, b.x)
     val t = min(a.y, b.y)
     val r = max(a.x, b.x)
     val bt = max(a.y, b.y)
     val rect = APath()
-    rect.addRect(l, t, r, bt, APath.Direction.CW)
+    if (oval) rect.addOval(RectF(l, t, r, bt), APath.Direction.CW) else rect.addRect(l, t, r, bt, APath.Direction.CW)
     val hit = pickable().filter { s ->
         val bx = s.box
-        val inside = bx.left >= l && bx.right <= r && bx.top >= t && bx.bottom <= bt
+        // A shape inside the box may still stick out of the ellipse, so only the box test may shortcut.
+        val inside = !oval && bx.left >= l && bx.right <= r && bx.top >= t && bx.bottom <= bt
         if (inside) {
             true
         } else {
@@ -188,7 +191,7 @@ internal suspend fun AwaitPointerEventScope.pickGesture(
     val lasso = editor.pick.mode == PickMode.Lasso || editor.pick.mode == PickMode.Path
     val pts = mutableListOf<Offset>()
     if (lasso) pts += editor.toWorld(down.position)
-    val rect = editor.pick.mode == PickMode.Rect
+    val rect = editor.pick.mode == PickMode.Rect || editor.pick.mode == PickMode.Ellipse
     val start = editor.toWorld(down.position)
     var moved = false
     var multi = false
@@ -223,7 +226,7 @@ internal suspend fun AwaitPointerEventScope.pickGesture(
     editor.pick.marquee = null
     if (multi) return
     if (rect) {
-        if (moved && box != null) editor.marqueeSelect(box.first, box.second)
+        if (moved && box != null) editor.marqueeSelect(box.first, box.second, editor.pick.mode == PickMode.Ellipse)
     } else if (lasso) {
         if (moved) {
             if (editor.pick.mode == PickMode.Path) {

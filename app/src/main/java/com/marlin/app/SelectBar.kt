@@ -38,6 +38,7 @@ fun SelectBar(editor: Editor, open: (String) -> Unit) {
         MenuEntry(if (editor.pick.mode == PickMode.Lasso) "✓ لاسو" else "لاسو") { editor.togglePick(PickMode.Lasso) }.withIcon(R.drawable.ph_ic_lasso).shownAs(R.string.selm_lasso),
         MenuEntry(if (editor.pick.mode == PickMode.Path) "✓ تحديد بمسار" else "تحديد بمسار") { editor.togglePick(PickMode.Path) }.withIcon(R.drawable.ph_ic_route).shownAs(R.string.selm_select_by_path),
         MenuEntry(if (editor.pick.mode == PickMode.Rect) "✓ مستطيل" else "مستطيل") { editor.togglePick(PickMode.Rect) }.withIcon(R.drawable.ph_ic_square),
+        MenuEntry(if (editor.pick.mode == PickMode.Ellipse) "✓ إهليلج" else "إهليلج") { editor.togglePick(PickMode.Ellipse) }.withIcon(R.drawable.ph_ic_circle),
         MenuEntry("تعبئة بلون", picked) { open("color") }.withIcon(R.drawable.ph_ic_paint_bucket),
         MenuEntry(if (editor.multiSelect) "✓ تحديد متعدد" else "تحديد متعدد") { editor.toggleMultiSelect() }.withIcon(R.drawable.ph_ic_square_plus).shownAs(R.string.ctx_multi_select),
         MenuEntry("تحديد الكل", any) { editor.selectAll() }.withIcon(R.drawable.ph_ic_square_dashed_mouse_pointer).shownAs(R.string.ctx_select_all),
@@ -56,6 +57,7 @@ fun SelectBar(editor: Editor, open: (String) -> Unit) {
                     ModeChip(R.drawable.ph_ic_lasso, stringResource(R.string.selm_lasso), editor.pick.mode == PickMode.Lasso) { editor.togglePick(PickMode.Lasso) }
                     ModeChip(R.drawable.ph_ic_route, stringResource(R.string.selm_select_by_path), editor.pick.mode == PickMode.Path) { editor.togglePick(PickMode.Path) }
                     ModeChip(R.drawable.ph_ic_square, stringResource(R.string.selbar_rect), editor.pick.mode == PickMode.Rect) { editor.togglePick(PickMode.Rect) }
+                    ModeChip(R.drawable.ph_ic_circle, stringResource(R.string.selbar_ellipse), editor.pick.mode == PickMode.Ellipse) { editor.togglePick(PickMode.Ellipse) }
                 }
                 ScrollRow(gap = Dimens.pad4, align = Alignment.Center) {
                     // One switch for Procreate's Add and Remove: while it is on, touching a shape adds it, touching a chosen one removes it.

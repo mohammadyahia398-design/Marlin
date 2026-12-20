@@ -713,8 +713,13 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             editor.pick.marquee?.let { (a, b) ->
                 val tl = Offset(minOf(a.x, b.x), minOf(a.y, b.y))
                 val sz = Size(kotlin.math.abs(a.x - b.x), kotlin.math.abs(a.y - b.y))
-                drawRect(SelectColor.copy(alpha = 0.12f), topLeft = tl, size = sz)
-                drawRect(SelectColor, topLeft = tl, size = sz, style = Stroke(width = Dimens.rim.toPx() / s))
+                if (editor.pick.mode == PickMode.Ellipse) {
+                    drawOval(SelectColor.copy(alpha = 0.12f), topLeft = tl, size = sz)
+                    drawOval(SelectColor, topLeft = tl, size = sz, style = Stroke(width = Dimens.rim.toPx() / s))
+                } else {
+                    drawRect(SelectColor.copy(alpha = 0.12f), topLeft = tl, size = sz)
+                    drawRect(SelectColor, topLeft = tl, size = sz, style = Stroke(width = Dimens.rim.toPx() / s))
+                }
             }
             editor.snapMark?.let {
                 val kind = editor.snapKindMark?.takeIf { k -> k.first == it }?.second ?: SnapKind.Point
