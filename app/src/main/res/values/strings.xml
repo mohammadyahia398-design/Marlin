@@ -1575,4 +1575,23 @@
     <string name="canvas_soon_size">تعديل حجم اللوحة الحالية غير متاح بعد؛ أنشئ لوحة جديدة بالحجم المطلوب</string>
     <string name="canvas_soon_bg">خلفية اللوحة غير متاحة بعد</string>
     <string name="canvas_soon_area">منطقة الرسم غير متاحة بعد</string>
+    <string name="share_g_image">مشاركة الصورة</string>
+    <string name="share_g_layers">مشاركة الطبقات</string>
+    <string name="share_g_file">الملف</string>
+    <string name="share_pdf">PDF</string>
+    <string name="share_png">PNG</string>
+    <string name="share_svg">SVG</string>
+    <string name="share_layers">الطبقات (PDF، PNG)</string>
+    <string name="share_anim">صورة متحركة (GIF، MP4)</string>
+    <string name="share_soon_layers">مشاركة الطبقات منفصلة غير متاحة بعد؛ استعمل «تصدير» بخيار المحدد فقط</string>
+    <string name="share_soon_anim">الصور المتحركة غير متاحة بعد؛ لا تحريك في Marlin</string>
+    <string name="tools_tab_help">مساعدة</string>
+    <string name="help_g_guide">الدليل</string>
+    <string name="help_g_about">حول</string>
+    <string name="help_touch">دليل اللمس</string>
+    <string name="help_tools">دليل الأدوات</string>
+    <string name="help_about">حول Marlin</string>
+    <string name="help_soon_tools">دليل الأدوات غير متاح بعد؛ «دليل اللمس» يشرح الأساسيات</string>
+    <string name="about_line">Marlin: تطبيق مفتوح المصدر لتصميم الشعارات الهندسية باللمس</string>
+    <string name="about_version">الإصدار %1$s</string>
 </resources>

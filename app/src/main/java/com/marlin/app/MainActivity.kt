@@ -472,7 +472,13 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     panelOpen = panel,
                     onBack = onExit,
                     onRename = { dialog = "renameProject" },
-                    open = { dialog = it },
+                    open = { k ->
+                        if (k.startsWith("shareAs:")) {
+                            shareDrawing(context, editor, k.removePrefix("shareAs:"))
+                        } else {
+                            dialog = k
+                        }
+                    },
                     files = files,
                     trailing = if (compact) ({ DockControls(editor, { dialog = it }, dock) }) else null,
                     modifier = Modifier.align(Alignment.TopCenter).alpha(barAlpha).onSizeChanged { topH = it.height }.statusBarsPadding(),
@@ -598,6 +604,20 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                         for (id in listOf(R.string.help_1, R.string.help_2, R.string.help_3, R.string.help_4)) {
                             Text(stringResource(id), color = Soft.inkNow, fontSize = Dimens.textBody)
                         }
+                    }
+                },
+            )
+            "about" -> SoftDialog(
+                onDismissRequest = { dialog = null },
+                confirmButton = { SoftButton(onClick = { dialog = null }) { Text(stringResource(R.string.common_done)) } },
+                title = { Text(stringResource(R.string.help_about), color = Soft.inkNow) },
+                text = {
+                    val version = remember {
+                        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.pad8)) {
+                        Text(stringResource(R.string.about_line), color = Soft.inkNow, fontSize = Dimens.textBody)
+                        Text(stringResource(R.string.about_version, version), color = Soft.inkNow, fontSize = Dimens.textBody)
                     }
                 },
             )

@@ -81,6 +81,7 @@ private fun sections(editor: Editor, open: (String) -> Unit, files: FileActions,
         Section("لوحة", canvasEntries(editor, open) + zoom, nameRes = R.string.tools_tab_canvas),
         Section("مشاركة", shareEntries(editor, open, files), nameRes = R.string.tools_tab_share),
         Section("تفضيلات", listOf(MenuEntry("الإعدادات…") { open("settings") }.withIcon(R.drawable.ph_ic_settings_2).shownAs(R.string.prefs_open)), nameRes = R.string.tools_tab_prefs),
+        Section("مساعدة", helpEntries(open), nameRes = R.string.tools_tab_help),
     )
     return actions + onSelection + Section("رمز", symbolEntries(editor, open), nameRes = R.string.bars_symbol)
 }
@@ -110,4 +111,4 @@ fun ToolsMenu(shown: Boolean, editor: Editor, open: (String) -> Unit, files: Fil
     }
 }
 
-private val searchedTabs = setOf("إضافة", "لوحة", "مشاركة", "تفضيلات", "رمز")
+private val searchedTabs = setOf("إضافة", "لوحة", "مشاركة", "تفضيلات", "مساعدة", "رمز")

@@ -172,6 +172,15 @@ class FileActions(
     val onRemoveImage: () -> Unit,
 )
 
+/** The «مساعدة» tab, Procreate's Help tab: the guides, then About. */
+fun helpEntries(open: (String) -> Unit): List<MenuEntry> = listOf(
+    MenuEntry("قسم الدليل", false) {}.shownAs(R.string.help_g_guide).asHeader(),
+    MenuEntry("دليل اللمس") { open("help") }.withIcon(R.drawable.ic_marlin_help).shownAs(R.string.help_touch),
+    MenuEntry("دليل الأدوات", false) {}.withIcon(R.drawable.ph_ic_swatch_book).shownAs(R.string.help_tools).soon(R.string.help_soon_tools),
+    MenuEntry("قسم حول", false) {}.shownAs(R.string.help_g_about).asHeader(),
+    MenuEntry("حول Marlin") { open("about") }.withIcon(R.drawable.ph_ic_stamp).shownAs(R.string.help_about),
+)
+
 /** A command with no Marlin equivalent yet: shown off, with the reason read out. */
 private fun MenuEntry.soon(reason: Int): MenuEntry = also { it.why = reason }
 
@@ -274,11 +283,18 @@ fun addEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): Li
 fun shareEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): List<MenuEntry> {
     val visible = editor.visibleShapes.isNotEmpty()
     return listOf(
+        MenuEntry("قسم مشاركة الصورة", false) {}.shownAs(R.string.share_g_image).asHeader(),
+        MenuEntry("مشاركة PDF", visible) { open("shareAs:pdf") }.withIcon(R.drawable.ph_ic_share_2).shownAs(R.string.share_pdf),
+        MenuEntry("مشاركة PNG", visible) { open("shareAs:png") }.withIcon(R.drawable.ph_ic_image).shownAs(R.string.share_png),
+        MenuEntry("مشاركة SVG", visible) { open("shareAs:svg") }.withIcon(R.drawable.ph_ic_share_2).shownAs(R.string.share_svg),
+        MenuEntry("تصدير", visible) { open("export") }.shownAs(R.string.export_title),
+        MenuEntry("قسم مشاركة الطبقات", false) {}.shownAs(R.string.share_g_layers).asHeader(),
+        MenuEntry("الطبقات (PDF، PNG)", false) {}.withIcon(R.drawable.ph_ic_layers).shownAs(R.string.share_layers).soon(R.string.share_soon_layers),
+        MenuEntry("صورة متحركة (GIF، MP4)", false) {}.withIcon(R.drawable.ph_ic_image_off).shownAs(R.string.share_anim).soon(R.string.share_soon_anim),
+        MenuEntry("قسم الملف", false) {}.shownAs(R.string.share_g_file).asHeader(),
         MenuEntry("المشاريع", onClick = actions.onProjects).shownAs(R.string.file_projects),
         MenuEntry("حفظ", editor.shapes.isNotEmpty(), actions.onSave).shownAs(R.string.file_save),
         MenuEntry("فتح", onClick = actions.onOpen).shownAs(R.string.file_open),
-        MenuEntry("تصدير", visible) { open("export") }.shownAs(R.string.export_title),
-        MenuEntry("مشاركة", visible) { open("share") }.shownAs(R.string.projects_share),
         MenuEntry("معاينة", visible) { open("preview") }.shownAs(R.string.file_preview),
     )
 }
