@@ -1,16 +1,13 @@
 package com.marlin.app
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
 /**
- * The selection bar, Procreate's selection menu in one glass row: the ways to select, then what to do with
+ * The selection bar, Procreate's selection menu in two glass rows: the ways to select, then what to do with
  * the selection. It stays shut until its button ([SelectBarToggle]) opens it, so the screen has one bar less.
  */
 @Composable
@@ -27,17 +24,22 @@ fun SelectBar(editor: Editor) {
         MenuEntry("عكس التحديد", any) { editor.invertSelection() }.withIcon(R.drawable.ph_ic_arrow_left_right).shownAs(R.string.selm_invert_selection),
         MenuEntry("إلغاء التحديد", picked) { editor.clearSelection() }.withIcon(R.drawable.ph_ic_x).shownAs(R.string.ctx_deselect),
     ))
-    ActionRow {
-        // The ways to select.
-        IconTap(R.drawable.ph_ic_wand, stringResource(R.string.selm_wand), onClick = { editor.togglePick(PickMode.Wand) }, active = editor.pick.mode == PickMode.Wand, outlined = true)
-        IconTap(R.drawable.ph_ic_lasso, stringResource(R.string.selm_lasso), onClick = { editor.togglePick(PickMode.Lasso) }, active = editor.pick.mode == PickMode.Lasso, outlined = true)
-        IconTap(R.drawable.ph_ic_route, stringResource(R.string.selm_select_by_path), onClick = { editor.togglePick(PickMode.Path) }, active = editor.pick.mode == PickMode.Path, outlined = true)
-        Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
-        // What to do with the selection.
-        IconTap(R.drawable.ph_ic_square_plus, stringResource(R.string.ctx_multi_select), onClick = { editor.toggleMultiSelect() }, active = editor.multiSelect, outlined = true)
-        IconTap(R.drawable.ph_ic_square_dashed_mouse_pointer, stringResource(R.string.ctx_select_all), onClick = { editor.selectAll() }, enabled = any, outlined = true)
-        IconTap(R.drawable.ph_ic_arrow_left_right, stringResource(R.string.selm_invert_selection), onClick = { editor.invertSelection() }, enabled = any, outlined = true)
-        IconTap(R.drawable.ph_ic_x, stringResource(R.string.ctx_deselect), onClick = { editor.clearSelection() }, enabled = picked, outlined = true)
+    // Procreate's two rows: the ways to select above, what to do with the selection below.
+    Column {
+        ActionRow {
+            IconTap(R.drawable.ph_ic_wand, stringResource(R.string.selm_wand), onClick = { editor.togglePick(PickMode.Wand) }, active = editor.pick.mode == PickMode.Wand, outlined = true)
+            IconTap(R.drawable.ph_ic_lasso, stringResource(R.string.selm_lasso), onClick = { editor.togglePick(PickMode.Lasso) }, active = editor.pick.mode == PickMode.Lasso, outlined = true)
+            IconTap(R.drawable.ph_ic_route, stringResource(R.string.selm_select_by_path), onClick = { editor.togglePick(PickMode.Path) }, active = editor.pick.mode == PickMode.Path, outlined = true)
+        }
+        ActionRow {
+            // One switch for Procreate's Add and Remove: while it is on, touching a shape adds it, touching a chosen one removes it.
+            IconTap(R.drawable.ph_ic_square_plus, stringResource(R.string.selbar_add_remove), onClick = { editor.toggleMultiSelect() }, active = editor.multiSelect, outlined = true)
+            IconTap(R.drawable.ph_ic_arrow_left_right, stringResource(R.string.selm_invert_selection), onClick = { editor.invertSelection() }, enabled = any, outlined = true)
+            IconTap(R.drawable.ph_ic_copy, stringResource(R.string.common_copy), onClick = { editor.copySelected() }, enabled = picked, outlined = true)
+            IconTap(R.drawable.ph_ic_clipboard_paste, stringResource(R.string.common_paste), onClick = { editor.pasteClip() }, enabled = editor.canPaste, outlined = true)
+            IconTap(R.drawable.ph_ic_square_dashed_mouse_pointer, stringResource(R.string.ctx_select_all), onClick = { editor.selectAll() }, enabled = any, outlined = true)
+            IconTap(R.drawable.ph_ic_x, stringResource(R.string.ctx_deselect), onClick = { editor.clearSelection() }, enabled = picked, outlined = true)
+        }
     }
 }
 
