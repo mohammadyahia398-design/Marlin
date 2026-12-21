@@ -1,6 +1,15 @@
 # Marlin: الحالة
 
-آخر تحديث: 2026-12-21 (PATCH 0.359)
+آخر تحديث: 2026-12-21 (PATCH 0.360)
+
+## PATCH 0.360 (مطابقة «تعديلات» مع Procreate؛ توثيق فقط)
+- versionName "0.360.$build". لا تغيير في الكود؛ 0.359 أخضر
+- مرجع: لقطة قائمة Adjustments في Procreate (15 بندًا)
+- الموجود: Hue, Saturation, Brightness = «إعادة تلوين»
+- في المقترحات أصلًا: Colour Balance (S-37)، Curves (S-38)، Gradient Map (S-39)، Gaussian Blur (S-36)، Halftone (S-40)، وNoise وBloom وGlitch وChromatic Aberration ضمن S-121
+- جديد: S-126 (Motion Blur يتبع S-36)
+- مرفوض (S-127): Perspective Blur وSharpen وLiquify وClone لاعتمادها على البكسل؛ حُذفت «حدّة» من S-121
+- بقي ما عندنا خارج الصورة (تقعير، التواء، مغلف، ظل، دمج...)؛ لا أزرار معطّلة (قرار 0.334)
 
 ## PATCH 0.359 (وضع «التفاف» دفعة 2؛ فوق 0.358)
 - versionName "0.359.$build". لم يُجرَّب البناء ولا الترجمة؛ 0.358 أخضر
