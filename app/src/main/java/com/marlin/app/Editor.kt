@@ -6913,6 +6913,16 @@ class Editor {
         preview = out
     }
 
+    fun showPreview(made: List<Shape>) {
+        preview = made.associateBy { it.id }
+    }
+
+    fun applyScribble(p: Scribble) {
+        clearPreview()
+        val n = replaceSelected { scribbled(it, p) }
+        message = if (n == 0) str(R.string.scribble_failed) else null
+    }
+
     fun clearPreview() {
         if (preview.isNotEmpty()) preview = emptyMap()
     }

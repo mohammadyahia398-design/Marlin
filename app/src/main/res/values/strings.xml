@@ -1615,4 +1615,21 @@
     <string name="selbar_invert">عكس</string>
     <string name="selbar_all">الكل</string>
     <string name="selbar_clear">مسح</string>
+    <string name="scribble_title">خربشة</string>
+    <string name="scribble_pro">برو</string>
+    <string name="scribble_childlike">طفولي</string>
+    <string name="scribble_dense">كثيف</string>
+    <string name="scribble_loose">رخو</string>
+    <string name="scribble_moire">مويريه</string>
+    <string name="scribble_sharp">حاد</string>
+    <string name="scribble_sketch">رسم</string>
+    <string name="scribble_snarl">متشابك</string>
+    <string name="scribble_swash">انسياب</string>
+    <string name="scribble_tight">محكم</string>
+    <string name="scribble_zigzag">زجزاج</string>
+    <string name="scribble_angle">الزاوية</string>
+    <string name="scribble_spacing">التباعد</string>
+    <string name="scribble_width">السمك</string>
+    <string name="scribble_curve">التموّج</string>
+    <string name="scribble_failed">لا مساحة لخربشتها</string>
 </resources>

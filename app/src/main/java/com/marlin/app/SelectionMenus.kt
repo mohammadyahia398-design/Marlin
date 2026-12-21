@@ -115,6 +115,7 @@ fun selectionGroups(editor: Editor, open: (String) -> Unit): List<ToolGroup> {
                 MenuEntry("تعرّج (Zig Zag)") { open("zigzag") }.withIcon(R.drawable.ph_ic_activity).shownAs(R.string.selm_zigzag),
                 MenuEntry("خشونة") { open("roughen") }.withIcon(R.drawable.ph_ic_mountain).shownAs(R.string.selm_roughen),
                 MenuEntry("التواء") { open("twist") }.withIcon(R.drawable.ph_ic_tornado).shownAs(R.string.selm_twist),
+                MenuEntry("خربشة") { open("scribble") }.withIcon(R.drawable.ph_ic_pencil_line).shownAs(R.string.scribble_title),
                 MenuEntry("مغلف (Envelope)") { open("envelope") }.withIcon(R.drawable.ph_ic_vector_square).shownAs(R.string.selm_envelope),
                 MenuEntry("تشويه جماعي") { open("warp") }.withIcon(R.drawable.ph_ic_waves).shownAs(R.string.selm_warp),
                 MenuEntry("إنشاء حد") { open("createoutline") }.withIcon(R.drawable.ph_ic_frame).shownAs(R.string.selm_create_outline),
