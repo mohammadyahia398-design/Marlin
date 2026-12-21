@@ -602,7 +602,8 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     drawPath(row, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                     drawPath(col, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                 }
-                for (c in ns) {
+                val handles = if (editor.warpAdvanced) ns else listOf(ns[0], ns[WARP_N - 1], ns[WARP_N * (WARP_N - 1)], ns[WARP_N * WARP_N - 1])
+                for (c in handles) {
                     drawCircle(Palette.white, radius = Dimens.markDotLarge.toPx() / s, center = c)
                     drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                 }
@@ -1167,7 +1168,7 @@ private suspend fun AwaitPointerEventScope.perspectiveGesture(
     editor.endGesture()
 }
 
-/** Warp mesh: a drag on a node moves it, elsewhere it pans; two fingers zoom. */
+/** Warp mesh: a drag on a handle moves it, in the mesh it moves what is around (simple mode), elsewhere it pans; two fingers zoom. */
 private suspend fun AwaitPointerEventScope.warpGesture(
     editor: Editor,
     down: PointerInputChange,
@@ -1175,6 +1176,7 @@ private suspend fun AwaitPointerEventScope.warpGesture(
 ) {
     val node = editor.warpHit(editor.toWorld(down.position), handleRadius)
     if (node >= 0) editor.warpBegin(node, editor.toWorld(down.position))
+    val grabbed = node >= 0 || editor.warpGrab(editor.toWorld(down.position))
     var multi = false
     while (true) {
         val event = awaitPointerEvent()
@@ -1184,7 +1186,7 @@ private suspend fun AwaitPointerEventScope.warpGesture(
             editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
         } else if (!multi && pressed == 1) {
             val ch = event.changes.first()
-            if (node >= 0) {
+            if (grabbed) {
                 editor.warpDrag(editor.toWorld(ch.position))
             } else {
                 editor.zoomPan(1f, event.calculatePan(), event.calculateCentroid())

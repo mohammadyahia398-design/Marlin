@@ -1681,9 +1681,17 @@ class Editor {
     var warpNodes by mutableStateOf<List<Offset>?>(null)
         private set
     private var warpBox: RectF? = null
-    private var warpNode = -1
     private var warpFrom: Offset = Offset.Zero
-    private var warpNodeStart: Offset = Offset.Zero
+    private var warpStart: List<Offset> = emptyList()
+    private var warpWeights: List<Float> = emptyList()
+
+    /** True when every node of the mesh has its own handle; false when only the corners do and a drag in the mesh moves its neighbourhood. */
+    var warpAdvanced by mutableStateOf(false)
+        private set
+
+    fun toggleWarpAdvanced() {
+        if (warpNodes != null) warpAdvanced = !warpAdvanced
+    }
 
     /** Lays a mesh of nodes over the selection; dragging them bends it. */
     fun startWarp() {
@@ -1696,16 +1704,18 @@ class Editor {
         clearPreview()
         warpBox = RectF(b)
         warpNodes = warpGrid(b)
-        warpNode = -1
+        warpAdvanced = false
+        warpWeights = emptyList()
         message = str(R.string.ed_warp_hint)
     }
 
-    /** The node within [radiusPx] screen pixels of [p] (the nearest), or -1. */
+    /** The handle within [radiusPx] screen pixels of [p] (the nearest): any node, or only the four corners unless the mesh is advanced; -1 if none. */
     fun warpHit(p: Offset, radiusPx: Float): Int {
         val ns = warpNodes ?: return -1
         var best = -1
         var bestD = radiusPx / scale
         ns.forEachIndexed { i, c ->
+            if (!warpAdvanced && i != 0 && i != WARP_N - 1 && i != WARP_N * (WARP_N - 1) && i != WARP_N * WARP_N - 1) return@forEachIndexed
             val d = (c - p).getDistance()
             if (d <= bestD) {
                 best = i
@@ -1719,24 +1729,34 @@ class Editor {
     fun warpBegin(i: Int, p: Offset) {
         val ns = warpNodes ?: return
         if (i !in ns.indices) return
-        warpNode = i
         warpFrom = p
-        warpNodeStart = ns[i]
+        warpStart = ns
+        warpWeights = List(ns.size) { if (it == i) 1f else 0f }
+    }
+
+    /** Takes hold of the mesh itself at [p] (simple mode only): the nodes around it follow the finger. False when [p] is off the mesh. */
+    fun warpGrab(p: Offset): Boolean {
+        val ns = warpNodes ?: return false
+        if (warpAdvanced || !meshInside(ns, p)) return false
+        val (u, v) = meshLocate(ns, p)
+        warpFrom = p
+        warpStart = ns
+        warpWeights = meshWeights(u, v)
+        return true
     }
 
     fun warpDrag(p: Offset) {
         val ns = warpNodes ?: return
-        val i = warpNode
-        if (i !in ns.indices) return
-        val next = ns.toMutableList()
-        next[i] = warpNodeStart + (p - warpFrom)
+        if (warpWeights.size != ns.size || warpStart.size != ns.size) return
+        val d = p - warpFrom
+        val next = List(ns.size) { warpStart[it] + d * warpWeights[it] }
         val made = warpShapes(next) ?: return
         warpNodes = next
         preview = made
     }
 
     fun warpEnd() {
-        warpNode = -1
+        warpWeights = emptyList()
     }
 
     /** Keeps the warped shapes as one undo step. */
@@ -1754,7 +1774,8 @@ class Editor {
     fun cancelWarp() {
         warpNodes = null
         warpBox = null
-        warpNode = -1
+        warpAdvanced = false
+        warpWeights = emptyList()
         clearPreview()
     }
 

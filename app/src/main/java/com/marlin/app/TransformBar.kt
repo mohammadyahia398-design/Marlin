@@ -57,6 +57,7 @@ fun TransformBar(editor: Editor) {
         MenuEntry(if (uniform) "✓ تحويل منتظم" else "تحويل منتظم", picked) { uniformMode(editor) }.withIcon(R.drawable.ph_ic_ratio).shownAs(R.string.tf_uniform),
         MenuEntry(if (persp) "✓ منظور حر" else "منظور حر", picked) { distortMode(editor) }.withIcon(R.drawable.ph_ic_move_3d).shownAs(R.string.selm_free_perspective),
         MenuEntry(if (warp) "✓ التفاف" else "التفاف", picked) { warpMode(editor) }.withIcon(R.drawable.ph_ic_grid_3x3).shownAs(R.string.tf_warp),
+        MenuEntry(if (editor.warpAdvanced) "✓ شبكة متقدمة" else "شبكة متقدمة", warp) { editor.toggleWarpAdvanced() }.withIcon(R.drawable.ph_ic_layout_grid).shownAs(R.string.tf_adv_mesh),
         MenuEntry(if (editor.transformShear) "✓ ميل" else "ميل", picked) { editor.toggleTransformShear() }.withIcon(R.drawable.ph_ic_move_horizontal).shownAs(R.string.selm_shear),
         MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.withIcon(R.drawable.ph_ic_magnet).shownAs(R.string.view_smart_snap),
         MenuEntry("قلب أفقي", picked) { editor.flipSelected(true) }.withIcon(R.drawable.ph_ic_flip_horizontal).shownAs(R.string.ctx_flip_h),
@@ -78,7 +79,12 @@ fun TransformBar(editor: Editor) {
                     ModeChip(R.drawable.ph_ic_grid_3x3, stringResource(R.string.tf_warp), warp, picked) { warpMode(editor) }
                 }
                 ScrollRow(gap = Dimens.pad4, align = Alignment.Center) {
-                    LabeledTap(R.drawable.ph_ic_magnet, stringResource(R.string.tf_snap), stringResource(R.string.tf_snap), active = editor.smartSnapOn) { editor.toggleSmartSnap() }
+                    // In warp the first command is the mesh's own: every node, or only the corners.
+                    if (warp) {
+                        LabeledTap(R.drawable.ph_ic_layout_grid, stringResource(R.string.tf_adv_mesh), stringResource(R.string.tf_adv_mesh), active = editor.warpAdvanced) { editor.toggleWarpAdvanced() }
+                    } else {
+                        LabeledTap(R.drawable.ph_ic_magnet, stringResource(R.string.tf_snap), stringResource(R.string.tf_snap), active = editor.smartSnapOn) { editor.toggleSmartSnap() }
+                    }
                     LabeledTap(R.drawable.ph_ic_flip_horizontal, stringResource(R.string.ctx_flip_h), stringResource(R.string.ctx_flip_h), enabled = picked) { editor.flipSelected(true) }
                     LabeledTap(R.drawable.ph_ic_flip_vertical, stringResource(R.string.ctx_flip_v), stringResource(R.string.ctx_flip_v), enabled = picked) { editor.flipSelected(false) }
                     LabeledTap(R.drawable.ph_ic_rotate_cw, stringResource(R.string.tf_rotate_45), stringResource(R.string.tf_rotate_45), enabled = picked) { editor.rotateSelected(45f) }
