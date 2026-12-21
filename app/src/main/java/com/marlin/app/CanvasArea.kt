@@ -573,7 +573,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 for (k in 1 until cs.size) quad.lineTo(cs[k].x, cs[k].y)
                 quad.close()
                 drawPath(quad, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
-                for (c in cs) {
+                for (c in cs + cs.indices.map { (cs[it] + cs[(it + 1) % cs.size]) / 2f }) {
                     drawCircle(Palette.white, radius = Dimens.markDotLarge.toPx() / s, center = c)
                     drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                 }
@@ -1108,14 +1108,14 @@ private suspend fun AwaitPointerEventScope.holdGesture(editor: Editor, onMove: (
     editor.endGesture()
 }
 
-/** Free perspective: a drag on a corner moves it, elsewhere it pans; two fingers zoom. */
+/** Free perspective: a drag on a corner moves it, on the middle of an edge slides that edge, elsewhere it pans; two fingers zoom. */
 private suspend fun AwaitPointerEventScope.perspectiveGesture(
     editor: Editor,
     down: PointerInputChange,
     handleRadius: Float,
 ) {
     val corner = editor.perspectiveHit(editor.toWorld(down.position), handleRadius)
-    if (corner >= 0) editor.perspectiveBegin(corner)
+    if (corner >= 0) editor.perspectiveBegin(corner, editor.toWorld(down.position))
     var multi = false
     while (true) {
         val event = awaitPointerEvent()

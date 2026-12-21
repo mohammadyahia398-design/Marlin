@@ -1550,6 +1550,8 @@ class Editor {
         private set
     private var perspBox: RectF? = null
     private var perspCorner = -1
+    private var perspEdgeFrom: Offset = Offset.Zero
+    private var perspEdgeStart: List<Offset> = emptyList()
 
     /** Puts four free corners on the selection; dragging them bends it in perspective. */
     fun startPerspective() {
@@ -1569,7 +1571,7 @@ class Editor {
         message = str(R.string.ed_023)
     }
 
-    /** The corner within [radiusPx] screen pixels of [p], or -1. */
+    /** The handle within [radiusPx] screen pixels of [p]: a corner (0–3), else the middle of an edge (4–7, edge k lies between corners k and k+1), or -1. */
     fun perspectiveHit(p: Offset, radiusPx: Float): Int {
         val cs = perspCorners ?: return -1
         var best = -1
@@ -1581,19 +1583,47 @@ class Editor {
                 bestD = d
             }
         }
+        if (best >= 0) return best
+        for (k in cs.indices) {
+            val mid = (cs[k] + cs[(k + 1) % cs.size]) / 2f
+            val d = (mid - p).getDistance()
+            if (d <= bestD) {
+                best = 4 + k
+                bestD = d
+            }
+        }
         return best
     }
 
-    fun perspectiveBegin(i: Int) {
+    /** Takes hold of handle [i] (see [perspectiveHit]) with the finger at [p]. */
+    fun perspectiveBegin(i: Int, p: Offset) {
         perspCorner = i
+        perspEdgeFrom = p
+        perspEdgeStart = perspCorners.orEmpty()
     }
 
     /** Moves the held corner to [p] and shows the result; a corner that would fold the frame stays where it was. */
     fun perspectiveDrag(p: Offset) {
         val cs = perspCorners ?: return
         val i = perspCorner
-        if (i !in cs.indices) return
-        val next = cs.toMutableList().also { it[i] = p }
+        if (i < 0 || i >= 8) return
+        val next = cs.toMutableList()
+        if (i < 4) {
+            next[i] = p
+        } else {
+            // An edge slides as a whole, tilting the shape; with snapping on it can only slide along itself.
+            val k = i - 4
+            val a = perspEdgeStart[k]
+            val b = perspEdgeStart[(k + 1) % 4]
+            var d = p - perspEdgeFrom
+            val len = (b - a).getDistance()
+            if (smartSnapOn && len > 1e-3f) {
+                val u = (b - a) / len
+                d = u * (d.x * u.x + d.y * u.y)
+            }
+            next[k] = a + d
+            next[(k + 1) % 4] = b + d
+        }
         if (!isConvexQuad(next)) return
         val made = perspectiveShapes(next) ?: return
         perspCorners = next
