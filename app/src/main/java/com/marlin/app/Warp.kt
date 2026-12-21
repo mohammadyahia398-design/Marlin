@@ -14,7 +14,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
 /** Group warp styles: the label and the envelope style it runs. */
-private val WARP_STYLES = listOf(R.string.warp_style_arc to 1, R.string.warp_style_wave to 5, R.string.warp_style_flag to 2, R.string.warp_style_bulge to 3)
+private val WARP_STYLES = listOf(
+    R.string.warp_style_arc to 1,
+    R.string.warp_style_wave to 5,
+    R.string.warp_style_flag to 2,
+    R.string.warp_style_bulge to 3,
+    R.string.warp_style_round to 6,
+    R.string.warp_style_arc_low to 7,
+    R.string.warp_style_arc_up to 8,
+    R.string.warp_style_barrel to 9,
+    R.string.warp_style_shell_low to 10,
+    R.string.warp_style_shell_up to 11,
+    R.string.warp_style_fish to 12,
+    R.string.warp_style_rise to 13,
+    R.string.warp_style_fisheye to 14,
+    R.string.warp_style_squeeze to 15,
+)
 
 /** «تشويه جماعي»: the whole selection bends as one block, shown live behind the dialog. */
 @Composable

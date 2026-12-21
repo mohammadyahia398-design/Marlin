@@ -224,6 +224,16 @@
     <string name="warp_style_wave">موجة</string>
     <string name="warp_style_flag">علم</string>
     <string name="warp_style_bulge">انتفاخ</string>
+    <string name="warp_style_round">قوس دائري</string>
+    <string name="warp_style_arc_low">قوس سفلي</string>
+    <string name="warp_style_arc_up">قوس علوي</string>
+    <string name="warp_style_barrel">برميل</string>
+    <string name="warp_style_shell_low">قشرة سفلى</string>
+    <string name="warp_style_shell_up">قشرة عليا</string>
+    <string name="warp_style_fish">سمكة</string>
+    <string name="warp_style_rise">صعود</string>
+    <string name="warp_style_fisheye">عين السمكة</string>
+    <string name="warp_style_squeeze">ضغط</string>
     <string name="warp_title">تشويه جماعي</string>
     <string name="warp_strength" formatted="false">القوة %</string>
     <string name="warp_outline_title">حد خارجي</string>
