@@ -339,6 +339,7 @@
     <string name="tf_magnetics">مغناطيس</string>
     <string name="tf_rotate_45">تدوير 45°</string>
     <string name="tf_fit">ملاءمة اللوحة</string>
+    <string name="ed_warp_hint">اسحب أي عقدة من الشبكة، ثم «تم»</string>
     <string name="tf_interpolation">استيفاء</string>
     <string name="tf_reset">إعادة</string>
     <string name="dock_fullscreen">ملء الشاشة</string>

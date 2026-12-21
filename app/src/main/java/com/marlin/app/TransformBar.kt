@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 /** Free: the box scales each side on its own (a single line keeps its free ends). */
 private fun freeMode(editor: Editor) {
     if (editor.perspCorners != null) editor.cancelPerspective()
+    if (editor.warpNodes != null) editor.cancelWarp()
     editor.transformRatio = false
     if (editor.single?.kind == ShapeKind.Line && !editor.freeTransformOn) editor.toggleFreeTransform()
 }
@@ -24,12 +25,18 @@ private fun freeMode(editor: Editor) {
 /** Uniform: the box keeps the shape's ratio. */
 private fun uniformMode(editor: Editor) {
     if (editor.perspCorners != null) editor.cancelPerspective()
+    if (editor.warpNodes != null) editor.cancelWarp()
     editor.transformRatio = true
 }
 
 /** Distort: four free corners bend the selection in perspective. */
 private fun distortMode(editor: Editor) {
     if (editor.perspCorners == null) editor.startPerspective()
+}
+
+/** Warp: a mesh of nodes over the selection; dragging them folds and wraps it. */
+private fun warpMode(editor: Editor) {
+    if (editor.warpNodes == null) editor.startWarp()
 }
 
 /**
@@ -40,14 +47,16 @@ private fun distortMode(editor: Editor) {
 fun TransformBar(editor: Editor) {
     val picked = editor.selectedIds.isNotEmpty()
     val persp = editor.perspCorners != null
+    val warp = editor.warpNodes != null
     val line = editor.single?.kind == ShapeKind.Line
-    val free = !persp && !editor.transformRatio && (!line || editor.freeTransformOn)
-    val uniform = !persp && editor.transformRatio
+    val free = !persp && !warp && !editor.transformRatio && (!line || editor.freeTransformOn)
+    val uniform = !persp && !warp && editor.transformRatio
     // The commands stay in the command search while the bar is shut.
     Searchable(stringResource(R.string.ctx_grp_transform), listOf(
         MenuEntry(if (free) "✓ تحويل حر" else "تحويل حر", picked) { freeMode(editor) }.withIcon(R.drawable.ph_ic_scaling).shownAs(R.string.selm_free_transform),
         MenuEntry(if (uniform) "✓ تحويل منتظم" else "تحويل منتظم", picked) { uniformMode(editor) }.withIcon(R.drawable.ph_ic_ratio).shownAs(R.string.tf_uniform),
         MenuEntry(if (persp) "✓ منظور حر" else "منظور حر", picked) { distortMode(editor) }.withIcon(R.drawable.ph_ic_move_3d).shownAs(R.string.selm_free_perspective),
+        MenuEntry(if (warp) "✓ التفاف" else "التفاف", picked) { warpMode(editor) }.withIcon(R.drawable.ph_ic_grid_3x3).shownAs(R.string.tf_warp),
         MenuEntry(if (editor.transformShear) "✓ ميل" else "ميل", picked) { editor.toggleTransformShear() }.withIcon(R.drawable.ph_ic_move_horizontal).shownAs(R.string.selm_shear),
         MenuEntry(if (editor.smartSnapOn) "✓ التقاط ذكي" else "التقاط ذكي") { editor.toggleSmartSnap() }.withIcon(R.drawable.ph_ic_magnet).shownAs(R.string.view_smart_snap),
         MenuEntry("قلب أفقي", picked) { editor.flipSelected(true) }.withIcon(R.drawable.ph_ic_flip_horizontal).shownAs(R.string.ctx_flip_h),
@@ -66,6 +75,7 @@ fun TransformBar(editor: Editor) {
                     ModeChip(R.drawable.ph_ic_scaling, stringResource(R.string.tf_free), free, picked) { freeMode(editor) }
                     ModeChip(R.drawable.ph_ic_ratio, stringResource(R.string.tf_uniform), uniform, picked) { uniformMode(editor) }
                     ModeChip(R.drawable.ph_ic_move_3d, stringResource(R.string.tf_distort), persp, picked) { distortMode(editor) }
+                    ModeChip(R.drawable.ph_ic_grid_3x3, stringResource(R.string.tf_warp), warp, picked) { warpMode(editor) }
                 }
                 ScrollRow(gap = Dimens.pad4, align = Alignment.Center) {
                     LabeledTap(R.drawable.ph_ic_magnet, stringResource(R.string.tf_snap), stringResource(R.string.tf_snap), active = editor.smartSnapOn) { editor.toggleSmartSnap() }
@@ -75,10 +85,10 @@ fun TransformBar(editor: Editor) {
                     LabeledTap(R.drawable.ph_ic_scan, stringResource(R.string.tf_fit), stringResource(R.string.tf_fit), enabled = picked) { editor.fitSelectionToBoard() }
                     LabeledTap(R.drawable.ph_ic_move_horizontal, stringResource(R.string.selm_shear), stringResource(R.string.selm_shear), active = editor.transformShear, enabled = picked) { editor.toggleTransformShear() }
                     // The four free corners wait for a decision.
-                    if (persp) {
+                    if (persp || warp) {
                         Box(Modifier.width(Dimens.hairline).height(Dimens.icon).background(Palette.white20))
-                        ActionButtonRes("تم", R.string.common_done, true) { editor.applyPerspective() }
-                        ActionButtonRes("إلغاء", R.string.common_cancel, true) { editor.cancelPerspective() }
+                        ActionButtonRes("تم", R.string.common_done, true) { if (warp) editor.applyWarp() else editor.applyPerspective() }
+                        ActionButtonRes("إلغاء", R.string.common_cancel, true) { if (warp) editor.cancelWarp() else editor.cancelPerspective() }
                     }
                 }
             }
@@ -92,6 +102,6 @@ fun TransformBarToggle(editor: Editor, dock: DockState) {
     if (editor.tool != Tool.Select || (editor.selectedIds.isEmpty() && !dock.transform)) return
     IconTap(
         R.drawable.ph_ic_scaling, stringResource(R.string.dock_transform_bar),
-        onClick = { dock.toggleTransform() }, active = dock.transform || editor.perspCorners != null, modifier = Modifier.size(Dimens.touchBar),
+        onClick = { dock.toggleTransform() }, active = dock.transform || editor.perspCorners != null || editor.warpNodes != null, modifier = Modifier.size(Dimens.touchBar),
     )
 }

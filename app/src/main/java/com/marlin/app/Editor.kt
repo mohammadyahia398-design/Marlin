@@ -724,6 +724,7 @@ class Editor {
 
     fun undo() {
         if (perspCorners != null) cancelPerspective()
+        if (warpNodes != null) cancelWarp()
         pointSet = emptySet()
         if (tool == Tool.Squares && filledPast.isNotEmpty()) {
             filled = filledPast.last()
@@ -779,6 +780,7 @@ class Editor {
     fun redo() {
         if (build != null) return
         if (perspCorners != null) cancelPerspective()
+        if (warpNodes != null) cancelWarp()
         pointSet = emptySet()
         val next = future.lastOrNull() ?: return
         val nextAngles = futureAngles.lastOrNull()
@@ -1223,7 +1225,7 @@ class Editor {
 
     /** The selection box of the select tool. A single line keeps its end handle unless the mode is on. */
     fun transformBox(): RectF? {
-        if (tool != Tool.Select || perspCorners != null) return null
+        if (tool != Tool.Select || perspCorners != null || warpNodes != null) return null
         if (!freeTransformOn && single?.kind == ShapeKind.Line) return null
         val a = boxAngle
         val s = single
@@ -1673,6 +1675,111 @@ class Editor {
         return out
     }
 
+    // ---- warp mesh ----
+
+    /** The nodes of the warp mesh (see [warpGrid]) in world units; null when the warp is off. */
+    var warpNodes by mutableStateOf<List<Offset>?>(null)
+        private set
+    private var warpBox: RectF? = null
+    private var warpNode = -1
+    private var warpFrom: Offset = Offset.Zero
+    private var warpNodeStart: Offset = Offset.Zero
+
+    /** Lays a mesh of nodes over the selection; dragging them bends it. */
+    fun startWarp() {
+        val b = selectionBounds()
+        if (b == null || b.width() < 1f || b.height() < 1f) {
+            message = str(R.string.ed_003)
+            return
+        }
+        selectTool(Tool.Select)
+        clearPreview()
+        warpBox = RectF(b)
+        warpNodes = warpGrid(b)
+        warpNode = -1
+        message = str(R.string.ed_warp_hint)
+    }
+
+    /** The node within [radiusPx] screen pixels of [p] (the nearest), or -1. */
+    fun warpHit(p: Offset, radiusPx: Float): Int {
+        val ns = warpNodes ?: return -1
+        var best = -1
+        var bestD = radiusPx / scale
+        ns.forEachIndexed { i, c ->
+            val d = (c - p).getDistance()
+            if (d <= bestD) {
+                best = i
+                bestD = d
+            }
+        }
+        return best
+    }
+
+    /** Takes hold of node [i] with the finger at [p]; the node follows the finger's movement from there. */
+    fun warpBegin(i: Int, p: Offset) {
+        val ns = warpNodes ?: return
+        if (i !in ns.indices) return
+        warpNode = i
+        warpFrom = p
+        warpNodeStart = ns[i]
+    }
+
+    fun warpDrag(p: Offset) {
+        val ns = warpNodes ?: return
+        val i = warpNode
+        if (i !in ns.indices) return
+        val next = ns.toMutableList()
+        next[i] = warpNodeStart + (p - warpFrom)
+        val made = warpShapes(next) ?: return
+        warpNodes = next
+        preview = made
+    }
+
+    fun warpEnd() {
+        warpNode = -1
+    }
+
+    /** Keeps the warped shapes as one undo step. */
+    fun applyWarp() {
+        val ns = warpNodes
+        val made = ns?.let { warpShapes(it) }
+        cancelWarp()
+        if (made.isNullOrEmpty()) return
+        remember()
+        boxAngles = boxAngles - made.keys
+        shapes = shapes.map { made[it.id] ?: it }
+        message = null
+    }
+
+    fun cancelWarp() {
+        warpNodes = null
+        warpBox = null
+        warpNode = -1
+        clearPreview()
+    }
+
+    /** The selected shapes pushed through the mesh [nodes]; null when it cannot be done. */
+    private fun warpShapes(nodes: List<Offset>): Map<Long, Shape>? {
+        val b = warpBox ?: return null
+        val picked = selectedShapes
+        val all = picked.map { pathToContours(it.path) }
+        val bent = meshWarp(all.flatten(), b, nodes)
+        val out = HashMap<Long, Shape>()
+        var at = 0
+        for ((i, s) in picked.withIndex()) {
+            val n = all[i].size
+            if (n == 0) continue
+            val path = contoursToPath(bent.subList(at, at + n), s.path.fillType)
+            at += n
+            val style = if (s.kind == ShapeKind.Line) PaintStyle.Fill else s.style
+            out[s.id] = customShape(s.id, path, style, s.color, s.gradient, s.appearance).copy(
+                groups = s.groups, shadows = s.shadows, mix = s.mix, layer = s.layer,
+                hidden = s.hidden, locked = s.locked, name = s.name, mask = s.mask,
+            )
+        }
+        return out
+    }
+
     // ---- curvature path, edited after it is drawn ----
 
     private class CurveEdit(val id: Long, val pts: List<Pair<Offset, Boolean>>, val closed: Boolean, val shape: Shape)
@@ -1868,6 +1975,7 @@ class Editor {
     fun selectTool(t: Tool) {
         if (t != tool) leavePen()
         if (perspCorners != null) cancelPerspective()
+        if (warpNodes != null) cancelWarp()
         if (t != Tool.Pen) curveEdit = null
         freeTransformOn = false
         spin = SpinMode.Off

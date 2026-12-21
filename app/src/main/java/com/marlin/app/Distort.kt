@@ -123,7 +123,7 @@ fun roughen(cs: List<Contour>, size: Float, detail: Int, smooth: Boolean, seed: 
 }
 
 /** Splits every segment into [parts] pieces without changing its curve. */
-private fun subdivided(c: Contour, parts: Int): Contour {
+internal fun subdivided(c: Contour, parts: Int): Contour {
     val n = c.anchors.size
     if (c.segmentCount == 0) return c
     val out = ArrayList<Anchor>()

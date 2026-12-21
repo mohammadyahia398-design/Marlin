@@ -124,12 +124,12 @@ fun BottomDock(
     // «القائمة» also opens the selection commands; the other tools keep «تم» and «إلغاء» in sight with it.
     // The selection bar, when open, takes the place of the options bar: never two bars above the dock.
     val selectOpen = dock.select && editor.tool == Tool.Select
-    val transformOpen = dock.transform && editor.tool == Tool.Select && !selectOpen && (editor.selectedIds.isNotEmpty() || editor.perspCorners != null)
+    val transformOpen = dock.transform && editor.tool == Tool.Select && !selectOpen && (editor.selectedIds.isNotEmpty() || editor.perspCorners != null || editor.warpNodes != null)
     // The free corners keep «تم» and «إلغاء» in sight when the transform bar is shut (when it is open they are in it).
     val guidesOpen = dock.guides && !selectOpen && !transformOpen
     // The «تحرير الشكل» bar (after the Shaper made a shape) also takes the options bar's place.
     val shapeEditOpen = editor.shapeEditOpen && !selectOpen && !transformOpen && !guidesOpen
-    val context = (menuOpen || !optional || busy || editor.perspCorners != null) && !selectOpen && !transformOpen && !guidesOpen && !shapeEditOpen
+    val context = (menuOpen || !optional || busy || editor.perspCorners != null || editor.warpNodes != null) && !selectOpen && !transformOpen && !guidesOpen && !shapeEditOpen
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.dockKept(context)) { ContextBar(editor, open) }
         Column(Modifier.dockKept(selectOpen)) { SelectBar(editor, open) }

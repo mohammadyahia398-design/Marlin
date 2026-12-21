@@ -118,7 +118,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     }
                     val quick = !moved && lastUp - first.uptimeMillis <= Dimens.tapMs && lastDown - first.uptimeMillis <= Dimens.landMs
                     val fingers = most
-                    if (quick && fingers in 2..3 && editor.perspCorners == null) {
+                    if (quick && fingers in 2..3 && editor.perspCorners == null && editor.warpNodes == null) {
                         // One frame later, so the canvas gesture below has finished with this touch.
                         scope.launch {
                             withFrameNanos { }
@@ -137,6 +137,10 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val dragSlop = Dimens.dragSlop.toPx()
                     if (editor.perspCorners != null) {
                         perspectiveGesture(editor, down, handleRadius)
+                        return@awaitEachGesture
+                    }
+                    if (editor.warpNodes != null) {
+                        warpGesture(editor, down, handleRadius)
                         return@awaitEachGesture
                     }
                     if (editor.tool == Tool.Pen) {
@@ -574,6 +578,31 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                 quad.close()
                 drawPath(quad, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                 for (c in cs + cs.indices.map { (cs[it] + cs[(it + 1) % cs.size]) / 2f }) {
+                    drawCircle(Palette.white, radius = Dimens.markDotLarge.toPx() / s, center = c)
+                    drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+                }
+            }
+
+            editor.warpNodes?.let { ns ->
+                val steps = 24
+                for (j in 0 until WARP_N) {
+                    val row = Path()
+                    val col = Path()
+                    for (k in 0..steps) {
+                        val a = meshPoint(ns, k / steps.toFloat(), j / (WARP_N - 1f))
+                        val b = meshPoint(ns, j / (WARP_N - 1f), k / steps.toFloat())
+                        if (k == 0) {
+                            row.moveTo(a.x, a.y)
+                            col.moveTo(b.x, b.y)
+                        } else {
+                            row.lineTo(a.x, a.y)
+                            col.lineTo(b.x, b.y)
+                        }
+                    }
+                    drawPath(row, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+                    drawPath(col, GuideColor, style = Stroke(width = Dimens.strokeMid.toPx() / s))
+                }
+                for (c in ns) {
                     drawCircle(Palette.white, radius = Dimens.markDotLarge.toPx() / s, center = c)
                     drawCircle(GuideColor, radius = Dimens.markDotLarge.toPx() / s, center = c, style = Stroke(width = Dimens.strokeMid.toPx() / s))
                 }
@@ -1135,6 +1164,36 @@ private suspend fun AwaitPointerEventScope.perspectiveGesture(
         if (pressed == 0) break
     }
     editor.perspectiveEnd()
+    editor.endGesture()
+}
+
+/** Warp mesh: a drag on a node moves it, elsewhere it pans; two fingers zoom. */
+private suspend fun AwaitPointerEventScope.warpGesture(
+    editor: Editor,
+    down: PointerInputChange,
+    handleRadius: Float,
+) {
+    val node = editor.warpHit(editor.toWorld(down.position), handleRadius)
+    if (node >= 0) editor.warpBegin(node, editor.toWorld(down.position))
+    var multi = false
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.count { it.pressed }
+        if (pressed >= 2) {
+            multi = true
+            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+        } else if (!multi && pressed == 1) {
+            val ch = event.changes.first()
+            if (node >= 0) {
+                editor.warpDrag(editor.toWorld(ch.position))
+            } else {
+                editor.zoomPan(1f, event.calculatePan(), event.calculateCentroid())
+            }
+        }
+        event.changes.forEach { it.consume() }
+        if (pressed == 0) break
+    }
+    editor.warpEnd()
     editor.endGesture()
 }
 

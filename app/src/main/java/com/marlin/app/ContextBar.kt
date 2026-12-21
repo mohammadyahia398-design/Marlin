@@ -19,6 +19,13 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
         }
         return
     }
+    if (editor.warpNodes != null) {
+        ActionRow {
+            ActionButtonRes("تم", R.string.common_done, true) { editor.applyWarp() }
+            ActionButtonRes("إلغاء", R.string.common_cancel, true) { editor.cancelWarp() }
+        }
+        return
+    }
     if (editor.maskEdit != null) {
         ActionRow {
             ActionButtonRes("تم", R.string.common_done, true) { editor.maskEditDone() }
