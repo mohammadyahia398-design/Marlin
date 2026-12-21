@@ -655,6 +655,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 )
             }
             "scribble" -> if (editor.selectedIds.isNotEmpty()) ScribbleDialog(editor) { dialog = null }
+            "blur" -> if (editor.selectedIds.isNotEmpty()) BlurDialog(editor) { dialog = null }
             "flare" -> NumberDialog(
                 title = stringResource(R.string.dlg_flare),
                 labels = listOf(stringResource(R.string.field_90), stringResource(R.string.field_91), stringResource(R.string.field_92), stringResource(R.string.field_93), stringResource(R.string.field_94), stringResource(R.string.field_95), stringResource(R.string.field_96)),

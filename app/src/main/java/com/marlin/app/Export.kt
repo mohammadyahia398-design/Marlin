@@ -47,7 +47,9 @@ private const val BASE_NAME = "Marlin-logo"
 private const val FOLDER = "Download/Marlin"
 
 /** How far a shape's border reaches beyond its outline. */
-private fun reach(s: Shape): Float = maxOf(borderReach(s), shadowReach(s.shadows))
+private fun reach(s: Shape): Float = maxOf(borderReach(s), shadowReach(s.shadows), blurReach(s.blur))
+
+fun exportReach(s: Shape): Float = reach(s)
 
 private fun borderReach(s: Shape): Float {
     val ap = s.appearance
@@ -183,7 +185,24 @@ fun buildSvg(shapes: List<Shape>, crop: Boolean, area: RectF? = null): String? {
     // Neighbouring shapes of one group share a <g>, nested groups nest.
     var openGroups: List<GroupRef> = emptyList()
     val groupUses = HashMap<Long, Int>()
+    var blurredTo = 0
     shapes.forEachIndexed { i, s ->
+        if (i < blurredTo) return@forEachIndexed
+        if (s.blur != null) {
+            // Blurred art goes in as a picture, outside any group element.
+            repeat(openGroups.size) { body.append("</g>\n") }
+            openGroups = emptyList()
+            val run = blurRun(shapes, i)
+            blurredTo = i + run.size
+            s.clips.forEachIndexed { k, p ->
+                val even = if (p.fillType == APath.FillType.EVEN_ODD) " clip-rule=\"evenodd\"" else ""
+                defs.append("<clipPath id=\"@lclip-${i + 1}-$k\"><path d=\"${pathData(p, r.left, r.top)}\"$even/></clipPath>\n")
+                body.append("<g clip-path=\"url(#@lclip-${i + 1}-$k)\">\n")
+            }
+            body.append(blurSvg(run, r.left, r.top))
+            repeat(s.clips.size) { body.append("</g>\n") }
+            return@forEachIndexed
+        }
         var common = 0
         while (common < openGroups.size && common < s.groups.size && openGroups[common].id == s.groups[common].id) common++
         repeat(openGroups.size - common) { body.append("</g>\n") }
@@ -312,10 +331,21 @@ fun renderTemplate(shapes: List<Shape>, t: Template): Bitmap? {
     return bmp
 }
 
-private fun paintShapes(c: Canvas, shapes: List<Shape>, vector: Boolean = false) {
+internal fun paintShapes(c: Canvas, shapes: List<Shape>, vector: Boolean = false) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.strokeJoin = Paint.Join.ROUND
-    for (s in shapes) {
+    var blurredTo = 0
+    for ((index, s) in shapes.withIndex()) {
+        if (index < blurredTo) continue
+        if (s.blur != null) {
+            val run = blurRun(shapes, index)
+            blurredTo = index + run.size
+            c.save()
+            for (p in s.clips) c.clipPath(p)
+            paintBlur(c, run)
+            c.restore()
+            continue
+        }
         // Layer masks: a vector clip in PDF; in a bitmap they are applied after painting, for a smooth edge.
         val clipping = s.clips.isNotEmpty()
         if (clipping && vector) {

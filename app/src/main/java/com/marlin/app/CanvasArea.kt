@@ -1,5 +1,6 @@
 package com.marlin.app
 
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -493,11 +494,27 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             // Layer masks, taken from the shapes as drawn now so they follow a drag.
             val masks = if (hair > 0f) emptyMap() else editor.activeMasks(editor.shapes.map { editor.preview[it.id] ?: it })
             val maskIds = masks.values.map { it.id }.toHashSet()
+            // Neighbours with one blur wait here and are drawn as a single picture.
+            val run = ArrayList<Shape>()
+            var runAlpha = 1f
+            fun flushBlur() {
+                if (run.isEmpty()) return
+                val list = editor.asDrawn(run)
+                clipped(editor.clipsFor(run[0].layer, masks)) {
+                    drawIntoCanvas { c -> paintBlur(c.nativeCanvas, list, runAlpha) }
+                }
+                run.clear()
+            }
             for (orig in editor.shapes) {
                 if (gridShown && orig.id in editor.selectedIds) continue
                 val shape = editor.preview[orig.id] ?: orig
                 if (!shape.hidden && (build == null || (shape.id !in build.sources && shape.id !in build.walls))) {
-                    if (shape.id in maskIds) {
+                    val soft = hair == 0f && shape.blur != null && shape.id !in maskIds && shape.layer !in editor.outlineLayers
+                    if (run.isNotEmpty() && (!soft || run[0].blur != shape.blur || run[0].layer != shape.layer)) flushBlur()
+                    if (soft) {
+                        runAlpha = if (editor.inScope(orig)) 1f else 0.3f
+                        run.add(shape)
+                    } else if (shape.id in maskIds) {
                         // A mask is not painted; a dashed line shows where it is.
                         val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(Dimens.dashLong.toPx() / s, Dimens.dashMid.toPx() / s))
                         drawPath(shape.path.asComposePath(), Palette.gray400, style = Stroke(width = Dimens.rim.toPx() / s, pathEffect = dash))
@@ -512,6 +529,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     }
                 }
             }
+            flushBlur()
             for (extra in editor.previewExtra) drawShape(extra, brushOf(extra), 0.85f, hair)
             for (extra in editor.previewBlend) drawShape(extra, brushOf(extra), 0.85f, hair)
             val trial = editor.buildTrial

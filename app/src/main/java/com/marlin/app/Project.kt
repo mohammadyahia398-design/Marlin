@@ -71,6 +71,7 @@ private fun shapeToJson(s: Shape): JSONObject {
     o.put("style", s.style.name)
     o.put("color", s.color)
     if (s.shadows.isNotEmpty()) o.put("shadows", shadowsToJson(s.shadows))
+    s.blur?.let { o.put("blur", JSONObject().put("group", it.group).put("sigma", r3(it.sigma)).put("angle", r3(it.angle)).put("stretch", r3(it.stretch)).put("hard", it.hard)) }
     if (s.mix != MixMode.Normal) o.put("mix", s.mix.name)
     s.mask?.let { o.put("mask", JSONObject().put("art", shapeToJson(it.art)).put("clip", it.clip).put("invert", it.invert)) }
     if (s.corners.isNotEmpty()) {
@@ -169,6 +170,9 @@ private fun shapeFromJson(o: JSONObject, depth: Int = 0): Shape {
         cornerKinds = cornerKinds,
         cornersOff = cornersOff,
         shadows = shadowsFromJson(o.optJSONArray("shadows")),
+        blur = o.optJSONObject("blur")?.let {
+            ShapeBlur(it.optLong("group"), it.optDouble("sigma", 0.0).toFloat().coerceIn(0f, 100f), it.optDouble("angle", 0.0).toFloat(), it.optDouble("stretch", 0.0).toFloat().coerceIn(0f, 100f), it.optBoolean("hard"))
+        },
         mix = MixMode.named(o.optString("mix", "")),
         mask = o.optJSONObject("mask")?.let {
             OpacityMask(shapeFromJson(it.getJSONObject("art"), depth + 1), it.optBoolean("clip", true), it.optBoolean("invert", false))

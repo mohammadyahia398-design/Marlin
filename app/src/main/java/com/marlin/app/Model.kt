@@ -118,6 +118,8 @@ data class Shape(
     val fade: Float = 1f,
     /** Layer mask outlines, set on the same export copies as [fade]. */
     val clips: List<APath> = emptyList(),
+    /** A Gaussian blur; neighbours with an equal one blur as one picture. */
+    val blur: ShapeBlur? = null,
 ) {
     val touchable: Boolean get() = !hidden && !locked
 
@@ -248,6 +250,7 @@ fun Shape.keepFrom(old: Shape): Shape = copy(
     shadows = if (shadows.isEmpty()) old.shadows else shadows,
     mix = if (mix == MixMode.Normal) old.mix else mix,
     mask = mask ?: old.mask,
+    blur = blur ?: old.blur,
     name = name.ifEmpty { old.name },
     layer = if (layer == LAYER_UNSET) old.layer else layer,
     hidden = hidden || old.hidden,

@@ -1632,4 +1632,12 @@
     <string name="scribble_width">السمك</string>
     <string name="scribble_curve">التموّج</string>
     <string name="scribble_failed">لا مساحة لخربشتها</string>
+    <string name="blur_title">ضبابية</string>
+    <string name="blur_selection">المحدد</string>
+    <string name="blur_layer">الطبقة كاملة</string>
+    <string name="blur_soft">حواف متلاشية</string>
+    <string name="blur_hard">حواف حادة</string>
+    <string name="blur_strength">القوة</string>
+    <string name="blur_angle">الاتجاه</string>
+    <string name="blur_stretch">مقدار الاتجاه</string>
 </resources>

@@ -30,6 +30,7 @@ private fun adjustGroups(editor: Editor, open: (String) -> Unit): List<List<Menu
             MenuEntry("خشونة", has) { open("roughen") }.withIcon(R.drawable.ph_ic_mountain).shownAs(R.string.selm_roughen).needsSelection(has),
             MenuEntry("التواء", has) { open("twist") }.withIcon(R.drawable.ph_ic_tornado).shownAs(R.string.selm_twist).needsSelection(has),
             MenuEntry("تعرّج (Zig Zag)", has) { open("zigzag") }.withIcon(R.drawable.ph_ic_activity).shownAs(R.string.selm_zigzag).needsSelection(has),
+            MenuEntry("ضبابية", has) { open("blur") }.withIcon(R.drawable.ph_ic_droplets).shownAs(R.string.blur_title).needsSelection(has),
             MenuEntry("خربشة", has) { open("scribble") }.withIcon(R.drawable.ph_ic_pencil_line).shownAs(R.string.scribble_title).needsSelection(has),
             MenuEntry("مغلف (Envelope)", has) { open("envelope") }.withIcon(R.drawable.ph_ic_vector_square).shownAs(R.string.selm_envelope).needsSelection(has),
             MenuEntry("منظور (Perspective)", has) { open("perspective") }.withIcon(R.drawable.ph_ic_move_3d).shownAs(R.string.selm_perspective).needsSelection(has),

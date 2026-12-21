@@ -6917,6 +6917,36 @@ class Editor {
         preview = made.associateBy { it.id }
     }
 
+    /** The selection, or its whole layer, carrying this blur; [sigma] 0 takes the blur off. */
+    fun blurred(wholeLayer: Boolean, sigma: Float, angle: Float, stretch: Float, hard: Boolean): List<Shape> {
+        val picked = selectedShapes
+        val target = if (wholeLayer) {
+            val layer = picked.firstOrNull()?.layer ?: return emptyList()
+            shapes.filter { it.layer == layer && !it.hidden }
+        } else {
+            picked
+        }
+        val group = target.minOfOrNull { it.id } ?: return emptyList()
+        val blur = if (sigma <= 0f) null else ShapeBlur(group, sigma, angle, stretch, hard)
+        // In drawing order, so neighbours stay neighbours.
+        val ids = target.map { it.id }.toHashSet()
+        return shapes.filter { it.id in ids }.map { it.copy(blur = blur) }
+    }
+
+    /** [run] as the screen draws it: with its layer opacity. */
+    fun asDrawn(run: List<Shape>): List<Shape> = run.map {
+        val a = layerAlpha(it.layer)
+        if (a < 1f) it.copy(fade = a) else it
+    }
+
+    fun applyBlur(made: List<Shape>) {
+        clearPreview()
+        val byId = made.associateBy { it.id }
+        if (shapes.none { s -> byId[s.id]?.let { it.blur != s.blur } == true }) return
+        remember()
+        shapes = shapes.map { byId[it.id] ?: it }
+    }
+
     fun applyScribble(p: Scribble) {
         clearPreview()
         val n = replaceSelected { scribbled(it, p) }
