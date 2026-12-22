@@ -45,6 +45,9 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
@@ -87,6 +90,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             )
             .clipToBounds()
             .background(Palette.canvasBack)
+            .onGloballyPositioned { editor.canvasOrigin = it.positionInRoot(); editor.canvasSize = it.size.toSize() }
             .onSizeChanged { editor.leftInset = inset; editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
             .pointerInput(Unit) {
                 // Watches every touch without consuming it: the bars fade while a finger moves. A quick tap

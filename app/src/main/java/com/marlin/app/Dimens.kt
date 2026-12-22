@@ -123,6 +123,9 @@ object Dimens {
     const val tapMs: Long = 350L
     const val landMs: Long = 200L
 
+    /** Radius of the color disc dragged onto a shape; wider than a fingertip. */
+    val dropDisc: Dp = 32.dp
+
     /** Three fingers: the shortest stroke of a scrub, and how far down a swipe goes. */
     val scrubLeg: Dp = 24.dp
     val swipeDown: Dp = 64.dp

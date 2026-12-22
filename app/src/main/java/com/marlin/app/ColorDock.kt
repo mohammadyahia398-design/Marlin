@@ -48,7 +48,8 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit, glassed: Boolean = t
                         contentDescription = colorName
                         stateDescription = colorState
                     }
-                    .clickable(onClickLabel = colorPick, role = Role.Button) { open("color") },
+                    .clickable(onClickLabel = colorPick, role = Role.Button) { open("color") }
+                    .colorDrop(editor, fill),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(Dimens.iconLarge)) {
@@ -78,7 +79,7 @@ private fun LayerColorPair(editor: Editor, open: (String) -> Unit, glassed: Bool
             (if (glassed) Modifier.glass(CircleShape) else Modifier)
                 .size(width = Dimens.touchBig + Dimens.pad16, height = Dimens.touchBar),
         ) {
-            LayerDot(editor.layerColor(false), false, stringResource(R.string.selm_fill_color), Modifier.align(Alignment.TopStart)) { open("fillcolor") }
+            LayerDot(editor.layerColor(false), false, stringResource(R.string.selm_fill_color), Modifier.align(Alignment.TopStart).colorDrop(editor, editor.layerColor(false) ?: NewShapeColor.value)) { open("fillcolor") }
             LayerDot(editor.layerColor(true), true, stringResource(R.string.selm_border_color), Modifier.align(Alignment.BottomEnd)) { open("bordercolor") }
         }
     }

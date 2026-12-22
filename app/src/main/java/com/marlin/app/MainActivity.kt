@@ -586,6 +586,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
         }
     }
     }
+    ColorDropOverlay(editor)
 
     val b = editor.selectionBounds()
     pdfPick?.let { (uri, count) ->

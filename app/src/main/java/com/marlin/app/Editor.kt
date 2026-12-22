@@ -85,6 +85,14 @@ class Editor {
     /** The copy and paste menu that three fingers swiping down open. */
     var clipMenu by mutableStateOf(false)
 
+    /** The dragged color and where it is on the screen; null while nothing is dragged. */
+    var colorDragAt by mutableStateOf<Offset?>(null)
+    var colorDragColor = 0L
+
+    /** Where the canvas sits on the screen, for the drop. */
+    var canvasOrigin = Offset.Zero
+    var canvasSize = Size.Zero
+
     /** Two fingers move the view without zooming it. */
     var zoomLocked by mutableStateOf(false)
     var snapMark by mutableStateOf<Offset?>(null)
@@ -4233,6 +4241,24 @@ class Editor {
                 s.copy(appearance = next, color = next.fills.firstOrNull()?.color ?: next.borders.firstOrNull()?.color ?: s.color)
             }
         }
+    }
+
+    /** Ends a color drag: fills the shape under the finger, keeping its border and the selection. */
+    fun endDrop(cancel: Boolean, tolerancePx: Float) {
+        val at = colorDragAt ?: return
+        colorDragAt = null
+        val p = at - canvasOrigin
+        if (cancel || p.x < 0f || p.y < 0f || p.x > canvasSize.width || p.y > canvasSize.height) return
+        if (perspCorners != null || warpNodes != null || build != null) return
+        val hit = hitTest(toWorld(p), tolerancePx)
+        if (hit == null) {
+            message = str(R.string.drop_miss)
+            return
+        }
+        val kept = selectedIds
+        selectedIds = listOf(hit.id)
+        if (hit.kind == ShapeKind.Line) paintSelected(colorDragColor, null) else paintLayer(colorDragColor, border = false)
+        selectedIds = kept
     }
 
     /** The width of the first border of the first selected shape, for the dialog to start from. */
