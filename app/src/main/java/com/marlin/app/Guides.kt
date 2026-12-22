@@ -255,7 +255,10 @@ private suspend fun AwaitPointerEventScope.guideDragLoop(
     if (if (toLeft) pos.x < ruler else pos.y < ruler) editor.guideDrop(id)
 }
 
-/** A tap picks the shape under the finger as the source; a drag or two fingers moves the view. */
+/**
+ * One finger previews the color under it and takes it on release; two fingers move the view.
+ * A tap on another shape with a selection still copies that shape's whole look.
+ */
 internal suspend fun AwaitPointerEventScope.eyedropperGesture(
     editor: Editor,
     down: PointerInputChange,
@@ -264,19 +267,35 @@ internal suspend fun AwaitPointerEventScope.eyedropperGesture(
 ) {
     var moved = false
     var multi = false
-    while (true) {
-        val event = awaitPointerEvent()
-        val pressed = event.changes.count { it.pressed }
-        if (pressed >= 2) {
-            multi = true
-            editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
-        } else if (!multi && pressed == 1) {
-            val ch = event.changes.first()
-            if (!moved && (ch.position - down.position).getDistance() > slop) moved = true
-            if (moved) editor.zoomPan(1f, ch.positionChange(), ch.position)
+    var at = down.position
+    editor.dropAt = at
+    editor.dropColor = editor.sampleShot(at)
+    try {
+        while (true) {
+            val event = awaitPointerEvent()
+            val pressed = event.changes.count { it.pressed }
+            if (pressed >= 2) {
+                multi = true
+                editor.dropAt = null
+                editor.zoomPan(event.calculateZoom(), event.calculatePan(), event.calculateCentroid())
+            } else if (!multi && pressed == 1) {
+                at = event.changes.first { it.pressed }.position
+                if (!moved && (at - down.position).getDistance() > slop) moved = true
+                editor.dropAt = at
+                editor.dropColor = editor.sampleShot(at)
+            }
+            event.changes.forEach { it.consume() }
+            if (pressed == 0) break
         }
-        event.changes.forEach { it.consume() }
-        if (pressed == 0) break
+        if (multi) return
+        val world = editor.toWorld(at)
+        val source = editor.hitTest(world, tolerance)
+        if (!moved && source != null && editor.selectedIds.any { it != source.id }) {
+            editor.eyedropperPick(world, tolerance)
+        } else {
+            editor.sampleShot(at)?.let { editor.eyedropperApply(it) }
+        }
+    } finally {
+        editor.dropAt = null
     }
-    if (!multi && !moved) editor.eyedropperPick(editor.toWorld(down.position), tolerance)
 }

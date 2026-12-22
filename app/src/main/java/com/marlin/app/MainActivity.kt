@@ -428,6 +428,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     .fillMaxHeight()
             ) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Palette.canvasBack))
+                if (editor.eyedropperOn && !hidden) EyedropperOverlay(editor, backLayer, Modifier.fillMaxSize())
                 // Takes every touch before the canvas: a tap does nothing, a drag or a pinch moves the view.
                 if (hidden) Box(Modifier.fillMaxSize().pointerInput(editor) {
                     detectTransformGestures { centroid, pan, zoom, _ -> editor.zoomPan(zoom, pan, centroid) }
@@ -443,7 +444,6 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                 // The bars fade while a finger drags on the canvas; they still take touches.
                 val barAlpha by animateFloatAsState(if (hidden) 0f else if (editor.dragging) Dimens.barDim else 1f, tween(Dimens.dimMs), label = "barDim")
                 val barsOn = !hidden || barAlpha > 0.01f
-                if (UiPrefs.railOn && barsOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }) { dialog = it }
                 // The side column next to the tool column: the sliders (when on), then undo and redo.
                 if (barsOn) Column(
                     Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(start = with(LocalDensity.current) { railW.toDp() } + Dimens.pad4, top = topGap, bottom = bottomGap).onSizeChanged { slidersW = it.width },
@@ -465,6 +465,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
                     onProjects = onExit,
                     onRemoveImage = { reference.remove(context) },
                 )
+                if (UiPrefs.railOn && barsOn) ToolRail(editor, Modifier.align(Alignment.CenterStart).alpha(barAlpha).padding(top = topGap, bottom = bottomGap).onSizeChanged { railW = it.width }, files = files) { dialog = it }
                 if (barsOn) BottomDock(editor, { dialog = it }, Modifier.align(Alignment.BottomCenter).alpha(barAlpha).onSizeChanged { dockH = it.height; editor.bottomInset = it.height.toFloat() }.navigationBarsPadding(), dock = dock, panelOpen = panel)
                 if (barsOn) TopBar(
                     editor,

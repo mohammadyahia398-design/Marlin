@@ -3971,12 +3971,51 @@ class Editor {
             message = null
             return
         }
-        if (selectedIds.isEmpty()) {
-            message = str(R.string.ed_113)
-            return
-        }
+        dropAt = null
+        dropShot = null
         eyedropperOn = true
         message = str(R.string.ed_114)
+    }
+
+    /** The finger of a live eyedropper drag (canvas pixels) and the color under it; null between drags. */
+    var dropAt by mutableStateOf<Offset?>(null)
+        internal set
+    var dropColor by mutableStateOf<Long?>(null)
+        internal set
+
+    /** The canvas as drawn, read by the eyedropper pixel by pixel; taken by [EyedropperOverlay]. */
+    internal var dropShot: android.graphics.Bitmap? = null
+
+    fun sampleShot(at: Offset): Long? {
+        val shot = dropShot ?: return null
+        val x = at.x.toInt()
+        val y = at.y.toInt()
+        if (x !in 0 until shot.width || y !in 0 until shot.height) return null
+        return shot.getPixel(x, y).toLong() and 0xFFFFFFFFL
+    }
+
+    /** The color taken by a drag: it goes to the selected shapes, or to new shapes when none is selected. */
+    fun eyedropperApply(c: Long) {
+        eyedropperOn = false
+        if (selectedIds.isEmpty()) {
+            UiPrefs.keepShapeColor(c)
+            message = str(R.string.ed_115)
+            return
+        }
+        recolorSelected(c)
+        message = str(R.string.ed_eyedrop_taken)
+    }
+
+    private fun recolorSelected(c: Long) {
+        val targets = selectedIds.toSet()
+        remember()
+        shapes = shapes.map { s ->
+            when {
+                s.id !in targets -> s
+                s.kind == ShapeKind.Line -> s.copy(color = c)
+                else -> s.copy(color = c, gradient = null, appearance = null)
+            }
+        }
     }
 
     /**
@@ -4004,16 +4043,8 @@ class Editor {
                 message = str(R.string.ed_116)
                 return
             }
-            val targets = selectedIds.toSet()
             eyedropperOn = false
-            remember()
-            shapes = shapes.map { s ->
-                when {
-                    s.id !in targets -> s
-                    s.kind == ShapeKind.Line -> s.copy(color = c)
-                    else -> s.copy(color = c, gradient = null, appearance = null)
-                }
-            }
+            recolorSelected(c)
             message = str(R.string.ed_117)
             return
         }

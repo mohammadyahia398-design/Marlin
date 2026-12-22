@@ -14,6 +14,9 @@ object Dimens {
     val touchBar: Dp = 40.dp
     /** The slim tool column and the zoom bar. */
     val touchSlim: Dp = 36.dp
+    /** The eyedropper ring: wide enough to show around a fingertip. */
+    val dropRadius: Dp = 48.dp
+    val dropBand: Dp = 16.dp
     val iconCornerStroke: Dp = 1.5.dp
     /** The project name in the top bar: its widest, and the screen width it shows from. */
     val barName: Dp = 120.dp

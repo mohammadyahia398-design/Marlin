@@ -2,6 +2,8 @@ package com.marlin.app
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -54,10 +55,10 @@ private class RailTool(val tool: Tool, val label: String, val nameRes: Int, val 
  * brings back its last tool; a second tap on the group in use, or a long press, opens all its tools.
  */
 @Composable
-fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Unit) {
+fun ToolRail(editor: Editor, modifier: Modifier = Modifier, files: FileActions, open: (String) -> Unit) {
     fun plain(t: Tool, label: String, nameRes: Int) = RailTool(t, label, nameRes) { editor.selectTool(t) }
     fun brush(label: String, nameRes: Int, mode: BrushMode) = RailTool(Tool.Pencil, label, nameRes, { editor.brush.mode == mode }) { editor.useBrush(mode) }
-    OnDark {
+    // A white capsule with ink icons, so nothing here is drawn for a dark surface.
         Row(
             modifier,
             horizontalArrangement = Arrangement.spacedBy(Dimens.pad4),
@@ -68,13 +69,20 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
         ) {
-        AddButton(open)
         Column(
             Modifier
-                // Gives up height first, so the color circles under it stay on screen.
+                // Gives up height first, so the import circle under it stays on screen.
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .glassSurface(RoundedCornerShape(0.dp))
+                .whitePane(RoundedCornerShape(50))
+                .padding(vertical = Dimens.pad8),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Dimens.pad8),
+        ) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = Dimens.pad4),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -94,18 +102,10 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                     RailTool(Tool.Corner, "زوايا", R.string.rail_tool_corners) { editor.useCornerTool() },
                     RailTool(Tool.Squares, "مربعات", R.string.rail_tool_squares) { editor.useSquares() },
                 ),
-                listOf(
-                    MenuEntry("نص") { open("text") }.shownAs(R.string.text_title),
-                    MenuEntry("مستطيل") { open("rect") }.shownAs(R.string.shape_rect),
-                    MenuEntry("قطع ناقص") { open("ellipse") }.shownAs(R.string.shape_ellipse),
-                    MenuEntry("قوس / قطاع") { open("arc") }.shownAs(R.string.shape_arc),
-                    MenuEntry("مضلع") { open("polygon") }.shownAs(R.string.shape_polygon),
-                    MenuEntry("نجمة") { open("star") }.shownAs(R.string.shape_star),
-                    MenuEntry("سهم") { open("arrow") }.shownAs(R.string.shape_arrow),
-                ),
+                addShapeEntries(open) + MenuEntry("قوس / قطاع") { open("arc") }.shownAs(R.string.shape_arc),
                 sections = listOf(
                     "أساسية" to listOf("دائرة", "مربع", "خط", "مستطيل", "قطع ناقص", "نص"),
-                    "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "سهم"),
+                    "متقدمة" to listOf("مضلع", "نجمة", "قوس / قطاع", "سهم", "حلزون", "ترس", "هلال", "سكويركل", "وردة", "صليب"),
                     "تعديل" to listOf("زوايا", "مربعات"),
                 ),
                 sectionNames = mapOf("أساسية" to R.string.rail_sec_basic, "متقدمة" to R.string.rail_sec_advanced, "تعديل" to R.string.rail_sec_edit),
@@ -160,17 +160,14 @@ fun ToolRail(editor: Editor, modifier: Modifier = Modifier, open: (String) -> Un
                 shown = "لوحة" !in UiPrefs.hiddenQuick,
             )
         }
-        // The eyedropper stands alone under the bar.
-        Box(Modifier.glassSurface(CircleShape, Palette.glassSurfaceDeep)) {
-            IconTap(
-                iconOf("قطارة"), stringResource(R.string.selm_eyedropper), onClick = { editor.toggleEyedropper() },
-                modifier = Modifier.size(Dimens.touchSlim).frosted(editor.eyedropperOn), active = editor.eyedropperOn, inkOnly = true,
-                tint = if (editor.eyedropperOn) Soft.ink else null,
-            )
+        // The eyedropper stays inside the capsule, below the scrolling tools.
+        RailButton(
+            R.drawable.ph_ic_pipette, stringResource(R.string.selm_eyedropper), editor.eyedropperOn,
+        ) { editor.toggleEyedropper() }
+        }
+        ImportButton(editor, files)
         }
         }
-        }
-    }
 }
 
 /** The width of a tool column: a button plus the glass padding. */
@@ -228,13 +225,18 @@ private fun RailButton(
     onClick: () -> Unit,
 ) {
     IconTap(
-        icon, label, onClick = onClick, modifier = Modifier.size(Dimens.touchSlim).frosted(selected), active = selected, more = more, inkOnly = true,
-        tint = if (selected) Soft.ink else null,
+        icon, label, onClick = onClick, modifier = Modifier.size(Dimens.touchSlim).chosen(selected), active = selected, more = more, inkOnly = true,
+        tint = if (selected) Palette.white else Soft.ink,
     )
 }
 
-/** The frosted white disc of the chosen button; its icon is drawn in ink. */
-private fun Modifier.frosted(on: Boolean): Modifier = if (on) background(Palette.frost, RectangleShape) else this
+/** The ink disc of the chosen button, round like the capsule; its icon is drawn in white. */
+private fun Modifier.chosen(on: Boolean): Modifier = if (on) background(Soft.ink, CircleShape) else this
+
+/** The white floating surface of the rail: frosted, with a hairline so it shows over a white board. */
+@Composable
+fun Modifier.whitePane(shape: CornerBasedShape): Modifier =
+    this.glassSurface(shape, Palette.frost).border(Dimens.hairline, Palette.inkTrack, shape)
 
 /** Keeps its content composed, but when not [shown] it takes no room and is neither drawn nor touchable. */
 private fun Modifier.railKept(shown: Boolean): Modifier = layout { measurable, constraints ->

@@ -136,6 +136,11 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     val hitTolerance = Dimens.hitTolerance.toPx()
                     val snapRadius = Dimens.hitSnap.toPx()
                     val dragSlop = Dimens.dragSlop.toPx()
+                    // First, so no handle takes the touch: the eyedropper reads any pixel of the canvas.
+                    if (editor.eyedropperOn) {
+                        eyedropperGesture(editor, down, dragSlop, hitTolerance)
+                        return@awaitEachGesture
+                    }
                     if (editor.perspCorners != null) {
                         perspectiveGesture(editor, down, handleRadius)
                         return@awaitEachGesture
@@ -161,10 +166,6 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     }
                     if (editor.tool == Tool.Select && editor.pick.mode != PickMode.Off) {
                         pickGesture(editor, down, dragSlop, hitTolerance)
-                        return@awaitEachGesture
-                    }
-                    if (editor.eyedropperOn) {
-                        eyedropperGesture(editor, down, dragSlop, hitTolerance)
                         return@awaitEachGesture
                     }
                     if (editor.rulersOn) {

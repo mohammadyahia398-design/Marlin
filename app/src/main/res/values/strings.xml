@@ -462,7 +462,6 @@
     <string name="brush_seed">رقم العشوائية</string>
     <string name="brush_del_pattern">حذف النمط الأصلي (1 نعم، 0 لا)</string>
     <string name="brush_del_path">حذف المسار الأصلي (1 نعم، 0 لا)</string>
-    <string name="add_button">إضافة</string>
     <string name="view_fit">ملاءمة</string>
     <string name="view_outline">عرض الخطوط</string>
     <string name="view_rotate_p15">تدوير العرض +15°</string>
@@ -1295,8 +1294,14 @@
     <string name="ed_110">لا يتسع المسار لهذا النص</string>
     <string name="ed_111">اسحب لتحريك النص كله، أو المس حرفًا لتحديده وحده</string>
     <string name="ed_112">الأدلة مقفلة: افتح القفل من عرض</string>
-    <string name="ed_113">حدّد شكلًا أولًا ثم اضغط القطارة</string>
-    <string name="ed_114">المس الشكل أو الصورة المرجعية لنسخ المظهر أو اللون</string>
+    <string name="ed_eyedrop_taken">تم أخذ اللون</string>
+    <string name="import_button">استيراد</string>
+    <string name="imp_image">صورة</string>
+    <string name="imp_svg">ملف SVG</string>
+    <string name="imp_pdf">ملف PDF</string>
+    <string name="imp_font">خط (TTF/OTF)</string>
+    <string name="imp_brush">فرشاة SVG</string>
+    <string name="ed_114">اسحب إصبعك على اللوحة واترك لأخذ اللون</string>
     <string name="ed_115">لون الأشكال الجديدة</string>
     <string name="ed_116">لا يوجد شكل هنا</string>
     <string name="ed_117">تم أخذ اللون من الصورة</string>
