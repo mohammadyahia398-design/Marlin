@@ -152,7 +152,9 @@ private fun ActionButtonCore(label: String, nameRes: Int?, enabled: Boolean, arg
         enabled = enabled,
         active = label.startsWith("✓ "),
         value = if (name.contains(": ")) name.substringAfter(": ") else null,
-        outlined = true,
+        // A written button wears no plate; a chosen one shows it by the color of its words.
+        outlined = iconOf(label) != null,
+        inkOnly = iconOf(label) == null,
         tint = if (label.startsWith("حذف")) Soft.danger else null,
     )
 }

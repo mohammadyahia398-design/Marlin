@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -141,13 +140,18 @@ fun BottomDock(
         if (!compact) Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
         ) {
             OnDark {
                 // The pen's and the knife's buttons join the bar (never a second bar); it scrolls sideways if they do not fit.
                 val toolItems = dockToolItems(editor)
                 Row(
-                    Modifier.fillMaxWidth().glass(RoundedCornerShape(0.dp)).horizontalScroll(rememberScrollState()).padding(start = Dimens.pad4, end = Dimens.touchBig),
+                    // One centered capsule, clear of the hide button at the corner and level with it.
+                    Modifier
+                        .padding(start = Dimens.touchBig + Dimens.pad16, end = Dimens.touchBig + Dimens.pad16, bottom = Dimens.edgeTight)
+                        .glass(CircleShape, tint = Palette.glassSurfaceDeep)
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = Dimens.pad4),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (toolItems != null) DockToolButtons(toolItems)
@@ -160,7 +164,7 @@ fun BottomDock(
                     Box {
                         IconTap(
                             R.drawable.ph_ic_grip, stringResource(R.string.dock_menu),
-                            onClick = { dock.menuTap(editor) }, active = menuOpen, modifier = Modifier.size(36.dp),
+                            onClick = { dock.menuTap(editor) }, active = menuOpen, modifier = Modifier.size(Dimens.touchBar),
                             state = if (waiting) stringResource(R.string.dock_menu_waiting) else null,
                         )
                         if (waiting) Box(Modifier.align(Alignment.TopEnd).size(Dimens.pad8).background(Palette.coral, CircleShape))

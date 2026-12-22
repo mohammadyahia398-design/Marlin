@@ -33,6 +33,11 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit, glassed: Boolean = t
         first.style == PaintStyle.Fill -> first.color
         else -> first.color
     }
+    // A selected shape has two layers, each picked by its own circle: the fill, and the border ring over it.
+    if (editor.selectedShapes.any { it.kind != ShapeKind.Line }) {
+        LayerColorPair(editor, open, glassed)
+        return
+    }
     val colorState = fill?.let { hexOf(it) } ?: colorNone
     OnDark {
         Box(if (glassed) Modifier.glass(CircleShape) else Modifier) {
@@ -62,6 +67,47 @@ fun ColorDockButton(editor: Editor, open: (String) -> Unit, glassed: Boolean = t
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LayerColorPair(editor: Editor, open: (String) -> Unit, glassed: Boolean) {
+    OnDark {
+        Box(
+            (if (glassed) Modifier.glass(CircleShape) else Modifier)
+                .size(width = Dimens.touchBig + Dimens.pad16, height = Dimens.touchBar),
+        ) {
+            LayerDot(editor.layerColor(false), false, stringResource(R.string.selm_fill_color), Modifier.align(Alignment.TopStart)) { open("fillcolor") }
+            LayerDot(editor.layerColor(true), true, stringResource(R.string.selm_border_color), Modifier.align(Alignment.BottomEnd)) { open("bordercolor") }
+        }
+    }
+}
+
+/** One circle of the pair: a disc for the fill, a thick ring for the border; a slash when the layer is absent. */
+@Composable
+private fun LayerDot(color: Long?, ring: Boolean, name: String, modifier: Modifier, onClick: () -> Unit) {
+    val state = color?.let { hexOf(it) } ?: stringResource(R.string.color_dock_none)
+    Canvas(
+        modifier
+            .size(Dimens.iconLarge)
+            .semantics {
+                contentDescription = name
+                stateDescription = state
+            }
+            .clickable(role = Role.Button, onClick = onClick),
+    ) {
+        val r = size.minDimension / 2f
+        val band = r * 0.45f
+        if (color == null) {
+            drawCircle(Palette.white60, r, style = Stroke(Dimens.rim.toPx()))
+            drawLine(Palette.coral, Offset(size.width * 0.2f, size.height * 0.8f), Offset(size.width * 0.8f, size.height * 0.2f), Dimens.pad4.toPx())
+        } else if (ring) {
+            drawCircle(Color(color), r - band / 2f, style = Stroke(band))
+            drawCircle(Palette.white60, r, style = Stroke(Dimens.hairline.toPx()))
+        } else {
+            drawCircle(Color(color), r)
+            drawCircle(Palette.white60, r, style = Stroke(Dimens.hairline.toPx()))
         }
     }
 }

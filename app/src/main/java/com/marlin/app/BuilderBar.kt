@@ -1,5 +1,8 @@
 package com.marlin.app
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -145,4 +148,38 @@ fun BuilderOptionsDialog(editor: Editor, onClose: () -> Unit, onGaps: () -> Unit
             }
         },
     )
+}
+
+/** The paint colors behind one circle: it shows the chosen one and opens the row of colors in a sheet. */
+@Composable
+fun BuilderColorDot(editor: Editor) {
+    var open by remember { mutableStateOf(false) }
+    val name = stringResource(R.string.color_dock_pick)
+    Box(
+        Modifier
+            .size(Dimens.touchBar)
+            .semantics { contentDescription = name }
+            .clickable(role = Role.Button) { open = true },
+        contentAlignment = Alignment.Center,
+    ) {
+        val c = editor.buildColor
+        Box(
+            Modifier
+                .size(Dimens.iconLarge)
+                .background(if (c != null) Color(c) else Color.Transparent, CircleShape)
+                .border(Dimens.rim, Palette.white60, CircleShape),
+        )
+    }
+    if (open) {
+        SoftDialog(
+            onDismissRequest = { open = false },
+            confirmButton = { SoftButton(onClick = { open = false }) { Text(stringResource(R.string.common_done)) } },
+            text = {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
+                ) { BuilderSwatches(editor) }
+            },
+        )
+    }
 }

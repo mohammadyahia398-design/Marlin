@@ -48,7 +48,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
         }
         Tool.Point -> PointContext(editor, open)
         Tool.Builder -> {
-            ActionRow { BuilderSwatches(editor) }
+            ActionRow { BuilderColorDot(editor) }
             val palette = builderPalette(LocalContext.current.applicationContext)
             ActionBar(9) {
                 for (m in BuildMode.entries) {
@@ -70,8 +70,7 @@ fun ContextBar(editor: Editor, open: (String) -> Unit) {
             }
         }
         Tool.LivePaint -> {
-            ActionRow { BuilderSwatches(editor) }
-            ActionBar(8) {
+            ActionBar(5, lead = { BuilderColorDot(editor) }) {
                 for (m in LivePaintMode.entries) {
                     add(if (editor.lpMode == m) "✓ ${m.label}" else m.label, nameRes = m.strRes()) { editor.chooseLivePaintMode(m) }
                 }
@@ -263,10 +262,11 @@ internal class ActionList {
  * what does not fit goes under «⋯» (still two taps away, and still found by the command search).
  */
 @Composable
-internal fun ActionBar(max: Int = 5, build: ActionList.() -> Unit) {
+internal fun ActionBar(max: Int = 5, lead: @Composable () -> Unit = {}, build: ActionList.() -> Unit) {
     val all = ActionList().apply(build).items
     var open by remember { mutableStateOf(false) }
     ActionRow {
+        lead()
         if (all.size <= max && all.none { it.later }) {
             for (e in all) ActionItem(e)
         } else {
