@@ -93,6 +93,8 @@ fun IconTap(
     state: String? = null,
     /** A chosen button shows it by the color of its icon only, with no disc behind it. */
     inkOnly: Boolean = false,
+    /** The name shows under the button, as a light pill: for bars at the top of the screen. */
+    tipBelow: Boolean = false,
 ) {
     val onDark = dark || LocalOnDark.current
     var tip by remember { mutableStateOf(false) }
@@ -165,10 +167,10 @@ fun IconTap(
         if (tip) {
             val lift = with(LocalDensity.current) { Dimens.touch.roundToPx() }
             val direction = LocalLayoutDirection.current
-            Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -lift)) {
+            Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, if (tipBelow) lift else -lift)) {
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    Box(Modifier.glass(RoundedCornerShape(50), tint = Palette.glassSurfaceDeep)) {
-                        Text(name, color = Palette.white, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad8))
+                    Box(Modifier.glass(RoundedCornerShape(50), tint = if (tipBelow) Palette.barLight else Palette.glassSurfaceDeep)) {
+                        Text(name, color = if (tipBelow) Soft.ink else Palette.white, fontSize = Dimens.textBody, modifier = Modifier.padding(horizontal = Dimens.pad8, vertical = Dimens.pad8))
                     }
                 }
             }

@@ -20,6 +20,11 @@ object Palette {
 
     /** Canvas marks: base point, snap and guides, key object and deletion, free transform, ruler guides. */
     val orange = Color(0xFFEA580C)
+    // The two top bar capsules and the disc of the chosen button in each; recoloring the app changes these.
+    val barLight = Color(0xF2EDEDF0)
+    val barLightOn = Color(0xFFFFFFFF)
+    val barDark = Color(0xF23B2A22)
+    val barDarkOn = Color(0xFFEA580C)
     val pink = Color(0xFFDB2777)
     val red = Color(0xFFDC2626)
     val blue = Color(0xFF2563EB)
