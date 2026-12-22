@@ -237,16 +237,17 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
     var bad by remember { mutableStateOf(false) }
     SoftDialog(
         onDismissRequest = onClose,
+        wideActions = true,
         title = { Text(stringResource(R.string.dot_grid_title), fontSize = Dimens.textTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.dot_grid_kind), color = Soft.inkNow, fontSize = Dimens.textRead)
+                Text(stringResource(R.string.dot_grid_kind), color = Soft.inkNow, fontSize = Dimens.textBody)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
-                    modifier = Modifier.padding(vertical = Dimens.pad4),
+                    modifier = Modifier.padding(vertical = Dimens.pad8),
                 ) {
                     for (k in GridKind.entries) {
-                        SoftChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) })
+                        SoftChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) }, pill = true)
                     }
                 }
                 SoftNumberField(
@@ -269,18 +270,18 @@ fun GridDialog(editor: Editor, onClose: () -> Unit) {
                     label = { Text(stringResource(R.string.dot_grid_angle)) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.pad4),
                 )
-                Text(stringResource(R.string.dot_grid_color), color = Soft.inkNow, fontSize = Dimens.textRead, modifier = Modifier.padding(top = Dimens.pad8))
+                Text(stringResource(R.string.dot_grid_color), color = Soft.inkNow, fontSize = Dimens.textBody, modifier = Modifier.padding(top = Dimens.pad16))
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(vertical = Dimens.pad4),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.pad8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SoftChip(selected = dot == null, onClick = { dot = null }, label = { Text(stringResource(R.string.common_auto)) })
+                    SoftChip(selected = dot == null, onClick = { dot = null }, label = { Text(stringResource(R.string.common_auto)) }, pill = true)
                     for (c in builderPalette(ctx)) {
                         val chosen = dot == c
                         Box(
                             Modifier
-                                .size(Dimens.touch)
+                                .size(Dimens.touchBar)
                                 .background(Color(c), CircleShape)
                                 .border(
                                     if (chosen) Dimens.ringBold else Dimens.hairline,

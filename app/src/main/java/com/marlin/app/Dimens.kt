@@ -163,6 +163,8 @@ object Dimens {
     val pad4: Dp = 4.dp
     val pad8: Dp = 8.dp
     val pad16: Dp = 16.dp
+    /** The side of one square of the fixed backdrop around the board. */
+    val backSquare: Dp = 18.dp
     /** The step between 8 and 16: the side padding of a menu row and the gap between its icon and name. */
     val pad12: Dp = 12.dp
     /** The corner of a row inside a container with [pad8] padding: the container radius less that padding, so the corners run parallel. */

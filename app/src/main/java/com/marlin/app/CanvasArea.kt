@@ -473,7 +473,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             scale(s, s, Offset.Zero)
         }) {
             editor.boards.forEachIndexed { i, ab ->
-                drawRect(Color.Black, topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
+                drawRect(Palette.white, topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
                 drawRect(
                     BoardBorder,
                     topLeft = Offset(ab.x, ab.y),
@@ -1464,7 +1464,7 @@ private const val GRID_DOT_SHARE = 0.2f
 
 /** The fixed backdrop: small squares in a faint light gray, every fifth line clearer; it stays put while the view moves. */
 private fun DrawScope.drawScreenGrid() {
-    val step = Dimens.pad16.toPx() * 1.5f
+    val step = Dimens.backSquare.toPx()
     val minor = Color(0xFFD1D5DB).copy(alpha = 0.16f)
     val major = Color(0xFFD1D5DB).copy(alpha = 0.40f)
     val hair = Dimens.hairline.toPx()

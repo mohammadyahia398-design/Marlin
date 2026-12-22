@@ -103,6 +103,8 @@ fun SoftDialog(
     dismissButton: @Composable (() -> Unit)? = null,
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
+    /** The two buttons share the whole width, the confirm one twice as wide. One button per slot. */
+    wideActions: Boolean = false,
 ) {
     val direction = LocalLayoutDirection.current
     val floating = LocalSoftFloating.current
@@ -170,8 +172,12 @@ fun SoftDialog(
                             horizontalArrangement = Arrangement.spacedBy(Dimens.pad8, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (dismissButton != null) dismissButton()
-                            CompositionLocalProvider(LocalSoftPrimary provides true) { confirmButton() }
+                            if (dismissButton != null) {
+                                Box(if (wideActions) Modifier.weight(1f) else Modifier, propagateMinConstraints = true) { dismissButton() }
+                            }
+                            CompositionLocalProvider(LocalSoftPrimary provides true) {
+                                Box(if (wideActions) Modifier.weight(2f) else Modifier, propagateMinConstraints = true) { confirmButton() }
+                            }
                         }
                     }
                 }
@@ -533,7 +539,7 @@ fun SoftRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Mo
 
 /** A soft choice chip: tinted, and filled with the accent when selected. */
 @Composable
-fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier) {
+fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier, pill: Boolean = false) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -541,7 +547,7 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
         pressSpring(),
         label = "soft-chip",
     )
-    val shape = RoundedCornerShape(Dimens.radius)
+    val shape = if (pill) CircleShape else RoundedCornerShape(Dimens.radius)
     val dark = LocalSoftDark.current
     val fill: Brush = when {
         selected && dark -> SolidColor(Palette.white)
@@ -563,7 +569,9 @@ fun SoftChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Un
             .then(if (dark && !selected) Modifier.glassPlate(shape) else Modifier.background(fill, shape))
             .semantics { this.selected = selected }
             .clickable(role = Role.Button, interactionSource = source, indication = null, onClick = onClick)
-            .padding(horizontal = Dimens.pad8, vertical = Dimens.pad8),
+            .then(if (pill) Modifier.heightIn(min = Dimens.touchBar) else Modifier)
+            .padding(horizontal = if (pill) Dimens.pad16 else Dimens.pad8, vertical = Dimens.pad8),
+        contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(
             LocalContentColor provides ink,
