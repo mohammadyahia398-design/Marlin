@@ -193,7 +193,7 @@ fun canvasEntries(editor: Editor, open: (String) -> Unit): List<MenuEntry> {
     return listOf(
         MenuEntry("قسم اللوحة", false) {}.shownAs(R.string.canvas_g_board).asHeader(),
         MenuEntry("حجم اللوحة…", false) {}.shownAs(R.string.canvas_size).soon(R.string.canvas_soon_size),
-        MenuEntry("خلفية اللوحة", false) {}.shownAs(R.string.canvas_bg).soon(R.string.canvas_soon_bg),
+        MenuEntry("خلفية اللوحة") { open("canvasColor") }.withIcon(R.drawable.ph_ic_palette).shownAs(R.string.canvas_bg),
         MenuEntry("منطقة الرسم", false) {}.shownAs(R.string.canvas_area).soon(R.string.canvas_soon_area),
         MenuEntry("اللوحة: ${cur?.name.orEmpty()} (${editor.activeBoard + 1}/${editor.boards.size})", false) {}.shownAs(R.string.view_board_status, cur?.name.orEmpty(), editor.activeBoard + 1, editor.boards.size).asHeader(),
         MenuEntry("لوحة جديدة") { open("newBoard") }.shownAs(R.string.projects_new_board),

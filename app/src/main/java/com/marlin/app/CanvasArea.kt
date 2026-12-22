@@ -474,7 +474,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             scale(s, s, Offset.Zero)
         }) {
             editor.boards.forEachIndexed { i, ab ->
-                drawRect(Palette.white, topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
+                drawRect(Color(editor.canvasColor.toInt()), topLeft = Offset(ab.x, ab.y), size = Size(ab.w, ab.h))
                 drawRect(
                     BoardBorder,
                     topLeft = Offset(ab.x, ab.y),

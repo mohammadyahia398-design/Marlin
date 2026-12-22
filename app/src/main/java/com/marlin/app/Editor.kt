@@ -18,6 +18,8 @@ import kotlin.math.sin
 
 private val PieceColors = longArrayOf(0xFF1F2937, 0xFFF59E0B, 0xFF0D9488, 0xFF7C3AED, 0xFF64748B)
 
+const val CANVAS_WHITE = 0xFFFFFFFFL
+
 /** Editor state. Screen position = offset + turn(viewAngle, world * scale). */
 class Editor {
     private var shapesState by mutableStateOf(listOf<Shape>())
@@ -319,6 +321,14 @@ class Editor {
     /** How much of the shorter side a rounded corner cuts, from [BOARD_CUT_MIN] to [BOARD_CUT_MAX]. */
     var boardCut by mutableFloatStateOf(BOARD_CUT_DEFAULT)
         private set
+
+    /** The fill of the boards on screen (opaque); exports are not affected. */
+    var canvasColor by mutableStateOf(CANVAS_WHITE)
+        private set
+
+    fun chooseCanvasColor(c: Long) {
+        canvasColor = c or 0xFF000000L
+    }
 
     /** Color of the dot grid; null keeps the usual gray. */
     var gridColor by mutableStateOf<Long?>(null)

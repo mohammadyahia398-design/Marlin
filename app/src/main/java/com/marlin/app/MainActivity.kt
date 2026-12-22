@@ -1,6 +1,7 @@
 package com.marlin.app
 
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.stateDescription
@@ -380,6 +381,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             editor.offset
             editor.viewAngle
             editor.shapes
+            editor.canvasColor
         }
     }
     remember { UiPrefs.load(context) }
@@ -402,6 +404,8 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
     }
     remember(editor) { editor.restoreGrid(UiPrefs.gridKind, UiPrefs.gridAngle) }
     LaunchedEffect(editor, editor.gridKind, editor.gridAngle) { UiPrefs.keepGrid(context, editor.gridKind, editor.gridAngle) }
+    remember(editor) { editor.chooseCanvasColor(UiPrefs.canvasColor) }
+    LaunchedEffect(editor, editor.canvasColor) { UiPrefs.keepCanvasColor(context, editor.canvasColor) }
     remember(editor) { editor.restoreBoardLook(UiPrefs.boardCorner, UiPrefs.boardCut, UiPrefs.gridColor) }
     LaunchedEffect(editor, editor.boardCorner, editor.boardCut, editor.gridColor) {
         UiPrefs.keepBoardLook(context, editor.boardCorner, editor.boardCut, editor.gridColor)
@@ -850,6 +854,11 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             )
             "grid" -> GridDialog(editor) { dialog = null }
             "boardCorner" -> BoardCornerDialog(editor) { dialog = null }
+            "canvasColor" -> ColorPanel(
+                first = Shape(0L, ShapeKind.Line, Offset.Zero, Offset.Zero, color = editor.canvasColor),
+                onOk = { color, _ -> editor.chooseCanvasColor(color) },
+                onClose = { dialog = null },
+            )
             "bordercolor", "fillcolor" -> LayerColorDialog(editor, dialog == "bordercolor") { dialog = null }
             "color", "colorgrad" -> {
                 val first = editor.selectedShapes.firstOrNull()

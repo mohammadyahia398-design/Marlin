@@ -61,6 +61,7 @@ object UiPrefs {
     var gridColor: Long? = null
         private set
     var boardCorner = 0
+    var canvasColor = CANVAS_WHITE
         private set
     var boardCut = BOARD_CUT_DEFAULT
         private set
@@ -102,6 +103,7 @@ object UiPrefs {
         gridAngle = p.getFloat("gridAngle", 0f)
         gridColor = if (p.contains("gridColor")) p.getLong("gridColor", 0L) else null
         boardCorner = p.getInt("boardCorner", 0)
+        canvasColor = p.getLong("canvasColor", CANVAS_WHITE)
         boardCut = p.getFloat("boardCut", BOARD_CUT_DEFAULT)
         sliverLimit = p.getFloat("sliverLimit", SLIVER_LIMIT_DEFAULT).coerceIn(SLIVER_LIMIT_MIN, SLIVER_LIMIT_MAX)
     }
@@ -122,6 +124,13 @@ object UiPrefs {
             .putString("gridKind", kind.name)
             .putFloat("gridAngle", angle)
             .apply()
+    }
+
+    /** The board color, kept for the next session. */
+    fun keepCanvasColor(ctx: Context, color: Long) {
+        if (color == canvasColor) return
+        canvasColor = color
+        ctx.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit().putLong("canvasColor", color).apply()
     }
 
     /** The corner style of «بورد», its cut and the dot color, kept for the next session. */

@@ -63,7 +63,7 @@ private val PanelTabs = listOf(
  * new opacity (null while it is untouched).
  */
 @Composable
-fun ColorPanel(first: Shape, onOk: (Long, Long?) -> Unit, onClose: () -> Unit, onGradient: () -> Unit) {
+fun ColorPanel(first: Shape, onOk: (Long, Long?) -> Unit, onClose: () -> Unit, onGradient: (() -> Unit)? = null) {
     val ctx = LocalContext.current.applicationContext
     val startHex = remember { hexOf(first.color) }
     val startAlpha = remember { ((first.color shr 24) and 0xFFL) / 255f }
@@ -128,14 +128,16 @@ fun ColorPanel(first: Shape, onOk: (Long, Long?) -> Unit, onClose: () -> Unit, o
                                 Modifier.weight(1f).semantics { heading() },
                                 style = TextStyle(color = Palette.white, fontSize = Dimens.textTitle, fontWeight = FontWeight.SemiBold),
                             )
-                            IconTap(
-                                R.drawable.ph_ic_blend,
-                                stringResource(R.string.color_panel_gradient),
-                                onClick = {
-                                    commit()
-                                    onGradient()
-                                },
-                            )
+                            if (onGradient != null) {
+                                IconTap(
+                                    R.drawable.ph_ic_blend,
+                                    stringResource(R.string.color_panel_gradient),
+                                    onClick = {
+                                        commit()
+                                        onGradient()
+                                    },
+                                )
+                            }
                             ColorCapsule(startHex, stringResource(R.string.color_panel_before)) {
                                 hex = startHex
                                 alpha = startAlpha
