@@ -123,6 +123,10 @@ object Dimens {
     const val tapMs: Long = 350L
     const val landMs: Long = 200L
 
+    /** Three fingers: the shortest stroke of a scrub, and how far down a swipe goes. */
+    val scrubLeg: Dp = 24.dp
+    val swipeDown: Dp = 64.dp
+
     /** How long the name tip of a long-pressed button stays. */
     const val tipMs: Long = 3000L
 

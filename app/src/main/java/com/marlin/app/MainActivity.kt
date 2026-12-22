@@ -433,6 +433,7 @@ fun EditorScreen(projectId: String, onExit: () -> Unit) {
             ) {
                 CanvasArea(editor, reference, Modifier.fillMaxSize().backdropSource(backdrop, Palette.canvasBack))
                 if (editor.eyedropperOn && !hidden) EyedropperOverlay(editor, backLayer, Modifier.fillMaxSize())
+                if (!hidden) Box(Modifier.align(Alignment.Center)) { ClipMenu(editor) }
                 // Takes every touch before the canvas: a tap does nothing, a drag or a pinch moves the view.
                 if (hidden) Box(Modifier.fillMaxSize().pointerInput(editor) {
                     detectTransformGestures { centroid, pan, zoom, _ -> editor.zoomPan(zoom, pan, centroid) }

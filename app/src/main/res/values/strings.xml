@@ -1575,7 +1575,9 @@
     <string name="gest_general">عام</string>
     <string name="gest_note_eyedropper">إمساك الإصبع على اللوحة بأداة التحديد يفتح القطارة</string>
     <string name="gest_note_quickshape">Shaper في شريط القلم يحوّل الخط المغلق إلى شكل</string>
-    <string name="gest_note_undo">نقرة بإصبعين تتراجع، وبثلاثة أصابع تعيد</string>
+    <string name="gest_note_undo">نقرة: إصبعان تراجع، ثلاثة إعادة، أربعة ملء الشاشة. ثلاثة أصابع: سحب للأسفل للنسخ واللصق، وفرك لمسح الطبقة</string>
+    <string name="gest_cleared">مُسحت الطبقة؛ «تراجع» يعيدها</string>
+    <string name="gest_clear_empty">لا شيء يُمسح في هذه الطبقة</string>
     <string name="gest_switch_touch">مفاتيح إيماءات اللمس</string>
     <string name="gest_hold_delay">تأخير الإمساك</string>
     <string name="gest_hold_shape">رسم مع إمساك</string>

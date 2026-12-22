@@ -274,11 +274,25 @@ fun addEntries(editor: Editor, open: (String) -> Unit, actions: FileActions): Li
     list.add(addTextEntry(open))
     list.addAll(addShapeOnlyEntries(open))
     list.add(title("الحافظة", R.string.add_grp_clip))
+    list.addAll(clipEntries(editor))
+    return list
+}
+
+/** Cut, copy and the two pastes: the «إضافة» tab and the three finger swipe show the same rows. */
+fun clipEntries(editor: Editor): List<MenuEntry> {
+    val hasSel = editor.selectedIds.isNotEmpty()
+    val list = mutableListOf<MenuEntry>()
     list.add(MenuEntry("قص", hasSel) { editor.cutSelected() }.withIcon(R.drawable.ph_ic_scissors).shownAs(R.string.common_cut).also { it.searchable = false; if (!hasSel) it.why = R.string.tools_need_one })
     list.add(MenuEntry("نسخ", hasSel) { editor.copySelected() }.withIcon(R.drawable.ph_ic_copy).shownAs(R.string.common_copy).also { it.searchable = false; if (!hasSel) it.why = R.string.tools_need_one })
     list.add(MenuEntry("لصق", editor.canPaste) { editor.pasteClip() }.withIcon(R.drawable.ph_ic_clipboard_paste).shownAs(R.string.common_paste).also { it.searchable = false })
     list.add(MenuEntry("لصق في المكان", editor.canPaste) { editor.pasteInPlace() }.withIcon(R.drawable.ph_ic_copy_check).shownAs(R.string.common_paste_in_place).also { it.searchable = false })
     return list
+}
+
+/** Procreate's three finger swipe down. */
+@Composable
+fun ClipMenu(editor: Editor) {
+    PopMenu(open = editor.clipMenu, entries = clipEntries(editor), onClose = { editor.clipMenu = false })
 }
 
 /** The Actions tab «مشاركة»: leave the editor, save, open, export, share, preview. */

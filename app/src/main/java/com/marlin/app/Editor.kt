@@ -79,6 +79,12 @@ class Editor {
             if (value != null) messageStamp++
         }
 
+    /** True while three or more fingers are down: they are a gesture, not a pinch. */
+    var holdView = false
+
+    /** The copy and paste menu that three fingers swiping down open. */
+    var clipMenu by mutableStateOf(false)
+
     /** Two fingers move the view without zooming it. */
     var zoomLocked by mutableStateOf(false)
     var snapMark by mutableStateOf<Offset?>(null)
@@ -575,6 +581,7 @@ class Editor {
     }
 
     fun zoomPan(zoom: Float, pan: Offset, centroid: Offset) {
+        if (holdView) return
         val newScale = if (zoomLocked) scale else (scale * zoom).coerceIn(0.05f, 30f)
         val z = newScale / scale
         offset = Offset(
@@ -6384,6 +6391,21 @@ class Editor {
         if (ids.isEmpty()) return
         remember()
         shapes = shapes.map { if (it.id in ids) transformInPlace(it, m, keepSquare) else it }
+    }
+
+    /** Procreate's clear: the shapes of the current layer go, the hidden and locked ones stay; undo brings them back. */
+    fun clearCurrentLayer() {
+        val gone = layerShapes(currentLayer).filter { it.touchable }.map { it.id }.toHashSet()
+        if (gone.isEmpty()) {
+            message = str(R.string.gest_clear_empty)
+            return
+        }
+        remember()
+        shapes = shapes.filter { it.id !in gone }
+        selectedIds = selectedIds.filter { it !in gone }
+        pickedCorner = null
+        pickedExtra = emptySet()
+        message = str(R.string.gest_cleared)
     }
 
     fun deleteSelected() {

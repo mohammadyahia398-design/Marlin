@@ -3,6 +3,7 @@ package com.marlin.app
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
@@ -65,6 +66,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
     val touch = if (LocalConfiguration.current.screenWidthDp >= 600) 1.4f else 1f
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     Canvas(
         modifier = modifier
             .magnifier(
@@ -87,8 +89,9 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
             .background(Palette.canvasBack)
             .onSizeChanged { editor.leftInset = inset; editor.onViewSize(Size(it.width.toFloat(), it.height.toFloat())) }
             .pointerInput(Unit) {
-                // Watches every touch without consuming it: the bars fade while a finger moves, and a
-                // quick tap with two fingers is undo, with three fingers redo.
+                // Watches every touch without consuming it: the bars fade while a finger moves. A quick tap
+                // with two fingers is undo, three redo, four full screen; three fingers swiping down open
+                // copy and paste, and scrubbing sideways clears the layer.
                 awaitEachGesture {
                     val first = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val slop = Dimens.dragSlop.toPx()
@@ -98,6 +101,7 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                     var lastUp = first.uptimeMillis
                     var most = 1
                     var moved = false
+                    val three = ThreeFingerTrack(Dimens.scrubLeg.toPx(), Dimens.swipeDown.toPx())
                     try {
                         do {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -109,21 +113,39 @@ fun CanvasArea(editor: Editor, reference: Reference, modifier: Modifier = Modifi
                                 val from = starts[c.id]
                                 if (from != null && (c.position - from).getDistance() > slop) moved = true
                             }
-                            most = maxOf(most, event.changes.count { it.pressed })
+                            val down = event.changes.filter { it.pressed }
+                            most = maxOf(most, down.size)
+                            // From the third finger on, the view stays where it is.
+                            if (most >= 3) editor.holdView = true
+                            if (down.size == 3 && most == 3) {
+                                var sum = Offset.Zero
+                                for (c in down) sum += c.position - (starts[c.id] ?: c.position)
+                                three.add(sum.x / 3f, sum.y / 3f)
+                            }
                             lastUp = event.changes.first().uptimeMillis
                             if (moved) editor.dragging = true
                         } while (event.changes.any { it.pressed })
                     } finally {
                         // Also on cancel, so the bars never stay dimmed.
                         editor.dragging = false
+                        editor.holdView = false
                     }
                     val quick = !moved && lastUp - first.uptimeMillis <= Dimens.tapMs && lastDown - first.uptimeMillis <= Dimens.landMs
                     val fingers = most
-                    if (quick && fingers in 2..3 && editor.perspCorners == null && editor.warpNodes == null) {
+                    val free = editor.perspCorners == null && editor.warpNodes == null
+                    // Copy, paste and clear act on shapes, so they wait until the builder is closed.
+                    val move = if (free && editor.build == null && fingers == 3 && lastDown - first.uptimeMillis <= Dimens.landMs) three.result else ThreeFingerMove.None
+                    if (move != ThreeFingerMove.None || (quick && free && fingers in 2..4)) {
                         // One frame later, so the canvas gesture below has finished with this touch.
                         scope.launch {
                             withFrameNanos { }
-                            if (fingers == 2) editor.undo() else editor.redo()
+                            when {
+                                move == ThreeFingerMove.SwipeDown -> editor.clipMenu = true
+                                move == ThreeFingerMove.Scrub -> editor.clearCurrentLayer()
+                                fingers == 2 -> editor.undo()
+                                fingers == 3 -> editor.redo()
+                                else -> UiPrefs.toggleFull(context)
+                            }
                         }
                     }
                 }
